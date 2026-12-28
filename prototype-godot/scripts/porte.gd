@@ -36,8 +36,17 @@ func est_ouverte() -> bool:
 	return _ouverture == 1.0
 
 
+func est_fermee() -> bool:
+	return _ouverture == 0.0
+
+
+## Vrai si quelqu'un se trouve dans l'ouverture.
+func est_occupee() -> bool:
+	return _seuil.has_overlapping_bodies()
+
+
 func _physics_process(delta: float) -> void:
-	if not ouverte and _ouverture > 0.0 and _seuil.has_overlapping_bodies():
+	if not ouverte and _ouverture > 0.0 and est_occupee():
 		ouverte = true
 		_afficher()
 	_ouverture = move_toward(_ouverture, 1.0 if ouverte else 0.0, delta / _duree)

@@ -6,6 +6,8 @@ var plan: PlanStation
 var simulation: Simulation
 
 var _eclairages: Dictionary[String, Eclairage] = {}
+## Portail de sécurité -> la pièce où il se trouve.
+var _portails: Dictionary[PortailVue, String] = {}
 var _reglages: Dictionary
 
 @onready var _joueur: Joueur = $Joueur
@@ -29,6 +31,8 @@ func _ready() -> void:
 		var eclairage: Eclairage = Eclairage.new(module, _reglages)
 		_eclairages[id] = eclairage
 		module.add_child(eclairage)
+		for portail: Node in module.find_children("*", "PortailVue", true, false):
+			_portails[portail as PortailVue] = id
 		_equiper_raccords(id)
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees)
 	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
@@ -40,6 +44,8 @@ func _physics_process(delta: float) -> void:
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))
 	($colonne/Ascenseur as AscenseurVue).alimenter(simulation.est_alimente(PlanStation.COLONNE))
+	for portail: PortailVue in _portails:
+		portail.alimenter(simulation.est_alimente(_portails[portail]))
 	_joueur.respirer(simulation.souffle, simulation.air_respirable())
 	_regler_ambiante(delta)
 

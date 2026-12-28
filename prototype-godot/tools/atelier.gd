@@ -22,6 +22,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
 	_metal("rideau", Color(0.60, 0.57, 0.40), 0.0, 0.55, 1.0)
+	_vitre("vitre", Color(0.55, 0.75, 0.70, 0.16))
 	_lumineux("neon_blanc", Color(0.85, 0.95, 1.0), 3.0)
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_lumineux("algues", Color(0.10, 0.42, 0.12), 0.45)
@@ -55,6 +56,15 @@ func _metal(nom: String, couleur: Color, metal: float, rugosite: float, echelle:
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = true
 	m.uv1_scale = Vector3.ONE * echelle
+	_matieres[nom] = m
+
+
+func _vitre(nom: String, couleur: Color) -> void:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = couleur
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.metallic = 0.2
+	m.roughness = 0.12
 	_matieres[nom] = m
 
 

@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_enregistrer(_cuisine(), "res://scenes/modules/cuisine.tscn")
 	_enregistrer(_technique(), "res://scenes/modules/technique.tscn")
 	_enregistrer(_sanitaire(), "res://scenes/modules/sanitaire.tscn")
+	_enregistrer(_controle(), "res://scenes/modules/controle.tscn")
 	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
 	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
@@ -409,18 +410,24 @@ func _toilettes(c: Node3D, sens: float) -> void:
 	a.cylindre(c, "Conduite", 0.03, 1.4, Vector3(sens * 1.35, 1.65, 0.2), "tuyau", false)
 	a.boite(c, "Tube", Vector3(0.5, 0.05, 0.07), Vector3(sens * 0.7, 2.2, 0.185), "neon_blanc", false)
 	_lampe(c, "Lampe", Vector3(sens * 0.8, 2.1, 0.7), 0.5, 2.2)
-	var porte: Porte = Porte.new()
-	porte.name = "Porte_wc"
-	porte.position = Vector3(sens * 0.5, 0, 1.6)
-	porte.course = 2.15
-	porte.designation = "les toilettes"
-	c.add_child(porte)
-	var panneau: AnimatableBody3D = a.mobile(porte, "Panneau", Vector3(0, 1.05, 0))
-	a.plaque(panneau, "Plaque", Vector3(0.8, 2.1, 0.05), Vector3.ZERO, "inox")
-	a.boite(panneau, "Bande", Vector3(0.78, 0.12, 0.06), Vector3(0, 0.1, 0), "jaune", false)
-	a.zone(porte, "Seuil", Vector3(0.8, 2.0, 0.5), Vector3(0, 1.1, 0))
+	var porte: Porte = _porte(c, "Porte_wc", Vector3(sens * 0.5, 0, 1.6), 0.8, "les toilettes")
 	a.bouton(porte, "Bouton_salle", _pose(sens * 0.55, 1.2, 0.08), "voyant_vert")
 	a.bouton(porte, "Bouton_cabine", _pose(sens * 0.55, 1.2, -0.08, 180), "voyant_vert")
+
+
+## Porte coulissante de 2,1 m de haut, sans ses boutons.
+func _porte(parent: Node3D, nom: String, position: Vector3, largeur: float, designation: String) -> Porte:
+	var porte: Porte = Porte.new()
+	porte.name = nom
+	porte.position = position
+	porte.course = 2.15
+	porte.designation = designation
+	parent.add_child(porte)
+	var panneau: AnimatableBody3D = _atelier.mobile(porte, "Panneau", Vector3(0, 1.05, 0))
+	_atelier.plaque(panneau, "Plaque", Vector3(largeur, 2.1, 0.05), Vector3.ZERO, "inox")
+	_atelier.boite(panneau, "Bande", Vector3(largeur - 0.02, 0.12, 0.06), Vector3(0, 0.1, 0), "jaune", false)
+	_atelier.zone(porte, "Seuil", Vector3(largeur, 2.0, 0.5), Vector3(0, 1.1, 0))
+	return porte
 
 
 ## Petite lampe d'appoint, sans ombre.
@@ -432,6 +439,58 @@ func _lampe(parent: Node3D, nom: String, position: Vector3, force: float, portee
 	lampe.light_energy = force
 	lampe.omni_range = portee
 	parent.add_child(lampe, true)
+
+
+## Contrôle des visiteurs. Ils arrivent par le fond et attendent ; une cloison les sépare de la
+## station. Au milieu le portail, à droite le pupitre du joueur derrière une vitre, à gauche la porte
+## du personnel.
+func _controle() -> Node3D:
+	var r: Node3D = _module("controle")
+	var a: Atelier = _atelier
+	var h: float = _modules["gabarit"]["hauteur"]
+	var z: float = -3.6
+	# Cloison, de gauche à droite : [début, fin, bas, haut].
+	for bout: Array in [
+			[-3.9, -2.4, 0.0, h], [-2.4, -1.5, 2.1, h], [-1.5, -0.6, 0.0, h], [-0.6, 0.6, 2.1, h],
+			[0.6, 1.0, 0.0, h], [1.0, 3.3, 0.0, 1.0], [1.0, 3.3, 2.2, h], [3.3, 3.9, 0.0, h]]:
+		a.boite(r, "Cloison", Vector3(bout[1] - bout[0], bout[3] - bout[2], 0.12),
+			Vector3((bout[0] + bout[1]) / 2.0, (bout[2] + bout[3]) / 2.0, z), "mur")
+	a.boite(r, "Vitre", Vector3(2.3, 1.2, 0.03), Vector3(2.15, 1.6, z), "vitre")
+	for s: int in [-1, 1]:
+		a.boite(r, "Montant", Vector3(0.12, 2.14, 0.2), Vector3(s * 0.65, 1.07, z), "jaune", false)
+	a.boite(r, "Traverse", Vector3(1.42, 0.12, 0.2), Vector3(0, 2.2, z), "jaune", false)
+
+	var personnel: Porte = _porte(r, "Porte_personnel", Vector3(-1.95, 0, z), 0.9, "la porte du personnel")
+	a.bouton(personnel, "Bouton_station", _pose(0.75, 1.2, 0.1), "voyant_vert")
+	a.bouton(personnel, "Bouton_visiteurs", _pose(0.75, 1.2, -0.1, 180), "voyant_vert")
+	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z + 0.07), 0.16, POCHOIR)
+	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z - 0.07, 180), 0.16, POCHOIR)
+
+	# Pupitre du joueur.
+	a.boite(r, "Pupitre", Vector3(1.9, 0.95, 0.55), Vector3(2.15, 0.475, -3.2), "machine")
+	a.boite(r, "Dosseret", Vector3(1.9, 0.36, 0.2), Vector3(2.15, 1.13, -3.375), "machine")
+	a.boite(r, "Ecran_pupitre", Vector3(0.8, 0.26, 0.02), Vector3(2.55, 1.13, -3.275), "sombre", false)
+	a.texte(r, "Legende", "AUTORISER", _pose(1.6, 0.86, -2.92), 0.07, POCHOIR)
+	var portail: PortailVue = PortailVue.new()
+	portail.name = "Portail"
+	r.add_child(portail)
+	_porte(portail, "Porte", Vector3(0, 0, z), 1.2, "le portail")
+	a.bouton(portail, "Commande", _pose(1.6, 1.13, -3.24), "voyant_vert")
+	var etat: Label3D = a.texte(portail, "Etat", "", _pose(2.55, 1.13, -3.26), 0.075, VERT)
+	etat.shaded = false
+	var feu: Label3D = a.texte(portail, "Feu", "ATTENDEZ", _pose(0, 2.52, z - 0.07, 180), 0.24, Color(1.0, 0.25, 0.15))
+	feu.shaded = false
+
+	# Bancs des visiteurs, le long des murs.
+	for cote: Array in [["Appui_gauche", 0, 1.9], ["Appui_droite", 4, -1.9]]:
+		var appui: Node3D = _appui(r, "controle", cote[0], cote[1], cote[2])
+		a.boite(appui, "Banc", Vector3(2.6, 0.45, 0.5), Vector3(0, 0.225, 0.25), "machine")
+	a.boite(r, "Ligne_attente", Vector3(2.0, 0.006, 0.12), Vector3(0, 0.004, z - 1.1), "jaune", false)
+	a.neon(r, Vector3(0.4, 2.9, -1.9), CHAUD, 0.9, 5.5, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -5.7), BLANC, 1.3, 7.0, "neon_blanc", true)
+	a.secours(r, Vector3(-0.8, 3.0, -2.6), 5.0)
+	a.secours(r, Vector3(1.4, 3.0, -4.9))
+	return r
 
 
 func _bras() -> Node3D:

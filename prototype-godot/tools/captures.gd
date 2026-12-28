@@ -15,6 +15,8 @@ const VUES: Dictionary[String, Array] = {
 	"6d-douche": ["sanitaire", Vector3(-1.0, 1.62, -2.6), Vector3(-3.4, 1.2, -3.6)],
 	"6e-toilettes": ["sanitaire", Vector3(2.08, 1.8, -2.95), Vector3(3.35, 0.5, -3.5)],
 	"6a-pupitre": ["technique", Vector3(-0.7, 1.55, -4.7), Vector3(-1.95, 1.3, -4.9)],
+	"6f-controle": ["controle", Vector3(0.9, 1.62, -0.6), Vector3(1.0, 1.3, -5)],
+	"6g-visiteurs": ["controle", Vector3(-0.6, 1.62, -7.2), Vector3(0.6, 1.4, -3)],
 	"7-bras": ["bras_a", Vector3(0, 1.62, -0.6), Vector3(0, 1.4, -12)],
 	"8-baie": ["baie_a1", Vector3(-1.8, 1.62, -0.6), Vector3(0.6, 1.2, -7)],
 }
@@ -47,13 +49,13 @@ func _initialize() -> void:
 	station.simulation.couper_reacteur()
 	joueur.global_position = station.plan.poses["technique"] * Vector3(0, 0.05, -4)
 	await create_timer(12.0).timeout
-	for nom: String in ["1-depart", "4-cuisine", "5-culture", "6-technique", "6b-sanitaire", "7-bras"]:
+	for nom: String in ["1-depart", "4-cuisine", "5-culture", "6-technique", "6b-sanitaire", "6g-visiteurs", "7-bras"]:
 		var pose: Transform3D = station.plan.poses[VUES[nom][0]]
 		camera.global_position = pose * (VUES[nom][1] as Vector3)
 		camera.look_at(pose * (VUES[nom][2] as Vector3))
 		await _photographier(dossier.path_join("secours-%s.png" % nom), 40)
 	_planche(dossier, ["secours-1-depart", "secours-4-cuisine", "secours-5-culture", "secours-6-technique",
-		"secours-6b-sanitaire", "secours-7-bras"], "planche-secours.png")
+		"secours-6b-sanitaire", "secours-6g-visiteurs", "secours-7-bras"], "planche-secours.png")
 	station.simulation.relancer_reacteur()
 	await create_timer(12.0).timeout
 	print("Images par seconde : %d" % Engine.get_frames_per_second())

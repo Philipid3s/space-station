@@ -16,7 +16,7 @@ func _piece(id: String, module: String, sur: String, raccord: String, orientatio
 func test_la_station_livree_est_valide() -> void:
 	var plan: PlanStation = PlanStation.depuis_fichiers()
 	verifier_egal(plan.erreurs, PackedStringArray(), "aucune erreur dans station.json")
-	verifier_egal(plan.pieces.size(), 7, "colonne et six pièces")
+	verifier_egal(plan.pieces.size(), 8, "colonne et sept pièces")
 
 
 func test_deux_raccords_branches_se_font_face() -> void:

@@ -49,6 +49,7 @@ func _visiter() -> void:
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y) < 0.1, "l'ascenseur amène le joueur en bas")
 	await _aller([Vector3(-0.6, 0, -2.4)])
+	await _passer_le_portail()
 	await _aller_dans("bras_a", [Vector2(0, 0.6), Vector2(0, -6), Vector2(0, -11.5)])
 	await _aller_dans("baie_a1", [Vector2(0, -2.0), Vector2(0.4, -4.6)])
 	var sas: Porte = _station.get_node("baie_a1/Porte_sas")
@@ -62,6 +63,7 @@ func _visiter() -> void:
 	await _attendre(1.5)
 	await _aller_dans("baie_a1", [Vector2(0, -4.6), Vector2(0, -0.5)])
 	await _aller_dans("bras_a", [Vector2(0, -6), Vector2(0, 0.6)])
+	await _revenir_par_la_porte_du_personnel()
 
 	# Ascenseur coupé : la cabine ne répond plus, retour par l'échelle.
 	await _aller([Vector3(0.6, 0, -2.2)])
@@ -129,6 +131,33 @@ func _visiter() -> void:
 	await _aller([Vector3(-0.6, 9, -2.4)])
 
 
+## Le joueur s'autorise lui-même à passer, comme un visiteur dans l'autre sens.
+func _passer_le_portail() -> void:
+	var portail: PortailVue = _station.get_node("controle/Portail")
+	var porte: Porte = portail.get_node("Porte")
+	await _aller_dans("controle", [Vector2(0, 0.8), Vector2(0, -2.2), Vector2(1.6, -2.3)])
+	_verifier(not porte.ouverte, "le portail est verrouillé au départ")
+	await _utiliser(portail.get_node("Commande"))
+	await _attendre(1.2)
+	_verifier(porte.est_ouverte(), "une autorisation ouvre le portail")
+	await _aller_dans("controle", [Vector2(0, -2.4), Vector2(0, -5.0)])
+	await _attendre(1.5)
+	_verifier(porte.est_fermee() and portail.logique.passages == 1, "le portail se verrouille après une personne")
+	await _aller_dans("controle", [Vector2(0, -7.0)])
+
+
+func _revenir_par_la_porte_du_personnel() -> void:
+	var porte: Porte = _station.get_node("controle/Porte_personnel")
+	await _aller_dans("controle", [Vector2(0, -6.0), Vector2(-1.7, -4.8)])
+	await _utiliser(porte.get_node("Bouton_visiteurs"))
+	await _attendre(1.2)
+	await _aller_dans("controle", [Vector2(-1.95, -4.6), Vector2(-1.95, -2.5)])
+	await _utiliser(porte.get_node("Bouton_station"))
+	await _attendre(1.2)
+	_verifier(porte.est_fermee(), "la porte du personnel se referme")
+	await _aller_dans("controle", [Vector2(0, -1.4), Vector2(0, 0.8)])
+
+
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.
 func _couper_le_courant() -> void:
 	_joueur.global_position = _station.plan.poses["technique"] * Vector3(0, 0.05, -2.0)
@@ -141,6 +170,7 @@ func _couper_le_courant() -> void:
 	await _attendre(8.0)
 	_verifier(_lampes_allumees() == 0, "couper le réacteur plonge la station dans le noir")
 	_verifier(not _ascenseur.logique.en_service, "l'ascenseur s'arrête sans courant")
+	_verifier(not (_station.get_node("controle/Portail/Commande") as Interactif).actif, "le portail reste verrouillé sans courant")
 	await _attendre(3.0)
 	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),
 		"le groupe électrogène allume toutes les lampes de secours, et rien d'autre")
@@ -201,7 +231,7 @@ func _bousculer() -> void:
 	var departs: Dictionary[String, Vector3] = {
 		"cuisine": Vector3(0, 0.05, -2), "culture": Vector3(0, 0.05, -4), "technique": Vector3(0, 0.05, -4),
 		"sanitaire": Vector3(0, 0.05, -2.5),
-		"bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "colonne": Vector3(0, 0.05, -2.5)}
+		"controle": Vector3(0, 0.05, -5.5), "bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "colonne": Vector3(0, 0.05, -2.5)}
 	for id: String in departs:
 		_joueur.echelle = null
 		_joueur.velocity = Vector3.ZERO
