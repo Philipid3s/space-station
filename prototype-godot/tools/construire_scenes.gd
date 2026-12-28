@@ -236,6 +236,22 @@ func _module(nom: String) -> Node3D:
 	return r
 
 
+## Repère pour plaquer des meubles contre un mur, même en biais : origine au sol sur la face intérieure,
+## X le long du mur, +Z vers la pièce. « cote » est le numéro du côté du contour, « decalage » la
+## distance au milieu du mur.
+func _appui(r: Node3D, module: String, nom: String, cote: int, decalage: float) -> Node3D:
+	var points: PackedVector2Array = PlanStation.contour(_modules["modules"][module])
+	var a: Vector2 = points[cote]
+	var b: Vector2 = points[(cote + 1) % points.size()]
+	var sortie: Vector2 = (b - a).normalized().rotated(-PI / 2.0)
+	var milieu: Vector2 = (a + b) / 2.0
+	var appui: Node3D = _racine(nom)
+	appui.transform = (Transform3D(Basis.looking_at(Vector3(sortie.x, 0, sortie.y)), Vector3(milieu.x, 0, milieu.y))
+		* Transform3D(Basis.IDENTITY, Vector3(decalage, 0, _modules["gabarit"]["mur"])))
+	r.add_child(appui)
+	return appui
+
+
 func _culture() -> Node3D:
 	var r: Node3D = _module("culture")
 	var a: Atelier = _atelier
@@ -267,11 +283,13 @@ func _cuisine() -> Node3D:
 	for x: float in [-2.6, -1.5, -0.4, 0.7]:
 		a.cylindre(r, "Pied", 0.05, 0.7, Vector3(x, 0.35, -2.95), "sombre", false)
 		a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(x, 0.74, -2.95), "tuyau")
-	a.boite(r, "Machine_a_pate", Vector3(1.6, 1.9, 0.9), Vector3(-2.6, 0.95, -6.5), "machine")
-	a.boite(r, "Cadran", Vector3(0.5, 0.35, 0.04), Vector3(-2.6, 1.45, -6.04), "ecran", false)
-	a.cylindre(r, "Cuve", 0.45, 0.8, Vector3(-2.6, 2.3, -6.5), "inox", false)
-	a.boite(r, "Plan_de_travail", Vector3(2.0, 0.92, 0.7), Vector3(2.6, 0.46, -6.7), "inox")
-	a.boite(r, "Etagere", Vector3(2.0, 0.05, 0.35), Vector3(2.6, 1.7, -6.9), "inox", false)
+	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.7)
+	a.boite(gauche, "Machine_a_pate", Vector3(1.6, 1.9, 0.9), Vector3(0, 0.95, 0.45), "machine")
+	a.boite(gauche, "Cadran", Vector3(0.5, 0.35, 0.04), Vector3(0, 1.45, 0.91), "ecran", false)
+	a.cylindre(gauche, "Cuve", 0.45, 0.8, Vector3(0, 2.3, 0.47), "inox", false)
+	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.6)
+	a.boite(droite, "Plan_de_travail", Vector3(2.0, 0.92, 0.7), Vector3(0, 0.46, 0.35), "inox")
+	a.boite(droite, "Etagere", Vector3(2.0, 0.05, 0.35), Vector3(0, 1.7, 0.175), "inox", false)
 	a.neon(r, Vector3(-1.2, 2.9, -2.8), CHAUD, 1.5, 6.5, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), CHAUD, 1.0, 6.0, "neon_chaud")
 	a.secours(r, Vector3(0.4, 3.0, -4.5))
@@ -284,8 +302,9 @@ func _technique() -> Node3D:
 	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-3.4, 1.2, -5.4), "machine")
 	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-3.4, 1.4, -5.4), "neon_chaud", false)
 	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(-2.5, 1.1, -3.1), "inox")
-	a.boite(r, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(-1.75, 0.85, -7.0), "machine")
-	a.boite(r, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(-1.75, 1.3, -6.59), "ecran", false)
+	var gauche: Node3D = _appui(r, "technique", "Appui_gauche", 1, 1.0)
+	a.boite(gauche, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")
+	a.boite(gauche, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(0.2, 1.3, 0.81), "ecran", false)
 	for y: float in [2.45, 2.65]:
 		a.boite(r, "Tuyau", Vector3(0.1, 0.1, 5.0), Vector3(-1.8, y, -5.0), "tuyau", false)
 	# Pupitre du réacteur, tourné vers l'allée.
@@ -308,10 +327,11 @@ func _technique() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	# Groupe électrogène : il allume les lampes de secours quand le réacteur s'arrête.
-	a.boite(r, "Groupe_electrogene", Vector3(1.2, 0.95, 0.7), Vector3(3.0, 0.475, -6.65), "machine")
-	a.boite(r, "Bande_groupe", Vector3(1.22, 0.1, 0.72), Vector3(3.0, 0.75, -6.65), "jaune", false)
-	a.cylindre(r, "Echappement", 0.06, 2.1, Vector3(3.4, 1.95, -6.75), "tuyau", false)
-	a.texte(r, "Texte_groupe", "SECOURS", _pose(3.0, 0.45, -6.29), 0.16, POCHOIR)
+	var droite: Node3D = _appui(r, "technique", "Appui_droite", 3, -0.5)
+	a.boite(droite, "Groupe_electrogene", Vector3(1.2, 0.95, 0.7), Vector3(0, 0.475, 0.35), "machine")
+	a.boite(droite, "Bande_groupe", Vector3(1.22, 0.1, 0.36), Vector3(0, 0.75, 0.53), "jaune", false)
+	a.cylindre(droite, "Echappement", 0.06, 2.1, Vector3(0.4, 1.95, 0.2), "tuyau", false)
+	a.texte(droite, "Texte_groupe", "SECOURS", _pose(0, 0.45, 0.71), 0.16, POCHOIR)
 	a.secours(r, Vector3(0, 3.0, -4.0))
 	return r
 

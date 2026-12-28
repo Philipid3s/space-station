@@ -63,7 +63,7 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 - Visite automatique, à lancer aussi après chaque changement de la station ou du joueur : `"$G" --headless --fixed-fps 60 --path . --script res://tests/parcours.gd` (joue tout le trajet, coupe le courant et pousse le joueur contre les murs). Ajouter `-- visite`, `-- courant` ou `-- murs` n'en joue qu'une partie, pour les lancer en même temps.
 - Reconstruire les scènes : `"$G" --headless --path . --script res://tools/construire_scenes.gd`. Modifie ce script, pas les `.tscn`.
 - Après l'ajout d'une classe (`class_name`) ou d'un modèle : `"$G" --headless --path . --import`, avant les tests.
-- Photographier chaque pièce : `"$G" --position -4000,-4000 --path . --script res://tools/captures.gd -- <dossier>`, puis regarder `planche.png`, `planche-secours.png` (réacteur coupé) et `9-ensemble.png`.
+- Photographier chaque pièce : `sh tools/captures.sh <dossier>` (hors écran, sans prendre la souris), puis regarder `planche.png`, `planche-secours.png` (réacteur coupé) et `9-ensemble.png`.
 - Changer les règles chiffrées des ressources, du courant et de l'air : `data/simulation.json`, expliqué dans `tests/simulation.md`.
 - Changer la disposition : `data/station.json` (rien à reconstruire). Changer les dimensions : `data/modules.json`, puis reconstruire les scènes.
 

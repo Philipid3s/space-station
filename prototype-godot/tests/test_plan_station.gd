@@ -102,20 +102,27 @@ func test_les_meubles_tiennent_dans_leur_module_et_laissent_les_passages() -> vo
 		var racine: Node3D = (load("res://scenes/modules/%s.tscn" % nom) as PackedScene).instantiate()
 		var contour: PackedVector2Array = PlanStation.contour(modules[nom])
 		var raccords: Dictionary[String, Transform3D] = PlanStation.raccords(modules[nom])
-		for enfant: Node in racine.get_children():
-			var corps: StaticBody3D = enfant as StaticBody3D
-			if corps == null or corps.name in ["Sol", "Plafond"]:
+		for corps: StaticBody3D in racine.find_children("*", "StaticBody3D", true, false):
+			if corps.name in ["Sol", "Plafond"] or not corps.has_node("Forme"):
 				continue
+			# Les murs eux-mêmes sont exclus ; les meubles peuvent être rangés dans un repère.
+			if String(corps.get_parent().name).begins_with("Mur_"):
+				continue
+			var place: Transform3D = corps.transform
+			var parent: Node = corps.get_parent()
+			while parent != racine:
+				place = (parent as Node3D).transform * place
+				parent = parent.get_parent()
 			var boite: AABB = (corps.get_node("Forme") as MeshInstance3D).mesh.get_aabb()
 			var dehors: bool = false
 			var devant: String = ""
 			for i: int in 8:
-				var coin: Vector3 = corps.transform * boite.get_endpoint(i)
+				var coin: Vector3 = place * boite.get_endpoint(i)
 				dehors = dehors or not Geometry2D.is_point_in_polygon(Vector2(coin.x, coin.z), contour)
 			for raccord: String in raccords:
 				# Volume à garder libre : la largeur du passage, sur 1 m de profondeur.
 				var couloir: AABB = AABB(Vector3(-demi_passage, 0.1, 0.2), Vector3(demi_passage * 2, 1.9, 1.0))
-				if (raccords[raccord].affine_inverse() * corps.transform * boite).intersects(couloir):
+				if (raccords[raccord].affine_inverse() * place * boite).intersects(couloir):
 					devant = raccord
 			verifier(not dehors, "%s : %s dépasse du module" % [nom, corps.name])
 			verifier(devant == "", "%s : %s bouche le raccord %s" % [nom, corps.name, devant])
