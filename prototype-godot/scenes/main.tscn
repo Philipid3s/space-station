@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[sub_resource type="Environment" id="Environment_sgp6g"]
+background_mode = 1
+tonemap_mode = 2
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o5qli"]
+albedo_color = Color(0.32, 0.34, 0.32, 1)
+metallic = 0.6
+roughness = 0.45
+
+[sub_resource type="BoxMesh" id="BoxMesh_0wfyh"]
+material = SubResource("StandardMaterial3D_o5qli")
+size = Vector3(8, 0.2, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sugp2"]
+material = SubResource("StandardMaterial3D_o5qli")
+size = Vector3(8, 3, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jyhfs"]
+material = SubResource("StandardMaterial3D_o5qli")
+
+[node name="Main" type="Node3D" unique_id=461493050]
+
+[node name="Environnement" type="WorldEnvironment" parent="." unique_id=1584508784]
+environment = SubResource("Environment_sgp6g")
+
+[node name="Sol" type="MeshInstance3D" parent="." unique_id=1358691599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_0wfyh")
+
+[node name="Mur" type="MeshInstance3D" parent="." unique_id=336064804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -4)
+mesh = SubResource("BoxMesh_sugp2")
+
+[node name="Caisse" type="MeshInstance3D" parent="." unique_id=147657681]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.5, -1.5)
+mesh = SubResource("BoxMesh_jyhfs")
+
+[node name="Lampe" type="SpotLight3D" parent="." unique_id=624592412]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 2.9, -1.5)
+light_color = Color(1, 0.78, 0.45, 1)
+light_energy = 12.0
+shadow_enabled = true
+spot_range = 6.0
+spot_angle = 50.0
+
+[node name="Camera" type="Camera3D" parent="." unique_id=480775892]
+transform = Transform3D(1, 0, 0, 0, 0.99026805, 0.1391731, 0, -0.1391731, 0.99026805, 0, 1.7, 3.5)

@@ -1,0 +1,88 @@
+# Space Station
+
+Jeu de gestion en 3D à la première personne : le joueur tient une station-service spatiale rétro-futuriste, crasseuse et modulaire. Réponds en français.
+
+## À chaque nouvelle session : récupérer les idées de Julien
+
+Julien note ses idées au fil de l'eau avec Claude, en dehors de Claude Code. Avant tout travail, au premier message de la session, relis les sources en ligne. Elles font foi ; les copies dans `docs/` servent à repérer ce qui a changé.
+
+| Source | Lien | Copie locale |
+| --- | --- | --- |
+| Concept du jeu | https://claude.ai/artifact/49uKEn3tcxaj6HX61N1YEA | `docs/concept.md` |
+| Plan du prototype | https://claude.ai/artifact/Jqt12UaqUect1yH2TD4ykN | `docs/plan-prototype.md` |
+| Moodboard | https://claude.ai/artifact/DaXFAFPHgxW7jWGLJZ4cLY | `docs/moodboard/` |
+| Channel « jeu station spatiale » | pas d'accès connu depuis Claude Code | aucune |
+
+1. Compare les révisions en ligne à celles de `docs/suivi.md`.
+   - Concept et plan : outils du connecteur Claude Docs (`read`, puis `export` en Markdown).
+   - Moodboard : outils claude-artifacts (`db_list` sur la collection `elements`, `list_assets`, `read_asset` pour les images).
+2. Si quelque chose a changé, mets à jour les copies locales et `docs/suivi.md`.
+3. Résume à Julien les nouveautés en quelques lignes, ou dis qu'il n'y en a pas.
+4. Channel : si un outil permet de le lire, lis-le aussi. Sinon, demande à Julien s'il y a mis une idée absente des documents. Ne dis jamais que tu l'as lu si ce n'est pas le cas.
+5. Si une source est inaccessible, dis-le et continue avec la copie locale.
+
+Ces sources se lisent seulement : ne les modifie que si Julien le demande. Une nouvelle idée n'est pas un ordre de la développer : Julien choisit celles à lancer.
+
+## Moteur : Godot pour le prototype, Unreal ensuite
+
+Le 28 décembre 2026, Julien a choisi de faire le prototype sous Godot, puis de passer à Unreal Engine s'il est concluant. Le concept et le plan en ligne parlent peut-être encore d'Unity : cette décision l'emporte. Garde le contenu et les critères « Terminé quand » de chaque étape, et transpose la technique ainsi :
+
+| Dans le plan (Unity) | Prototype (Godot) | Plus tard (Unreal) |
+| --- | --- | --- |
+| C# | GDScript typé | C++ |
+| HDRP | rendu Forward+, brouillard volumétrique | rendu d'Unreal |
+| Scènes et prefabs construits par scripts d'éditeur | scènes `.tscn` construites par des scripts GDScript | niveaux construits par scripts Python ou C++ |
+| ScriptableObjects | fichiers JSON dans `data/` | Data Tables importées des mêmes fichiers |
+| Tests Unity en ligne de commande | tests lancés avec `godot --headless` | tests d'automatisation Unreal |
+
+Le code, les scènes et l'interface seront à refaire dans Unreal. Pour que le reste se garde :
+
+- les valeurs de réglage et les règles chiffrées vivent dans les fichiers JSON, jamais dans le code ;
+- les modèles sont faits dans Blender et exportés en glTF (`.glb`), à l'échelle 1 unité = 1 mètre ; les sources `.blend` ou les scripts qui les génèrent sont conservés ;
+- la logique de gestion est documentée en français à côté de ses tests, pour être réécrite sans la redécouvrir.
+
+Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et ne crée rien pour Unreal avant que Julien ne décide de la migration.
+
+## Règles de développement
+
+- Godot 4.8, GDScript, comme les projets Karavan et Warship Survivor de Julien. Vue à la première personne.
+- Le projet Godot vit dans `prototype-godot/`, pour laisser la place à un futur projet Unreal à côté.
+- Travaille en autonomie. Ne demande à Julien que ce que tu ne peux pas faire ou décider seul.
+- Les scènes sont construites par des scripts, relançables à volonté.
+- La logique de gestion est dans des classes sans nœud ni affichage (`RefCounted`), testables sans charger de scène.
+- Après chaque changement, lance les tests en ligne de commande et corrige les erreurs. Les commandes sont dans « Commandes ».
+- Blender se pilote en ligne de commande avec des scripts Python (`blender --background --python`). Commence par des formes simples aux bonnes dimensions.
+- Suis les étapes de `docs/plan-prototype.md` dans l'ordre. Une étape est finie quand son critère « Terminé quand » est rempli.
+
+## Commandes
+
+À lancer depuis `prototype-godot/` (Git Bash), avec `G="/c/Users/admin/Tools/Godot/Godot_v4.8-stable_win64_console.exe"` :
+
+- Tests : `"$G" --headless --path . --script res://tests/lancer_tests.gd` (code de sortie 1 si un test échoue).
+- Reconstruire les scènes : `"$G" --headless --path . --script res://tools/construire_scenes.gd`. Modifie ce script, pas les `.tscn`.
+- Après l'ajout d'une classe (`class_name`) ou d'un modèle : `"$G" --headless --path . --import`, avant les tests.
+- Capturer le rendu : `"$G" --path . --write-movie <dossier>/capture.png --fixed-fps 30 --quit-after 40`, puis regarder la dernière image.
+
+Un test est une méthode `test_...` dans un fichier `tests/test_*.gd` qui étend `CasTest`.
+
+## Outils
+
+- Godot : `C:\Users\admin\Tools\Godot\Godot_v4.8-stable_win64_console.exe` en ligne de commande. Le MCP `godot` (`godot-mcp-runtime`, version fixée dans `.mcp.json`) sert à lancer le jeu, prendre des captures, simuler des touches et lire les erreurs. Il exécute du code avec les droits de l'utilisateur : ne l'utilise que sur ce projet, et ne désactive pas ses demandes de confirmation.
+- Bibliothèques à regarder avant de modéliser de zéro : Poly Haven, ambientCG, Kenney, Quaternius, l'Asset Library de Godot, Freesound. Vérifie la licence de chaque fichier sur sa page et note-la dans `CREDITS.md`.
+
+## Git et GitHub
+
+- Un commit par étape terminée.
+- Avant chaque commit ou push, vérifie qu'aucun mot de passe, aucune donnée personnelle et aucune information confidentielle ne part.
+- Dépôt : https://github.com/Philipid3s/space-station, public par choix de Julien. Tout ce qui y est envoyé, tickets compris, est visible par tous.
+- Une fois le tableau de suivi créé (colonnes À faire, En cours, À valider, Terminé) :
+  - passe le ticket en cours au début d'une étape et cite son numéro dans le commit ;
+  - mets-le dans À valider quand les tests passent, et laisse Julien le fermer après avoir joué ;
+  - crée un ticket dans À faire pour chaque idée de la liste « Idées à développer » qui n'en a pas.
+
+## Direction artistique
+
+- La forme de la station suit `docs/moodboard/croquis-station.jpg`.
+- Logo retenu de la compagnie Kessler-Moriyama : `docs/moodboard/logo-kessler-moriyama.svg`.
+- `docs/moodboard/references/` contient des images de films, de jeux et d'artistes. Elles servent d'inspiration : rien n'en est repris dans le jeu, ni image, ni nom, ni logo, ni interface. Git ignore ce dossier.
+- N'utilise que des modèles, textures et sons dont la licence permet un usage commercial, et tiens leur liste dans `CREDITS.md`.
