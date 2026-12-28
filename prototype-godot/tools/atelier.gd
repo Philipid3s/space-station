@@ -256,6 +256,24 @@ func neon(parent: Node3D, position: Vector3, couleur: Color, force: float, porte
 	parent.add_child(lampe, true)
 
 
+## Lampe de secours rouge, sous un plafond à la hauteur donnée.
+func secours(parent: Node3D, position: Vector3, portee: float = 7.0) -> void:
+	var lampe: LampeSecours = LampeSecours.new()
+	lampe.name = "Secours"
+	lampe.position = position
+	parent.add_child(lampe, true)
+	boite(lampe, "Socle", Vector3(0.26, 0.06, 0.26), Vector3(0, -0.03, 0), "sombre", false)
+	var ampoule: MeshInstance3D = cylindre(lampe, "Ampoule", 0.08, 0.12, Vector3(0, -0.12, 0), "voyant_rouge", false)
+	ampoule.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lumiere: OmniLight3D = OmniLight3D.new()
+	lumiere.name = "Lampe"
+	lumiere.position = Vector3(0, -0.35, 0)
+	lumiere.light_color = Color(1.0, 0.10, 0.05)
+	lumiere.omni_range = portee
+	lumiere.visible = false
+	lampe.add_child(lumiere)
+
+
 func texte(parent: Node3D, nom: String, contenu: String, pose: Transform3D, taille: float, couleur: Color) -> Label3D:
 	var label: Label3D = Label3D.new()
 	label.name = nom

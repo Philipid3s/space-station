@@ -42,6 +42,14 @@ static func depuis_fichiers() -> PlanStation:
 		Reglages.charger("res://data/modules.json"), Reglages.charger("res://data/station.json"))
 
 
+## Chaque pièce de data/station.json, colonne comprise -> son type de module.
+static func types_livres() -> Dictionary[String, String]:
+	var types: Dictionary[String, String] = {COLONNE: COLONNE}
+	for piece: Dictionary in Reglages.charger("res://data/station.json")["pieces"]:
+		types[piece["id"]] = piece["module"]
+	return types
+
+
 ## Branche une pièce. Renvoie un texte vide si tout va bien, sinon la raison du refus.
 func brancher(piece: Dictionary) -> String:
 	var id: String = piece.get("id", "")

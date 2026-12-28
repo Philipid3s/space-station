@@ -1,0 +1,166 @@
+class_name Simulation
+extends RefCounted
+## Ressources de la station : réserves, courant et air, sans affichage.
+## Les règles sont expliquées dans tests/simulation.md et chiffrées dans data/simulation.json.
+
+const ARRONDI: float = 0.0001
+
+## Nom de la ressource -> quantité en réserve.
+var reserves: Dictionary[String, float] = {}
+var reacteur_actif: bool = true
+## Courant produit en ce moment, en kilowatts.
+var production: float = 0.0
+## Vrai quand le groupe électrogène tourne : il n'alimente que les lampes de secours.
+var secours_actif: bool = false
+## 1 : le joueur respire normalement, 0 : il perd connaissance.
+var souffle: float = 1.0
+
+var _reglages: Dictionary
+var _sans_reacteur: float = 0.0
+## Identifiant de pièce -> {puissance, priorite, coupe, alimente}.
+var _modules: Dictionary[String, Dictionary] = {}
+## Identifiants, du premier servi au dernier.
+var _ordre: Array[String] = []
+
+
+## « modules » associe chaque pièce posée à son type de module.
+func _init(reglages: Dictionary, modules: Dictionary) -> void:
+	_reglages = reglages
+	for nom: String in reglages["reserves"]:
+		reserves[nom] = reglages["reserves"][nom]["depart"]
+	for id: String in modules:
+		var valeurs: Dictionary = reglages["modules"][modules[id]]
+		_modules[id] = {"puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
+			"coupe": false, "alimente": false}
+		_ordre.append(id)
+	# À priorité égale, l'ordre de pose départage.
+	var pose: Array[String] = _ordre.duplicate()
+	_ordre.sort_custom(func(a: String, b: String) -> bool:
+		var pa: int = _modules[a]["priorite"]
+		var pb: int = _modules[b]["priorite"]
+		return pa < pb if pa != pb else pose.find(a) < pose.find(b))
+	production = _puissance_reacteur()
+	_distribuer()
+
+
+## Fait passer le temps, en secondes réelles.
+func avancer(delta: float) -> void:
+	var reacteur: Dictionary = _reglages["reacteur"]
+	var duree: float = reacteur["duree_demarrage"] if reacteur_actif else reacteur["duree_arret"]
+	production = move_toward(production, _puissance_reacteur() if reacteur_actif else 0.0,
+		_puissance_reacteur() * delta / duree)
+	_distribuer()
+	_surveiller_secours(delta)
+	_respirer(delta)
+
+
+# --- Réserves ---
+
+## Retire au plus cette quantité, et renvoie ce qui a vraiment été pris.
+func prelever(ressource: String, quantite: float) -> float:
+	var pris: float = clampf(quantite, 0.0, reserves[ressource])
+	reserves[ressource] -= pris
+	return pris
+
+
+## Ajoute au plus cette quantité, et renvoie ce qui a tenu dans la réserve.
+func ajouter(ressource: String, quantite: float) -> float:
+	var place: float = capacite(ressource) - reserves[ressource]
+	var ajoute: float = clampf(quantite, 0.0, maxf(0.0, place))
+	reserves[ressource] += ajoute
+	return ajoute
+
+
+## Infinie pour une ressource sans limite, comme l'argent.
+func capacite(ressource: String) -> float:
+	return _reglages["reserves"][ressource].get("capacite", INF)
+
+
+# --- Courant ---
+
+func couper_reacteur() -> void:
+	reacteur_actif = false
+
+
+func relancer_reacteur() -> void:
+	reacteur_actif = true
+
+
+## Coupe une pièce à la main : elle ne demande plus de courant.
+func couper_module(id: String) -> void:
+	_modules[id]["coupe"] = true
+	_distribuer()
+
+
+func retablir_module(id: String) -> void:
+	_modules[id]["coupe"] = false
+	_distribuer()
+
+
+func est_alimente(id: String) -> bool:
+	return _modules[id]["alimente"]
+
+
+## Vrai si la pièce n'a plus que ses lampes de secours.
+func est_en_secours(id: String) -> bool:
+	return secours_actif and not est_alimente(id)
+
+
+## Courant demandé par toutes les pièces en service, en kilowatts.
+func demande() -> float:
+	var total: float = 0.0
+	for id: String in _ordre:
+		if not _modules[id]["coupe"]:
+			total += _modules[id]["puissance"]
+	return total
+
+
+## Le groupe électrogène démarre un peu après l'arrêt complet du réacteur, et s'arrête quand le
+## réacteur suffit de nouveau à toute la station.
+func _surveiller_secours(delta: float) -> void:
+	if production <= 0.0:
+		_sans_reacteur += delta
+		if _sans_reacteur >= float(_reglages["groupe_electrogene"]["delai_demarrage"]):
+			secours_actif = true
+	else:
+		_sans_reacteur = 0.0
+		if production + ARRONDI >= demande():
+			secours_actif = false
+
+
+func _puissance_reacteur() -> float:
+	return _reglages["reacteur"]["puissance"]
+
+
+## Sert les pièces par priorité. Dès que l'une ne peut pas être servie, les suivantes s'éteignent
+## aussi : une pièce secondaire ne tourne jamais à la place d'une pièce importante.
+func _distribuer() -> void:
+	var reste: float = production
+	var manque: bool = false
+	for id: String in _ordre:
+		var module: Dictionary = _modules[id]
+		if module["coupe"]:
+			module["alimente"] = false
+			continue
+		manque = manque or float(module["puissance"]) > reste + ARRONDI
+		module["alimente"] = not manque
+		if not manque:
+			reste -= module["puissance"]
+
+
+# --- Air ---
+
+func air_respirable() -> bool:
+	return reserves["oxygene"] > 0.0
+
+
+func _respirer(delta: float) -> void:
+	var regles: Dictionary = _reglages["respiration"]
+	var besoin: float = float(regles["oxygene_par_heure"]) * delta / float(_reglages["temps"]["secondes_par_heure"])
+	var pris: float = prelever("oxygene", besoin)
+	# Part du temps écoulé passée sans air, pour rester juste même avec un grand pas de temps.
+	var sans_air: float = 1.0 - pris / besoin if besoin > 0.0 else 0.0
+	if sans_air > 0.0:
+		souffle = maxf(0.0, souffle - delta * sans_air / float(regles["duree_asphyxie"]))
+	else:
+		souffle = minf(1.0, souffle + delta / float(regles["duree_recuperation"]))

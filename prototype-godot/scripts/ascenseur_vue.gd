@@ -11,6 +11,8 @@ const COURSE_PORTE: float = 2.25
 @export var niveau_depart: int = 1
 
 var logique: Ascenseur
+var _coupe_a_la_main: bool = false
+var _alimente: bool = true
 var _portes: Array[AnimatableBody3D] = []
 var _seuils: Array[Area3D] = []
 var _y_portes: PackedFloat32Array = []
@@ -41,10 +43,22 @@ func _physics_process(delta: float) -> void:
 
 
 func _basculer_service() -> void:
-	if logique.en_service:
-		logique.couper()
-	else:
+	_coupe_a_la_main = not _coupe_a_la_main
+	_regler_service()
+
+
+## Sans courant, l'ascenseur s'arrête comme si on l'avait coupé.
+func alimenter(courant: bool) -> void:
+	if courant != _alimente:
+		_alimente = courant
+		_regler_service()
+
+
+func _regler_service() -> void:
+	if _alimente and not _coupe_a_la_main:
 		logique.retablir()
+	else:
+		logique.couper()
 
 
 func _afficher() -> void:
@@ -57,7 +71,8 @@ func _afficher() -> void:
 		appel.actif = logique.en_service and logique.niveau != n
 		appel.libelle = "Appeler l'ascenseur"
 		(get_node("Coupure_%d" % n) as Interactif).libelle = (
-			"Couper l'ascenseur" if logique.en_service else "Remettre l'ascenseur en service")
+			"Remettre l'ascenseur en service" if _coupe_a_la_main else "Couper l'ascenseur")
+		(get_node("Coupure_%d" % n) as Interactif).actif = _alimente
 		var etat: Label3D = get_node("Etat_%d" % n)
 		etat.text = "EN SERVICE" if logique.en_service else "HORS SERVICE"
 		etat.modulate = Color(0.45, 1.0, 0.5) if logique.en_service else Color(1.0, 0.25, 0.15)

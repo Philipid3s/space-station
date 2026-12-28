@@ -1,24 +1,59 @@
 class_name Station
 extends Node3D
-## Assemble la station au lancement, à partir de data/station.json.
+## Assemble la station au lancement, à partir de data/station.json, puis fait vivre sa simulation.
 
 var plan: PlanStation
+var simulation: Simulation
+
+var _eclairages: Dictionary[String, Eclairage] = {}
+var _reglages: Dictionary
+
+@onready var _joueur: Joueur = $Joueur
+@onready var _environnement: Environment = ($Environnement as WorldEnvironment).environment
 
 
 func _ready() -> void:
 	plan = PlanStation.depuis_fichiers()
 	for erreur: String in plan.erreurs:
 		push_error("Station : " + erreur)
-	var modeles: Dictionary = {}
-	for piece: Dictionary in Reglages.charger("res://data/station.json")["pieces"]:
-		modeles[piece["id"]] = piece["module"]
+	_reglages = Reglages.charger("res://data/prototype.json")["eclairage"]
+	var types: Dictionary[String, String] = PlanStation.types_livres()
+	var posees: Dictionary[String, String] = {}
 	for id: String in plan.pieces:
-		var scene: PackedScene = load("res://scenes/modules/%s.tscn" % modeles.get(id, PlanStation.COLONNE))
+		posees[id] = types[id]
+		var scene: PackedScene = load("res://scenes/modules/%s.tscn" % types[id])
 		var module: Node3D = scene.instantiate()
 		module.name = id
 		module.transform = plan.poses[id]
 		add_child(module)
+		var eclairage: Eclairage = Eclairage.new(module, _reglages)
+		_eclairages[id] = eclairage
+		module.add_child(eclairage)
 		_equiper_raccords(id)
+	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees)
+	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
+		(pupitre as PupitreReacteur).relier(simulation)
+
+
+func _physics_process(delta: float) -> void:
+	simulation.avancer(delta)
+	for id: String in _eclairages:
+		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))
+	($colonne/Ascenseur as AscenseurVue).alimenter(simulation.est_alimente(PlanStation.COLONNE))
+	_joueur.respirer(simulation.souffle, simulation.air_respirable())
+	_regler_ambiante(delta)
+
+
+## Sans courant dans la pièce du joueur, il ne reste presque aucune lumière ambiante.
+func _regler_ambiante(delta: float) -> void:
+	var piece: String = plan.piece_au_point(_joueur.global_position + Vector3.UP * 0.5)
+	if piece == "":
+		return
+	var claire: float = _reglages["ambiante"]
+	var sombre: float = _reglages["ambiante_coupee"]
+	_environnement.ambient_light_energy = move_toward(_environnement.ambient_light_energy,
+		claire if simulation.est_alimente(piece) else sombre,
+		(claire - sombre) * delta / float(_reglages["duree_transition"]))
 
 
 ## Ferme les raccords libres et indique, au-dessus des autres, où ils mènent.
@@ -44,3 +79,4 @@ func _equiper_raccords(id: String) -> void:
 		panneau.transform = pose * Transform3D(Basis.IDENTITY,
 			Vector3(0, plan.gabarit["passage_hauteur"] + 0.3, plan.gabarit["mur"] + 0.03))
 		add_child(panneau)
+		_eclairages[id].ajouter_texte(panneau)

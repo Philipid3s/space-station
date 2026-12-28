@@ -1,0 +1,40 @@
+# Règles de la simulation
+
+Ces règles sont codées dans `scripts/simulation.gd` et vérifiées par `test_simulation.gd`. Les chiffres sont dans `data/simulation.json`. La simulation ne connaît ni les scènes ni l'affichage : on lui dit combien de secondes passent, puis on lui demande l'état de la station.
+
+## Temps
+
+Une heure dans la station dure 60 secondes réelles (`secondes_par_heure`). Les quantités « par heure » suivent cette horloge. Les durées du réacteur et de l'asphyxie sont en secondes réelles, car le joueur les vit en direct.
+
+## Réserves
+
+Glace, eau propre, eau usée, oxygène, algues, pâte et argent.
+
+- Une réserve ne passe jamais sous zéro et ne dépasse jamais sa capacité. L'argent n'a pas de limite.
+- Un retrait ou un ajout renvoie la quantité vraiment déplacée. Une machine sait ainsi si elle a eu tout ce qu'il lui fallait.
+
+L'électricité n'est pas une réserve : ce qui est produit est consommé tout de suite, il n'y a pas de batterie.
+
+## Courant
+
+- Le réacteur produit une puissance fixe. Coupé, il ne s'arrête pas d'un coup : la production descend jusqu'à zéro en quelques secondes. Relancé, elle remonte, plus lentement.
+- Chaque pièce posée demande une puissance fixe, selon son type.
+- Le courant est distribué par ordre de priorité, 1 en premier. À priorité égale, la première pièce posée passe devant.
+- Dès qu'une pièce ne peut pas être servie en entier, elle s'éteint, et toutes les suivantes aussi, même si le reste de courant suffirait à une petite. Une pièce secondaire ne tourne donc jamais à la place d'une pièce importante.
+- Une pièce coupée à la main ne demande plus rien. Son courant profite aux suivantes.
+- Une pièce branchée est reliée d'office au courant, à l'eau et à l'air : il n'y a pas de câble ni de tuyau à poser.
+
+## Groupe électrogène
+
+- Il démarre 3 secondes après l'arrêt complet du réacteur. La station passe donc par un court noir total.
+- Il n'alimente que les lampes de secours rouges, dans toutes les pièces sans courant. Les machines et l'ascenseur restent arrêtés.
+- Il s'arrête quand le réacteur suffit de nouveau à toute la station. Pendant le redémarrage, chaque pièce quitte le rouge dès qu'elle retrouve son courant.
+- Il ne consomme rien pour l'instant.
+- Si le réacteur tourne mais ne suffit pas, les pièces non servies restent dans le noir : le groupe ne démarre pas.
+
+## Air
+
+- Le joueur consomme de l'oxygène en continu.
+- Quand la réserve est vide, l'air devient irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
+- S'il revient de l'oxygène, le souffle remonte plus vite qu'il n'est descendu.
+- Rien ne produit encore d'oxygène : les bacs d'algues arrivent à l'étape 3 et l'électrolyseur à l'étape 5. La réserve de départ tient environ 45 minutes réelles.

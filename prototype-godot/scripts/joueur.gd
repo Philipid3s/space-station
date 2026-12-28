@@ -11,6 +11,8 @@ const PIED_A_TERRE: float = 0.3
 
 var echelle: Echelle = null
 var cible: Interactif = null
+## Vrai quand le joueur a perdu connaissance, faute d'air.
+var evanoui: bool = false
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -23,6 +25,7 @@ var _dernier_sol: Vector3
 @onready var _camera: Camera3D = $Camera
 @onready var _visee: RayCast3D = $Camera/Visee
 @onready var _viseur: Viseur = $Interface/Viseur
+@onready var _voile: Voile = $Interface/Voile
 
 
 func _ready() -> void:
@@ -43,7 +46,9 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	elif evenement.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif evenement.is_action_pressed("interagir"):
-		if echelle != null:
+		if evanoui:
+			get_tree().reload_current_scene()
+		elif echelle != null:
 			_quitter_si_proche()
 		elif cible != null:
 			cible.utiliser(self)
@@ -52,6 +57,15 @@ func _unhandled_input(evenement: InputEvent) -> void:
 func tourner(lacet: float, tangage: float) -> void:
 	rotate_y(lacet)
 	_camera.rotation.x = clampf(_camera.rotation.x + tangage, -REGARD_MAX, REGARD_MAX)
+
+
+## Reçoit l'état de l'air. Sans souffle, le joueur perd connaissance et la partie recommence.
+func respirer(souffle: float, respirable: bool) -> void:
+	evanoui = evanoui or souffle <= 0.0
+	var message: String = "" if respirable else "AIR IRRESPIRABLE"
+	if evanoui:
+		message = "VOUS AVEZ PERDU CONNAISSANCE   %s recommencer" % _touche("interagir")
+	_voile.afficher(0.0 if evanoui else souffle, message)
 
 
 func prendre_echelle(nouvelle: Echelle) -> void:
@@ -77,6 +91,9 @@ func _quitter_si_proche() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if evanoui:
+		_viseur.afficher("", false)
+		return
 	if not Input.is_action_pressed("avancer"):
 		_attendre_relache = false
 	if echelle != null:

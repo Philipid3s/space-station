@@ -23,6 +23,8 @@ func _initialize() -> void:
 	var parties: PackedStringArray = OS.get_cmdline_user_args()
 	if parties.is_empty() or "visite" in parties:
 		await _visiter()
+	if parties.is_empty() or "courant" in parties:
+		await _couper_le_courant()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -125,6 +127,43 @@ func _visiter() -> void:
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y - 9.0) < 0.1, "l'ascenseur remonte le joueur")
 	await _aller([Vector3(-0.6, 9, -2.4)])
+
+
+## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.
+func _couper_le_courant() -> void:
+	_joueur.global_position = _station.plan.poses["technique"] * Vector3(0, 0.05, -2.0)
+	await _attendre(0.3)
+	await _aller_dans("technique", [Vector2(-0.6, -4.9)])
+	var commande: Interactif = _station.get_node("technique/Pupitre/Commande")
+	_verifier(_lampes_allumees() > 20, "la station est éclairée au départ")
+	await _utiliser(commande)
+	_verifier(_lampes_allumees() > 0, "le réacteur ralentit avant de s'arrêter")
+	await _attendre(8.0)
+	_verifier(_lampes_allumees() == 0, "couper le réacteur plonge la station dans le noir")
+	_verifier(not _ascenseur.logique.en_service, "l'ascenseur s'arrête sans courant")
+	await _attendre(3.0)
+	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),
+		"le groupe électrogène allume toutes les lampes de secours, et rien d'autre")
+	# Le joueur retrouve la sortie, puis le pupitre, à la lumière rouge.
+	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-0.6, -4.9)])
+	await _utiliser(commande)
+	await _attendre(12.0)
+	_verifier(_lampes_allumees() > 20, "relancer le réacteur rallume la station")
+	_verifier(_ascenseur.logique.en_service, "l'ascenseur repart avec le courant")
+
+	# Un ascenseur coupé à la main le reste quand le courant revient.
+	_ascenseur._basculer_service()
+	_ascenseur.alimenter(false)
+	_ascenseur.alimenter(true)
+	_verifier(not _ascenseur.logique.en_service, "la coupure à la main survit à une panne")
+	_ascenseur._basculer_service()
+
+
+func _lampes_allumees() -> int:
+	var total: int = 0
+	for lampe: Node in _station.find_children("*", "Light3D", true, false):
+		total += 1 if (lampe as Light3D).is_visible_in_tree() else 0
+	return total
 
 
 ## Lavabo, douche, puis toilettes : la porte s'ouvre, se referme derrière le joueur et le laisse ressortir.

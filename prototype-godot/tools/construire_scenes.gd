@@ -128,6 +128,9 @@ func _colonne() -> Node3D:
 			a.cylindre(r, "Tuyau", 0.06, h, Vector3(x, y + h / 2, 1.28), "tuyau", false)
 		a.texte(r, "Niveau", "NIVEAU %s" % ("0" if y == bas else "1"), _pose(-1.71, y + 1.7, 0, -90), 0.3, POCHOIR)
 		a.texte(r, "Echelle_texte", "ÉCHELLE", _pose(X_ECHELLE, y + 2.4, 1.21), 0.16, POCHOIR)
+	for y: float in [bas, haut]:
+		a.secours(r, Vector3(1.7, y + h, -2.7))
+		a.secours(r, Vector3(-0.9, y + h, 2.7))
 	return r
 
 
@@ -251,6 +254,7 @@ func _culture() -> Node3D:
 		r.add_child(lueur, true)
 	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
+	a.secours(r, Vector3(0, 3.0, -4.1))
 	return r
 
 
@@ -270,6 +274,7 @@ func _cuisine() -> Node3D:
 	a.boite(r, "Etagere", Vector3(2.0, 0.05, 0.35), Vector3(2.6, 1.7, -6.9), "inox", false)
 	a.neon(r, Vector3(-1.2, 2.9, -2.8), CHAUD, 1.5, 6.5, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), CHAUD, 1.0, 6.0, "neon_chaud")
+	a.secours(r, Vector3(0.4, 3.0, -4.5))
 	return r
 
 
@@ -283,9 +288,31 @@ func _technique() -> Node3D:
 	a.boite(r, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(-1.75, 1.3, -6.59), "ecran", false)
 	for y: float in [2.45, 2.65]:
 		a.boite(r, "Tuyau", Vector3(0.1, 0.1, 5.0), Vector3(-1.8, y, -5.0), "tuyau", false)
+	# Pupitre du réacteur, tourné vers l'allée.
+	var pupitre: PupitreReacteur = PupitreReacteur.new()
+	pupitre.name = "Pupitre"
+	pupitre.transform = _pose(-1.95, 0, -4.9, 90)
+	r.add_child(pupitre)
+	a.boite(pupitre, "Caisson", Vector3(0.8, 1.75, 0.35), Vector3(0, 0.875, 0), "machine")
+	a.boite(pupitre, "Vitre", Vector3(0.64, 0.42, 0.02), Vector3(0, 1.48, 0.175), "sombre", false)
+	var titres: Label3D = a.texte(pupitre, "Titres", "RÉACTEUR\nSECOURS\nPRODUIT\nDEMANDE\nOXYGÈNE\nEAU",
+		_pose(-0.29, 1.48, 0.19), 0.045, VERT)
+	titres.shaded = false
+	titres.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var valeurs: Label3D = a.texte(pupitre, "Valeurs", "", _pose(0.29, 1.48, 0.19), 0.045, VERT)
+	valeurs.shaded = false
+	valeurs.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	a.bouton(pupitre, "Commande", _pose(0, 1.08, 0.2), "voyant_rouge")
+	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.86, 0.18), 0.07, POCHOIR)
 	# Le côté droit reste libre pour la filtration de l'eau (étape 5).
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
+	# Groupe électrogène : il allume les lampes de secours quand le réacteur s'arrête.
+	a.boite(r, "Groupe_electrogene", Vector3(1.2, 0.95, 0.7), Vector3(3.0, 0.475, -6.65), "machine")
+	a.boite(r, "Bande_groupe", Vector3(1.22, 0.1, 0.72), Vector3(3.0, 0.75, -6.65), "jaune", false)
+	a.cylindre(r, "Echappement", 0.06, 2.1, Vector3(3.4, 1.95, -6.75), "tuyau", false)
+	a.texte(r, "Texte_groupe", "SECOURS", _pose(3.0, 0.45, -6.29), 0.16, POCHOIR)
+	a.secours(r, Vector3(0, 3.0, -4.0))
 	return r
 
 
@@ -311,6 +338,7 @@ func _sanitaire() -> Node3D:
 
 	_douche(_cabine(r, "Douche", "gauche"), 1.0)
 	_toilettes(_cabine(r, "Toilettes", "droite"), -1.0)
+	a.secours(r, Vector3(0, 3.0, -3.0))
 	return r
 
 
@@ -396,6 +424,8 @@ func _bras() -> Node3D:
 		a.boite(r, "Conduite", Vector3(0.12, 0.12, 11.6), Vector3(x, 2.75, -6), "tuyau", false)
 	for z: float in [-0.6, -11.4]:
 		a.boite(r, "Marquage", Vector3(2.6, 0.006, 0.18), Vector3(0, 0.004, z), "jaune", false)
+	for z: float in [-4.0, -8.0]:
+		a.secours(r, Vector3(0, 3.0, z), 5.0)
 	return r
 
 
@@ -432,6 +462,8 @@ func _baie() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -2.4), BLANC, 1.4, 7.5, "neon_blanc", true)
 	a.neon(r, Vector3(-2.8, 2.9, -7.2), CHAUD, 0.6, 4.0, "neon_chaud")
 	a.neon(r, Vector3(0, 2.9, -7.4), Color(1.0, 0.4, 0.25), 0.9, 3.5, "neon_chaud")
+	a.secours(r, Vector3(1.6, 3.0, -3.6))
+	a.secours(r, Vector3(0.9, 3.0, -7.4), 4.0)
 	return r
 
 
@@ -463,6 +495,11 @@ func _joueur() -> Node3D:
 	viseur.name = "Viseur"
 	viseur.set_anchors_preset(Control.PRESET_FULL_RECT)
 	viseur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var voile: Voile = Voile.new()
+	voile.name = "Voile"
+	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	interface.add_child(voile)
 	interface.add_child(viseur)
 	return j
 
