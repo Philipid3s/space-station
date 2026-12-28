@@ -302,26 +302,47 @@ func _culture() -> Node3D:
 	return r
 
 
+## Réfectoire : les tables à l'entrée, puis le bar, et la cuisine derrière lui, avec le passage à droite.
 func _cuisine() -> Node3D:
 	var r: Node3D = _module("cuisine")
 	var a: Atelier = _atelier
-	# Comptoir : les clients côté entrée, le joueur derrière, passage à droite.
-	a.boite(r, "Comptoir", Vector3(5.0, 1.0, 0.6), Vector3(-1.2, 0.5, -3.9), "machine")
-	a.boite(r, "Plateau", Vector3(5.1, 0.06, 0.8), Vector3(-1.2, 1.03, -3.85), "inox")
-	for x: float in [-2.6, -1.5, -0.4, 0.7]:
-		a.cylindre(r, "Pied", 0.05, 0.7, Vector3(x, 0.35, -2.95), "sombre", false)
-		a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(x, 0.74, -2.95), "tuyau")
+	for s: int in [-1, 1]:
+		_table(r, "Table_2", Vector3(s * 2.2, 0, -2.5), 2)
+		_table(r, "Table_4", Vector3(s * 2.75, 0, -4.8), 4)
+	a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine")
+	a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox")
+	for k: int in 6:
+		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.7)
 	a.boite(gauche, "Machine_a_pate", Vector3(1.6, 1.9, 0.9), Vector3(0, 0.95, 0.45), "machine")
 	a.boite(gauche, "Cadran", Vector3(0.5, 0.35, 0.04), Vector3(0, 1.45, 0.91), "ecran", false)
 	a.cylindre(gauche, "Cuve", 0.45, 0.8, Vector3(0, 2.3, 0.47), "inox", false)
-	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.6)
-	a.boite(droite, "Plan_de_travail", Vector3(2.0, 0.92, 0.7), Vector3(0, 0.46, 0.35), "inox")
-	a.boite(droite, "Etagere", Vector3(2.0, 0.05, 0.35), Vector3(0, 1.7, 0.175), "inox", false)
-	a.neon(r, Vector3(-1.2, 2.9, -2.8), CHAUD, 1.5, 6.5, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -6.0), CHAUD, 1.0, 6.0, "neon_chaud")
-	a.secours(r, Vector3(0.4, 3.0, -4.5))
+	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
+	a.boite(droite, "Plan_de_travail", Vector3(3.0, 0.92, 0.7), Vector3(0, 0.46, 0.35), "inox")
+	a.boite(droite, "Etagere", Vector3(3.0, 0.05, 0.35), Vector3(0, 1.7, 0.175), "inox", false)
+	a.neon(r, Vector3(0, 2.9, -3.4), CHAUD, 1.3, 7.0, "neon_chaud", true)
+	a.neon(r, Vector3(-1.2, 2.9, -6.8), CHAUD, 1.4, 7.0, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -9.9), CHAUD, 1.0, 6.5, "neon_chaud")
+	a.secours(r, Vector3(0.5, 3.0, -5.0), 7.0)
+	a.secours(r, Vector3(0.5, 3.0, -9.0), 6.0)
 	return r
+
+
+## Petite table de réfectoire. « places » : 2 (de part et d'autre) ou 4 (deux de chaque côté).
+func _table(parent: Node3D, nom: String, position: Vector3, places: int) -> void:
+	var a: Atelier = _atelier
+	var largeur: float = 0.7 if places == 2 else 1.3
+	a.boite(parent, nom, Vector3(largeur, 0.05, 0.75), position + Vector3(0, 0.75, 0), "inox")
+	a.cylindre(parent, "Pied_table", 0.06, 0.72, position + Vector3(0, 0.36, 0), "sombre")
+	for s: int in [-1, 1]:
+		for x: float in ([0.0] if places == 2 else [-0.35, 0.35]):
+			_tabouret(parent, position + Vector3(x, 0, s * 0.62), 0.46)
+
+
+## « hauteur » : milieu de l'assise.
+func _tabouret(parent: Node3D, position: Vector3, hauteur: float) -> void:
+	_atelier.cylindre(parent, "Pied", 0.05, hauteur - 0.04, position + Vector3(0, (hauteur - 0.04) / 2.0, 0), "sombre", false)
+	_atelier.cylindre(parent, "Tabouret", 0.19, 0.08, position + Vector3(0, hauteur, 0), "tuyau")
 
 
 func _technique() -> Node3D:

@@ -37,8 +37,8 @@ func _initialize() -> void:
 
 func _visiter() -> void:
 	# Les quatre modules du haut.
-	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(2.4, -2.8), Vector2(2.4, -5.5), Vector2(-1, -5.8)])
-	await _aller_dans("cuisine", [Vector2(2.4, -5.5), Vector2(2.4, -2.8), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -6.1), Vector2(4.2, -6.2), Vector2(4.2, -9.2), Vector2(-2, -9.3)])
+	await _aller_dans("cuisine", [Vector2(4.2, -9.2), Vector2(4.2, -6.2), Vector2(0, -6.1), Vector2(0, 0.8)])
 	await _aller_dans("culture", [Vector2(0, 0.8), Vector2(0, -4.0), Vector2(0, -7.4), Vector2(0, 0.8)])
 	await _aller([Vector3(-0.2, 9, 3.0)])
 	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(1.0, -4.5), Vector2(2.8, -4.6)])
