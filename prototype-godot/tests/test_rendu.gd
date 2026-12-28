@@ -1,0 +1,94 @@
+extends CasTest
+## Cherche les surfaces superposées : deux faces de matières différentes, au même endroit et tournées
+## du même côté, clignotent à l'écran quand le joueur bouge.
+
+const ECART: float = 0.001
+const SURFACE_MIN: float = 0.0005
+
+
+func test_aucune_surface_superposee_ne_clignote() -> void:
+	var faces: Array[Dictionary] = []
+	var plan: PlanStation = PlanStation.depuis_fichiers()
+	var modeles: Dictionary = {PlanStation.COLONNE: PlanStation.COLONNE}
+	for piece: Dictionary in Reglages.charger("res://data/station.json")["pieces"]:
+		modeles[piece["id"]] = piece["module"]
+	for id: String in plan.pieces:
+		_relever("res://scenes/modules/%s.tscn" % modeles[id], id, plan.poses[id], faces)
+		var raccords: Dictionary[String, Transform3D] = PlanStation.raccords(plan.pieces[id])
+		for nom: String in raccords:
+			if plan.est_libre(id, nom):
+				_relever("res://scenes/modules/bouchon.tscn", "%s/%s" % [id, nom], plan.poses[id] * raccords[nom], faces)
+	verifier(faces.size() > 1000, "les faces sont bien relevées")
+
+	# Les faces d'un même plan sont comparées entre elles seulement.
+	var par_plan: Dictionary[Vector4i, Array] = {}
+	for face: Dictionary in faces:
+		var n: Vector3 = face["normale"]
+		var cle: Vector4i = Vector4i(roundi(n.x * 100), roundi(n.y * 100), roundi(n.z * 100), roundi(face["distance"] * 100))
+		par_plan.get_or_add(cle, []).append(face)
+	var trouvees: Dictionary[String, bool] = {}
+	for groupe: Array in par_plan.values():
+		for i: int in groupe.size():
+			for j: int in range(i + 1, groupe.size()):
+				if _se_superposent(groupe[i], groupe[j]):
+					trouvees["%s et %s" % [groupe[i]["nom"], groupe[j]["nom"]]] = true
+	for paire: String in trouvees:
+		verifier(false, paire)
+
+
+func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[Dictionary]) -> void:
+	var racine: Node3D = (load(chemin) as PackedScene).instantiate()
+	var modele_colonne: bool = chemin.ends_with("colonne.tscn")
+	var niveau_haut: float = Reglages.charger("res://data/modules.json")["colonne"]["niveaux"]["haut"]
+	for image: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+		if not image.mesh is BoxMesh:
+			continue
+		var place: Transform3D = Transform3D.IDENTITY
+		var noeud: Node = image
+		while noeud != racine:
+			place = (noeud as Node3D).transform * place
+			noeud = noeud.get_parent()
+		var sol: float = pose.origin.y
+		if modele_colonne and place.origin.y > niveau_haut - 0.01:
+			sol += niveau_haut
+		place = pose * place
+		var demi: Vector3 = (image.mesh as BoxMesh).size / 2.0
+		for axe: int in 3:
+			for sens: float in [-1.0, 1.0]:
+				var normale: Vector3 = place.basis[axe] * sens
+				var centre: Vector3 = place.origin + normale * demi[axe]
+				# Une face posée sur le sol est invisible.
+				if normale.y < -0.999 and absf(centre.y - sol) < ECART:
+					continue
+				var u: Vector3 = place.basis[(axe + 1) % 3] * demi[(axe + 1) % 3]
+				var v: Vector3 = place.basis[(axe + 2) % 3] * demi[(axe + 2) % 3]
+				var nom: String = "%s:%s" % [prefixe, racine.get_path_to(image)]
+				faces.append({"nom": nom, "matiere": _signature(image.material_override as StandardMaterial3D),
+					"normale": normale, "distance": centre.dot(normale),
+					"coins": [centre - u - v, centre + u - v, centre + u + v, centre - u + v]})
+	racine.free()
+
+
+## Deux matières identiques peuvent se superposer sans clignoter : elles donnent la même couleur.
+func _signature(matiere: StandardMaterial3D) -> String:
+	var texture: NoiseTexture2D = matiere.albedo_texture as NoiseTexture2D
+	var couleurs: PackedColorArray = texture.color_ramp.colors if texture != null else PackedColorArray([matiere.albedo_color])
+	return "%s %s %s" % [couleurs, matiere.roughness, matiere.metallic]
+
+
+func _se_superposent(a: Dictionary, b: Dictionary) -> bool:
+	if a["matiere"] == b["matiere"] or absf(a["distance"] - b["distance"]) > ECART:
+		return false
+	var normale: Vector3 = a["normale"]
+	var x: Vector3 = ((a["coins"][1] as Vector3) - (a["coins"][0] as Vector3)).normalized()
+	var y: Vector3 = normale.cross(x)
+	var formes: Array[PackedVector2Array] = []
+	for face: Dictionary in [a, b]:
+		var forme: PackedVector2Array = []
+		for coin: Vector3 in face["coins"]:
+			forme.append(Vector2(coin.dot(x), coin.dot(y)))
+		formes.append(forme)
+	var aire: float = 0.0
+	for commun: PackedVector2Array in Geometry2D.intersect_polygons(formes[0], formes[1]):
+		aire += PlanStation._aire(commun)
+	return aire > SURFACE_MIN

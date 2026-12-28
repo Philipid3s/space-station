@@ -71,7 +71,7 @@ func _bouchon() -> Node3D:
 	var g: Dictionary = _modules["gabarit"]
 	var l: float = g["passage_largeur"]
 	var h: float = g["passage_hauteur"]
-	_atelier.boite(r, "Panneau", Vector3(l, h, 0.1), Vector3(0, h / 2, 0.06), "machine")
+	_atelier.boite(r, "Panneau", Vector3(l, h - 0.01, 0.09), Vector3(0, (h - 0.01) / 2, 0.065), "machine")
 	_atelier.boite(r, "Bande", Vector3(l, 0.14, 0.02), Vector3(0, 1.05, 0.12), "jaune", false)
 	for x: float in [-0.65, 0.65]:
 		for y: float in [0.15, 0.8, 1.5, 2.15]:
@@ -174,7 +174,7 @@ func _ascenseur(r: Node3D, bas: float, haut: float) -> void:
 		var y: float = asc.hauteurs[n]
 		var porte: AnimatableBody3D = a.mobile(asc, "Porte_%d" % n, Vector3(X_ASCENSEUR, y + 1.1, -1.15))
 		a.plaque(porte, "Panneau", Vector3(1.2, 2.2, 0.06), Vector3.ZERO, "inox")
-		a.boite(porte, "Bande", Vector3(1.2, 0.12, 0.07), Vector3(0, -0.2, 0), "jaune", false)
+		a.boite(porte, "Bande", Vector3(1.18, 0.12, 0.07), Vector3(0, -0.2, 0), "jaune", false)
 		a.zone(asc, "Seuil_%d" % n, Vector3(1.2, 2.0, 0.3), Vector3(X_ASCENSEUR, y + 1.1, -1.1))
 		a.bouton(asc, "Appel_%d" % n, _pose(0.3, y + 1.2, -1.24, 180), "voyant_vert")
 		a.bouton(asc, "Coupure_%d" % n, _pose(0.85, y + 1.2, -1.24, 180), "voyant_rouge")
@@ -323,7 +323,7 @@ func _baie() -> Node3D:
 	for s: int in [-1, 1]:
 		a.boite(r, "Cloison", Vector3(0.12, h, 3.0), Vector3(s * 1.56, h / 2, -7.35), "mur")
 		a.boite(r, "Facade", Vector3(0.75, h, 0.12), Vector3(s * 1.245, h / 2, z_sas), "mur")
-		a.boite(r, "Montant", Vector3(0.1, 2.2, 0.2), Vector3(s * 0.92, 1.1, z_sas), "jaune", false)
+		a.boite(r, "Montant", Vector3(0.14, 2.24, 0.2), Vector3(s * 0.92, 1.12, z_sas), "jaune", false)
 		a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine")
 		a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(s * 2.9, 0.45, -7.9), "tuyau")
 	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
@@ -334,7 +334,7 @@ func _baie() -> Node3D:
 	r.add_child(porte)
 	var panneau: AnimatableBody3D = a.mobile(porte, "Panneau", Vector3(0, 1.1, 0))
 	a.plaque(panneau, "Plaque", Vector3(1.74, 2.2, 0.07), Vector3.ZERO, "inox")
-	a.boite(panneau, "Bande", Vector3(1.74, 0.14, 0.08), Vector3(0, -0.1, 0), "jaune", false)
+	a.boite(panneau, "Bande", Vector3(1.72, 0.14, 0.08), Vector3(0, -0.1, 0), "jaune", false)
 	a.zone(porte, "Seuil", Vector3(1.7, 2.0, 0.5), Vector3(0, 1.1, 0))
 	a.bouton(porte, "Bouton_salle", _pose(1.25, 1.2, 0.1), "voyant_vert")
 	a.bouton(porte, "Bouton_sas", _pose(1.25, 1.2, -0.1, 180), "voyant_vert")

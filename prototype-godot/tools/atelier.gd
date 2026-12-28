@@ -205,11 +205,14 @@ func mur(parent: Node3D, nom: String, a: Vector2, b: Vector2, y: float, perce: b
 	var pl: float = gabarit["passage_largeur"]
 	var ph: float = gabarit["passage_hauteur"]
 	var reste: float = (longueur - pl) / 2.0
+	# Le cadre dépasse du mur de tous les côtés visibles : deux faces au même endroit clignoteraient.
+	var zc: float = (e + 0.07) / 2.0
+	var ec: float = e + 0.05
 	for s: int in [-1, 1]:
 		boite(repere, "Cote", Vector3(reste, h, e), Vector3(s * (pl + reste) / 2.0, h / 2, e / 2), "mur")
-		boite(repere, "Montant", Vector3(0.12, ph, e + 0.06), Vector3(s * (pl / 2 + 0.06), ph / 2, e / 2 + 0.03), "jaune", false)
+		boite(repere, "Montant", Vector3(0.14, ph, ec), Vector3(s * (pl / 2 + 0.05), ph / 2, zc), "jaune", false)
 	boite(repere, "Linteau", Vector3(pl, h - ph, e), Vector3(0, (h + ph) / 2, e / 2), "mur")
-	boite(repere, "Traverse", Vector3(pl + 0.24, 0.12, e + 0.06), Vector3(0, ph + 0.06, e / 2 + 0.03), "jaune", false)
+	boite(repere, "Traverse", Vector3(pl + 0.24, 0.14, ec), Vector3(0, ph + 0.05, zc), "jaune", false)
 
 
 ## Coque d'un module : sol, plafond, murs percés aux raccords et repères des raccords.
