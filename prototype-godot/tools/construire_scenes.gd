@@ -370,7 +370,7 @@ func _cote_module(module: String, cote: String) -> Transform3D:
 	return PlanStation.raccords(def)[cote]
 
 
-## Cabine dans l'angle du fond, fermée par le mur latéral, le mur du fond et deux cloisons.
+## Cabine dans l'angle du fond, fermée par le mur latéral, le mur du fond, deux cloisons et une porte à boutons.
 ## Repère rendu : origine sur le mur latéral, à la cloison d'entrée ; +Z vers l'allée. Le fond de la
 ## pièce est vers +X à gauche et vers -X à droite.
 func _cabine(r: Node3D, nom: String, cote: String) -> Node3D:
@@ -384,6 +384,10 @@ func _cabine(r: Node3D, nom: String, cote: String) -> Node3D:
 	a.boite(c, "Jambage", Vector3(0.14, 2.4, 0.08), Vector3(sens * 0.03, 1.2, 1.6), "mur")
 	a.boite(c, "Facade", Vector3(1.0, 2.4, 0.08), Vector3(sens * 1.4, 1.2, 1.6), "mur")
 	a.boite(c, "Linteau", Vector3(0.8, 0.3, 0.08), Vector3(sens * 0.5, 2.25, 1.6), "mur")
+	var porte: Porte = _porte(c, "Porte", Vector3(sens * 0.5, 0, 1.6), 0.8,
+		"la douche" if nom == "Douche" else "les toilettes")
+	a.bouton(porte, "Bouton_salle", _pose(sens * 0.55, 1.2, 0.08), "voyant_vert")
+	a.bouton(porte, "Bouton_cabine", _pose(sens * 0.55, 1.2, -0.08, 180), "voyant_vert")
 	a.texte(c, "Texte", nom.to_upper() if nom == "Douche" else "WC", _pose(sens * 1.4, 1.75, 1.65), 0.24, POCHOIR)
 	return c
 
@@ -396,9 +400,6 @@ func _douche(c: Node3D, sens: float) -> void:
 	a.boite(c, "Bras", Vector3(0.03, 0.03, 0.36), Vector3(sens * 1.35, 2.18, 0.37), "inox", false)
 	a.cylindre(c, "Pomme", 0.11, 0.04, Vector3(sens * 1.35, 2.15, 0.55), "inox", false)
 	a.boite(c, "Mitigeur", Vector3(0.24, 0.07, 0.08), Vector3(sens * 1.35, 1.05, 0.2), "inox", false)
-	a.boite(c, "Tringle", Vector3(0.8, 0.025, 0.025), Vector3(sens * 0.5, 2.06, 1.6), "inox", false)
-	for k: int in 5:
-		a.cylindre(c, "Rideau", 0.042, 1.88, Vector3(sens * (0.6 + k * 0.066), 1.11, 1.59 + 0.02 * (k % 2)), "rideau", false)
 	_lampe(c, "Lampe", Vector3(sens * 1.0, 2.3, 0.8), 0.45, 2.2)
 
 
@@ -410,9 +411,6 @@ func _toilettes(c: Node3D, sens: float) -> void:
 	a.cylindre(c, "Conduite", 0.03, 1.4, Vector3(sens * 1.35, 1.65, 0.2), "tuyau", false)
 	a.boite(c, "Tube", Vector3(0.5, 0.05, 0.07), Vector3(sens * 0.7, 2.2, 0.185), "neon_blanc", false)
 	_lampe(c, "Lampe", Vector3(sens * 0.8, 2.1, 0.7), 0.5, 2.2)
-	var porte: Porte = _porte(c, "Porte_wc", Vector3(sens * 0.5, 0, 1.6), 0.8, "les toilettes")
-	a.bouton(porte, "Bouton_salle", _pose(sens * 0.55, 1.2, 0.08), "voyant_vert")
-	a.bouton(porte, "Bouton_cabine", _pose(sens * 0.55, 1.2, -0.08, 180), "voyant_vert")
 
 
 ## Porte coulissante de 2,1 m de haut, sans ses boutons.

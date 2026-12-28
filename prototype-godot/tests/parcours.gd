@@ -196,23 +196,28 @@ func _lampes_allumees() -> int:
 	return total
 
 
-## Lavabo, douche, puis toilettes : la porte s'ouvre, se referme derrière le joueur et le laisse ressortir.
+## Lavabo, puis chaque cabine : la porte s'ouvre, se referme derrière le joueur et le laisse ressortir.
 func _visiter_sanitaire() -> void:
 	await _aller_dans("sanitaire", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(0, -3.9)])
-	await _aller_cabine("Douche", 1.0, [Vector2(0.4, 2.3), Vector2(0.4, 1.1), Vector2(1.3, 0.9), Vector2(0.4, 1.1), Vector2(0.4, 2.3)])
-	var porte: Porte = _station.get_node("sanitaire/Toilettes/Porte_wc")
-	await _aller_cabine("Toilettes", -1.0, [Vector2(0.7, 2.5)])
+	await _essayer_cabine("Douche", 1.0)
+	await _essayer_cabine("Toilettes", -1.0)
+	await _aller_dans("sanitaire", [Vector2(0, -2.0), Vector2(0, 0.8)])
+
+
+func _essayer_cabine(nom: String, sens: float) -> void:
+	var porte: Porte = _station.get_node("sanitaire/%s/Porte" % nom)
+	await _aller_cabine(nom, sens, [Vector2(0.7, 2.5)])
+	_verifier(porte.est_fermee(), "%s : fermée au départ" % nom)
 	await _utiliser(porte.get_node("Bouton_salle"))
 	await _attendre(1.5)
-	_verifier(porte.est_ouverte(), "la porte des toilettes s'ouvre")
-	await _aller_cabine("Toilettes", -1.0, [Vector2(0.5, 2.3), Vector2(0.5, 0.7)])
+	_verifier(porte.est_ouverte(), "%s : la porte s'ouvre" % nom)
+	await _aller_cabine(nom, sens, [Vector2(0.5, 2.3), Vector2(0.5, 0.7)])
 	await _utiliser(porte.get_node("Bouton_cabine"))
 	await _attendre(1.5)
-	_verifier(not porte.ouverte, "la porte des toilettes se referme derrière le joueur")
+	_verifier(porte.est_fermee(), "%s : la porte se referme derrière le joueur" % nom)
 	await _utiliser(porte.get_node("Bouton_cabine"))
 	await _attendre(1.5)
-	await _aller_cabine("Toilettes", -1.0, [Vector2(0.5, 0.9), Vector2(0.5, 2.3)])
-	await _aller_dans("sanitaire", [Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller_cabine(nom, sens, [Vector2(0.5, 0.9), Vector2(0.5, 2.3)])
 
 
 ## Trajet dans le repère d'une cabine : x depuis sa cloison d'entrée, y vers l'allée.

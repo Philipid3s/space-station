@@ -21,7 +21,6 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("jaune", Color(0.75, 0.52, 0.06), 0.1, 0.7, 0.8)
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
-	_metal("rideau", Color(0.60, 0.57, 0.40), 0.0, 0.55, 1.0)
 	_vitre("vitre", Color(0.55, 0.75, 0.70, 0.16))
 	_lumineux("neon_blanc", Color(0.85, 0.95, 1.0), 3.0)
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
