@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[sub_resource type="Gradient" id="Gradient_c0qn2"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.2992, 0.2856, 0.23120001, 0.68, 0.44, 0.42, 0.34, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_1u8rm"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_6hocr"]
+noise = SubResource("FastNoiseLite_1u8rm")
+color_ramp = SubResource("Gradient_c0qn2")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u26ch"]
+albedo_texture = SubResource("NoiseTexture2D_6hocr")
+metallic = 0.35
+roughness = 0.6
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_xeiwi"]
+size = Vector3(1.6, 2.3, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_krb0a"]
+size = Vector3(1.6, 2.3, 0.1)
+
+[sub_resource type="Gradient" id="Gradient_kr6on"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.51, 0.3536, 0.040799998, 0.68, 0.75, 0.52, 0.06, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_bipfu"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ma1ff"]
+noise = SubResource("FastNoiseLite_bipfu")
+color_ramp = SubResource("Gradient_kr6on")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rxky6"]
+albedo_texture = SubResource("NoiseTexture2D_ma1ff")
+metallic = 0.1
+roughness = 0.7
+uv1_scale = Vector3(0.8, 0.8, 0.8)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_1hshg"]
+size = Vector3(1.6, 0.14, 0.02)
+
+[sub_resource type="Gradient" id="Gradient_5swre"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.061200004, 0.061200004, 0.061200004, 0.68, 0.09, 0.09, 0.09, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_bkxfa"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_lopnf"]
+noise = SubResource("FastNoiseLite_bkxfa")
+color_ramp = SubResource("Gradient_5swre")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sph3q"]
+albedo_texture = SubResource("NoiseTexture2D_lopnf")
+metallic = 0.4
+roughness = 0.6
+uv1_scale = Vector3(0.8, 0.8, 0.8)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_rxs5h"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_q1qy8"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mmdwi"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_70ebj"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_75vev"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jehdf"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qo5ms"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jchon"]
+size = Vector3(0.06, 0.06, 0.03)
+
+[node name="Bouchon" type="Node3D" unique_id=1045562933]
+
+[node name="Panneau" type="StaticBody3D" parent="." unique_id=714048393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.06)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Panneau" unique_id=2003596542]
+material_override = SubResource("StandardMaterial3D_u26ch")
+mesh = SubResource("BoxMesh_xeiwi")
+
+[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=1526719774]
+shape = SubResource("BoxShape3D_krb0a")
+
+[node name="Bande" type="MeshInstance3D" parent="." unique_id=1578840407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.12)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_1hshg")
+
+[node name="Boulon" type="MeshInstance3D" parent="." unique_id=1460116424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.15, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_rxs5h")
+
+[node name="Boulon2" type="MeshInstance3D" parent="." unique_id=1652091066]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.8, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_q1qy8")
+
+[node name="Boulon3" type="MeshInstance3D" parent="." unique_id=2061581818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 1.5, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_mmdwi")
+
+[node name="Boulon4" type="MeshInstance3D" parent="." unique_id=2016177568]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 2.15, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_70ebj")
+
+[node name="Boulon5" type="MeshInstance3D" parent="." unique_id=182613002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.15, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_75vev")
+
+[node name="Boulon6" type="MeshInstance3D" parent="." unique_id=1162753253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.8, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_jehdf")
+
+[node name="Boulon7" type="MeshInstance3D" parent="." unique_id=1951136608]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 1.5, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_qo5ms")
+
+[node name="Boulon8" type="MeshInstance3D" parent="." unique_id=1197069946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 2.15, 0.12)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("BoxMesh_jchon")
+
+[node name="Texte" type="Label3D" parent="." unique_id=1098798172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0.13)
+pixel_size = 0.00171875
+shaded = true
+modulate = Color(0.72, 0.7, 0.6, 1)
+text = "RACCORD LIBRE"
+font_size = 64
+outline_size = 0

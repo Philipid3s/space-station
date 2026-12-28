@@ -3,7 +3,7 @@ extends CasTest
 
 func test_reglages_lisibles() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/prototype.json")
-	verifier(reglages.has("station"), "prototype.json contient la section station")
+	verifier(reglages.has("joueur"), "prototype.json contient la section joueur")
 
 
 func test_fichier_absent_renvoie_un_dictionnaire_vide() -> void:
@@ -17,5 +17,5 @@ func test_scene_principale_se_charge() -> void:
 	if scene == null:
 		return
 	var racine: Node = scene.instantiate()
-	verifier(racine.has_node("Camera"), "la scène principale a une caméra")
+	verifier(racine.has_node("Joueur"), "la scène principale a un joueur")
 	racine.free()

@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/joueur.gd" id="1_uj1k6"]
+[ext_resource type="Script" path="res://scripts/viseur.gd" id="2_2y66e"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ivebw"]
+radius = 0.3
+height = 1.75
+
+[node name="Joueur" type="CharacterBody3D" unique_id=570840035]
+collision_layer = 4
+floor_snap_length = 0.3
+script = ExtResource("1_uj1k6")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=788000262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("CapsuleShape3D_ivebw")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1495433609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+
+[node name="Visee" type="RayCast3D" parent="Camera" unique_id=1205504865]
+collision_mask = 3
+
+[node name="Interface" type="CanvasLayer" parent="." unique_id=1973264938]
+
+[node name="Viseur" type="Control" parent="Interface" unique_id=1232044527]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_2y66e")

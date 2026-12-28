@@ -1,0 +1,193 @@
+extends SceneTree
+## Joue la visite de la station comme le ferait Julien : touches, regard et bouton d'interaction.
+## Code de sortie : 0 si tout le trajet passe, 1 sinon.
+##
+## Après la visite, le joueur est poussé au hasard contre les murs de chaque pièce, pour vérifier
+## qu'il ne traverse rien. Le tirage est fixe : deux lancements donnent le même résultat.
+
+const IMAGES: int = 60
+
+var _station: Station
+var _joueur: Joueur
+var _ascenseur: AscenseurVue
+var _echecs: PackedStringArray = []
+
+
+func _initialize() -> void:
+	_station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
+	root.add_child(_station)
+	await _attendre(0.5)
+	_joueur = _station.get_node("Joueur")
+	_ascenseur = _station.get_node("colonne/Ascenseur")
+	await _visiter()
+	await _bousculer()
+	for echec: String in _echecs:
+		print("ECHEC  " + echec)
+	print("Parcours : %d échecs" % _echecs.size())
+	quit(1 if _echecs.size() > 0 else 0)
+
+
+func _visiter() -> void:
+	# Les trois modules du haut.
+	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(2.4, -2.8), Vector2(2.4, -5.5), Vector2(-1, -5.8)])
+	await _aller_dans("cuisine", [Vector2(2.4, -5.5), Vector2(2.4, -2.8), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller_dans("culture", [Vector2(0, 0.8), Vector2(0, -4.0), Vector2(0, -7.4), Vector2(0, 0.8)])
+	await _aller([Vector3(-0.2, 9, 3.0)])
+	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(1.0, -4.5), Vector2(2.8, -4.6)])
+	await _aller_dans("technique", [Vector2(1.0, -4.5), Vector2(0, -2.0), Vector2(0, 0.8)])
+
+	# Descente en ascenseur jusqu'à la baie.
+	await _aller([Vector3(-2.8, 9, -1.8), Vector3(-0.6, 9, -2.2), Vector3(-0.6, 9, -0.2)])
+	await _utiliser(_ascenseur.get_node("Cabine/Commande"))
+	await _attendre(9.0)
+	_verifier(absf(_joueur.global_position.y) < 0.1, "l'ascenseur amène le joueur en bas")
+	await _aller([Vector3(-0.6, 0, -2.4)])
+	await _aller_dans("bras_a", [Vector2(0, 0.6), Vector2(0, -6), Vector2(0, -11.5)])
+	await _aller_dans("baie_a1", [Vector2(0, -2.0), Vector2(0.4, -4.6)])
+	var sas: Porte = _station.get_node("baie_a1/Porte_sas")
+	await _utiliser(sas.get_node("Bouton_salle"))
+	await _attendre(1.5)
+	await _aller_dans("baie_a1", [Vector2(0, -4.8), Vector2(0, -7.4)])
+	await _utiliser(sas.get_node("Bouton_sas"))
+	await _attendre(1.5)
+	_verifier(not sas.ouverte, "le sas se referme derrière le joueur")
+	await _utiliser(sas.get_node("Bouton_sas"))
+	await _attendre(1.5)
+	await _aller_dans("baie_a1", [Vector2(0, -4.6), Vector2(0, -0.5)])
+	await _aller_dans("bras_a", [Vector2(0, -6), Vector2(0, 0.6)])
+
+	# Ascenseur coupé : la cabine ne répond plus, retour par l'échelle.
+	await _aller([Vector3(0.6, 0, -2.2)])
+	await _utiliser(_ascenseur.get_node("Coupure_0"))
+	_verifier(not _ascenseur.logique.en_service, "la coupure arrête l'ascenseur")
+	await _aller([Vector3(-0.6, 0, -2.2), Vector3(-0.6, 0, -0.2)])
+	_verifier(not (_ascenseur.get_node("Cabine/Commande") as Interactif).actif, "la commande est éteinte")
+	await _aller([Vector3(-0.6, 0, -2.2), Vector3(2.7, 0, -1.6), Vector3(2.7, 0, 1.6), Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+	var echelle: Echelle = _station.get_node("colonne/Echelle")
+	await _utiliser(echelle.get_node("Prise"))
+	_verifier(_joueur.echelle == echelle, "le joueur prend l'échelle")
+	await _appuyer("avancer", 6.5)
+	_verifier(_joueur.echelle == null and _joueur.global_position.y > 8.9, "l'échelle ramène le joueur en haut")
+	await _aller([Vector3(1.1, 9, 2.4)])
+
+	# Marcher dans le puits : l'échelle rattrape le joueur, qui peut redescendre.
+	_regarder(Vector3(1.1, 10, -0.6))
+	await _appuyer("avancer", 1.2)
+	_verifier(_joueur.echelle == echelle or _joueur.global_position.y > 8.9, "le joueur ne tombe pas dans le puits")
+	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.75)])
+	await _utiliser(echelle.get_node("Prise"))
+	await _appuyer("reculer", 6.5)
+	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "l'échelle descend aussi")
+
+	# Remise en service et appel de la cabine depuis l'autre niveau.
+	await _aller([Vector3(1.1, 0, 2.2), Vector3(2.7, 0, 1.6), Vector3(2.7, 0, -1.6), Vector3(0.6, 0, -2.2)])
+	await _utiliser(_ascenseur.get_node("Coupure_0"))
+	_ascenseur.logique.appeler(1)
+	await _attendre(9.0)
+	_verifier(_ascenseur.logique.niveau == 1, "la cabine repart en haut à vide")
+	await _utiliser(_ascenseur.get_node("Appel_0"))
+	await _attendre(9.0)
+	_verifier(_ascenseur.logique.niveau == 0, "le bouton d'appel fait venir la cabine")
+	await _aller([Vector3(-0.6, 0, -2.2), Vector3(-0.6, 0, -0.2)])
+	await _utiliser(_ascenseur.get_node("Cabine/Commande"))
+	await _attendre(9.0)
+	_verifier(absf(_joueur.global_position.y - 9.0) < 0.1, "l'ascenseur remonte le joueur")
+	await _aller([Vector3(-0.6, 9, -2.4)])
+
+
+## Pousse le joueur au hasard dans chaque pièce, et vérifie qu'il reste dans la station.
+func _bousculer() -> void:
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 2026
+	var departs: Dictionary[String, Vector3] = {
+		"cuisine": Vector3(0, 0.05, -2), "culture": Vector3(0, 0.05, -4), "technique": Vector3(0, 0.05, -4),
+		"bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "colonne": Vector3(0, 0.05, -2.5)}
+	for id: String in departs:
+		_joueur.echelle = null
+		_joueur.velocity = Vector3.ZERO
+		_joueur.global_position = _station.plan.poses[id] * departs[id]
+		Input.action_press("avancer")
+		Input.action_press("courir")
+		for essai: int in 40:
+			_joueur.rotation.y = hasard.randf() * TAU
+			await _attendre(0.8)
+			var p: Vector3 = _joueur.global_position
+			if _station.plan.piece_au_point(p + Vector3.UP * 0.5) == "":
+				_echecs.append("sorti du décor depuis %s, en %s" % [id, p])
+				break
+		Input.action_release("avancer")
+		Input.action_release("courir")
+
+
+# --- Gestes du joueur ---
+
+func _attendre(secondes: float) -> void:
+	for i: int in roundi(secondes * IMAGES):
+		await physics_frame
+
+
+func _verifier(condition: bool, message: String) -> void:
+	print("%s  %s" % ["OK    " if condition else "ECHEC ", message])
+	if not condition:
+		_echecs.append("%s (joueur en %s)" % [message, _joueur.global_position])
+
+
+func _appuyer(action: String, secondes: float) -> void:
+	Input.action_press(action)
+	await _attendre(secondes)
+	Input.action_release(action)
+	await _attendre(0.2)
+
+
+func _regarder(point: Vector3) -> void:
+	var camera: Camera3D = _joueur.get_node("Camera")
+	var ecart: Vector3 = point - camera.global_position
+	_joueur.rotation.y = atan2(-ecart.x, -ecart.z)
+	camera.rotation.x = atan2(ecart.y, Vector2(ecart.x, ecart.z).length())
+
+
+func _aller_dans(id: String, points: Array) -> void:
+	var etapes: Array[Vector3] = []
+	for p: Vector2 in points:
+		etapes.append(_station.plan.poses[id] * Vector3(p.x, 0, p.y))
+	var avant: int = _echecs.size()
+	await _aller(etapes)
+	if _echecs.size() == avant:
+		print("OK      trajet dans %s" % id)
+
+
+func _aller(points: Array[Vector3]) -> void:
+	for point: Vector3 in points:
+		var reste: float = INF
+		Input.action_press("avancer")
+		for i: int in 12 * IMAGES:
+			var ecart: Vector3 = point - _joueur.global_position
+			reste = Vector2(ecart.x, ecart.z).length()
+			if reste < 0.15:
+				break
+			_joueur.rotation.y = atan2(-ecart.x, -ecart.z)
+			await physics_frame
+		Input.action_release("avancer")
+		await _attendre(0.25)
+		if reste >= 0.15:
+			_echecs.append("bloqué en %s en allant vers %s" % [_joueur.global_position, point])
+			_joueur.global_position = point + Vector3.UP * 0.05
+
+
+## Vise l'objet et appuie sur la touche d'interaction.
+func _utiliser(objet: Interactif) -> void:
+	_regarder(objet.global_position if objet.name != "Prise" else Vector3(
+		objet.global_position.x, _joueur.global_position.y + 1.4, objet.global_position.z))
+	await _attendre(0.1)
+	if _joueur.cible != objet:
+		_echecs.append("%s n'est pas visé depuis %s" % [objet.name, _joueur.global_position])
+		return
+	var touche: InputEventAction = InputEventAction.new()
+	touche.action = "interagir"
+	touche.pressed = true
+	Input.parse_input_event(touche)
+	await _attendre(0.1)
+	touche = touche.duplicate()
+	touche.pressed = false
+	Input.parse_input_event(touche)
+	await _attendre(0.1)

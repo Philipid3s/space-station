@@ -1,74 +1,407 @@
 extends SceneTree
-## Construit les scènes du projet. Relançable à volonté : chaque scène est réécrite en entier.
+## Construit toutes les scènes du projet. Relançable à volonté : chaque scène est réécrite en entier.
+## Les dimensions des modules viennent de data/modules.json.
+
+const BLANC: Color = Color(0.80, 0.92, 1.0)
+const CHAUD: Color = Color(1.0, 0.70, 0.38)
+const VERT: Color = Color(0.45, 1.0, 0.45)
+const POCHOIR: Color = Color(0.72, 0.70, 0.60)
+
+# Puits de la colonne, vus de dessus (x, z). L'ascenseur s'ouvre vers -Z, l'échelle vers +Z.
+const PUITS_ASCENSEUR: Rect2 = Rect2(-1.6, -1.1, 2.0, 2.2)
+const PUITS_ECHELLE: Rect2 = Rect2(0.5, -1.1, 1.2, 2.2)
+const TROU_ECHELLE: Rect2 = Rect2(0.5, -1.1, 1.2, 1.1)
+const X_ASCENSEUR: float = -0.6
+const X_ECHELLE: float = 1.1
+
+var _atelier: Atelier
+var _modules: Dictionary
+var _echecs: int = 0
 
 
 func _initialize() -> void:
-	var erreur: Error = _enregistrer(_scene_principale(), "res://scenes/main.tscn")
-	quit(0 if erreur == OK else 1)
+	_modules = Reglages.charger("res://data/modules.json")
+	_atelier = Atelier.new(_modules["gabarit"])
+	_enregistrer(_bouchon(), "res://scenes/modules/bouchon.tscn")
+	_enregistrer(_colonne(), "res://scenes/modules/colonne.tscn")
+	_enregistrer(_culture(), "res://scenes/modules/culture.tscn")
+	_enregistrer(_cuisine(), "res://scenes/modules/cuisine.tscn")
+	_enregistrer(_technique(), "res://scenes/modules/technique.tscn")
+	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
+	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
+	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
+	_enregistrer(_station(), "res://scenes/station.tscn")
+	quit(1 if _echecs > 0 else 0)
 
 
-func _enregistrer(racine: Node, chemin: String) -> Error:
-	for noeud: Node in racine.find_children("*", "", true, false):
-		noeud.owner = racine
+func _enregistrer(racine: Node, chemin: String) -> void:
+	_posseder(racine, racine)
 	var scene: PackedScene = PackedScene.new()
 	var erreur: Error = scene.pack(racine)
 	if erreur == OK:
 		erreur = ResourceSaver.save(scene, chemin)
 	print("%s : %s" % [chemin, error_string(erreur)])
+	if erreur != OK:
+		_echecs += 1
 	racine.free()
-	return erreur
 
 
-## Décor provisoire : un sol, une lampe et du brouillard, pour vérifier le rendu.
-## L'étape 1 le remplace par la station.
-func _scene_principale() -> Node3D:
+func _posseder(noeud: Node, racine: Node) -> void:
+	for enfant: Node in noeud.get_children():
+		enfant.owner = racine
+		if enfant.scene_file_path == "":
+			_posseder(enfant, racine)
+
+
+func _racine(nom: String) -> Node3D:
 	var racine: Node3D = Node3D.new()
-	racine.name = "Main"
-
-	var environnement: Environment = Environment.new()
-	environnement.background_mode = Environment.BG_COLOR
-	environnement.background_color = Color.BLACK
-	environnement.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environnement.volumetric_fog_enabled = true
-	environnement.volumetric_fog_density = 0.04
-	var monde: WorldEnvironment = WorldEnvironment.new()
-	monde.name = "Environnement"
-	monde.environment = environnement
-	racine.add_child(monde)
-
-	var metal: StandardMaterial3D = StandardMaterial3D.new()
-	metal.albedo_color = Color(0.32, 0.34, 0.32)
-	metal.metallic = 0.6
-	metal.roughness = 0.45
-	racine.add_child(_boite("Sol", Vector3(8, 0.2, 8), Vector3(0, -0.1, 0), metal))
-	racine.add_child(_boite("Mur", Vector3(8, 3, 0.2), Vector3(0, 1.5, -4), metal))
-	racine.add_child(_boite("Caisse", Vector3.ONE, Vector3(1.2, 0.5, -1.5), metal))
-
-	var lampe: SpotLight3D = SpotLight3D.new()
-	lampe.name = "Lampe"
-	lampe.position = Vector3(0, 2.9, -1.5)
-	lampe.rotation_degrees = Vector3(-90, 0, 0)
-	lampe.light_color = Color(1.0, 0.78, 0.45)
-	lampe.light_energy = 12.0
-	lampe.spot_range = 6.0
-	lampe.spot_angle = 50.0
-	lampe.shadow_enabled = true
-	racine.add_child(lampe)
-
-	var camera: Camera3D = Camera3D.new()
-	camera.name = "Camera"
-	camera.position = Vector3(0, 1.7, 3.5)
-	camera.rotation_degrees = Vector3(-8, 0, 0)
-	racine.add_child(camera)
+	racine.name = nom
 	return racine
 
 
-func _boite(nom: String, taille: Vector3, position: Vector3, matiere: Material) -> MeshInstance3D:
-	var forme: BoxMesh = BoxMesh.new()
+func _pose(x: float, y: float, z: float, lacet: float = 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(lacet)), Vector3(x, y, z))
+
+
+# --- Pièces de la station ---
+
+## Panneau qui ferme un raccord libre. Origine : le raccord, -Z vers l'extérieur.
+func _bouchon() -> Node3D:
+	var r: Node3D = _racine("Bouchon")
+	var g: Dictionary = _modules["gabarit"]
+	var l: float = g["passage_largeur"]
+	var h: float = g["passage_hauteur"]
+	_atelier.boite(r, "Panneau", Vector3(l, h, 0.1), Vector3(0, h / 2, 0.06), "machine")
+	_atelier.boite(r, "Bande", Vector3(l, 0.14, 0.02), Vector3(0, 1.05, 0.12), "jaune", false)
+	for x: float in [-0.65, 0.65]:
+		for y: float in [0.15, 0.8, 1.5, 2.15]:
+			_atelier.boite(r, "Boulon", Vector3(0.06, 0.06, 0.03), Vector3(x, y, 0.12), "sombre", false)
+	_atelier.texte(r, "Texte", "RACCORD LIBRE", _pose(0, 1.6, 0.13), 0.11, POCHOIR)
+	return r
+
+
+func _colonne() -> Node3D:
+	var r: Node3D = _racine("Colonne")
+	var a: Atelier = _atelier
+	var def: Dictionary = _modules["colonne"].duplicate()
+	def["forme"] = PlanStation.COLONNE
+	var points: PackedVector2Array = PlanStation.contour(def)
+	var h: float = _modules["gabarit"]["hauteur"]
+	var d: float = _modules["gabarit"]["dalle"]
+	var bas: float = def["niveaux"]["bas"]
+	var haut: float = def["niveaux"]["haut"]
+	var sommet: float = haut + h
+
+	a.dalle(r, "Sol_bas", points, [PUITS_ASCENSEUR], bas, d, "sol")
+	a.boite(r, "Fond_puits", Vector3(2.4, 0.1, 2.6), Vector3(X_ASCENSEUR, bas - 0.4, 0), "sombre")
+	a.dalle(r, "Plafond_bas", points, [PUITS_ASCENSEUR, PUITS_ECHELLE], bas + h + d, d, "plafond")
+	a.dalle(r, "Sol_haut", points, [PUITS_ASCENSEUR, TROU_ECHELLE], haut, d, "sol")
+	a.dalle(r, "Plafond_haut", points, [], sommet + d, d, "plafond")
+	for y: float in [bas, haut]:
+		for k: int in points.size():
+			a.mur(r, "Mur_%d_%d" % [roundi(y), k], points[k], points[(k + 1) % points.size()], y, true)
+	a.reperes(r, def)
+
+	# Parois des puits, d'un bout à l'autre de la colonne.
+	var hp: float = sommet - bas
+	var yp: float = bas + hp / 2.0
+	a.boite(r, "Paroi_gauche", Vector3(0.1, hp, 2.4), Vector3(-1.65, yp, 0), "mur")
+	a.boite(r, "Paroi_milieu", Vector3(0.1, hp, 2.4), Vector3(0.45, yp, 0), "mur")
+	a.boite(r, "Paroi_droite", Vector3(0.1, hp, 2.4), Vector3(1.75, yp, 0), "mur")
+	a.boite(r, "Dos_ascenseur", Vector3(2.0, hp, 0.1), Vector3(X_ASCENSEUR, yp, 1.15), "mur")
+	a.boite(r, "Dos_echelle", Vector3(1.2, hp, 0.1), Vector3(X_ECHELLE, yp, -1.15), "mur")
+	_facade(r, "Face_ascenseur", X_ASCENSEUR, 2.0, -1.15, 1.2, 2.2, bas, haut, sommet)
+	_facade(r, "Face_echelle", X_ECHELLE, 1.2, 1.15, 0.9, 2.1, bas, haut, sommet)
+
+	_ascenseur(r, bas, haut)
+	_echelle(r, bas, haut)
+
+	for y: float in [bas, haut]:
+		a.neon(r, Vector3(0, y + 2.9, -2.5), BLANC, 1.5, 6.5, "neon_blanc", true)
+		a.neon(r, Vector3(2.9, y + 2.9, 0.9), CHAUD, 0.9, 5.5, "neon_chaud", false, true)
+		a.neon(r, Vector3(-2.4, y + 2.9, 1.6), BLANC, 0.9, 5.5, "neon_blanc", false, true)
+		for x: float in [-1.35, -1.1, -0.85]:
+			a.cylindre(r, "Tuyau", 0.06, h, Vector3(x, y + h / 2, 1.28), "tuyau", false)
+		a.texte(r, "Niveau", "NIVEAU %s" % ("0" if y == bas else "1"), _pose(-1.71, y + 1.7, 0, -90), 0.3, POCHOIR)
+		a.texte(r, "Echelle_texte", "ÉCHELLE", _pose(X_ECHELLE, y + 2.4, 1.21), 0.16, POCHOIR)
+	return r
+
+
+## Façade d'un puits, percée d'une ouverture à chaque niveau.
+func _facade(r: Node3D, nom: String, x: float, largeur: float, z: float, ouverture: float,
+		hauteur: float, bas: float, haut: float, sommet: float) -> void:
+	var cote: float = (largeur - ouverture) / 2.0
+	var hp: float = sommet - bas
+	for s: int in [-1, 1]:
+		_atelier.boite(r, nom, Vector3(cote, hp, 0.1), Vector3(x + s * (ouverture + cote) / 2.0, bas + hp / 2, z), "mur")
+	_atelier.boite(r, nom, Vector3(ouverture, haut - bas - hauteur, 0.1), Vector3(x, (bas + hauteur + haut) / 2, z), "mur")
+	_atelier.boite(r, nom, Vector3(ouverture, sommet - haut - hauteur, 0.1), Vector3(x, (haut + hauteur + sommet) / 2, z), "mur")
+
+
+func _ascenseur(r: Node3D, bas: float, haut: float) -> void:
+	var a: Atelier = _atelier
+	var reglages: Dictionary = Reglages.charger("res://data/prototype.json")["ascenseur"]
+	var asc: AscenseurVue = AscenseurVue.new()
+	asc.name = "Ascenseur"
+	asc.hauteurs = PackedFloat32Array([bas, haut])
+	asc.niveau_depart = 1 if reglages["niveau_depart"] == "haut" else 0
+	r.add_child(asc)
+
+	var cabine: AnimatableBody3D = a.mobile(asc, "Cabine", Vector3(X_ASCENSEUR, haut, 0))
+	a.plaque(cabine, "Plancher", Vector3(1.94, 0.1, 2.14), Vector3(0, -0.05, 0), "inox")
+	a.plaque(cabine, "Toit", Vector3(1.94, 0.08, 2.14), Vector3(0, 2.44, 0), "sombre")
+	a.plaque(cabine, "Gauche", Vector3(0.06, 2.4, 2.14), Vector3(-0.94, 1.2, 0), "machine")
+	a.plaque(cabine, "Droite", Vector3(0.06, 2.4, 2.14), Vector3(0.94, 1.2, 0), "machine")
+	a.plaque(cabine, "Fond", Vector3(1.82, 2.4, 0.06), Vector3(0, 1.2, 1.04), "machine")
+	a.boite(cabine, "Tube", Vector3(0.8, 0.04, 0.1), Vector3(0, 2.38, 0.3), "neon_chaud", false)
+	var lampe: OmniLight3D = OmniLight3D.new()
+	lampe.name = "Lampe"
+	lampe.position = Vector3(0, 2.1, 0.2)
+	lampe.light_color = CHAUD
+	lampe.light_energy = 0.8
+	lampe.omni_range = 3.0
+	cabine.add_child(lampe)
+	a.bouton(cabine, "Commande", _pose(0.87, 1.25, -0.3, -90), "voyant_vert", "Descendre")
+
+	var grille: AnimatableBody3D = a.mobile(asc, "Grille", Vector3(X_ASCENSEUR, haut + 1.1, -1.05))
+	for x: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+		a.boite(grille, "Barreau", Vector3(0.04, 2.2, 0.03), Vector3(x, 0, 0), "jaune", false)
+	for y: float in [-1.0, 0.0, 1.0]:
+		a.boite(grille, "Lisse", Vector3(1.2, 0.06, 0.03), Vector3(0, y, 0), "jaune", false)
+	a._ajouter_collision(grille, _bloc(Vector3(1.2, 2.2, 0.04)))
+
+	for n: int in 2:
+		var y: float = asc.hauteurs[n]
+		var porte: AnimatableBody3D = a.mobile(asc, "Porte_%d" % n, Vector3(X_ASCENSEUR, y + 1.1, -1.15))
+		a.plaque(porte, "Panneau", Vector3(1.2, 2.2, 0.06), Vector3.ZERO, "inox")
+		a.boite(porte, "Bande", Vector3(1.2, 0.12, 0.07), Vector3(0, -0.2, 0), "jaune", false)
+		a.zone(asc, "Seuil_%d" % n, Vector3(1.2, 2.0, 0.3), Vector3(X_ASCENSEUR, y + 1.1, -1.1))
+		a.bouton(asc, "Appel_%d" % n, _pose(0.3, y + 1.2, -1.24, 180), "voyant_vert")
+		a.bouton(asc, "Coupure_%d" % n, _pose(0.85, y + 1.2, -1.24, 180), "voyant_rouge")
+		a.texte(asc, "Etat_%d" % n, "EN SERVICE", _pose(0.58, y + 1.6, -1.21, 180), 0.1, VERT)
+		a.texte(asc, "Legende_appel_%d" % n, "APPEL", _pose(0.3, y + 0.95, -1.21, 180), 0.06, POCHOIR)
+		a.texte(asc, "Legende_coupure_%d" % n, "COUPURE", _pose(0.85, y + 0.95, -1.21, 180), 0.06, POCHOIR)
+
+
+func _bloc(taille: Vector3) -> BoxShape3D:
+	var forme: BoxShape3D = BoxShape3D.new()
 	forme.size = taille
-	forme.material = matiere
-	var boite: MeshInstance3D = MeshInstance3D.new()
-	boite.name = nom
-	boite.mesh = forme
-	boite.position = position
-	return boite
+	return forme
+
+
+func _echelle(r: Node3D, bas: float, haut: float) -> void:
+	var a: Atelier = _atelier
+	var ech: Echelle = Echelle.new()
+	ech.name = "Echelle"
+	ech.position = Vector3(X_ECHELLE, bas, -0.62)
+	ech.hauteur = haut - bas
+	ech.palier_haut = Vector3(0, haut - bas + 0.02, 1.15)
+	r.add_child(ech)
+	var total: float = haut - bas + 1.3
+	for x: float in [-0.25, 0.25]:
+		a.boite(ech, "Montant", Vector3(0.05, total, 0.05), Vector3(x, total / 2, -0.4), "jaune", false)
+	for i: int in floori(total / 0.3):
+		a.boite(ech, "Barreau", Vector3(0.5, 0.035, 0.035), Vector3(0, 0.3 + i * 0.3, -0.4), "inox", false)
+	var prise: Interactif = Interactif.new()
+	prise.name = "Prise"
+	prise.position = Vector3(0, (haut - bas + 2.0) / 2, -0.4)
+	ech.add_child(prise)
+	a._ajouter_collision(prise, _bloc(Vector3(0.7, haut - bas + 2.0, 0.12)))
+	a.zone(ech, "Puits", Vector3(1.1, haut - bas - 0.6, 0.6), Vector3(0, (haut - bas) / 2 + 0.2, -0.1))
+	for y: float in [2.6, 6.0, haut - bas + 2.6]:
+		var lampe: OmniLight3D = OmniLight3D.new()
+		lampe.name = "Veilleuse"
+		lampe.position = Vector3(0, y, 0.6)
+		lampe.light_color = Color(1.0, 0.25, 0.12)
+		lampe.light_energy = 0.7
+		lampe.omni_range = 4.0
+		ech.add_child(lampe, true)
+		a.boite(ech, "Veilleuse_verre", Vector3(0.12, 0.08, 0.05), Vector3(0.5, y, 0.6), "voyant_rouge", false)
+
+
+# --- Modules. L'entrée est à l'origine, le fond vers -Z. ---
+
+func _module(nom: String) -> Node3D:
+	var r: Node3D = _racine(nom.capitalize())
+	_atelier.coque(r, _modules["modules"][nom])
+	return r
+
+
+func _culture() -> Node3D:
+	var r: Node3D = _module("culture")
+	var a: Atelier = _atelier
+	for p: Vector2 in [Vector2(-2.4, -2.5), Vector2(-3.1, -4.3), Vector2(-3.8, -6.1),
+			Vector2(2.4, -2.5), Vector2(3.1, -4.3), Vector2(3.8, -6.1)]:
+		a.cylindre(r, "Socle", 0.62, 0.5, Vector3(p.x, 0.25, p.y), "machine")
+		a.cylindre(r, "Bac", 0.52, 1.5, Vector3(p.x, 1.25, p.y), "algues")
+		a.cylindre(r, "Couvercle", 0.62, 0.2, Vector3(p.x, 2.1, p.y), "machine")
+		a.cylindre(r, "Tuyau", 0.07, 0.9, Vector3(p.x, 2.6, p.y), "tuyau", false)
+		var lueur: OmniLight3D = OmniLight3D.new()
+		lueur.name = "Lueur"
+		lueur.position = Vector3(p.x * 0.72, 1.3, p.y)
+		lueur.light_color = Color(0.3, 1.0, 0.35)
+		lueur.light_energy = 0.45
+		lueur.omni_range = 2.8
+		r.add_child(lueur, true)
+	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
+	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
+	return r
+
+
+func _cuisine() -> Node3D:
+	var r: Node3D = _module("cuisine")
+	var a: Atelier = _atelier
+	# Comptoir : les clients côté entrée, le joueur derrière, passage à droite.
+	a.boite(r, "Comptoir", Vector3(5.0, 1.0, 0.6), Vector3(-1.2, 0.5, -3.9), "machine")
+	a.boite(r, "Plateau", Vector3(5.1, 0.06, 0.8), Vector3(-1.2, 1.03, -3.85), "inox")
+	for x: float in [-2.6, -1.5, -0.4, 0.7]:
+		a.cylindre(r, "Pied", 0.05, 0.7, Vector3(x, 0.35, -2.95), "sombre", false)
+		a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(x, 0.74, -2.95), "tuyau")
+	a.boite(r, "Machine_a_pate", Vector3(1.6, 1.9, 0.9), Vector3(-2.6, 0.95, -6.5), "machine")
+	a.boite(r, "Cadran", Vector3(0.5, 0.35, 0.04), Vector3(-2.6, 1.45, -6.04), "ecran", false)
+	a.cylindre(r, "Cuve", 0.45, 0.8, Vector3(-2.6, 2.3, -6.5), "inox", false)
+	a.boite(r, "Plan_de_travail", Vector3(2.0, 0.92, 0.7), Vector3(2.6, 0.46, -6.7), "inox")
+	a.boite(r, "Etagere", Vector3(2.0, 0.05, 0.35), Vector3(2.6, 1.7, -6.9), "inox", false)
+	a.neon(r, Vector3(-1.2, 2.9, -2.8), CHAUD, 1.5, 6.5, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -6.0), CHAUD, 1.0, 6.0, "neon_chaud")
+	return r
+
+
+func _technique() -> Node3D:
+	var r: Node3D = _module("technique")
+	var a: Atelier = _atelier
+	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-3.4, 1.2, -5.4), "machine")
+	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-3.4, 1.4, -5.4), "neon_chaud", false)
+	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(-2.5, 1.1, -3.1), "inox")
+	a.boite(r, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(-1.75, 0.85, -7.0), "machine")
+	a.boite(r, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(-1.75, 1.3, -6.59), "ecran", false)
+	for y: float in [2.45, 2.65]:
+		a.boite(r, "Tuyau", Vector3(0.1, 0.1, 5.0), Vector3(-1.8, y, -5.0), "tuyau", false)
+	# Cabine de toilettes : 1,6 m sur 2 m, porte côté allée.
+	var x0: float = 2.0
+	var x1: float = 3.6
+	a.boite(r, "Cloison_avant", Vector3(x1 - x0, 2.4, 0.08), Vector3((x0 + x1) / 2, 1.2, -4.0), "mur")
+	a.boite(r, "Cloison_fond", Vector3(x1 - x0, 2.4, 0.08), Vector3((x0 + x1) / 2, 1.2, -6.0), "mur")
+	a.boite(r, "Cloison_droite", Vector3(0.08, 2.4, 2.0), Vector3(x1, 1.2, -5.0), "mur")
+	a.boite(r, "Cloison_gauche", Vector3(0.08, 2.4, 1.0), Vector3(x0, 1.2, -5.5), "mur")
+	a.boite(r, "Linteau", Vector3(0.08, 0.3, 1.0), Vector3(x0, 2.25, -4.5), "mur")
+	a.boite(r, "Cuvette", Vector3(0.38, 0.42, 0.5), Vector3(2.8, 0.21, -5.6), "faience")
+	a.boite(r, "Reservoir", Vector3(0.4, 0.4, 0.16), Vector3(2.8, 0.75, -5.87), "faience")
+	a.texte(r, "Texte_wc", "WC", _pose(x0 - 0.05, 1.7, -5.5, -90), 0.28, POCHOIR)
+	a.boite(r, "Tube_wc", Vector3(0.4, 0.05, 0.1), Vector3(2.8, 2.35, -5.0), "neon_blanc", false)
+	var lampe: OmniLight3D = OmniLight3D.new()
+	lampe.name = "Lampe_wc"
+	lampe.position = Vector3(2.8, 2.1, -5.0)
+	lampe.light_color = BLANC
+	lampe.light_energy = 0.6
+	lampe.omni_range = 2.2
+	r.add_child(lampe)
+	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
+	return r
+
+
+func _bras() -> Node3D:
+	var r: Node3D = _module("bras")
+	var a: Atelier = _atelier
+	for z: float in [-2.0, -6.0, -10.0]:
+		a.neon(r, Vector3(0, 2.9, z), BLANC if z != -6.0 else CHAUD, 0.9, 5.0,
+			"neon_blanc" if z != -6.0 else "neon_chaud", z == -6.0)
+	for x: float in [-1.22, 1.22]:
+		a.boite(r, "Conduite", Vector3(0.12, 0.12, 11.6), Vector3(x, 2.75, -6), "tuyau", false)
+	for z: float in [-0.6, -11.4]:
+		a.boite(r, "Marquage", Vector3(2.6, 0.006, 0.18), Vector3(0, 0.004, z), "jaune", false)
+	return r
+
+
+func _baie() -> Node3D:
+	var r: Node3D = _module("baie")
+	var a: Atelier = _atelier
+	var h: float = _modules["gabarit"]["hauteur"]
+	# Sas de 3 m sur 3 m au fond, séparé de la salle d'attente.
+	var z_sas: float = -5.85
+	for s: int in [-1, 1]:
+		a.boite(r, "Cloison", Vector3(0.12, h, 3.0), Vector3(s * 1.56, h / 2, -7.35), "mur")
+		a.boite(r, "Facade", Vector3(0.75, h, 0.12), Vector3(s * 1.245, h / 2, z_sas), "mur")
+		a.boite(r, "Montant", Vector3(0.1, 2.2, 0.2), Vector3(s * 0.92, 1.1, z_sas), "jaune", false)
+		a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine")
+		a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(s * 2.9, 0.45, -7.9), "tuyau")
+	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
+	var porte: Porte = Porte.new()
+	porte.name = "Porte_sas"
+	porte.position = Vector3(0, 0, z_sas)
+	porte.course = 2.25
+	r.add_child(porte)
+	var panneau: AnimatableBody3D = a.mobile(porte, "Panneau", Vector3(0, 1.1, 0))
+	a.plaque(panneau, "Plaque", Vector3(1.74, 2.2, 0.07), Vector3.ZERO, "inox")
+	a.boite(panneau, "Bande", Vector3(1.74, 0.14, 0.08), Vector3(0, -0.1, 0), "jaune", false)
+	a.zone(porte, "Seuil", Vector3(1.7, 2.0, 0.5), Vector3(0, 1.1, 0))
+	a.bouton(porte, "Bouton_salle", _pose(1.25, 1.2, 0.1), "voyant_vert")
+	a.bouton(porte, "Bouton_sas", _pose(1.25, 1.2, -0.1, 180), "voyant_vert")
+	# Porte extérieure, fermée tant qu'aucun vaisseau n'est amarré (étape 6).
+	a.boite(r, "Porte_exterieure", Vector3(1.9, 2.3, 0.1), Vector3(0, 1.15, -8.8), "inox")
+	a.boite(r, "Bande_exterieure", Vector3(1.9, 0.16, 0.02), Vector3(0, 1.0, -8.74), "jaune", false)
+	a.boite(r, "Voyant_exterieur", Vector3(0.3, 0.1, 0.05), Vector3(0, 2.5, -8.8), "voyant_rouge", false)
+	a.texte(r, "Texte_exterieur", "AUCUN VAISSEAU", _pose(0, 1.6, -8.73), 0.16, POCHOIR)
+	a.texte(r, "Texte_sas", "SAS A1", _pose(0, 2.55, z_sas + 0.07), 0.28, POCHOIR)
+	a.neon(r, Vector3(0, 2.9, -2.4), BLANC, 1.4, 7.5, "neon_blanc", true)
+	a.neon(r, Vector3(-2.8, 2.9, -7.2), CHAUD, 0.6, 4.0, "neon_chaud")
+	a.neon(r, Vector3(0, 2.9, -7.4), Color(1.0, 0.4, 0.25), 0.9, 3.5, "neon_chaud")
+	return r
+
+
+# --- Joueur et scène principale ---
+
+func _joueur() -> Node3D:
+	var j: Joueur = Joueur.new()
+	j.name = "Joueur"
+	j.collision_layer = Atelier.JOUEUR
+	j.collision_mask = 1
+	j.floor_snap_length = 0.3
+	var forme: CapsuleShape3D = CapsuleShape3D.new()
+	forme.radius = 0.3
+	forme.height = 1.75
+	_atelier._ajouter_collision(j, forme, Vector3(0, 0.875, 0))
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Camera"
+	camera.position = Vector3(0, 1.62, 0)
+	camera.near = 0.05
+	j.add_child(camera)
+	var visee: RayCast3D = RayCast3D.new()
+	visee.name = "Visee"
+	visee.collision_mask = 1 | Interactif.COUCHE
+	camera.add_child(visee)
+	var interface: CanvasLayer = CanvasLayer.new()
+	interface.name = "Interface"
+	j.add_child(interface)
+	var viseur: Viseur = Viseur.new()
+	viseur.name = "Viseur"
+	viseur.set_anchors_preset(Control.PRESET_FULL_RECT)
+	viseur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	interface.add_child(viseur)
+	return j
+
+
+func _station() -> Node3D:
+	var s: Station = Station.new()
+	s.name = "Station"
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.65, 0.7)
+	env.ambient_light_energy = 0.12
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ssao_enabled = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.02
+	var monde: WorldEnvironment = WorldEnvironment.new()
+	monde.name = "Environnement"
+	monde.environment = env
+	s.add_child(monde)
+	var joueur: Node3D = (load("res://scenes/joueur.tscn") as PackedScene).instantiate()
+	joueur.position = Vector3(0, float(_modules["colonne"]["niveaux"]["haut"]) + 0.05, -1.9)
+	s.add_child(joueur)
+	return s
