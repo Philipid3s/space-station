@@ -306,9 +306,11 @@ func _culture() -> Node3D:
 func _cuisine() -> Node3D:
 	var r: Node3D = _module("cuisine")
 	var a: Atelier = _atelier
-	for s: int in [-1, 1]:
-		_table(r, "Table_2", Vector3(s * 2.2, 0, -2.5), 2)
-		_table(r, "Table_4", Vector3(s * 2.75, 0, -4.8), 4)
+	# Tables alignées sur les murs latéraux, qui s'écartent. Le fond est vers +X à gauche, vers -X à droite.
+	for cote: Array in [["Tables_gauche", 0, 1.0], ["Tables_droite", 4, -1.0]]:
+		var mur: Node3D = _appui(r, "cuisine", cote[0], cote[1], 0.0)
+		_table(mur, "Table_2", cote[2] * -3.5, 2)
+		_table(mur, "Table_4", cote[2] * -0.85, 4)
 	a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine")
 	a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox")
 	for k: int in 6:
@@ -328,15 +330,16 @@ func _cuisine() -> Node3D:
 	return r
 
 
-## Petite table de réfectoire. « places » : 2 (de part et d'autre) ou 4 (deux de chaque côté).
-func _table(parent: Node3D, nom: String, position: Vector3, places: int) -> void:
+## Petite table de réfectoire, un bout contre le mur du repère « mur » (voir _appui).
+## « places » : 2 (face à face) ou 4 (deux de chaque côté).
+func _table(mur: Node3D, nom: String, decalage: float, places: int) -> void:
 	var a: Atelier = _atelier
-	var largeur: float = 0.7 if places == 2 else 1.3
-	a.boite(parent, nom, Vector3(largeur, 0.05, 0.75), position + Vector3(0, 0.75, 0), "inox")
-	a.cylindre(parent, "Pied_table", 0.06, 0.72, position + Vector3(0, 0.36, 0), "sombre")
+	var longueur: float = 0.7 if places == 2 else 1.3
+	a.boite(mur, nom, Vector3(0.75, 0.05, longueur), Vector3(decalage, 0.75, longueur / 2.0), "inox")
+	a.cylindre(mur, "Pied_table", 0.06, 0.72, Vector3(decalage, 0.36, longueur / 2.0), "sombre")
 	for s: int in [-1, 1]:
-		for x: float in ([0.0] if places == 2 else [-0.35, 0.35]):
-			_tabouret(parent, position + Vector3(x, 0, s * 0.62), 0.46)
+		for z: float in ([0.35] if places == 2 else [0.35, 0.95]):
+			_tabouret(mur, Vector3(decalage + s * 0.62, 0, z), 0.46)
 
 
 ## « hauteur » : milieu de l'assise.
