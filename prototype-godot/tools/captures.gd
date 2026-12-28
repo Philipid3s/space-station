@@ -10,6 +10,10 @@ const VUES: Dictionary[String, Array] = {
 	"4-cuisine": ["cuisine", Vector3(1.6, 1.62, -0.6), Vector3(-1.6, 1.0, -6)],
 	"5-culture": ["culture", Vector3(0, 1.62, -0.5), Vector3(0, 1.2, -8)],
 	"6-technique": ["technique", Vector3(0.8, 1.62, -0.6), Vector3(-0.8, 1.2, -8)],
+	"6b-sanitaire": ["sanitaire", Vector3(0, 1.62, -0.3), Vector3(0, 1.3, -5)],
+	"6c-lavabo": ["sanitaire", Vector3(0.5, 1.62, -3.3), Vector3(0, 1.35, -4.8)],
+	"6d-douche": ["sanitaire", Vector3(-1.0, 1.62, -2.6), Vector3(-3.4, 1.2, -3.6)],
+	"6e-toilettes": ["sanitaire", Vector3(2.08, 1.8, -2.95), Vector3(3.35, 0.5, -3.5)],
 	"7-bras": ["bras_a", Vector3(0, 1.62, -0.6), Vector3(0, 1.4, -12)],
 	"8-baie": ["baie_a1", Vector3(-1.8, 1.62, -0.6), Vector3(0.6, 1.2, -7)],
 }

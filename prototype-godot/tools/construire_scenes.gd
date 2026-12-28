@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_enregistrer(_culture(), "res://scenes/modules/culture.tscn")
 	_enregistrer(_cuisine(), "res://scenes/modules/cuisine.tscn")
 	_enregistrer(_technique(), "res://scenes/modules/technique.tscn")
+	_enregistrer(_sanitaire(), "res://scenes/modules/sanitaire.tscn")
 	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
 	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
@@ -282,28 +283,107 @@ func _technique() -> Node3D:
 	a.boite(r, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(-1.75, 1.3, -6.59), "ecran", false)
 	for y: float in [2.45, 2.65]:
 		a.boite(r, "Tuyau", Vector3(0.1, 0.1, 5.0), Vector3(-1.8, y, -5.0), "tuyau", false)
-	# Cabine de toilettes : 1,6 m sur 2 m, porte côté allée.
-	var x0: float = 2.0
-	var x1: float = 3.6
-	a.boite(r, "Cloison_avant", Vector3(x1 - x0, 2.4, 0.08), Vector3((x0 + x1) / 2, 1.2, -4.0), "mur")
-	a.boite(r, "Cloison_fond", Vector3(x1 - x0, 2.4, 0.08), Vector3((x0 + x1) / 2, 1.2, -6.0), "mur")
-	a.boite(r, "Cloison_droite", Vector3(0.08, 2.4, 2.0), Vector3(x1, 1.2, -5.0), "mur")
-	a.boite(r, "Cloison_gauche", Vector3(0.08, 2.4, 1.0), Vector3(x0, 1.2, -5.5), "mur")
-	a.boite(r, "Linteau", Vector3(0.08, 0.3, 1.0), Vector3(x0, 2.25, -4.5), "mur")
-	a.boite(r, "Cuvette", Vector3(0.38, 0.42, 0.5), Vector3(2.8, 0.21, -5.6), "faience")
-	a.boite(r, "Reservoir", Vector3(0.4, 0.4, 0.16), Vector3(2.8, 0.75, -5.87), "faience")
-	a.texte(r, "Texte_wc", "WC", _pose(x0 - 0.05, 1.7, -5.5, -90), 0.28, POCHOIR)
-	a.boite(r, "Tube_wc", Vector3(0.4, 0.05, 0.1), Vector3(2.8, 2.35, -5.0), "neon_blanc", false)
-	var lampe: OmniLight3D = OmniLight3D.new()
-	lampe.name = "Lampe_wc"
-	lampe.position = Vector3(2.8, 2.1, -5.0)
-	lampe.light_color = BLANC
-	lampe.light_energy = 0.6
-	lampe.omni_range = 2.2
-	r.add_child(lampe)
+	# Le côté droit reste libre pour la filtration de l'eau (étape 5).
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	return r
+
+
+## Lavabo et miroir au fond, douche à gauche, toilettes fermées à droite.
+func _sanitaire() -> Node3D:
+	var r: Node3D = _module("sanitaire")
+	var a: Atelier = _atelier
+	# Face intérieure du mur du fond.
+	var z: float = _cote_module("sanitaire", "fond").origin.z + float(_modules["gabarit"]["mur"])
+
+	a.boite(r, "Lavabo", Vector3(0.62, 0.16, 0.46), Vector3(0, 0.82, z + 0.23), "faience")
+	a.cylindre(r, "Bonde", 0.17, 0.01, Vector3(0, 0.903, z + 0.25), "sombre", false)
+	a.cylindre(r, "Siphon", 0.035, 0.74, Vector3(0, 0.37, z + 0.14), "tuyau", false)
+	a.cylindre(r, "Robinet", 0.018, 0.2, Vector3(0, 1.0, z + 0.06), "inox", false)
+	a.boite(r, "Bec", Vector3(0.03, 0.03, 0.16), Vector3(0, 1.09, z + 0.12), "inox", false)
+	a.boite(r, "Cadre_miroir", Vector3(0.72, 0.92, 0.03), Vector3(0, 1.65, z + 0.015), "sombre", false)
+	a.boite(r, "Miroir", Vector3(0.64, 0.84, 0.03), Vector3(0, 1.65, z + 0.025), "miroir", false)
+	a.boite(r, "Tablette", Vector3(0.62, 0.03, 0.14), Vector3(0, 1.17, z + 0.07), "inox", false)
+	a.boite(r, "Tube_miroir", Vector3(0.6, 0.06, 0.07), Vector3(0, 2.22, z + 0.05), "neon_blanc", false)
+	_lampe(r, "Lampe_miroir", Vector3(0, 2.1, z + 0.45), 0.7, 3.0)
+	a.boite(r, "Tuyau_plafond", Vector3(5.0, 0.1, 0.1), Vector3(0, 2.72, z + 0.7), "tuyau", false)
+	a.neon(r, Vector3(0, 2.9, -1.9), BLANC, 0.9, 6.0, "neon_blanc", true)
+
+	_douche(_cabine(r, "Douche", "gauche"), 1.0)
+	_toilettes(_cabine(r, "Toilettes", "droite"), -1.0)
+	return r
+
+
+## Pose d'un côté d'un module, qu'il porte un raccord ou non : x le long du mur, -Z vers l'extérieur.
+func _cote_module(module: String, cote: String) -> Transform3D:
+	var def: Dictionary = _modules["modules"][module].duplicate()
+	def["raccords"] = [cote]
+	return PlanStation.raccords(def)[cote]
+
+
+## Cabine dans l'angle du fond, fermée par le mur latéral, le mur du fond et deux cloisons.
+## Repère rendu : origine sur le mur latéral, à la cloison d'entrée ; +Z vers l'allée. Le fond de la
+## pièce est vers +X à gauche et vers -X à droite.
+func _cabine(r: Node3D, nom: String, cote: String) -> Node3D:
+	var a: Atelier = _atelier
+	var sens: float = 1.0 if cote == "gauche" else -1.0
+	var c: Node3D = _racine(nom)
+	c.transform = _cote_module("sanitaire", cote) * Transform3D(Basis.IDENTITY, Vector3(sens * 0.055, 0, 0))
+	r.add_child(c)
+	a.boite(c, "Cloison_entree", Vector3(0.08, 2.4, 1.5), Vector3(0, 1.2, 0.85), "mur")
+	# Façade : ouverture de 0,8 m, puis cloison qui se perd dans le mur du fond.
+	a.boite(c, "Jambage", Vector3(0.14, 2.4, 0.08), Vector3(sens * 0.03, 1.2, 1.6), "mur")
+	a.boite(c, "Facade", Vector3(1.0, 2.4, 0.08), Vector3(sens * 1.4, 1.2, 1.6), "mur")
+	a.boite(c, "Linteau", Vector3(0.8, 0.3, 0.08), Vector3(sens * 0.5, 2.25, 1.6), "mur")
+	a.texte(c, "Texte", nom.to_upper() if nom == "Douche" else "WC", _pose(sens * 1.4, 1.75, 1.65), 0.24, POCHOIR)
+	return c
+
+
+func _douche(c: Node3D, sens: float) -> void:
+	var a: Atelier = _atelier
+	a.boite(c, "Receveur", Vector3(0.85, 0.03, 1.35), Vector3(sens * 1.35, 0.015, 0.86), "faience", false)
+	a.cylindre(c, "Bonde", 0.08, 0.012, Vector3(sens * 1.35, 0.032, 0.8), "sombre", false)
+	a.cylindre(c, "Colonne", 0.022, 1.3, Vector3(sens * 1.35, 1.55, 0.2), "inox", false)
+	a.boite(c, "Bras", Vector3(0.03, 0.03, 0.36), Vector3(sens * 1.35, 2.18, 0.37), "inox", false)
+	a.cylindre(c, "Pomme", 0.11, 0.04, Vector3(sens * 1.35, 2.15, 0.55), "inox", false)
+	a.boite(c, "Mitigeur", Vector3(0.24, 0.07, 0.08), Vector3(sens * 1.35, 1.05, 0.2), "inox", false)
+	a.boite(c, "Tringle", Vector3(0.8, 0.025, 0.025), Vector3(sens * 0.5, 2.06, 1.6), "inox", false)
+	for k: int in 5:
+		a.cylindre(c, "Rideau", 0.042, 1.88, Vector3(sens * (0.6 + k * 0.066), 1.11, 1.59 + 0.02 * (k % 2)), "rideau", false)
+	_lampe(c, "Lampe", Vector3(sens * 1.0, 2.3, 0.8), 0.45, 2.2)
+
+
+func _toilettes(c: Node3D, sens: float) -> void:
+	var a: Atelier = _atelier
+	a.boite(c, "Cuvette", Vector3(0.38, 0.42, 0.5), Vector3(sens * 1.35, 0.21, 0.56), "faience")
+	a.boite(c, "Lunette", Vector3(0.4, 0.03, 0.46), Vector3(sens * 1.35, 0.435, 0.6), "sombre", false)
+	a.boite(c, "Reservoir", Vector3(0.42, 0.4, 0.17), Vector3(sens * 1.35, 0.75, 0.235), "faience")
+	a.cylindre(c, "Conduite", 0.03, 1.4, Vector3(sens * 1.35, 1.65, 0.2), "tuyau", false)
+	a.boite(c, "Tube", Vector3(0.5, 0.05, 0.07), Vector3(sens * 0.7, 2.2, 0.185), "neon_blanc", false)
+	_lampe(c, "Lampe", Vector3(sens * 0.8, 2.1, 0.7), 0.5, 2.2)
+	var porte: Porte = Porte.new()
+	porte.name = "Porte_wc"
+	porte.position = Vector3(sens * 0.5, 0, 1.6)
+	porte.course = 2.15
+	porte.designation = "les toilettes"
+	c.add_child(porte)
+	var panneau: AnimatableBody3D = a.mobile(porte, "Panneau", Vector3(0, 1.05, 0))
+	a.plaque(panneau, "Plaque", Vector3(0.8, 2.1, 0.05), Vector3.ZERO, "inox")
+	a.boite(panneau, "Bande", Vector3(0.78, 0.12, 0.06), Vector3(0, 0.1, 0), "jaune", false)
+	a.zone(porte, "Seuil", Vector3(0.8, 2.0, 0.5), Vector3(0, 1.1, 0))
+	a.bouton(porte, "Bouton_salle", _pose(sens * 0.55, 1.2, 0.08), "voyant_vert")
+	a.bouton(porte, "Bouton_cabine", _pose(sens * 0.55, 1.2, -0.08, 180), "voyant_vert")
+
+
+## Petite lampe d'appoint, sans ombre.
+func _lampe(parent: Node3D, nom: String, position: Vector3, force: float, portee: float) -> void:
+	var lampe: OmniLight3D = OmniLight3D.new()
+	lampe.name = nom
+	lampe.position = position
+	lampe.light_color = BLANC
+	lampe.light_energy = force
+	lampe.omni_range = portee
+	parent.add_child(lampe, true)
 
 
 func _bras() -> Node3D:

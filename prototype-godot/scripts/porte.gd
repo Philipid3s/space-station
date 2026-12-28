@@ -6,6 +6,8 @@ extends Node3D
 
 @export var course: float = 2.3
 @export var ouverte: bool = false
+## Ce que le joueur ouvre, affiché par l'indicateur : « Ouvrir le sas ».
+@export var designation: String = "le sas"
 
 var _ouverture: float = 0.0
 var _depart: Vector3
@@ -45,4 +47,4 @@ func _physics_process(delta: float) -> void:
 func _afficher() -> void:
 	for enfant: Node in get_children():
 		if enfant is Interactif:
-			(enfant as Interactif).libelle = "Fermer le sas" if ouverte else "Ouvrir le sas"
+			(enfant as Interactif).libelle = ("Fermer " if ouverte else "Ouvrir ") + designation

@@ -19,8 +19,12 @@ func _initialize() -> void:
 	await _attendre(0.5)
 	_joueur = _station.get_node("Joueur")
 	_ascenseur = _station.get_node("colonne/Ascenseur")
-	await _visiter()
-	await _bousculer()
+	# « -- visite » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
+	var parties: PackedStringArray = OS.get_cmdline_user_args()
+	if parties.is_empty() or "visite" in parties:
+		await _visiter()
+	if parties.is_empty() or "murs" in parties:
+		await _bousculer()
 	for echec: String in _echecs:
 		print("ECHEC  " + echec)
 	print("Parcours : %d échecs" % _echecs.size())
@@ -28,13 +32,14 @@ func _initialize() -> void:
 
 
 func _visiter() -> void:
-	# Les trois modules du haut.
+	# Les quatre modules du haut.
 	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(2.4, -2.8), Vector2(2.4, -5.5), Vector2(-1, -5.8)])
 	await _aller_dans("cuisine", [Vector2(2.4, -5.5), Vector2(2.4, -2.8), Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller_dans("culture", [Vector2(0, 0.8), Vector2(0, -4.0), Vector2(0, -7.4), Vector2(0, 0.8)])
 	await _aller([Vector3(-0.2, 9, 3.0)])
 	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(1.0, -4.5), Vector2(2.8, -4.6)])
 	await _aller_dans("technique", [Vector2(1.0, -4.5), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _visiter_sanitaire()
 
 	# Descente en ascenseur jusqu'à la baie.
 	await _aller([Vector3(-2.8, 9, -1.8), Vector3(-0.6, 9, -2.2), Vector3(-0.6, 9, -0.2)])
@@ -122,12 +127,41 @@ func _visiter() -> void:
 	await _aller([Vector3(-0.6, 9, -2.4)])
 
 
+## Lavabo, douche, puis toilettes : la porte s'ouvre, se referme derrière le joueur et le laisse ressortir.
+func _visiter_sanitaire() -> void:
+	await _aller_dans("sanitaire", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(0, -3.9)])
+	await _aller_cabine("Douche", 1.0, [Vector2(0.4, 2.3), Vector2(0.4, 1.1), Vector2(1.3, 0.9), Vector2(0.4, 1.1), Vector2(0.4, 2.3)])
+	var porte: Porte = _station.get_node("sanitaire/Toilettes/Porte_wc")
+	await _aller_cabine("Toilettes", -1.0, [Vector2(0.7, 2.5)])
+	await _utiliser(porte.get_node("Bouton_salle"))
+	await _attendre(1.5)
+	_verifier(porte.est_ouverte(), "la porte des toilettes s'ouvre")
+	await _aller_cabine("Toilettes", -1.0, [Vector2(0.5, 2.3), Vector2(0.5, 0.7)])
+	await _utiliser(porte.get_node("Bouton_cabine"))
+	await _attendre(1.5)
+	_verifier(not porte.ouverte, "la porte des toilettes se referme derrière le joueur")
+	await _utiliser(porte.get_node("Bouton_cabine"))
+	await _attendre(1.5)
+	await _aller_cabine("Toilettes", -1.0, [Vector2(0.5, 0.9), Vector2(0.5, 2.3)])
+	await _aller_dans("sanitaire", [Vector2(0, -2.0), Vector2(0, 0.8)])
+
+
+## Trajet dans le repère d'une cabine : x depuis sa cloison d'entrée, y vers l'allée.
+func _aller_cabine(nom: String, sens: float, points: Array) -> void:
+	var cabine: Node3D = _station.get_node("sanitaire/" + nom)
+	var etapes: Array[Vector3] = []
+	for p: Vector2 in points:
+		etapes.append(cabine.global_transform * Vector3(p.x * sens, 0, p.y))
+	await _aller(etapes)
+
+
 ## Pousse le joueur au hasard dans chaque pièce, et vérifie qu'il reste dans la station.
 func _bousculer() -> void:
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.seed = 2026
 	var departs: Dictionary[String, Vector3] = {
 		"cuisine": Vector3(0, 0.05, -2), "culture": Vector3(0, 0.05, -4), "technique": Vector3(0, 0.05, -4),
+		"sanitaire": Vector3(0, 0.05, -2.5),
 		"bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "colonne": Vector3(0, 0.05, -2.5)}
 	for id: String in departs:
 		_joueur.echelle = null
