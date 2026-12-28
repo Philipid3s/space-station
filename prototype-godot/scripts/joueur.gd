@@ -4,12 +4,20 @@ extends CharacterBody3D
 
 const GRAVITE: float = 9.8
 const REGARD_MAX: float = 1.5
+## Près d'un bout de l'échelle, à moins de cette distance, la touche d'interaction la fait quitter.
+const SORTIE_ECHELLE: float = 0.9
+## En descendant, on pose le pied à terre dès cette hauteur, même si la touche est relâchée.
+const PIED_A_TERRE: float = 0.3
 
 var echelle: Echelle = null
 var cible: Interactif = null
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
+var _a_grimpe: bool = false
+## Vrai tant que la touche « avancer » tenue au moment de prendre ou de quitter l'échelle n'est pas
+## relâchée. Sans cela, le joueur retomberait dans le puits en arrivant en haut.
+var _attendre_relache: bool = false
 var _dernier_sol: Vector3
 
 @onready var _camera: Camera3D = $Camera
@@ -34,8 +42,11 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif evenement.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif evenement.is_action_pressed("interagir") and cible != null and echelle == null:
-		cible.utiliser(self)
+	elif evenement.is_action_pressed("interagir"):
+		if echelle != null:
+			_quitter_si_proche()
+		elif cible != null:
+			cible.utiliser(self)
 
 
 func tourner(lacet: float, tangage: float) -> void:
@@ -47,9 +58,27 @@ func prendre_echelle(nouvelle: Echelle) -> void:
 	echelle = nouvelle
 	velocity = Vector3.ZERO
 	_hauteur_echelle = clampf(echelle.to_local(global_position).y, 0.0, echelle.hauteur)
+	_a_grimpe = _hauteur_echelle > PIED_A_TERRE
+	_attendre_relache = true
+
+
+func _quitter_echelle(point: Vector3) -> void:
+	global_position = echelle.to_global(point)
+	velocity = Vector3.ZERO
+	echelle = null
+	_attendre_relache = true
+
+
+func _quitter_si_proche() -> void:
+	if _hauteur_echelle < SORTIE_ECHELLE:
+		_quitter_echelle(Vector3.UP * _hauteur_echelle)
+	elif _hauteur_echelle > echelle.hauteur - SORTIE_ECHELLE:
+		_quitter_echelle(echelle.palier_haut)
 
 
 func _physics_process(delta: float) -> void:
+	if not Input.is_action_pressed("avancer"):
+		_attendre_relache = false
 	if echelle != null:
 		_grimper(delta)
 	else:
@@ -59,6 +88,8 @@ func _physics_process(delta: float) -> void:
 
 func _marcher(delta: float) -> void:
 	var entree: Vector2 = Input.get_vector("gauche", "droite", "avancer", "reculer")
+	if _attendre_relache:
+		entree.y = maxf(0.0, entree.y)
 	var direction: Vector3 = global_basis * Vector3(entree.x, 0, entree.y)
 	var vitesse: float = _reglages["vitesse_course" if Input.is_action_pressed("courir") else "vitesse_marche"]
 	var plat: Vector3 = Vector3(velocity.x, 0, velocity.z).move_toward(
@@ -75,24 +106,32 @@ func _marcher(delta: float) -> void:
 		velocity = Vector3.ZERO
 
 
-## Sur l'échelle, avancer monte et reculer descend. On la quitte en arrivant au bout.
+## Sur l'échelle, avancer monte et reculer descend. On la quitte en arrivant à un bout.
 func _grimper(delta: float) -> void:
 	var sens: float = Input.get_axis("reculer", "avancer")
-	_hauteur_echelle += sens * float(_reglages["vitesse_echelle"]) * delta
-	var arrivee: Vector3 = echelle.to_global(Vector3.UP * clampf(_hauteur_echelle, 0.0, echelle.hauteur))
+	if _attendre_relache:
+		sens = minf(0.0, sens)
+	_hauteur_echelle = clampf(
+		_hauteur_echelle + sens * float(_reglages["vitesse_echelle"]) * delta, 0.0, echelle.hauteur)
+	_a_grimpe = _a_grimpe or _hauteur_echelle > PIED_A_TERRE
+	var arrivee: Vector3 = echelle.to_global(Vector3.UP * _hauteur_echelle)
 	global_position = global_position.move_toward(arrivee, 4.0 * delta)
-	if _hauteur_echelle >= echelle.hauteur and sens > 0.0 and global_position.distance_to(arrivee) < 0.05:
-		global_position = echelle.to_global(echelle.palier_haut)
-		echelle = null
-	elif _hauteur_echelle <= 0.0 and sens < 0.0 and global_position.distance_to(arrivee) < 0.05:
-		echelle = null
+	if global_position.distance_to(arrivee) > 0.05:
+		return
+	if sens > 0.0 and _hauteur_echelle >= echelle.hauteur:
+		_quitter_echelle(echelle.palier_haut)
+	elif (sens < 0.0 and _hauteur_echelle <= 0.0) or (sens <= 0.0 and _a_grimpe and _hauteur_echelle < PIED_A_TERRE):
+		_quitter_echelle(Vector3.UP * _hauteur_echelle)
 
 
 func _viser() -> void:
 	var visee: Interactif = _visee.get_collider() as Interactif
 	cible = visee if visee != null and visee.actif and echelle == null else null
 	if echelle != null:
-		_viseur.afficher("%s monter   %s descendre" % [_touche("avancer"), _touche("reculer")], false)
+		var aide: String = "%s monter   %s descendre" % [_touche("avancer"), _touche("reculer")]
+		if minf(_hauteur_echelle, echelle.hauteur - _hauteur_echelle) < SORTIE_ECHELLE:
+			aide += "   %s lâcher" % _touche("interagir")
+		_viseur.afficher(aide, false)
 	elif cible != null:
 		_viseur.afficher("%s   %s" % [_touche("interagir"), cible.libelle], true)
 	else:

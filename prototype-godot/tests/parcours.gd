@@ -70,10 +70,37 @@ func _visiter() -> void:
 	_verifier(_joueur.echelle == null and _joueur.global_position.y > 8.9, "l'échelle ramène le joueur en haut")
 	await _aller([Vector3(1.1, 9, 2.4)])
 
-	# Marcher dans le puits : l'échelle rattrape le joueur, qui peut redescendre.
+	# Marcher dans le puits : l'échelle rattrape le joueur, qui descend et repart à pied.
+	await _aller([Vector3(1.1, 9, 2.4)])
 	_regarder(Vector3(1.1, 10, -0.6))
 	await _appuyer("avancer", 1.2)
-	_verifier(_joueur.echelle == echelle or _joueur.global_position.y > 8.9, "le joueur ne tombe pas dans le puits")
+	_verifier(_joueur.echelle == echelle, "l'échelle rattrape le joueur dans le puits")
+	await _appuyer("reculer", 6.5)
+	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "l'échelle lâche le joueur en bas")
+	await _aller([Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+
+	# Lâcher la touche juste avant le sol ne laisse pas accroché.
+	await _utiliser(echelle.get_node("Prise"))
+	await _appuyer("avancer", 1.0)
+	await _appuyer("reculer", 0.9)
+	_verifier(_joueur.echelle == null, "on quitte l'échelle en arrivant près du sol")
+	await _aller([Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+
+	# La touche d'interaction fait descendre de l'échelle près du sol, pas au milieu.
+	await _utiliser(echelle.get_node("Prise"))
+	await _appuyer("avancer", 0.4)
+	await _interagir()
+	_verifier(_joueur.echelle == null, "la touche d'interaction quitte l'échelle près du sol")
+	await _attendre(0.5)
+	await _aller([Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+	await _utiliser(echelle.get_node("Prise"))
+	await _appuyer("avancer", 2.4)
+	await _interagir()
+	_verifier(_joueur.echelle == echelle, "au milieu, on reste accroché")
+
+	# En gardant la touche enfoncée en haut, on ne retombe pas dans le puits.
+	await _appuyer("avancer", 6.0)
+	_verifier(_joueur.echelle == null and _joueur.global_position.y > 8.9, "on reste sur le palier du haut")
 	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.75)])
 	await _utiliser(echelle.get_node("Prise"))
 	await _appuyer("reculer", 6.5)
@@ -182,6 +209,10 @@ func _utiliser(objet: Interactif) -> void:
 	if _joueur.cible != objet:
 		_echecs.append("%s n'est pas visé depuis %s" % [objet.name, _joueur.global_position])
 		return
+	await _interagir()
+
+
+func _interagir() -> void:
 	var touche: InputEventAction = InputEventAction.new()
 	touche.action = "interagir"
 	touche.pressed = true
