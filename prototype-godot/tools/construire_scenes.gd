@@ -8,9 +8,12 @@ const VERT: Color = Color(0.45, 1.0, 0.45)
 const POCHOIR: Color = Color(0.72, 0.70, 0.60)
 
 # Puits de la colonne, vus de dessus (x, z). L'ascenseur s'ouvre vers -Z, l'échelle vers +Z.
-const PUITS_ASCENSEUR: Rect2 = Rect2(-1.6, -1.1, 2.0, 2.2)
-const PUITS_ECHELLE: Rect2 = Rect2(0.5, -1.1, 1.2, 2.2)
-const TROU_ECHELLE: Rect2 = Rect2(0.5, -1.1, 1.2, 1.1)
+# Ces trous percent les dalles. Leurs bords rentrent de 5 cm dans les parois, ou dépassent de 2 cm au
+# seuil de l'ascenseur : s'ils affleuraient une paroi, les deux surfaces clignoteraient.
+const TROU_ASCENSEUR: Rect2 = Rect2(-1.65, -1.08, 2.09, 2.23)
+const TROU_ECHELLE_PLAFOND: Rect2 = Rect2(0.46, -1.15, 1.29, 2.3)
+## En haut, l'échelle garde un palier devant l'ouverture.
+const TROU_ECHELLE_SOL: Rect2 = Rect2(0.46, -1.15, 1.29, 1.15)
 const X_ASCENSEUR: float = -0.6
 const X_ECHELLE: float = 1.1
 
@@ -92,10 +95,10 @@ func _colonne() -> Node3D:
 	var haut: float = def["niveaux"]["haut"]
 	var sommet: float = haut + h
 
-	a.dalle(r, "Sol_bas", points, [PUITS_ASCENSEUR], bas, d, "sol")
+	a.dalle(r, "Sol_bas", points, [TROU_ASCENSEUR], bas, d, "sol")
 	a.boite(r, "Fond_puits", Vector3(2.4, 0.1, 2.6), Vector3(X_ASCENSEUR, bas - 0.4, 0), "sombre")
-	a.dalle(r, "Plafond_bas", points, [PUITS_ASCENSEUR, PUITS_ECHELLE], bas + h + d, d, "plafond")
-	a.dalle(r, "Sol_haut", points, [PUITS_ASCENSEUR, TROU_ECHELLE], haut, d, "sol")
+	a.dalle(r, "Plafond_bas", points, [TROU_ASCENSEUR, TROU_ECHELLE_PLAFOND], bas + h + d, d, "plafond")
+	a.dalle(r, "Sol_haut", points, [TROU_ASCENSEUR, TROU_ECHELLE_SOL], haut, d, "sol")
 	a.dalle(r, "Plafond_haut", points, [], sommet + d, d, "plafond")
 	for y: float in [bas, haut]:
 		for k: int in points.size():
@@ -134,7 +137,9 @@ func _facade(r: Node3D, nom: String, x: float, largeur: float, z: float, ouvertu
 	var hp: float = sommet - bas
 	for s: int in [-1, 1]:
 		_atelier.boite(r, nom, Vector3(cote, hp, 0.1), Vector3(x + s * (ouverture + cote) / 2.0, bas + hp / 2, z), "mur")
-	_atelier.boite(r, nom, Vector3(ouverture, haut - bas - hauteur, 0.1), Vector3(x, (bas + hauteur + haut) / 2, z), "mur")
+	# S'arrête dans l'épaisseur de la dalle, pour ne pas affleurer le sol au seuil.
+	var sous_seuil: float = haut - float(_modules["gabarit"]["dalle"]) / 2.0
+	_atelier.boite(r, nom, Vector3(ouverture, sous_seuil - bas - hauteur, 0.1), Vector3(x, (bas + hauteur + sous_seuil) / 2, z), "mur")
 	_atelier.boite(r, nom, Vector3(ouverture, sommet - haut - hauteur, 0.1), Vector3(x, (haut + hauteur + sommet) / 2, z), "mur")
 
 

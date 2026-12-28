@@ -19,6 +19,7 @@ func test_aucune_surface_superposee_ne_clignote() -> void:
 			if plan.est_libre(id, nom):
 				_relever("res://scenes/modules/bouchon.tscn", "%s/%s" % [id, nom], plan.poses[id] * raccords[nom], faces)
 	verifier(faces.size() > 1000, "les faces sont bien relevées")
+	verifier(faces.any(func(f: Dictionary) -> bool: return f["coins"].size() == 3), "les sols et plafonds aussi")
 
 	# Les faces d'un même plan sont comparées entre elles seulement.
 	var par_plan: Dictionary[Vector4i, Array] = {}
@@ -41,7 +42,7 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 	var modele_colonne: bool = chemin.ends_with("colonne.tscn")
 	var niveau_haut: float = Reglages.charger("res://data/modules.json")["colonne"]["niveaux"]["haut"]
 	for image: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
-		if not image.mesh is BoxMesh:
+		if not (image.mesh is BoxMesh or image.mesh is ArrayMesh):
 			continue
 		var place: Transform3D = Transform3D.IDENTITY
 		var noeud: Node = image
@@ -52,6 +53,17 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 		if modele_colonne and place.origin.y > niveau_haut - 0.01:
 			sol += niveau_haut
 		place = pose * place
+		var nom: String = "%s:%s" % [prefixe, racine.get_path_to(image)]
+		var matiere: String = _signature(image.material_override as StandardMaterial3D)
+		if image.mesh is ArrayMesh:
+			# Sols et plafonds : chaque triangle est une face.
+			var points: PackedVector3Array = image.mesh.get_faces()
+			for i: int in range(0, points.size(), 3):
+				var coins: Array = [place * points[i], place * points[i + 1], place * points[i + 2]]
+				var n: Vector3 = (coins[2] - coins[0]).cross(coins[1] - coins[0]).normalized()
+				if n != Vector3.ZERO:
+					faces.append({"nom": nom, "matiere": matiere, "normale": n, "distance": n.dot(coins[0]), "coins": coins})
+			continue
 		var demi: Vector3 = (image.mesh as BoxMesh).size / 2.0
 		for axe: int in 3:
 			for sens: float in [-1.0, 1.0]:
@@ -62,8 +74,7 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 					continue
 				var u: Vector3 = place.basis[(axe + 1) % 3] * demi[(axe + 1) % 3]
 				var v: Vector3 = place.basis[(axe + 2) % 3] * demi[(axe + 2) % 3]
-				var nom: String = "%s:%s" % [prefixe, racine.get_path_to(image)]
-				faces.append({"nom": nom, "matiere": _signature(image.material_override as StandardMaterial3D),
+				faces.append({"nom": nom, "matiere": matiere,
 					"normale": normale, "distance": centre.dot(normale),
 					"coins": [centre - u - v, centre + u - v, centre + u + v, centre - u + v]})
 	racine.free()
