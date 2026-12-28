@@ -40,7 +40,7 @@ func test_aucune_surface_superposee_ne_clignote() -> void:
 func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[Dictionary]) -> void:
 	var racine: Node3D = (load(chemin) as PackedScene).instantiate()
 	var modele_colonne: bool = chemin.ends_with("colonne.tscn")
-	var niveau_haut: float = Reglages.charger("res://data/modules.json")["colonne"]["niveaux"]["haut"]
+	var niveaux: Array = Reglages.charger("res://data/modules.json")["colonne"]["niveaux"].values()
 	for image: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
 		if not (image.mesh is BoxMesh or image.mesh is ArrayMesh):
 			continue
@@ -50,8 +50,8 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 			place = (noeud as Node3D).transform * place
 			noeud = noeud.get_parent()
 		var sol: float = pose.origin.y
-		if modele_colonne and place.origin.y > niveau_haut - 0.01:
-			sol += niveau_haut
+		if modele_colonne:
+			sol += niveaux.filter(func(y: float) -> bool: return y < place.origin.y + 0.01).reduce(maxf, 0.0)
 		place = pose * place
 		var nom: String = "%s:%s" % [prefixe, racine.get_path_to(image)]
 		var matiere: String = _signature(image.material_override as StandardMaterial3D)

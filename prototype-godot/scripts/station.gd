@@ -37,6 +37,11 @@ func _ready() -> void:
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees)
 	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
 		(pupitre as PupitreReacteur).relier(simulation)
+	var noms: Dictionary[String, String] = {}
+	for id: String in plan.pieces:
+		noms[id] = plan.pieces[id]["nom"]
+	for ecran: Node in find_children("*", "EcranSuivi", true, false):
+		(ecran as EcranSuivi).relier(simulation, noms)
 
 
 func _physics_process(delta: float) -> void:

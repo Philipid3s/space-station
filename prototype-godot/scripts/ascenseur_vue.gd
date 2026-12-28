@@ -2,13 +2,15 @@ class_name AscenseurVue
 extends Node3D
 ## Affiche l'ascenseur et transmet les boutons à la logique (classe Ascenseur).
 ##
-## Enfants attendus : Cabine et Grille (AnimatableBody3D), et pour chaque niveau n :
+## Enfants attendus : Cabine et Grille (AnimatableBody3D), et pour chaque niveau n : Cabine/Commande_n,
 ## Porte_n (AnimatableBody3D), Seuil_n (Area3D), Appel_n, Coupure_n (Interactif), Etat_n (Label3D).
 
 const COURSE_PORTE: float = 2.25
 
 @export var hauteurs: PackedFloat32Array = [0.0, 9.0]
 @export var niveau_depart: int = 1
+## Nom de chaque niveau, affiché sur les boutons de la cabine.
+@export var noms: PackedStringArray = ["bas", "haut"]
 
 var logique: Ascenseur
 var _coupe_a_la_main: bool = false
@@ -31,8 +33,9 @@ func _ready() -> void:
 			func(_joueur: Joueur) -> void: logique.appeler(n))
 		(get_node("Coupure_%d" % n) as Interactif).utilise.connect(
 			func(_joueur: Joueur) -> void: _basculer_service())
-	(get_node("Cabine/Commande") as Interactif).utilise.connect(
-		func(_joueur: Joueur) -> void: logique.appeler(1 - logique.niveau))
+		var commande: Interactif = get_node("Cabine/Commande_%d" % n)
+		commande.libelle = "Niveau %d : %s" % [n, noms[n]]
+		commande.utilise.connect(func(_joueur: Joueur) -> void: logique.appeler(n))
 	_afficher()
 
 
@@ -76,6 +79,5 @@ func _afficher() -> void:
 		var etat: Label3D = get_node("Etat_%d" % n)
 		etat.text = "EN SERVICE" if logique.en_service else "HORS SERVICE"
 		etat.modulate = Color(0.45, 1.0, 0.5) if logique.en_service else Color(1.0, 0.25, 0.15)
-	var commande: Interactif = get_node("Cabine/Commande")
-	commande.actif = logique.en_service and logique.etat == Ascenseur.Etat.OUVERT
-	commande.libelle = "Descendre" if logique.niveau == 1 else "Monter"
+		(get_node("Cabine/Commande_%d" % n) as Interactif).actif = (logique.en_service
+			and logique.etat == Ascenseur.Etat.OUVERT and logique.niveau != n)

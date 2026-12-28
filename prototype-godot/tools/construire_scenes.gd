@@ -32,6 +32,8 @@ func _initialize() -> void:
 	_enregistrer(_technique(), "res://scenes/modules/technique.tscn")
 	_enregistrer(_sanitaire(), "res://scenes/modules/sanitaire.tscn")
 	_enregistrer(_controle(), "res://scenes/modules/controle.tscn")
+	_enregistrer(_bureau(), "res://scenes/modules/bureau.tscn")
+	_enregistrer(_chambre(), "res://scenes/modules/chambre.tscn")
 	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
 	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
@@ -93,16 +95,22 @@ func _colonne() -> Node3D:
 	var points: PackedVector2Array = PlanStation.contour(def)
 	var h: float = _modules["gabarit"]["hauteur"]
 	var d: float = _modules["gabarit"]["dalle"]
-	var bas: float = def["niveaux"]["bas"]
-	var haut: float = def["niveaux"]["haut"]
-	var sommet: float = haut + h
+	var niveaux: Array = def["niveaux"].values()
+	var bas: float = niveaux[0]
+	var sommet: float = float(niveaux[-1]) + h
 
-	a.dalle(r, "Sol_bas", points, [TROU_ASCENSEUR], bas, d, "sol")
+	for n: int in niveaux.size():
+		var y: float = niveaux[n]
+		var trous_sol: Array[Rect2] = [TROU_ASCENSEUR]
+		var trous_plafond: Array[Rect2] = []
+		if n > 0:
+			trous_sol.append(TROU_ECHELLE_SOL)
+		if n < niveaux.size() - 1:
+			trous_plafond = [TROU_ASCENSEUR, TROU_ECHELLE_PLAFOND]
+		a.dalle(r, "Sol_%d" % n, points, trous_sol, y, d, "sol")
+		a.dalle(r, "Plafond_%d" % n, points, trous_plafond, y + h + d, d, "plafond")
 	a.boite(r, "Fond_puits", Vector3(2.4, 0.1, 2.6), Vector3(X_ASCENSEUR, bas - 0.4, 0), "sombre")
-	a.dalle(r, "Plafond_bas", points, [TROU_ASCENSEUR, TROU_ECHELLE_PLAFOND], bas + h + d, d, "plafond")
-	a.dalle(r, "Sol_haut", points, [TROU_ASCENSEUR, TROU_ECHELLE_SOL], haut, d, "sol")
-	a.dalle(r, "Plafond_haut", points, [], sommet + d, d, "plafond")
-	for y: float in [bas, haut]:
+	for y: float in niveaux:
 		for k: int in points.size():
 			a.mur(r, "Mur_%d_%d" % [roundi(y), k], points[k], points[(k + 1) % points.size()], y, true)
 	a.reperes(r, def)
@@ -115,21 +123,22 @@ func _colonne() -> Node3D:
 	a.boite(r, "Paroi_droite", Vector3(0.1, hp, 2.4), Vector3(1.75, yp, 0), "mur")
 	a.boite(r, "Dos_ascenseur", Vector3(2.0, hp, 0.1), Vector3(X_ASCENSEUR, yp, 1.15), "mur")
 	a.boite(r, "Dos_echelle", Vector3(1.2, hp, 0.1), Vector3(X_ECHELLE, yp, -1.15), "mur")
-	_facade(r, "Face_ascenseur", X_ASCENSEUR, 2.0, -1.15, 1.2, 2.2, bas, haut, sommet)
-	_facade(r, "Face_echelle", X_ECHELLE, 1.2, 1.15, 0.9, 2.1, bas, haut, sommet)
+	_facade(r, "Face_ascenseur", X_ASCENSEUR, 2.0, -1.15, 1.2, 2.2, niveaux, sommet)
+	_facade(r, "Face_echelle", X_ECHELLE, 1.2, 1.15, 0.9, 2.1, niveaux, sommet)
 
-	_ascenseur(r, bas, haut)
-	_echelle(r, bas, haut)
+	_ascenseur(r, def)
+	for n: int in niveaux.size() - 1:
+		_echelle(r, n, niveaux)
 
-	for y: float in [bas, haut]:
+	for y: float in niveaux:
 		a.neon(r, Vector3(0, y + 2.9, -2.5), BLANC, 1.5, 6.5, "neon_blanc", true)
 		a.neon(r, Vector3(2.9, y + 2.9, 0.9), CHAUD, 0.9, 5.5, "neon_chaud", false, true)
 		a.neon(r, Vector3(-2.4, y + 2.9, 1.6), BLANC, 0.9, 5.5, "neon_blanc", false, true)
 		for x: float in [-1.35, -1.1, -0.85]:
 			a.cylindre(r, "Tuyau", 0.06, h, Vector3(x, y + h / 2, 1.28), "tuyau", false)
-		a.texte(r, "Niveau", "NIVEAU %s" % ("0" if y == bas else "1"), _pose(-1.71, y + 1.7, 0, -90), 0.3, POCHOIR)
+		a.texte(r, "Niveau", "NIVEAU %d" % niveaux.find(y), _pose(-1.71, y + 1.7, 0, -90), 0.3, POCHOIR)
 		a.texte(r, "Echelle_texte", "ÉCHELLE", _pose(X_ECHELLE, y + 2.4, 1.21), 0.16, POCHOIR)
-	for y: float in [bas, haut]:
+	for y: float in niveaux:
 		a.secours(r, Vector3(1.7, y + h, -2.7))
 		a.secours(r, Vector3(-0.9, y + h, 2.7))
 	return r
@@ -137,24 +146,30 @@ func _colonne() -> Node3D:
 
 ## Façade d'un puits, percée d'une ouverture à chaque niveau.
 func _facade(r: Node3D, nom: String, x: float, largeur: float, z: float, ouverture: float,
-		hauteur: float, bas: float, haut: float, sommet: float) -> void:
+		hauteur: float, niveaux: Array, sommet: float) -> void:
+	var bas: float = niveaux[0]
 	var cote: float = (largeur - ouverture) / 2.0
 	var hp: float = sommet - bas
 	for s: int in [-1, 1]:
 		_atelier.boite(r, nom, Vector3(cote, hp, 0.1), Vector3(x + s * (ouverture + cote) / 2.0, bas + hp / 2, z), "mur")
-	# S'arrête dans l'épaisseur de la dalle, pour ne pas affleurer le sol au seuil.
-	var sous_seuil: float = haut - float(_modules["gabarit"]["dalle"]) / 2.0
-	_atelier.boite(r, nom, Vector3(ouverture, sous_seuil - bas - hauteur, 0.1), Vector3(x, (bas + hauteur + sous_seuil) / 2, z), "mur")
-	_atelier.boite(r, nom, Vector3(ouverture, sommet - haut - hauteur, 0.1), Vector3(x, (haut + hauteur + sommet) / 2, z), "mur")
+	for n: int in niveaux.size():
+		var debut: float = float(niveaux[n]) + hauteur
+		# S'arrête dans l'épaisseur de la dalle, pour ne pas affleurer le sol au seuil.
+		var fin: float = sommet
+		if n < niveaux.size() - 1:
+			fin = float(niveaux[n + 1]) - float(_modules["gabarit"]["dalle"]) / 2.0
+		_atelier.boite(r, nom, Vector3(ouverture, fin - debut, 0.1), Vector3(x, (debut + fin) / 2, z), "mur")
 
 
-func _ascenseur(r: Node3D, bas: float, haut: float) -> void:
+func _ascenseur(r: Node3D, def: Dictionary) -> void:
 	var a: Atelier = _atelier
 	var reglages: Dictionary = Reglages.charger("res://data/prototype.json")["ascenseur"]
 	var asc: AscenseurVue = AscenseurVue.new()
 	asc.name = "Ascenseur"
-	asc.hauteurs = PackedFloat32Array([bas, haut])
-	asc.niveau_depart = 1 if reglages["niveau_depart"] == "haut" else 0
+	asc.hauteurs = PackedFloat32Array(def["niveaux"].values())
+	asc.noms = PackedStringArray(def["noms_niveaux"].values())
+	asc.niveau_depart = def["niveaux"].keys().find(reglages["niveau_depart"])
+	var haut: float = asc.hauteurs[asc.niveau_depart]
 	r.add_child(asc)
 
 	var cabine: AnimatableBody3D = a.mobile(asc, "Cabine", Vector3(X_ASCENSEUR, haut, 0))
@@ -171,7 +186,9 @@ func _ascenseur(r: Node3D, bas: float, haut: float) -> void:
 	lampe.light_energy = 0.8
 	lampe.omni_range = 3.0
 	cabine.add_child(lampe)
-	a.bouton(cabine, "Commande", _pose(0.87, 1.25, -0.3, -90), "voyant_vert", "Descendre")
+	for n: int in asc.hauteurs.size():
+		a.bouton(cabine, "Commande_%d" % n, _pose(0.87, 0.95 + n * 0.37, -0.3, -90), "voyant_vert")
+		a.texte(cabine, "Numero_%d" % n, str(n), _pose(0.9, 0.95 + n * 0.37, -0.08, -90), 0.14, POCHOIR)
 
 	var grille: AnimatableBody3D = a.mobile(asc, "Grille", Vector3(X_ASCENSEUR, haut + 1.1, -1.05))
 	for x: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
@@ -180,7 +197,7 @@ func _ascenseur(r: Node3D, bas: float, haut: float) -> void:
 		a.boite(grille, "Lisse", Vector3(1.2, 0.06, 0.03), Vector3(0, y, 0), "jaune", false)
 	a._ajouter_collision(grille, _bloc(Vector3(1.2, 2.2, 0.04)))
 
-	for n: int in 2:
+	for n: int in asc.hauteurs.size():
 		var y: float = asc.hauteurs[n]
 		var porte: AnimatableBody3D = a.mobile(asc, "Porte_%d" % n, Vector3(X_ASCENSEUR, y + 1.1, -1.15))
 		a.plaque(porte, "Panneau", Vector3(1.2, 2.2, 0.06), Vector3.ZERO, "inox")
@@ -199,26 +216,36 @@ func _bloc(taille: Vector3) -> BoxShape3D:
 	return forme
 
 
-func _echelle(r: Node3D, bas: float, haut: float) -> void:
+## Échelle du niveau n au suivant. Elles se prolongent l'une l'autre dans le même puits. À un palier
+## intermédiaire, viser au-dessus de la taille fait monter, viser plus bas fait descendre.
+func _echelle(r: Node3D, n: int, niveaux: Array) -> void:
 	var a: Atelier = _atelier
+	var bas: float = niveaux[n]
+	var course: float = float(niveaux[n + 1]) - bas
+	var derniere: bool = n == niveaux.size() - 2
 	var ech: Echelle = Echelle.new()
-	ech.name = "Echelle"
+	ech.name = "Echelle_%d" % n
 	ech.position = Vector3(X_ECHELLE, bas, -0.62)
-	ech.hauteur = haut - bas
-	ech.palier_haut = Vector3(0, haut - bas + 0.02, 1.15)
+	ech.hauteur = course
+	ech.palier_haut = Vector3(0, course + 0.02, 1.15)
+	if n > 0:
+		ech.palier_bas = Vector3(0, 0.02, 1.15)
 	r.add_child(ech)
-	var total: float = haut - bas + 1.3
+	var total: float = course + (1.3 if derniere else 0.0)
 	for x: float in [-0.25, 0.25]:
 		a.boite(ech, "Montant", Vector3(0.05, total, 0.05), Vector3(x, total / 2, -0.4), "jaune", false)
 	for i: int in floori(total / 0.3):
 		a.boite(ech, "Barreau", Vector3(0.5, 0.035, 0.035), Vector3(0, 0.3 + i * 0.3, -0.4), "inox", false)
-	var prise: Interactif = Interactif.new()
-	prise.name = "Prise"
-	prise.position = Vector3(0, (haut - bas + 2.0) / 2, -0.4)
-	ech.add_child(prise)
-	a._ajouter_collision(prise, _bloc(Vector3(0.7, haut - bas + 2.0, 0.12)))
-	a.zone(ech, "Puits", Vector3(1.1, haut - bas - 0.6, 0.6), Vector3(0, (haut - bas) / 2 + 0.2, -0.1))
-	for y: float in [2.6, 6.0, haut - bas + 2.6]:
+	for prise_haute: bool in [false, true]:
+		var de: float = course / 2.0 if prise_haute else (1.0 if n > 0 else 0.0)
+		var vers: float = course + (2.0 if derniere else 1.0) if prise_haute else course / 2.0
+		var prise: Interactif = Interactif.new()
+		prise.name = "Prise_haut" if prise_haute else "Prise"
+		prise.position = Vector3(0, (de + vers) / 2.0, -0.4)
+		ech.add_child(prise)
+		a._ajouter_collision(prise, _bloc(Vector3(0.7, vers - de, 0.12)))
+	a.zone(ech, "Puits", Vector3(1.1, course - 0.6, 0.6), Vector3(0, course / 2 + 0.2, -0.1))
+	for y: float in ([2.6, 6.0, course + 2.6] if derniere else [2.6, 6.0]):
 		var lampe: OmniLight3D = OmniLight3D.new()
 		lampe.name = "Veilleuse"
 		lampe.position = Vector3(0, y, 0.6)
@@ -429,11 +456,12 @@ func _porte(parent: Node3D, nom: String, position: Vector3, largeur: float, desi
 
 
 ## Petite lampe d'appoint, sans ombre.
-func _lampe(parent: Node3D, nom: String, position: Vector3, force: float, portee: float) -> void:
+func _lampe(parent: Node3D, nom: String, position: Vector3, force: float, portee: float,
+		couleur: Color = BLANC) -> void:
 	var lampe: OmniLight3D = OmniLight3D.new()
 	lampe.name = nom
 	lampe.position = position
-	lampe.light_color = BLANC
+	lampe.light_color = couleur
 	lampe.light_energy = force
 	lampe.omni_range = portee
 	parent.add_child(lampe, true)
@@ -488,6 +516,83 @@ func _controle() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -5.7), BLANC, 1.3, 7.0, "neon_blanc", true)
 	a.secours(r, Vector3(-0.8, 3.0, -2.6), 5.0)
 	a.secours(r, Vector3(1.4, 3.0, -4.9))
+	return r
+
+
+## Bureau du joueur : trois consoles sur le mur du fond, en arc, et leurs écrans de suivi.
+func _bureau() -> Node3D:
+	var r: Node3D = _module("bureau")
+	var a: Atelier = _atelier
+	var gauche: Node3D = _appui(r, "bureau", "Appui_gauche", 1, 0.0)
+	var fond: Node3D = _appui(r, "bureau", "Appui_fond", 2, 0.0)
+	var droite: Node3D = _appui(r, "bureau", "Appui_droite", 3, 0.0)
+	for appui: Node3D in [gauche, fond, droite]:
+		a.boite(appui, "Console", Vector3(2.9, 0.85, 0.7), Vector3(0, 0.425, 0.35), "machine")
+		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
+	_ecran(gauche, "Ressources", Vector3(-0.5, 1.33, 0), Vector2(1.35, 0.9), "ressources", 0.062)
+	_ecran(gauche, "Reacteur", Vector3(0.75, 1.23, 0), Vector2(0.95, 0.7), "reacteur", 0.055)
+	_ecran(fond, "Modules", Vector3(0, 1.48, 0), Vector2(1.2, 1.2), "modules", 0.06)
+	_ecran(fond, "Alertes", Vector3(-1.05, 1.18, 0), Vector2(0.8, 0.6), "alertes", 0.055)
+	_ecran(fond, "Arrimage", Vector3(1.05, 1.18, 0), Vector2(0.8, 0.6), "arrimage", 0.055)
+	for k: int in 4:
+		_ecran(droite, "Camera_%d" % (k + 1), Vector3(-0.45 + 0.9 * (k % 2), 1.68 - 0.6 * floori(k / 2.0), 0),
+			Vector2(0.85, 0.56), "camera", 0.055, k + 1)
+	# Fauteuil, et un peu de désordre.
+	a.cylindre(r, "Pied_fauteuil", 0.06, 0.45, Vector3(0, 0.225, -4.7), "sombre", false)
+	a.boite(r, "Assise", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.5, -4.7), "couverture")
+	a.boite(r, "Dossier", Vector3(0.55, 0.65, 0.09), Vector3(0, 0.88, -4.42), "couverture")
+	a.cylindre(fond, "Gobelet", 0.04, 0.1, Vector3(0.62, 0.9, 0.58), "faience", false)
+	a.boite(fond, "Papiers", Vector3(0.22, 0.02, 0.3), Vector3(-0.65, 0.86, 0.52), "faience", false)
+	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 0.7, 6.0, "neon_chaud", true)
+	_lampe(r, "Lueur_ecrans", Vector3(0, 1.7, -5.0), 0.45, 4.0, VERT)
+	a.secours(r, Vector3(0, 3.0, -3.4))
+	return r
+
+
+## Écran cathodique posé contre un mur, au centre donné. Son contenu vient d'EcranSuivi.
+func _ecran(parent: Node3D, nom: String, centre: Vector3, taille: Vector2, sujet: String, corps: float,
+		numero: int = 1) -> void:
+	var a: Atelier = _atelier
+	var e: EcranSuivi = EcranSuivi.new()
+	e.name = nom
+	e.position = centre
+	e.sujet = sujet
+	e.numero = numero
+	parent.add_child(e)
+	a.boite(e, "Coffre", Vector3(taille.x, taille.y, 0.36), Vector3(0, 0, 0.18), "machine", false)
+	a.boite(e, "Vitre", Vector3(taille.x - 0.1, taille.y - 0.1, 0.02), Vector3(0, 0, 0.36), "sombre", false)
+	for cote: Array in [["Titres", -1.0, HORIZONTAL_ALIGNMENT_LEFT], ["Valeurs", 1.0, HORIZONTAL_ALIGNMENT_RIGHT]]:
+		var label: Label3D = a.texte(e, cote[0], "", _pose(cote[1] * (taille.x / 2.0 - 0.09), taille.y / 2.0 - 0.09, 0.38), corps, VERT)
+		label.shaded = false
+		label.horizontal_alignment = cote[2]
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+
+## Chambre du joueur : lit à gauche, casiers à droite, petite table au fond.
+func _chambre() -> Node3D:
+	var r: Node3D = _module("chambre")
+	var a: Atelier = _atelier
+	var gauche: Node3D = _appui(r, "chambre", "Appui_gauche", 0, 1.05)
+	a.boite(gauche, "Lit", Vector3(2.05, 0.38, 0.95), Vector3(0, 0.19, 0.475), "machine")
+	a.boite(gauche, "Matelas", Vector3(1.97, 0.14, 0.87), Vector3(0, 0.45, 0.475), "matelas", false)
+	a.boite(gauche, "Couverture", Vector3(1.3, 0.05, 0.93), Vector3(-0.3, 0.52, 0.475), "couverture", false)
+	a.boite(gauche, "Oreiller", Vector3(0.35, 0.1, 0.6), Vector3(0.75, 0.56, 0.475), "faience", false)
+	a.boite(gauche, "Etagere", Vector3(1.4, 0.04, 0.25), Vector3(0.2, 1.55, 0.125), "inox", false)
+	var droite: Node3D = _appui(r, "chambre", "Appui_droite", 4, -1.1)
+	for k: int in 3:
+		a.boite(droite, "Casier", Vector3(0.58, 1.95, 0.5), Vector3(-0.6 + k * 0.6, 0.975, 0.25), "machine")
+		a.boite(droite, "Poignee", Vector3(0.03, 0.18, 0.03), Vector3(-0.42 + k * 0.6, 1.05, 0.51), "inox", false)
+	var fond: Node3D = _appui(r, "chambre", "Appui_fond", 2, 0.0)
+	a.boite(fond, "Table", Vector3(1.3, 0.05, 0.55), Vector3(0, 0.75, 0.275), "inox")
+	for x: float in [-0.6, 0.6]:
+		a.boite(fond, "Pied_table", Vector3(0.05, 0.72, 0.5), Vector3(x, 0.36, 0.275), "sombre")
+	a.cylindre(fond, "Pied_lampe", 0.02, 0.3, Vector3(0.45, 0.925, 0.2), "sombre", false)
+	a.boite(fond, "Tube_lampe", Vector3(0.2, 0.08, 0.12), Vector3(0.45, 1.1, 0.22), "neon_chaud", false)
+	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
+	a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(0, 0.46, -4.1), "tuyau")
+	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
+	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)
+	a.secours(r, Vector3(0.9, 3.0, -3.3))
 	return r
 
 

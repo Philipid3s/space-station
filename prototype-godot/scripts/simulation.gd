@@ -76,6 +76,11 @@ func capacite(ressource: String) -> float:
 	return _reglages["reserves"][ressource].get("capacite", INF)
 
 
+## Nom affiché et unité d'une ressource.
+func description(ressource: String) -> Dictionary:
+	return _reglages["reserves"][ressource]
+
+
 # --- Courant ---
 
 func couper_reacteur() -> void:
@@ -95,6 +100,11 @@ func couper_module(id: String) -> void:
 func retablir_module(id: String) -> void:
 	_modules[id]["coupe"] = false
 	_distribuer()
+
+
+## Identifiants des pièces, de la première servie à la dernière.
+func pieces() -> Array[String]:
+	return _ordre
 
 
 func est_alimente(id: String) -> bool:

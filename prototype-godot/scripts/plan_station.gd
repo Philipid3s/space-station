@@ -3,7 +3,7 @@ extends RefCounted
 ## Place les modules de la station les uns par rapport aux autres, sans rien afficher.
 ##
 ## Règles :
-## - la colonne est un hexagone ; chaque niveau a six raccords, « haut_0 » à « haut_5 » et « bas_0 » à « bas_5 » ;
+## - la colonne est un hexagone ; chaque niveau a six raccords, « haut_0 » à « haut_5 » pour le niveau « haut » ;
 ## - un raccord est au milieu d'un côté, et son axe -Z sort de la pièce ;
 ## - deux raccords branchés se touchent face à face, ce qui fixe la position du module ;
 ## - une pièce qui en chevauche une autre est refusée, et la raison va dans « erreurs ».
@@ -179,7 +179,7 @@ func _hauteurs(definition: Dictionary, pose: Transform3D) -> Vector2:
 	var bas: float = pose.origin.y
 	var haut: float = bas + gabarit["hauteur"]
 	if definition["forme"] == COLONNE:
-		haut += definition["niveaux"]["haut"]
+		haut += definition["niveaux"].values().max()
 	return Vector2(bas, haut)
 
 

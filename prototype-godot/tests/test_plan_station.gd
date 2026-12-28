@@ -16,7 +16,7 @@ func _piece(id: String, module: String, sur: String, raccord: String, orientatio
 func test_la_station_livree_est_valide() -> void:
 	var plan: PlanStation = PlanStation.depuis_fichiers()
 	verifier_egal(plan.erreurs, PackedStringArray(), "aucune erreur dans station.json")
-	verifier_egal(plan.pieces.size(), 8, "colonne et sept pièces")
+	verifier_egal(plan.pieces.size(), 10, "colonne et neuf pièces")
 
 
 func test_deux_raccords_branches_se_font_face() -> void:
@@ -78,7 +78,8 @@ func test_les_erreurs_de_saisie_sont_expliquees() -> void:
 func test_un_point_est_retrouve_dans_sa_piece() -> void:
 	var plan: PlanStation = PlanStation.depuis_fichiers()
 	verifier_egal(plan.piece_au_point(plan.poses["cuisine"] * Vector3(0, 1, -4)), "cuisine", "milieu de la cuisine")
-	verifier_egal(plan.piece_au_point(Vector3(0, 1, 0)), "colonne", "milieu de la colonne")
+	verifier_egal(plan.piece_au_point(Vector3(0, 1, 0)), "colonne", "bas de la colonne")
+	verifier_egal(plan.piece_au_point(Vector3(0, 19, 0)), "colonne", "dernier niveau de la colonne")
 	verifier_egal(plan.piece_au_point(Vector3(50, 1, 0)), "", "dehors")
 
 

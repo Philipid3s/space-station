@@ -85,9 +85,13 @@ func _quitter_echelle(point: Vector3) -> void:
 
 func _quitter_si_proche() -> void:
 	if _hauteur_echelle < SORTIE_ECHELLE:
-		_quitter_echelle(Vector3.UP * _hauteur_echelle)
+		_quitter_en_bas()
 	elif _hauteur_echelle > echelle.hauteur - SORTIE_ECHELLE:
 		_quitter_echelle(echelle.palier_haut)
+
+
+func _quitter_en_bas() -> void:
+	_quitter_echelle(echelle.palier_bas if echelle.palier_bas != Vector3.ZERO else Vector3.UP * _hauteur_echelle)
 
 
 func _physics_process(delta: float) -> void:
@@ -138,7 +142,7 @@ func _grimper(delta: float) -> void:
 	if sens > 0.0 and _hauteur_echelle >= echelle.hauteur:
 		_quitter_echelle(echelle.palier_haut)
 	elif (sens < 0.0 and _hauteur_echelle <= 0.0) or (sens <= 0.0 and _a_grimpe and _hauteur_echelle < PIED_A_TERRE):
-		_quitter_echelle(Vector3.UP * _hauteur_echelle)
+		_quitter_en_bas()
 
 
 func _viser() -> void:

@@ -17,6 +17,10 @@ const VUES: Dictionary[String, Array] = {
 	"6a-pupitre": ["technique", Vector3(-0.7, 1.55, -4.7), Vector3(-1.95, 1.3, -4.9)],
 	"6f-controle": ["controle", Vector3(0.9, 1.62, -0.6), Vector3(1.0, 1.3, -5)],
 	"6g-visiteurs": ["controle", Vector3(-0.6, 1.62, -7.2), Vector3(0.6, 1.4, -3)],
+	"6h-niveau2": ["colonne", Vector3(-2.6, 19.62, -2.4), Vector3(1.5, 19.4, -3.2)],
+	"6i-bureau": ["bureau", Vector3(0.3, 1.7, -1.4), Vector3(-0.1, 1.3, -6)],
+	"6j-ecrans": ["bureau", Vector3(0, 1.62, -4.3), Vector3(-0.6, 1.4, -6)],
+	"6k-chambre": ["chambre", Vector3(0.4, 1.62, -0.4), Vector3(-0.6, 0.9, -5)],
 	"7-bras": ["bras_a", Vector3(0, 1.62, -0.6), Vector3(0, 1.4, -12)],
 	"8-baie": ["baie_a1", Vector3(-1.8, 1.62, -0.6), Vector3(0.6, 1.2, -7)],
 }
@@ -68,8 +72,8 @@ func _initialize() -> void:
 	station.set_physics_process(false)
 	env.ambient_light_energy = 1.6
 	camera.fov = 45.0
-	camera.global_position = Vector3(17, 26, 14)
-	camera.look_at(Vector3(0, 4, -6))
+	camera.global_position = Vector3(21, 40, 19)
+	camera.look_at(Vector3(0, 9, -5))
 	await _photographier(dossier.path_join("9-ensemble.png"), 30)
 	_planche(dossier, VUES.keys())
 	quit()

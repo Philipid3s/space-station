@@ -25,6 +25,8 @@ func _initialize() -> void:
 		await _visiter()
 	if parties.is_empty() or "courant" in parties:
 		await _couper_le_courant()
+	if parties.is_empty() or "etage" in parties:
+		await _visiter_etage()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -45,7 +47,7 @@ func _visiter() -> void:
 
 	# Descente en ascenseur jusqu'à la baie.
 	await _aller([Vector3(-2.8, 9, -1.8), Vector3(-0.6, 9, -2.2), Vector3(-0.6, 9, -0.2)])
-	await _utiliser(_ascenseur.get_node("Cabine/Commande"))
+	await _utiliser(_ascenseur.get_node("Cabine/Commande_0"))
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y) < 0.1, "l'ascenseur amène le joueur en bas")
 	await _aller([Vector3(-0.6, 0, -2.4)])
@@ -70,9 +72,9 @@ func _visiter() -> void:
 	await _utiliser(_ascenseur.get_node("Coupure_0"))
 	_verifier(not _ascenseur.logique.en_service, "la coupure arrête l'ascenseur")
 	await _aller([Vector3(-0.6, 0, -2.2), Vector3(-0.6, 0, -0.2)])
-	_verifier(not (_ascenseur.get_node("Cabine/Commande") as Interactif).actif, "la commande est éteinte")
+	_verifier(not (_ascenseur.get_node("Cabine/Commande_1") as Interactif).actif, "la commande est éteinte")
 	await _aller([Vector3(-0.6, 0, -2.2), Vector3(2.7, 0, -1.6), Vector3(2.7, 0, 1.6), Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
-	var echelle: Echelle = _station.get_node("colonne/Echelle")
+	var echelle: Echelle = _station.get_node("colonne/Echelle_0")
 	await _utiliser(echelle.get_node("Prise"))
 	_verifier(_joueur.echelle == echelle, "le joueur prend l'échelle")
 	await _appuyer("avancer", 6.5)
@@ -110,8 +112,8 @@ func _visiter() -> void:
 	# En gardant la touche enfoncée en haut, on ne retombe pas dans le puits.
 	await _appuyer("avancer", 6.0)
 	_verifier(_joueur.echelle == null and _joueur.global_position.y > 8.9, "on reste sur le palier du haut")
-	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.75)])
-	await _utiliser(echelle.get_node("Prise"))
+	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.6)])
+	await _utiliser(echelle.get_node("Prise_haut"))
 	await _appuyer("reculer", 6.5)
 	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "l'échelle descend aussi")
 
@@ -125,7 +127,7 @@ func _visiter() -> void:
 	await _attendre(9.0)
 	_verifier(_ascenseur.logique.niveau == 0, "le bouton d'appel fait venir la cabine")
 	await _aller([Vector3(-0.6, 0, -2.2), Vector3(-0.6, 0, -0.2)])
-	await _utiliser(_ascenseur.get_node("Cabine/Commande"))
+	await _utiliser(_ascenseur.get_node("Cabine/Commande_1"))
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y - 9.0) < 0.1, "l'ascenseur remonte le joueur")
 	await _aller([Vector3(-0.6, 9, -2.4)])
@@ -156,6 +158,45 @@ func _revenir_par_la_porte_du_personnel() -> void:
 	await _attendre(1.2)
 	_verifier(porte.est_fermee(), "la porte du personnel se referme")
 	await _aller_dans("controle", [Vector2(0, -1.4), Vector2(0, 0.8)])
+
+
+## Niveau 2 : ascenseur, bureau, chambre, puis descente par l'échelle jusqu'en bas, palier par palier.
+func _visiter_etage() -> void:
+	_joueur.global_position = Vector3(-0.6, 9.05, -2.4)
+	await _attendre(0.3)
+	if _ascenseur.logique.niveau != 1:
+		_ascenseur.logique.appeler(1)
+		await _attendre(9.0)
+	await _aller([Vector3(-0.6, 9, -0.2)])
+	await _utiliser(_ascenseur.get_node("Cabine/Commande_2"))
+	await _attendre(9.0)
+	_verifier(absf(_joueur.global_position.y - 18.0) < 0.1, "l'ascenseur monte au niveau 2")
+	await _aller([Vector3(-0.6, 18, -2.4)])
+	await _aller_dans("bureau", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.6, -4.0), Vector2(0, -3.6), Vector2(1.6, -4.0), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller_dans("chambre", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.2, -2.8), Vector2(0.9, -3.4), Vector2(0, -2.0), Vector2(0, 0.8)])
+
+	var haute: Echelle = _station.get_node("colonne/Echelle_1")
+	var basse: Echelle = _station.get_node("colonne/Echelle_0")
+	await _aller([Vector3(2.9, 18, -0.8), Vector3(2.7, 18, 1.6), Vector3(1.1, 18, 2.4), Vector3(1.1, 18, 0.6)])
+	await _utiliser(haute.get_node("Prise_haut"))
+	await _appuyer("reculer", 5.4)
+	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y - 9.0) < 0.1, "l'échelle dépose au palier du niveau 1")
+	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.6)])
+	await _utiliser(haute.get_node("Prise"))
+	_verifier(_joueur.echelle == haute, "du palier, on peut remonter")
+	await _appuyer("avancer", 6.5)
+	_verifier(_joueur.echelle == null and _joueur.global_position.y > 17.9, "jusqu'au niveau 2")
+	await _aller([Vector3(1.1, 18, 2.4)])
+	_regarder(Vector3(1.1, 19, -0.6))
+	await _appuyer("avancer", 1.2)
+	_verifier(_joueur.echelle == haute, "le puits du niveau 2 rattrape le joueur")
+	await _appuyer("reculer", 5.4)
+	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.6)])
+	await _utiliser(basse.get_node("Prise_haut"))
+	_verifier(_joueur.echelle == basse, "du palier, on peut aussi descendre")
+	await _appuyer("reculer", 6.5)
+	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "jusqu'en bas")
+	await _aller([Vector3(1.1, 0, 2.2)])
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.
@@ -236,11 +277,12 @@ func _bousculer() -> void:
 	var departs: Dictionary[String, Vector3] = {
 		"cuisine": Vector3(0, 0.05, -2), "culture": Vector3(0, 0.05, -4), "technique": Vector3(0, 0.05, -4),
 		"sanitaire": Vector3(0, 0.05, -2.5),
-		"controle": Vector3(0, 0.05, -5.5), "bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "colonne": Vector3(0, 0.05, -2.5)}
+		"controle": Vector3(0, 0.05, -5.5), "bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "bureau": Vector3(0, 0.05, -3.0), "chambre": Vector3(0, 0.05, -2.8),
+		"colonne": Vector3(0, 0.05, -2.5), "colonne au niveau 2": Vector3(0, 18.05, -2.5)}
 	for id: String in departs:
 		_joueur.echelle = null
 		_joueur.velocity = Vector3.ZERO
-		_joueur.global_position = _station.plan.poses[id] * departs[id]
+		_joueur.global_position = _station.plan.poses[id.get_slice(" ", 0)] * departs[id]
 		Input.action_press("avancer")
 		Input.action_press("courir")
 		for essai: int in 40:
@@ -311,8 +353,10 @@ func _aller(points: Array[Vector3]) -> void:
 
 ## Vise l'objet et appuie sur la touche d'interaction.
 func _utiliser(objet: Interactif) -> void:
-	_regarder(objet.global_position if objet.name != "Prise" else Vector3(
-		objet.global_position.x, _joueur.global_position.y + 1.4, objet.global_position.z))
+	var visee: Vector3 = objet.global_position
+	if objet.name.begins_with("Prise"):
+		visee.y = _joueur.global_position.y + (1.4 if objet.name == "Prise" else 0.6)
+	_regarder(visee)
 	await _attendre(0.1)
 	if _joueur.cible != objet:
 		_echecs.append("%s n'est pas visé depuis %s" % [objet.name, _joueur.global_position])

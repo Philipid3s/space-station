@@ -72,3 +72,14 @@ func test_appeler_au_niveau_present_ne_fait_rien() -> void:
 	var a: Ascenseur = _neuf()
 	verifier(not a.appeler(1), "déjà là")
 	verifier(not a.appeler(7), "niveau inconnu")
+
+
+func test_trois_niveaux_se_desservent_directement() -> void:
+	var a: Ascenseur = Ascenseur.new(PackedFloat32Array([0.0, 8.0, 16.0]), REGLAGES, 0)
+	verifier(a.appeler(2), "appel du dernier niveau")
+	_simuler(a, 11.0)
+	verifier_egal(a.niveau, 2, "arrivé sans s'arrêter en route")
+	verifier_egal(a.etat, Ascenseur.Etat.OUVERT, "portes ouvertes")
+	a.appeler(1)
+	_simuler(a, 7.0)
+	verifier_egal(a.niveau, 1, "puis au niveau du milieu")

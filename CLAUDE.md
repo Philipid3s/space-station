@@ -60,7 +60,7 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 
 - Ne bloque jamais l'écran de Julien : mets `timeout 60` devant chaque commande Godot, car un script en erreur laisse Godot ouvert sans fin. Lance d'abord les tests sans fenêtre, et n'ouvre une fenêtre que s'ils passent, hors de l'écran (`--position -4000,-4000`), sauf si Julien demande à voir le jeu.
 - Tests : `"$G" --headless --path . --script res://tests/lancer_tests.gd` (code de sortie 1 si un test échoue).
-- Visite automatique, à lancer aussi après chaque changement de la station ou du joueur : `"$G" --headless --fixed-fps 60 --path . --script res://tests/parcours.gd` (joue tout le trajet, coupe le courant et pousse le joueur contre les murs). Ajouter `-- visite`, `-- courant` ou `-- murs` n'en joue qu'une partie, pour les lancer en même temps.
+- Visite automatique, à lancer aussi après chaque changement de la station ou du joueur : `"$G" --headless --fixed-fps 60 --path . --script res://tests/parcours.gd` (joue tout le trajet, coupe le courant et pousse le joueur contre les murs). Ajouter `-- visite`, `-- etage`, `-- courant` ou `-- murs` n'en joue qu'une partie, pour les lancer en même temps.
 - Reconstruire les scènes : `"$G" --headless --path . --script res://tools/construire_scenes.gd`. Modifie ce script, pas les `.tscn`.
 - Après l'ajout d'une classe (`class_name`) ou d'un modèle : `"$G" --headless --path . --import`, avant les tests.
 - Photographier chaque pièce : `sh tools/captures.sh <dossier>` (hors écran, sans prendre la souris), puis regarder `planche.png`, `planche-secours.png` (réacteur coupé) et `9-ensemble.png`.
