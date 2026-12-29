@@ -54,6 +54,22 @@ func test_un_vaisseau_refuse_ne_paie_rien() -> void:
 	verifier_egal(_s.reserves["argent"], 0.0, "sans payer")
 
 
+func test_la_taxe_est_fixee_a_la_demande() -> void:
+	_passer(11.0)
+	_arrimage.changer_taxe(1.0)
+	_arrimage.changer_taxe(1.0)
+	verifier_egal(_arrimage.taxe, 20.0, "la taxe monte pour les suivants")
+	verifier(_arrimage.accepter(), "accepté")
+	verifier_egal(_s.reserves["argent"], 10.0, "il paie celle de sa demande")
+	while _arrimage.etat != Arrimage.Etat.LIBRE:
+		_passer(1.0)
+	while _arrimage.etat != Arrimage.Etat.APPEL:
+		_passer(1.0)
+	_arrimage.changer_taxe(-1.0)
+	_arrimage.accepter()
+	verifier_egal(_s.reserves["argent"], 30.0, "le suivant paie la nouvelle, même baissée après son appel")
+
+
 func test_les_clients_se_servent_et_paient() -> void:
 	_s.ajouter("pate", 2.0)
 	_s.ajouter("jus", 1.0)

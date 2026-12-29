@@ -90,7 +90,8 @@ func _afficher() -> void:
 				valeurs.append_array(["aucun", "-", "%d cr" % int(_arrimage.ventes)])
 				titres[4] = "Dernières ventes"
 			else:
-				valeurs.append_array([_arrimage.vaisseau, "%d" % _arrimage.clients, "%d cr" % int(_arrimage.ventes),
+				titres.insert(3, "Taxe due")
+				valeurs.append_array([_arrimage.vaisseau, "%d cr" % int(_arrimage.taxe_due), "%d" % _arrimage.clients, "%d cr" % int(_arrimage.ventes),
 					"%d h" % ceili(_arrimage.attente)])
 		"commandes":
 			var eau: Dictionary = _commandes.fiche("eau")

@@ -39,7 +39,7 @@ func _afficher() -> void:
 		return
 	if _arrimage.etat == Arrimage.Etat.APPEL:
 		_voyant.montrer(_voyant.vert)
-		_accepter.proposer("Autoriser le %s (taxe de %d crédits)" % [_arrimage.vaisseau, int(_arrimage.taxe)])
+		_accepter.proposer("Autoriser le %s (taxe de %d crédits)" % [_arrimage.vaisseau, int(_arrimage.taxe_due)])
 		_refuser.proposer("Refuser le %s" % _arrimage.vaisseau)
 	else:
 		var texte: String = "Aucun appel"
@@ -51,6 +51,6 @@ func _afficher() -> void:
 	for reglage: Array in [[_moins, -1.0, "Baisser"], [_plus, 1.0, "Monter"]]:
 		var touche: Interactif = reglage[0]
 		if _arrimage.peut_changer_taxe(reglage[1]):
-			touche.proposer("%s la taxe d'arrimage (%d crédits)" % [reglage[2], int(_arrimage.taxe)])
+			touche.proposer("%s la taxe des prochains vaisseaux (%d crédits)" % [reglage[2], int(_arrimage.taxe)])
 		else:
-			touche.informer("Taxe d'arrimage : %d crédits" % int(_arrimage.taxe))
+			touche.informer("Taxe des prochains vaisseaux : %d crédits" % int(_arrimage.taxe))

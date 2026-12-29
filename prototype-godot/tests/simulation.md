@@ -66,7 +66,7 @@ Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffr
 Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres dans « arrimage ».
 
 - Un vaisseau à la fois demande à s'arrimer. Un son s'entend partout, et le joueur répond au bureau. Sans réponse après 4 heures de la station, soit 2 min 30 réelles, il repart.
-- Accepté, il paie la taxe tout de suite. Refusé, il ne paie rien et repart.
+- Accepté, il paie tout de suite la taxe affichée quand il a fait sa demande. La changer ensuite ne vaut que pour les vaisseaux suivants. Refusé, il ne paie rien et repart.
 - Le joueur règle la taxe au bureau, de 0 à 30 crédits. Elle change le nombre de vaisseaux : quatre par jour sans taxe, un de moins tous les 10 crédits.
 - Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Ils se servent seuls dans l'armoire froide, un plat toutes les demi-heures de la station, et paient en se servant.
 - S'il manque un plat, ils l'attendent, jusqu'au départ du vaisseau, 5 heures après son arrivée. Remplir l'armoire à temps sauve la vente. Servis, ils repartent plus tôt.

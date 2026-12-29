@@ -254,6 +254,8 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(arrimage.etat == Arrimage.Etat.APPEL, "un vaisseau appelle")
 	await _attendre(3.0)
 	_verifier((_station.get_node("Voix") as VoixStation).dite.begins_with("Vaisseau en approche"), "la voix l'annonce")
+	await _utiliser(poste.get_node("Plus"))
+	_verifier(arrimage.taxe == 15.0 and arrimage.taxe_due == 10.0, "la taxe montée après l'appel ne le concerne pas")
 	s.ajouter("pate", 5.0)
 	s.ajouter("jus", 5.0)
 	var argent: float = s.reserves["argent"]

@@ -13,8 +13,10 @@ signal parti(accepte: bool)
 enum Etat { LIBRE, APPEL, A_QUAI }
 
 var etat: Etat = Etat.LIBRE
-## Crédits demandés à chaque vaisseau accepté.
+## Crédits demandés aux prochains vaisseaux.
 var taxe: float = 0.0
+## Taxe du vaisseau présent : celle affichée quand il a appelé. Elle ne change plus ensuite.
+var taxe_due: float = 0.0
 var vaisseau: String = ""
 var clients: int = 0
 ## Heures de la station avant la suite : prochain appel, fin de l'attente ou départ.
@@ -52,7 +54,8 @@ func peut_changer_taxe(sens: float) -> bool:
 	return voulue >= float(_regles["taxe"]["minimum"]) and voulue <= float(_regles["taxe"]["maximum"])
 
 
-## Monte (1) ou baisse (-1) la taxe d'un cran. Elle s'applique au prochain vaisseau accepté.
+## Monte (1) ou baisse (-1) la taxe d'un cran. Elle s'applique aux prochains appels, pas au
+## vaisseau qui a déjà fait sa demande.
 func changer_taxe(sens: float) -> void:
 	if peut_changer_taxe(sens):
 		var avant: float = frequence()
@@ -66,7 +69,7 @@ func changer_taxe(sens: float) -> void:
 func accepter() -> bool:
 	if etat != Etat.APPEL:
 		return false
-	_simulation.ajouter("argent", taxe)
+	_simulation.ajouter("argent", taxe_due)
 	etat = Etat.A_QUAI
 	attente = _regles["duree_visite"]
 	_avant_service = _regles["delai_service"]
@@ -118,6 +121,7 @@ func _servir() -> void:
 
 func _appeler() -> void:
 	etat = Etat.APPEL
+	taxe_due = taxe
 	attente = _regles["attente_reponse"]
 	_depuis_appel = 0.0
 	ventes = 0.0
