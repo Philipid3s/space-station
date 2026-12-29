@@ -48,11 +48,15 @@ func duree_vol() -> float:
 	return _regles["duree_vol"]
 
 
+## Part de la batterie qu'un voyage consomme.
+func _consommation() -> float:
+	return 1.0 - float(_regles["charge_au_retour"])
+
+
 ## Lance le drone vers les anneaux. Renvoie faux s'il n'est pas prêt.
 func envoyer() -> bool:
 	if etat() != Etat.PRET:
 		return false
-	charge = 0.0
 	attente = duree_vol()
 	return true
 
@@ -62,6 +66,7 @@ func avancer(delta: float) -> void:
 	var heures: float = _simulation.heures(delta)
 	if attente > 0.0:
 		attente = maxf(0.0, attente - heures)
+		charge = 1.0 - _consommation() * (1.0 - attente / duree_vol())
 		if attente > 0.0:
 			return
 		soute = cargaison()
@@ -69,6 +74,6 @@ func avancer(delta: float) -> void:
 	var avant: Etat = etat()
 	soute -= _simulation.ajouter("glace", soute)
 	if _simulation.est_alimente(_piece):
-		charge = minf(1.0, charge + heures / float(_regles["duree_charge"]))
+		charge = minf(1.0, charge + _consommation() * heures / float(_regles["duree_charge"]))
 	if avant != Etat.PRET and etat() == Etat.PRET:
 		pret.emit()

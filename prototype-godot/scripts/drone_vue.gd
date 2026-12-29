@@ -25,7 +25,7 @@ func _process(_delta: float) -> void:
 	var a_quai: bool = etat != Drone.Etat.EN_VOL
 	if a_quai != _appareil.visible:
 		_appareil.visible = a_quai
-		_son.stream = Sons.pret() if a_quai else Sons.jet()
+		_son.stream = Sons.pret() if a_quai else Sons.depart()
 		_son.play()
 	_commande.informer("Drone : " + PupitreDrone.texte(_drone))
 	if etat == Drone.Etat.SANS_COURANT:

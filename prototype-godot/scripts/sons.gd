@@ -50,6 +50,26 @@ static func jet() -> AudioStreamWAV:
 	return _souffle("jet", 1.0, 0.35)
 
 
+## Départ du drone : une poussée sourde qui s'éloigne, puis le silence.
+static func depart() -> AudioStreamWAV:
+	if _faits.has("depart"):
+		return _faits["depart"]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 5
+	var nombre: int = 3 * FREQUENCE
+	var donnees: PackedByteArray = []
+	donnees.resize(nombre * 2)
+	var souffle: float = 0.0
+	for i: int in nombre:
+		var fin: float = 1.0 - float(i) / nombre
+		souffle = lerpf(souffle, hasard.randf_range(-1.0, 1.0), 0.02 + 0.08 * fin)
+		var volume: float = minf(1.0, i / (0.2 * FREQUENCE)) * fin * fin
+		donnees.encode_s16(i * 2, roundi(souffle * volume * 16000.0))
+	var son: AudioStreamWAV = _wav(donnees)
+	_faits["depart"] = son
+	return son
+
+
 ## Arc de soudure, en boucle : un ronflement grave, un souffle sourd et des crépitements irréguliers.
 static func soudure() -> AudioStreamWAV:
 	if _faits.has("soudure"):

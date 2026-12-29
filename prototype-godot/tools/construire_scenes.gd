@@ -1406,4 +1406,4 @@ func _berceau(r: Node3D, position: Vector3) -> void:
 	var zone: BoxShape3D = BoxShape3D.new()
 	zone.size = Vector3(1.4, 1.1, 1.4)
 	a.voyant(a.commande(d, "Commande", _pose(0, 0.55, 0), zone), Vector3(0.6, -0.41, 0.71))
-	a.son(d, "Son", Vector3(0, 0.8, 0), -6.0)
+	a.son(d, "Son", Vector3(0, 0.8, 0), -8.0)

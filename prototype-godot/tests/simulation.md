@@ -46,6 +46,7 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.gd`, vérifiées par `test_glace.gd`, chiffres dans « drone », « fondoir » et « electrolyseur ».
 
 - Le joueur envoie le drone depuis l'écran du hangar à drones, au niveau 0 (`scripts/pupitre_drone.gd`). Ce module d'entrée de gamme n'abrite qu'un drone. Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace. Il ne repart pas seul.
+- Sa batterie baisse pendant le vol, et il rentre avec 10 % (`charge_au_retour`).
 - Il se recharge ensuite 4 heures dans son hangar, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
 - L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.

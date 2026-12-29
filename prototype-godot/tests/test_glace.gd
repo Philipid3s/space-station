@@ -34,6 +34,17 @@ func test_un_voyage_rapporte_de_la_glace() -> void:
 	verifier_egal(_prets.size(), 1, "signalé une fois")
 
 
+func test_la_batterie_baisse_pendant_le_vol() -> void:
+	_drone.envoyer()
+	verifier_egal(_drone.charge, 1.0, "pleine au départ")
+	_passer(5.0)
+	verifier(is_equal_approx(_drone.charge, 0.55), "à moitié du voyage")
+	_passer(4.9)
+	verifier(_drone.charge > 0.1 and _drone.charge < 0.12, "il rentre avec une réserve")
+	_passer(2.1)
+	verifier(_drone.etat() == Drone.Etat.EN_CHARGE and _drone.charge > 0.5, "puis elle remonte à quai")
+
+
 func test_le_drone_attend_du_courant_et_de_la_place() -> void:
 	_s.couper_module("technique")
 	_drone.envoyer()
@@ -155,3 +166,10 @@ func test_l_ecran_du_hangar_envoie_le_drone() -> void:
 	verifier(pupitre.valider(), "parti")
 	verifier_egal(_drone.etat(), Drone.Etat.EN_VOL, "en vol")
 	verifier(not pupitre.valider() and pupitre.message.contains("en vol"), "un seul voyage à la fois, et l'écran dit pourquoi")
+
+
+func test_le_son_du_depart_s_arrete() -> void:
+	var son: AudioStreamWAV = Sons.depart()
+	verifier_egal(son.loop_mode, AudioStreamWAV.LOOP_DISABLED, "il ne tourne pas en boucle")
+	verifier_egal(son.data.decode_s16(son.data.size() - 2), 0, "il finit en silence")
+	verifier(son.get_length() < 4.0, "et ne dure que quelques secondes")
