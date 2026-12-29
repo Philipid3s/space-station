@@ -30,6 +30,32 @@ func test_aucune_machine_n_est_encastree_dans_une_autre() -> void:
 	verifier(relevees > 30, "les meubles sont relevés, ici %d" % relevees)
 
 
+## Le cadre d'un écran trop près d'un angle entrerait dans le mur voisin.
+func test_aucun_ecran_ne_rentre_dans_un_mur() -> void:
+	var reglages: Dictionary = Reglages.charger("res://data/modules.json")
+	var formes: Dictionary = reglages["modules"].duplicate()
+	formes[PlanStation.COLONNE] = reglages["colonne"].duplicate()
+	formes[PlanStation.COLONNE]["forme"] = PlanStation.COLONNE
+	var releves: int = 0
+	for module: String in formes:
+		var dedans: PackedVector2Array = Geometry2D.offset_polygon(PlanStation.contour(formes[module]),
+			-float(reglages["gabarit"]["mur"]), Geometry2D.JOIN_MITER)[0]
+		var racine: Node3D = (load("res://scenes/modules/%s.tscn" % module) as PackedScene).instantiate()
+		for cadre: MeshInstance3D in racine.find_children("Cadre*", "MeshInstance3D", true, false):
+			releves += 1
+			var place: Transform3D = Transform3D.IDENTITY
+			var noeud: Node = cadre
+			while noeud != racine:
+				place = (noeud as Node3D).transform * place
+				noeud = noeud.get_parent()
+			var demi: Vector3 = (cadre.mesh as BoxMesh).size / 2.0
+			for x: float in [-demi.x, demi.x]:
+				verifier(Geometry2D.is_point_in_polygon(_vers_plan(place, Vector2(x, demi.z)), dedans),
+					"%s : %s entre dans un mur" % [module, racine.get_path_to(cadre)])
+		racine.free()
+	verifier(releves > 30, "les cadres sont relevés, ici %d" % releves)
+
+
 ## Corps solides posés au sol, vus de dessus. Les murs n'en font pas partie : les meubles s'y appuient.
 func _relever(racine: Node3D) -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
