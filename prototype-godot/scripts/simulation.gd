@@ -15,6 +15,9 @@ var secours_actif: bool = false
 ## 1 : le joueur respire normalement, 0 : il perd connaissance.
 var souffle: float = 1.0
 
+## Minutes réelles pour une journée de 24 heures dans la station.
+var minutes_par_journee: float = 0.0
+
 var _reglages: Dictionary
 var _sans_reacteur: float = 0.0
 ## Identifiant de pièce -> {puissance, priorite, coupe, alimente}.
@@ -32,6 +35,7 @@ var _vannes_fermees: Array[String] = []
 ## « modules » associe chaque pièce posée à son type de module, « niveaux » à son étage.
 func _init(reglages: Dictionary, modules: Dictionary, niveaux: Dictionary = {}) -> void:
 	_reglages = reglages
+	minutes_par_journee = reglages["temps"]["minutes_par_journee"]
 	_niveaux = niveaux
 	for nom: String in reglages["reserves"]:
 		reserves[nom] = reglages["reserves"][nom]["depart"]
@@ -63,7 +67,7 @@ func avancer(delta: float) -> void:
 
 ## Convertit des secondes réelles en heures de la station.
 func heures(secondes: float) -> float:
-	return secondes / float(_reglages["temps"]["secondes_par_heure"])
+	return secondes * 24.0 / (minutes_par_journee * 60.0)
 
 
 # --- Réserves ---

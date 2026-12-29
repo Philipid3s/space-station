@@ -14,6 +14,8 @@ var _echecs: PackedStringArray = []
 
 
 func _initialize() -> void:
+	# Ne pas lire ni changer les choix de Julien.
+	Reglages.fichier_choix = "user://choix-essai-%d.cfg" % OS.get_process_id()
 	_station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
 	root.add_child(_station)
 	await _attendre(0.5)
@@ -35,6 +37,8 @@ func _initialize() -> void:
 		await _essayer_les_coupures()
 	if parties.is_empty() or "etage" in parties:
 		await _visiter_etage()
+	if parties.is_empty() or "menu" in parties:
+		await _regler_la_journee()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -296,6 +300,24 @@ func _faire_une_portion() -> void:
 	_verifier(jeune.pousse > avant, "la pousse reprend avec l'eau")
 
 
+## Échap arrête le temps ; la durée choisie s'applique tout de suite et reste pour la partie suivante.
+func _regler_la_journee() -> void:
+	var s: Simulation = _station.simulation
+	var menu: Menu = _station.get_node("Menu")
+	_verifier(s.minutes_par_journee == 15.0 and not menu.visible, "les journées durent 15 minutes au départ")
+	await _toucher("ui_cancel")
+	var eau: float = s.reserves["eau_propre"]
+	await _attendre(1.0)
+	_verifier(menu.visible and paused and s.reserves["eau_propre"] == eau, "Échap ouvre le menu et arrête le temps")
+	(menu.get_node("Centre/Liste/Duree") as HSlider).value = 30.0
+	_verifier(s.minutes_par_journee == 30.0, "le joueur choisit 30 minutes")
+	await _toucher("ui_cancel")
+	await _attendre(1.0)
+	_verifier(not menu.visible and not paused and s.reserves["eau_propre"] < eau, "Échap reprend la partie")
+	_verifier(Reglages.choix("minutes_par_journee", 0.0) == 30.0, "le choix est gardé")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Reglages.fichier_choix))
+
+
 ## Une fuite dans chaque pièce : l'eau se perd, la vanne de l'étage l'arrête, puis le joueur soude.
 ## Les autres raccords d'une même pièce sont seulement soudés, vanne déjà fermée.
 func _reparer_les_fuites() -> void:
@@ -526,8 +548,12 @@ func _utiliser(objet: Interactif) -> void:
 
 
 func _interagir() -> void:
+	await _toucher("interagir")
+
+
+func _toucher(action: String) -> void:
 	var touche: InputEventAction = InputEventAction.new()
-	touche.action = "interagir"
+	touche.action = action
 	touche.pressed = true
 	Input.parse_input_event(touche)
 	await _attendre(0.1)

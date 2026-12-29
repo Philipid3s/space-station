@@ -47,8 +47,6 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite)
 	elif evenement is InputEventMouseButton and evenement.is_pressed():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif evenement.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif evenement.is_action_pressed("interagir"):
 		if evanoui:
 			get_tree().reload_current_scene()

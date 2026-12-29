@@ -2,7 +2,7 @@ extends CasTest
 ## Les règles vérifiées ici sont expliquées dans simulation.md.
 
 const REGLAGES: Dictionary = {
-	"temps": {"secondes_par_heure": 10.0},
+	"temps": {"minutes_par_journee": 4.0},
 	"reserves": {
 		"eau_propre": {"depart": 50.0, "capacite": 80.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0},
@@ -193,3 +193,13 @@ func test_les_vrais_reglages_font_tourner_la_station_livree() -> void:
 	_simuler(s, 15.0)
 	for id: String in PlanStation.types_livres():
 		verifier(not s.est_alimente(id), "%s s'éteint sans réacteur" % id)
+
+
+func test_la_duree_des_journees_se_regle() -> void:
+	var s: Simulation = Simulation.new(REGLAGES, {})
+	verifier(is_equal_approx(s.heures(4.0 * 60.0), 24.0), "une journée en 4 minutes")
+	s.minutes_par_journee = 30.0
+	verifier(is_equal_approx(s.heures(30.0 * 60.0), 24.0), "puis en 30 minutes")
+	var temps: Dictionary = Reglages.charger("res://data/simulation.json")["temps"]
+	verifier_egal(temps["minutes_par_journee"], 15.0, "15 minutes au départ")
+	verifier(temps["minimum"] <= 15.0 and temps["maximum"] >= 15.0, "dans les limites du menu")

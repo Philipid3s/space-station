@@ -955,6 +955,48 @@ func _joueur() -> Node3D:
 	return j
 
 
+## Menu ouvert par Échap : il arrête le temps.
+func _menu() -> Menu:
+	var m: Menu = Menu.new()
+	m.name = "Menu"
+	m.layer = 10
+	m.visible = false
+	m.process_mode = Node.PROCESS_MODE_ALWAYS
+	var fond: ColorRect = ColorRect.new()
+	fond.name = "Fond"
+	fond.color = Color(0.02, 0.03, 0.03, 0.8)
+	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.add_child(fond)
+	var centre: CenterContainer = CenterContainer.new()
+	centre.name = "Centre"
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.add_child(centre)
+	var liste: VBoxContainer = VBoxContainer.new()
+	liste.name = "Liste"
+	liste.custom_minimum_size = Vector2(620, 0)
+	liste.add_theme_constant_override("separation", 24)
+	centre.add_child(liste)
+	for ligne: Array in [["Titre", "PAUSE", 48], ["Journee", "", 28]]:
+		var texte: Label = Label.new()
+		texte.name = ligne[0]
+		texte.text = ligne[1]
+		texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		texte.add_theme_font_size_override("font_size", ligne[2])
+		texte.add_theme_color_override("font_color", VERT)
+		liste.add_child(texte)
+	var duree: HSlider = HSlider.new()
+	duree.name = "Duree"
+	duree.custom_minimum_size = Vector2(0, 32)
+	liste.add_child(duree)
+	for ligne: Array in [["Reprendre", "Reprendre"], ["Quitter", "Quitter le jeu"]]:
+		var bouton: Button = Button.new()
+		bouton.name = ligne[0]
+		bouton.text = ligne[1]
+		bouton.add_theme_font_size_override("font_size", 28)
+		liste.add_child(bouton)
+	return m
+
+
 func _station() -> Node3D:
 	var s: Station = Station.new()
 	s.name = "Station"
@@ -990,6 +1032,7 @@ func _station() -> Node3D:
 	bandeau.add_theme_color_override("font_color", Color(1.0, 0.45, 0.25))
 	bandeau.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	voix.add_child(bandeau)
+	s.add_child(_menu())
 	var joueur: Node3D = (load("res://scenes/joueur.tscn") as PackedScene).instantiate()
 	joueur.position = Vector3(0, float(_modules["colonne"]["niveaux"]["haut"]) + 0.05, -1.9)
 	s.add_child(joueur)

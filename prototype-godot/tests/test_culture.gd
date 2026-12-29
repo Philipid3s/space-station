@@ -2,7 +2,7 @@ extends CasTest
 ## Bacs d'algues, machine à pâte et objet porté. Les règles sont expliquées dans simulation.md.
 
 const REGLAGES: Dictionary = {
-	"temps": {"secondes_par_heure": 10.0},
+	"temps": {"minutes_par_journee": 4.0},
 	"reserves": {
 		"eau_propre": {"depart": 50.0, "capacite": 80.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0},

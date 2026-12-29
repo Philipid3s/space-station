@@ -41,6 +41,7 @@ func _ready() -> void:
 			_portails[portail as PortailVue] = id
 		_equiper_raccords(id)
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees, plan.niveaux)
+	($Menu as Menu).relier(simulation)
 	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
 		(pupitre as PupitreReacteur).relier(simulation)
 	_relier_fuites()
@@ -70,6 +71,9 @@ func _relier_fuites() -> void:
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
 	fuites = Fuites.new(Reglages.charger("res://data/simulation.json")["fuites"], simulation, nombres, hasard)
+	# Pour essayer sans attendre des jours : lancer le jeu avec « -- fuite ».
+	if OS.is_debug_build() and "fuite" in OS.get_cmdline_user_args():
+		fuites.attente = simulation.heures(30.0)
 	for id: String in points:
 		for rang: int in points[id].size():
 			(points[id][rang] as PointFuite).relier(fuites, id, rang, plan.numero_niveau(id), _joueur.mains)

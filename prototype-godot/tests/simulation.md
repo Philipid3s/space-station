@@ -4,7 +4,7 @@ Ces règles sont codées dans `scripts/simulation.gd` et vérifiées par `test_s
 
 ## Temps
 
-Une heure dans la station dure 60 secondes réelles (`secondes_par_heure`). Les quantités « par heure » suivent cette horloge. Les durées du réacteur et de l'asphyxie sont en secondes réelles, car le joueur les vit en direct.
+Une journée dans la station dure 15 minutes réelles au départ (`minutes_par_journee`), soit 37,5 secondes par heure. Le joueur la règle entre 5 et 60 minutes dans le menu, ouvert par Échap, et son choix est gardé. Les quantités et les délais « par heure » suivent cette horloge. Les durées du réacteur et de l'asphyxie sont en secondes réelles, car le joueur les vit en direct.
 
 ## Réserves
 
@@ -45,10 +45,10 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dans « fuites ».
 
-- De temps en temps, un raccord lâche dans une pièce au hasard. La première fuite arrive entre 2 min 30 et 4 minutes après le début, puis il se passe 6 à 10 minutes entre une réparation et la fuite suivante : deux ou trois par journée.
+- Un raccord lâche dans une pièce au hasard, une à deux fois par semaine : les journées doivent rester calmes. La première fuite arrive entre le deuxième et le quatrième jour, puis il se passe 3,5 à 7 jours entre une réparation et la fuite suivante. Pour essayer sans attendre, lancer le jeu avec `-- fuite` : la première arrive au bout de 30 secondes.
 - Les raccords sont sur les tuyaux qui mènent l'eau à ce qui s'en sert : la machine à pâte, chaque bac d'algues, la cuve, le lavabo, la douche, les WC, les radiateurs, et l'entrée du réfectoire et du local sanitaire. Le bras d'arrimage et le contrôle ont le leur sur la conduite qui les traverse. La pièce est tirée au hasard d'abord, puis le raccord.
 - Il n'y a qu'une fuite à la fois, et jamais deux de suite dans la même pièce si une autre est possible.
-- Elle vide la réserve d'eau propre : 45 litres par heure de la station, soit la réserve de départ en moins de 5 minutes réelles.
+- Elle vide la réserve d'eau propre : 30 litres par heure de la station, soit la réserve de départ en un peu plus de 4 minutes réelles.
 - Fermer la vanne de l'étage arrête l'eau, mais aussi les bacs et la machine à pâte de cet étage. Les tuyaux d'une pièce sans eau ne lâchent pas.
 - La soudure n'est possible que si l'eau ne coule plus. Elle demande 4 secondes, mains libres, et garde son avancement si le joueur s'interrompt.
 - Rouvrir la vanne avant la fin fait couler la fuite de nouveau. Réparée, rien ne rouvre la vanne à la place du joueur.
@@ -65,7 +65,7 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 
 Règles dans `scripts/bac_algues.gd`, vérifiées par `test_culture.gd`, chiffres dans « culture ».
 
-- Un bac pousse en 4 heures de la station, soit 4 minutes réelles, tant qu'il a du courant et de l'eau. Il boit et rejette de l'oxygène pendant ce temps.
+- Un bac pousse en 6 heures de la station, soit 3 min 45 réelles, tant qu'il a du courant et de l'eau. Il boit et rejette de l'oxygène pendant ce temps.
 - Sans eau ou sans courant, la pousse attend. Rien n'est perdu.
 - Mûr, il ne boit plus et ne rejette plus d'oxygène : le récolter le relance. Il ne se récolte que mûr.
 - Au départ, un bac est mûr et les autres sont à des stades différents.

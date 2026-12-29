@@ -9,7 +9,7 @@ var piece: String = ""
 var point: int = 0
 ## Avancement de la soudure, de 0 à 1.
 var soudure: float = 0.0
-## Secondes réelles avant la prochaine fuite.
+## Heures de la station avant la prochaine fuite.
 var attente: float = 0.0
 
 var _regles: Dictionary
@@ -30,7 +30,7 @@ func _init(regles: Dictionary, simulation: Simulation, points: Dictionary[String
 
 func avancer(delta: float) -> void:
 	if piece == "":
-		attente -= delta
+		attente -= _simulation.heures(delta)
 		if attente <= 0.0:
 			_choisir()
 	elif coule():

@@ -2,13 +2,14 @@ extends CasTest
 ## Les règles vérifiées ici sont expliquées dans simulation.md.
 
 const REGLAGES: Dictionary = {
-	"temps": {"secondes_par_heure": 10.0},
+	"temps": {"minutes_par_journee": 4.0},
 	"reserves": {"eau_propre": {"depart": 50.0, "capacite": 80.0}, "oxygene": {"depart": 2.0, "capacite": 5.0}},
 	"respiration": {"oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {"salle": {"puissance": 1.0, "priorite": 1}}}
-const REGLES: Dictionary = {"premiere_min": 5.0, "premiere_max": 8.0, "attente_min": 20.0, "attente_max": 30.0,
+## Une heure de la station dure ici 10 secondes.
+const REGLES: Dictionary = {"premiere_min": 0.5, "premiere_max": 0.8, "attente_min": 2.0, "attente_max": 3.0,
 	"litres_par_heure": 20.0, "duree_soudure": 4.0}
 
 var _s: Simulation = Simulation.new(REGLAGES, {"a": "salle", "b": "salle", "c": "salle"},
@@ -60,7 +61,7 @@ func test_il_faut_fermer_la_vanne_avant_de_souder() -> void:
 	verifier_egal(_fuites.piece, "", "réparée")
 	_s.ouvrir_vanne("haut")
 	verifier(not _fuites.coule(), "l'eau revient sans fuir")
-	verifier(_fuites.attente >= 20.0 and _fuites.attente <= 30.0, "la prochaine viendra plus tard")
+	verifier(_fuites.attente >= 2.0 and _fuites.attente <= 3.0, "la prochaine viendra plus tard")
 
 
 func test_une_fuite_n_arrive_que_la_ou_l_eau_arrive() -> void:
@@ -105,6 +106,14 @@ func test_tous_les_raccords_d_une_piece_peuvent_fuir() -> void:
 func test_les_vrais_reglages_laissent_le_temps_de_reagir() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	var regles: Dictionary = reglages["fuites"]
-	var par_seconde: float = float(regles["litres_par_heure"]) / float(reglages["temps"]["secondes_par_heure"])
-	verifier(reglages["reserves"]["eau_propre"]["depart"] / par_seconde > 120.0, "plus de deux minutes avant de tout perdre")
-	verifier(regles["attente_min"] > 60.0, "un répit entre deux fuites")
+	var secondes_par_heure: float = float(reglages["temps"]["minutes_par_journee"]) * 60.0 / 24.0
+	var par_seconde: float = float(regles["litres_par_heure"]) / secondes_par_heure
+	verifier(reglages["reserves"]["eau_propre"]["depart"] / par_seconde > 180.0, "plus de trois minutes avant de tout perdre")
+
+
+func test_une_a_deux_fuites_par_semaine() -> void:
+	var regles: Dictionary = Reglages.charger("res://data/simulation.json")["fuites"]
+	var semaine: float = 7.0 * 24.0
+	verifier(semaine / float(regles["attente_max"]) >= 1.0, "au moins une")
+	verifier(semaine / float(regles["attente_min"]) <= 2.0, "au plus deux")
+	verifier(regles["premiere_min"] >= 24.0, "aucune le premier jour")
