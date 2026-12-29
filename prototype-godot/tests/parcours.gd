@@ -227,6 +227,9 @@ func _couper_le_courant() -> void:
 	await _attendre(3.0)
 	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),
 		"le groupe électrogène allume toutes les lampes de secours, et rien d'autre")
+	await _attendre(2.0)
+	_verifier((_station.get_node("Voix") as VoixStation).dite.contains("générateur de secours"),
+		"la voix annonce le générateur de secours")
 	# Le joueur retrouve la sortie, puis le pupitre, à la lumière rouge.
 	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-0.6, -4.9)])
 	await _utiliser(commande)

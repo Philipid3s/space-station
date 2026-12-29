@@ -7,7 +7,7 @@ extends Node3D
 const PERIODE: float = 0.5
 ## Alerte (voir Annonces) -> ce qu'affiche l'écran.
 const ALERTES: Dictionary[String, String] = {
-	"reacteur": "Réacteur arrêté", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
+	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
 
 ## ressources, reacteur, modules, alertes, arrimage ou camera.
 @export var sujet: String = "ressources"

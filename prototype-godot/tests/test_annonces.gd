@@ -41,6 +41,22 @@ func test_une_reserve_basse_n_est_dite_qu_une_fois() -> void:
 	verifier_egal(_ecouter(5.0, ["eau"]), ["eau"], "revenue plus tard, elle est redite")
 
 
+func test_le_generateur_est_annonce_apres_le_reacteur() -> void:
+	_annonces = Annonces.new(Reglages.charger("res://data/annonces.json"))
+	var plan: PlanStation = PlanStation.depuis_fichiers()
+	var simulation: Simulation = Simulation.new(
+		Reglages.charger("res://data/simulation.json"), PlanStation.types_livres(), plan.niveaux)
+	simulation.couper_reacteur()
+	var dites: Array[String] = []
+	for i: int in 300:
+		simulation.avancer(0.1)
+		var dite: String = _annonces.avancer(0.1, Annonces.alertes(simulation))
+		if dite != "":
+			dites.append(dite)
+			verifier(dite != "secours" or simulation.secours_actif, "pas avant que le générateur tourne")
+	verifier_egal(dites, ["reacteur", "secours"], "le réacteur, puis le générateur, une fois chacun")
+
+
 func test_une_fuite_donne_l_eau_restante() -> void:
 	_annonces = Annonces.new(Reglages.charger("res://data/annonces.json"))
 	verifier_egal(_annonces.phrases("fuite_0", 0.479), ["fuite_0", "reste_45"], "arrondie vers le bas")
@@ -71,7 +87,7 @@ func test_chaque_phrase_a_son_fichier_son() -> void:
 func test_chaque_alerte_de_la_station_a_son_texte() -> void:
 	var regles: Dictionary = Reglages.charger("res://data/annonces.json")
 	var plan: PlanStation = PlanStation.depuis_fichiers()
-	var attendues: Array[String] = ["reacteur", "air", "oxygene", "eau"]
+	var attendues: Array[String] = ["reacteur", "secours", "air", "oxygene", "eau"]
 	for id: String in plan.niveaux:
 		attendues.append("fuite_%d" % plan.numero_niveau(id))
 	for alerte: String in attendues:
