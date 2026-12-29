@@ -7,6 +7,7 @@ const ELECTRICITE: String = "ÉLECTRICITÉ"
 const EAU: String = "EAU ET OXYGÈNE"
 const ARRIMAGE: String = "ARRIMAGE"
 const CULTURES: String = "CULTURES"
+const ALERTES: String = "ALERTES"
 
 var titre: String
 ## Cuves suivies : numéro affiché -> cuve.
@@ -17,6 +18,8 @@ var _simulation: Simulation
 var _fuites: Fuites
 var _noms: Dictionary[String, String]
 var _arrimage: Arrimage
+## Stocks surveillés par ALERTES -> leur seuil et leur nom.
+var _stocks: Dictionary = {}
 
 
 ## « noms » : identifiant de pièce -> nom affiché.
@@ -28,6 +31,8 @@ func _init(sujet: String, simulation: Simulation, fuites: Fuites, noms: Dictiona
 	_fuites = fuites
 	_noms = noms
 	_arrimage = arrimage
+	if sujet == ALERTES:
+		_stocks = Reglages.charger("res://data/simulation.json")["alertes"]["stocks"]
 
 
 ## Du plus important au moins important : « titre », « valeur », « part » de 0 à 1 pour une barre, ou -1,
@@ -40,6 +45,8 @@ func lignes() -> Array[Dictionary]:
 			return _quai()
 		CULTURES:
 			return _pousses()
+		ALERTES:
+			return _alertes()
 	return _eau()
 
 
@@ -104,6 +111,22 @@ func _pousses() -> Array[Dictionary]:
 	var recolte: float = _simulation.reserves["algues"]
 	liste.append(_ligne("Algues récoltées", "%.1f / %d kg" % [recolte, int(_simulation.capacite("algues"))], false,
 		recolte / _simulation.capacite("algues")))
+	return liste
+
+
+## Ce qui ne va pas (« grave »), puis ce qui attend le joueur : un vaisseau, des stocks à refaire.
+func _alertes() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for texte: String in Terminal.alertes_en_cours(_simulation, _fuites, _noms):
+		liste.append(_ligne(texte, "", true))
+	if _simulation.reacteur_actif and _simulation.demande() > _simulation.production + Simulation.ARRONDI:
+		liste.append(_ligne("Manque de courant", "", true))
+	if _arrimage.etat == Arrimage.Etat.APPEL:
+		liste.append(_ligne("Demande d'arrimage", "", false))
+	for stock: String in _stocks:
+		var reste: float = _simulation.reserves[stock]
+		if reste < float(_stocks[stock]["seuil"]):
+			liste.append(_ligne("%s %s" % ["Peu" if reste > 0.0 else "Plus", _stocks[stock]["nom"]], "", false))
 	return liste
 
 

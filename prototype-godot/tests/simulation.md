@@ -83,6 +83,15 @@ Règles dans `scripts/pupitre_technique.gd`, vérifiées par `test_pupitre_techn
 - Il reste allumé sans courant, sur pile : le joueur peut relancer le réacteur ou le local technique d'ici.
 - Le fondoir et la filtration ne s'arrêtent qu'au poste. Sinon, ils travaillent seuls.
 
+## Petits écrans d'alertes
+
+Règles dans `Moniteur` (`scripts/moniteur.gd`), vérifiées par `test_pupitre_technique.gd`.
+
+- Il y en a un à chaque niveau de la colonne, face à l'ascenseur du personnel, et un dans la chambre. Ils restent allumés sans courant.
+- En rouge, les dangers : ceux de l'écran des alertes du bureau, et le manque de courant quand le réacteur tourne. La barre du titre clignote.
+- En vert, ce qui attend le joueur : une demande d'arrimage, et les stocks de pâte et d'algues sous leur seuil (« alertes » dans `data/simulation.json`).
+- La voix n'annonce pas les stocks bas.
+
 ## Terminal du bureau
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que tous les écrans où l'on s'assoit ont en commun est dans `scripts/poste.gd`.

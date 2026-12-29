@@ -75,6 +75,35 @@ func test_le_moniteur_d_arrimage_nomme_le_vaisseau() -> void:
 	verifier_egal(moniteur.lignes()[0]["valeur"], arrimage.vaisseau, "avec son nom")
 
 
+func test_le_petit_ecran_reunit_toutes_les_alertes() -> void:
+	var arrimage: Arrimage = Arrimage.new(_reglages["arrimage"], _s, RandomNumberGenerator.new())
+	var noms: Dictionary[String, String] = {"culture": "Culture"}
+	var moniteur: Moniteur = Moniteur.new(Moniteur.ALERTES, _s, _fuites, noms, arrimage)
+	var textes: Callable = func(grave: bool) -> Array:
+		return moniteur.lignes().filter(func(l: Dictionary) -> bool: return l["grave"] == grave).map(
+			func(l: Dictionary) -> String: return l["titre"])
+	_s.ajouter("pate", 5.0)
+	_s.ajouter("algues", 3.0)
+	verifier(moniteur.lignes().is_empty(), "rien à signaler")
+	_s.prelever("pate", 1.0)
+	_s.prelever("algues", 3.0)
+	verifier_egal(textes.call(false), ["Peu de pâte", "Plus d'algues"], "stocks bas, sans danger")
+	arrimage.attente = 0.0
+	arrimage.avancer(0.01)
+	verifier_egal(textes.call(false)[0], "Demande d'arrimage", "un vaisseau attend une réponse")
+	arrimage.refuser()
+	verifier(not "Demande d'arrimage" in textes.call(false), "il l'a eue")
+	verifier(textes.call(true).is_empty(), "toujours aucun danger")
+	_s.regler_machine("technique", "essai", 1000.0)
+	verifier_egal(textes.call(true), ["Manque de courant"], "trop de courant demandé")
+	_s.regler_machine("technique", "essai", 0.0)
+	_s.prelever("eau_propre", 1000.0)
+	_fuites.piece = "culture"
+	verifier_egal(textes.call(true), ["Fuite : Culture", "Eau basse"], "les dangers en premier")
+	verifier(moniteur.lignes()[0]["grave"], "en haut de l'écran")
+	_fuites.piece = ""
+
+
 func test_il_arrete_et_relance_le_reacteur() -> void:
 	verifier(_faire("reacteur") and not _s.reacteur_actif, "arrêté")
 	verifier_egal(_valeur("Réacteur"), "À L'ARRÊT", "l'écran le dit")

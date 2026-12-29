@@ -168,6 +168,11 @@ func _colonne() -> Node3D:
 		_vanne(r, niveau, n, _pose(-1.63, y, 1.0, -90))
 		a.secours(r, Vector3(2.4, y + h, -3.4))
 		a.secours(r, Vector3(-0.2, y + h, 3.3))
+		# De l'autre côté du raccord, en face de l'ascenseur du personnel.
+		var alertes: Node3D = _racine("Mur_alertes_%d" % n)
+		alertes.transform = _pose(1.5, y, def["apotheme"] - _modules["gabarit"]["mur"], 180)
+		r.add_child(alertes)
+		_ecran_alertes(alertes, 1.6)
 		# Mes quartiers ont déjà le terminal du bureau.
 		if n < niveaux.size() - 1:
 			_terminal_etage(r, n, _pose(-1.85, y, def["apotheme"] - _modules["gabarit"]["mur"], 180))
@@ -189,6 +194,23 @@ func _terminal_etage(r: Node3D, numero: int, pose: Transform3D) -> void:
 	a.boite(mur, "Tablette", Vector3(0.54, 0.04, 0.18), Vector3(0, 1.14, 0.09), "machine", false)
 	a.boite(mur, "Clavier", Vector3(0.38, 0.03, 0.12), Vector3(0, 1.175, 0.1), "sombre", false)
 	a.texte(mur, "Enseigne", "TERMINAL", _pose(0, 1.94, 0.01), 0.1, POCHOIR)
+
+
+## Petit écran de toutes les alertes, deux fois moins large qu'un terminal d'étage. Sur pile : il sert
+## surtout quand le courant manque. Origine de « mur » : au sol.
+func _ecran_alertes(mur: Node3D, y: float) -> void:
+	var e: EcranMoniteur = EcranMoniteur.new()
+	e.name = "Moniteur"
+	e.sujet = Moniteur.ALERTES
+	e.sur_pile = true
+	e.position = Vector3(0, y, 0)
+	mur.add_child(e)
+	_cadre(e, Vector2(0.35, 0.5), "machine", 0.03)
+	var image: ImageAlertes = ImageAlertes.new()
+	image.name = "Ecran"
+	image.size = Vector2(360, 546)
+	_vue(e, Vector2i(360, 546), image).disable_3d = true
+	_verre(e, Vector2(0.29, 0.44), {"lueur": VERT, "balayage": 182.0})
 
 
 ## Porte manuelle du puits de l'échelle. Origine : au sol, sur les gonds, +Z vers l'anneau.
@@ -1342,11 +1364,11 @@ func _camera_securite(r: Node3D) -> void:
 
 
 ## Vitre et cadre d'un écran encastré.
-func _cadre(e: Node3D, taille: Vector2, mat: String) -> void:
-	_atelier.boite(e, "Vitre", Vector3(taille.x - 0.1, taille.y - 0.1, 0.02), Vector3.ZERO, "sombre", false)
+func _cadre(e: Node3D, taille: Vector2, mat: String, bord: float = 0.05) -> void:
+	_atelier.boite(e, "Vitre", Vector3(taille.x - 2.0 * bord, taille.y - 2.0 * bord, 0.02), Vector3.ZERO, "sombre", false)
 	for s: float in [-1.0, 1.0]:
-		_atelier.boite(e, "Cadre", Vector3(taille.x, 0.05, 0.05), Vector3(0, s * (taille.y - 0.05) / 2.0, 0.015), mat, false)
-		_atelier.boite(e, "Cadre", Vector3(0.05, taille.y - 0.1, 0.05), Vector3(s * (taille.x - 0.05) / 2.0, 0, 0.015), mat, false)
+		_atelier.boite(e, "Cadre", Vector3(taille.x, bord, 0.05), Vector3(0, s * (taille.y - bord) / 2.0, 0.015), mat, false)
+		_atelier.boite(e, "Cadre", Vector3(bord, taille.y - 2.0 * bord, 0.05), Vector3(s * (taille.x - bord) / 2.0, 0, 0.015), mat, false)
 
 
 ## Chambre du joueur : lit à gauche, casiers à droite, petite table au fond, et Canal K-M
@@ -1374,6 +1396,8 @@ func _chambre() -> Node3D:
 	a.boite(fond, "Tube_lampe", Vector3(0.2, 0.08, 0.12), Vector3(0.45, 1.1, 0.22), "neon_chaud", false)
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
 	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 4, 1.1), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
+	# À droite de Canal K-M, pour le lire aussi depuis l'oreiller.
+	_ecran_alertes(_appui(r, "chambre", "Mur_alertes", 4, 2.3), 1.6)
 	a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(0, 0.46, -4.1), "tuyau")
 	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
 	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)

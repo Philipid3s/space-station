@@ -554,6 +554,9 @@ func _repondre_depuis_les_etages() -> void:
 		arrimage.attente = 0.0
 		await _attendre(0.3)
 		_verifier(arrimage.etat == Arrimage.Etat.APPEL and _station.journal.non_lus > 0, "niveau %d : un vaisseau appelle" % numero)
+		var alertes: EcranMoniteur = _station.get_node("colonne/Mur_alertes_%d/Moniteur" % numero)
+		_verifier(alertes.allume() and alertes.contenu.lignes().any(func(l: Dictionary) -> bool: return l["titre"] == "Demande d'arrimage"),
+			"niveau %d : le petit écran d'alertes le dit" % numero)
 		await _s_asseoir(poste)
 		_verifier(_joueur.terminal == poste and _station.journal.non_lus == 0, "niveau %d : les messages sont lus" % numero)
 		await _toucher("droite")
