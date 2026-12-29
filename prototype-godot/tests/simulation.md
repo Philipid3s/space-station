@@ -8,7 +8,7 @@ Une heure dans la station dure 60 secondes réelles (`secondes_par_heure`). Les 
 
 ## Réserves
 
-Glace, eau propre, eau usée, oxygène, algues, pâte et argent.
+Glace, eau propre, eau usée, oxygène, algues, pâte, jus protéiné et argent.
 
 - Une réserve ne passe jamais sous zéro et ne dépasse jamais sa capacité. L'argent n'a pas de limite.
 - Un retrait ou un ajout renvoie la quantité vraiment déplacée. Une machine sait ainsi si elle a eu tout ce qu'il lui fallait.
@@ -73,11 +73,12 @@ Règles dans `scripts/bac_algues.gd`, vérifiées par `test_culture.gd`, chiffre
 
 Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiffres dans « machine_a_pate ».
 
-- Sa trémie est la réserve d'algues de la station. Une récolte donne de quoi faire deux portions. Ce qui déborde de la trémie est perdu.
-- Elle prend les algues et l'eau au démarrage, puis travaille 12 secondes. Sans courant, elle attend et reprend où elle en était.
-- Elle fait une portion à la fois et ne redémarre pas tant que le plateau est occupé.
+- Sa trémie est la réserve d'algues de la station. Ce qui déborde de la trémie est perdu.
+- Elle a deux recettes, au choix du joueur. La **pâte** demande 1 kg d'algues, 1,5 L d'eau et 12 secondes. Le **jus protéiné** demande 0,5 kg d'algues, 4 L d'eau et 6 secondes. Une récolte de 2 kg donne donc deux pâtes ou quatre jus : le jus économise les algues et le temps, mais coûte bien plus d'eau.
+- Elle prend les algues et l'eau au démarrage. Sans courant, elle attend et reprend où elle en était.
+- Elle fait un plat à la fois et ne redémarre pas tant que le plateau est occupé.
 
 ## Objet porté
 
-- Le joueur porte un seul objet à la fois : une récolte d'algues ou une portion.
-- Les portions posées sur le comptoir forment la réserve de pâte. On peut les reprendre.
+- Le joueur porte un seul objet à la fois : une récolte d'algues, une portion de pâte ou un verre de jus.
+- Les pâtes et les jus se posent chacun sur leur tapis du comptoir, où ils forment leur réserve. On peut les reprendre.

@@ -1,17 +1,14 @@
 class_name MachineVue
 extends Node3D
-## Affiche la machine à pâte. Les règles sont dans MachinePate.
+## Affiche la machine à pâte et à jus. Les règles sont dans MachinePate.
 ##
-## Enfants attendus : Tremie, Commande (avec Voyant) et Sortie (avec Portion), des Interactif ;
-## Etat (Label3D) ; Son et Moteur (AudioStreamPlayer3D).
+## Enfants attendus : Tremie, une Commande_<recette> par recette (avec Voyant) et Sortie (avec un
+## enfant par plat, à son nom), des Interactif ; Etat (Label3D) ; Son et Moteur (AudioStreamPlayer3D).
 
-const TEXTES: Dictionary[MachinePate.Etat, String] = {
-	MachinePate.Etat.PRETE: "PRÊTE",
-	MachinePate.Etat.EN_COURS: "EN COURS",
-	MachinePate.Etat.PORTION_PRETE: "PORTION PRÊTE",
-	MachinePate.Etat.SANS_ALGUES: "PAS D'ALGUES",
-	MachinePate.Etat.SANS_EAU: "PAS D'EAU",
-	MachinePate.Etat.SANS_COURANT: "PAS DE COURANT",
+## Recette -> [ce que fait le bouton, nom à l'écran].
+const RECETTES: Dictionary[String, Array] = {
+	Mains.PATE: ["Faire une portion de pâte", "PÂTE"],
+	Mains.JUS: ["Presser un jus protéiné", "JUS"],
 }
 
 var logique: MachinePate
@@ -22,10 +19,7 @@ var _recolte: float = 0.0
 var _etat: MachinePate.Etat
 
 @onready var _tremie: Interactif = $Tremie
-@onready var _commande: Interactif = $Commande
 @onready var _sortie: Interactif = $Sortie
-@onready var _portion: Node3D = $Sortie/Portion
-@onready var _voyant: Voyant = $Commande/Voyant
 @onready var _ecran: Label3D = $Etat
 @onready var _son: AudioStreamPlayer3D = $Son
 @onready var _moteur: AudioStreamPlayer3D = $Moteur
@@ -40,9 +34,14 @@ func relier(simulation: Simulation, piece: String, mains: Mains) -> void:
 	_etat = logique.etat()
 	_moteur.stream = Sons.moteur()
 	_tremie.utilise.connect(func(_joueur: Joueur) -> void: _verser())
-	_commande.utilise.connect(func(_joueur: Joueur) -> void: logique.lancer())
 	_sortie.utilise.connect(func(_joueur: Joueur) -> void: _prendre())
+	for recette: String in RECETTES:
+		_commande(recette).utilise.connect(func(_joueur: Joueur) -> void: logique.lancer(recette))
 	_afficher()
+
+
+func _commande(recette: String) -> Interactif:
+	return get_node("Commande_" + recette)
 
 
 func _verser() -> void:
@@ -51,8 +50,11 @@ func _verser() -> void:
 
 
 func _prendre() -> void:
-	if _mains.libres() and logique.retirer_portion():
-		_mains.prendre(Mains.PORTION)
+	if not _mains.libres():
+		return
+	var plat: String = logique.retirer()
+	if plat != "":
+		_mains.prendre(plat)
 
 
 func _physics_process(delta: float) -> void:
@@ -65,20 +67,26 @@ func _physics_process(delta: float) -> void:
 func _afficher() -> void:
 	var etat: MachinePate.Etat = logique.etat()
 	var tourne: bool = etat == MachinePate.Etat.EN_COURS
+	var pret: bool = etat == MachinePate.Etat.PLAT_PRET
 	if tourne != _moteur.playing:
 		_moteur.playing = tourne
-	if etat != _etat and etat in [MachinePate.Etat.PORTION_PRETE, MachinePate.Etat.SANS_COURANT]:
-		_son.stream = Sons.pret() if etat == MachinePate.Etat.PORTION_PRETE else Sons.arret()
+	if etat != _etat and etat in [MachinePate.Etat.PLAT_PRET, MachinePate.Etat.SANS_COURANT]:
+		_son.stream = Sons.pret() if pret else Sons.arret()
 		_son.play()
 	_etat = etat
 
 	var algues: String = "%.1f kg" % _simulation.reserves["algues"]
-	_ecran.text = "%s\nALGUES  %s" % [
-		"EN COURS  %d %%" % floori(logique.avancement * 100.0) if tourne else TEXTES[etat], algues]
-	if etat in [MachinePate.Etat.PRETE, MachinePate.Etat.PORTION_PRETE]:
-		_voyant.montrer(_voyant.vert)
-	else:
-		_voyant.montrer(_voyant.orange if tourne else _voyant.rouge)
+	var texte: String = "LIBRE"
+	if tourne:
+		texte = "%s  %d %%" % [RECETTES[logique.recette][1], floori(logique.avancement * 100.0)]
+	elif pret:
+		texte = "%s À PRENDRE" % RECETTES[logique.recette][1]
+	elif etat == MachinePate.Etat.SANS_COURANT:
+		texte = "PAS DE COURANT"
+	_ecran.text = "%s\nALGUES  %s" % [texte, algues]
+
+	for recette: String in RECETTES:
+		_afficher_commande(recette, etat, texte)
 
 	if _mains.objet == Mains.ALGUES:
 		var place: float = _simulation.capacite("algues") - _simulation.reserves["algues"]
@@ -86,14 +94,27 @@ func _afficher() -> void:
 	else:
 		_tremie.informer("Trémie : %s d'algues" % algues)
 
-	if etat == MachinePate.Etat.PRETE:
-		_commande.proposer("Faire une portion de pâte")
+	for plat: String in RECETTES:
+		(_sortie.get_node(plat) as Node3D).visible = pret and logique.recette == plat
+	if pret and _mains.libres():
+		_sortie.proposer("Prendre la portion de pâte" if logique.recette == Mains.PATE else "Prendre le verre de jus")
 	else:
-		_commande.informer("Machine à pâte : " + TEXTES[etat].to_lower())
+		_sortie.informer("C'est prêt, mais vous avez les mains pleines" if pret else "Plateau vide")
 
-	var prete: bool = etat == MachinePate.Etat.PORTION_PRETE
-	_portion.visible = prete
-	if prete and _mains.libres():
-		_sortie.proposer("Prendre la portion")
+
+## Le voyant d'un bouton : vert si on peut lancer la recette, orange si elle est en cours ou à prendre,
+## rouge sinon.
+func _afficher_commande(recette: String, etat: MachinePate.Etat, texte: String) -> void:
+	var commande: Interactif = _commande(recette)
+	var voyant: Voyant = commande.get_node("Voyant")
+	var manque: String = logique.manque(recette)
+	if etat != MachinePate.Etat.LIBRE:
+		var en_marche: bool = logique.recette == recette and etat != MachinePate.Etat.SANS_COURANT
+		voyant.montrer(voyant.orange if en_marche else voyant.rouge)
+		commande.informer("Machine : " + texte.to_lower())
+	elif manque != "":
+		voyant.montrer(voyant.rouge)
+		commande.informer("%s : pas assez d'%s" % [_simulation.description(recette)["nom"], manque])
 	else:
-		_sortie.informer("Portion prête, mais vous avez les mains pleines" if prete else "Plateau vide")
+		voyant.montrer(voyant.vert)
+		commande.proposer(RECETTES[recette][0])

@@ -1,8 +1,13 @@
 class_name PassePlat
 extends Node3D
-## Endroit du comptoir où l'on pose les portions. Elles forment la réserve de pâte de la station.
+## Tapis du comptoir où l'on pose les pâtes ou les jus. Ils forment une réserve de la station.
 ##
 ## Enfants attendus : Commande (Interactif) et Portions (un enfant par portion visible).
+
+## « pate » ou « jus » : l'objet accepté, et la réserve qu'il remplit.
+@export var plat: String = Mains.PATE
+## Comment l'appeler : « la portion de pâte ».
+@export var designation: String = ""
 
 var _simulation: Simulation
 var _mains: Mains
@@ -18,12 +23,12 @@ func relier(simulation: Simulation, _piece: String, mains: Mains) -> void:
 	_afficher()
 
 
-## Pose la portion portée, ou en reprend une avec les mains libres.
+## Pose le plat porté, ou en reprend un avec les mains libres.
 func _utiliser() -> void:
-	if _mains.deposer(Mains.PORTION):
-		_simulation.ajouter("pate", 1.0)
-	elif _mains.libres() and _simulation.prelever("pate", 1.0) > 0.0:
-		_mains.prendre(Mains.PORTION)
+	if _mains.deposer(plat):
+		_simulation.ajouter(plat, 1.0)
+	elif _mains.libres() and _simulation.prelever(plat, 1.0) > 0.0:
+		_mains.prendre(plat)
 
 
 func _process(_delta: float) -> void:
@@ -32,13 +37,13 @@ func _process(_delta: float) -> void:
 
 
 func _afficher() -> void:
-	var stock: int = roundi(_simulation.reserves["pate"])
+	var stock: int = roundi(_simulation.reserves[plat])
 	for i: int in _portions.get_child_count():
 		(_portions.get_child(i) as Node3D).visible = i < stock
-	if _mains.objet == Mains.PORTION:
-		var plein: bool = stock >= roundi(_simulation.capacite("pate"))
-		_commande.proposer("Jeter la portion (comptoir plein)" if plein else "Poser la portion sur le comptoir")
+	if _mains.objet == plat:
+		var plein: bool = stock >= roundi(_simulation.capacite(plat))
+		_commande.proposer(("Jeter %s (comptoir plein)" if plein else "Poser %s sur le comptoir") % designation)
 	elif _mains.libres() and stock > 0:
-		_commande.proposer("Reprendre une portion (%d sur le comptoir)" % stock)
+		_commande.proposer("Reprendre %s (%d sur le comptoir)" % [designation, stock])
 	else:
-		_commande.informer("Portions sur le comptoir : %d" % stock)
+		_commande.informer("%s sur le comptoir : %d" % [_simulation.description(plat)["nom"], stock])

@@ -413,7 +413,8 @@ func _cuisine() -> Node3D:
 		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.7)
 	_machine_a_pate(gauche)
-	_passe_plat(r, Vector3(-2.0, 1.06, -7.85))
+	_passe_plat(r, "Passe_pate", Mains.PATE, "la portion de pâte", Vector3(-2.0, 1.06, -7.85))
+	_passe_plat(r, "Passe_jus", Mains.JUS, "le verre de jus", Vector3(-0.5, 1.06, -7.85))
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
 	a.boite(droite, "Plan_de_travail", Vector3(3.0, 0.92, 0.7), Vector3(0, 0.46, 0.35), "inox")
 	a.boite(droite, "Etagere", Vector3(3.0, 0.05, 0.35), Vector3(0, 1.7, 0.175), "inox", false)
@@ -425,7 +426,8 @@ func _cuisine() -> Node3D:
 	return r
 
 
-## Machine à pâte, de gauche à droite : la trémie, puis l'écran, le bouton et le plateau de sortie.
+## Machine à pâte et à jus, de gauche à droite : la trémie, puis l'écran, un bouton par recette et le
+## plateau de sortie.
 func _machine_a_pate(appui: Node3D) -> void:
 	var a: Atelier = _atelier
 	var m: MachineVue = MachineVue.new()
@@ -440,20 +442,25 @@ func _machine_a_pate(appui: Node3D) -> void:
 	a.boite(m, "Vitre", Vector3(0.74, 0.3, 0.02), Vector3(0.36, 1.6, 0.905), "sombre", false)
 	var etat: Label3D = a.texte(m, "Etat", "", _pose(0.36, 1.6, 0.925), 0.065, VERT)
 	etat.shaded = false
-	var commande: Interactif = a.bouton(m, "Commande", _pose(0.36, 1.18, 0.94), "jaune")
-	a.voyant(commande, Vector3(0.2, 0, 0))
+	for recette: Array in [[Mains.PATE, "PÂTE", 0.1], [Mains.JUS, "JUS", 0.5]]:
+		var commande: Interactif = a.bouton(m, "Commande_" + recette[0], _pose(recette[2], 1.2, 0.94), "jaune")
+		a.voyant(commande, Vector3(0.16, 0, 0))
+		a.texte(commande, "Legende", recette[1], _pose(0, -0.095, 0.045), 0.055, POCHOIR)
 	var sortie: Interactif = a.commande(m, "Sortie", _pose(0.36, 0.86, 1.06), _bloc(Vector3(0.44, 0.24, 0.36)))
 	a.boite(sortie, "Plateau", Vector3(0.4, 0.03, 0.32), Vector3(0, -0.1, 0), "inox", false)
-	a.portion(sortie, "Portion", Vector3(0, -0.084, 0))
+	a.portion(sortie, Mains.PATE, Vector3(0, -0.084, 0))
+	a.verre(sortie, Mains.JUS, Vector3(0, -0.084, 0))
 	a.son(m, "Son", Vector3(0, 1.5, 1.0), 0.0)
 	a.son(m, "Moteur", Vector3(0, 1.0, 1.0), -10.0)
 
 
-## Place des portions sur le comptoir. Huit au plus sont montrées ; le texte donne le vrai compte.
-func _passe_plat(r: Node3D, position: Vector3) -> void:
+## Tapis du comptoir pour un plat. Huit au plus sont montrés ; le texte donne le vrai compte.
+func _passe_plat(r: Node3D, nom: String, plat: String, designation: String, position: Vector3) -> void:
 	var a: Atelier = _atelier
 	var p: PassePlat = PassePlat.new()
-	p.name = "Passe_plat"
+	p.name = nom
+	p.plat = plat
+	p.designation = designation
 	p.position = position
 	r.add_child(p)
 	a.boite(p, "Tapis", Vector3(1.3, 0.012, 0.62), Vector3(0, 0.006, 0), "sombre", false)
@@ -462,7 +469,11 @@ func _passe_plat(r: Node3D, position: Vector3) -> void:
 	portions.position = Vector3(0, 0.013, 0)
 	p.add_child(portions)
 	for k: int in 8:
-		a.portion(portions, "Portion", Vector3(-0.45 + 0.3 * (k % 4), 0, 0.15 - 0.3 * floori(k / 4.0)))
+		var place: Vector3 = Vector3(-0.45 + 0.3 * (k % 4), 0, 0.15 - 0.3 * floori(k / 4.0))
+		if plat == Mains.JUS:
+			a.verre(portions, "Verre", place)
+		else:
+			a.portion(portions, "Portion", place)
 
 
 ## Petite table de réfectoire, un bout contre le mur du repère « mur » (voir _appui).
@@ -833,7 +844,8 @@ func _joueur() -> Node3D:
 	main.add_child(algues)
 	_atelier.boite(algues, "Panier", Vector3(0.3, 0.14, 0.22), Vector3.ZERO, "inox", false)
 	_atelier.boite(algues, "Contenu", Vector3(0.26, 0.08, 0.18), Vector3(0, 0.05, 0), "pate", false)
-	_atelier.portion(main, Mains.PORTION, Vector3.ZERO)
+	_atelier.portion(main, Mains.PATE, Vector3.ZERO)
+	_atelier.verre(main, Mains.JUS, Vector3(0, -0.02, 0))
 	var visee: RayCast3D = RayCast3D.new()
 	visee.name = "Visee"
 	visee.collision_mask = 1 | Interactif.COUCHE

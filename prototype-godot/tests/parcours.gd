@@ -243,7 +243,7 @@ func _faire_une_portion() -> void:
 	var s: Simulation = _station.simulation
 	var bac: BacVue = _station.get_node("culture/Bac_0")
 	var machine: MachineVue = _station.get_node("cuisine/Appui_gauche/Machine_a_pate")
-	var passe: Interactif = _station.get_node("cuisine/Passe_plat/Commande")
+	var passe: Interactif = _station.get_node("cuisine/Passe_pate/Commande")
 	_joueur.echelle = null
 	_joueur.global_position = _station.plan.poses["culture"] * Vector3(0, 0.05, -1.0)
 	await _attendre(0.3)
@@ -251,7 +251,7 @@ func _faire_une_portion() -> void:
 	await _utiliser(bac.get_node("Commande"))
 	_verifier(_joueur.mains.objet == Mains.ALGUES and bac.logique.pousse < 0.1, "le joueur récolte un bac mûr")
 	_verifier((_joueur.get_node("Camera/Main/algues") as Node3D).visible, "on voit ce qu'il porte")
-	_verifier(not (machine.get_node("Commande") as Interactif).actif, "la machine attend des algues")
+	_verifier(not (machine.get_node("Commande_pate") as Interactif).actif, "la machine attend des algues")
 
 	await _aller_dans("culture", [Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller([Vector3(2.7, 9, 0.6), Vector3(2.4, 9, -2.4)])
@@ -259,17 +259,31 @@ func _faire_une_portion() -> void:
 	await _aller([machine.global_transform * Vector3(-0.1, 0, 1.95)])
 	await _utiliser(machine.get_node("Tremie"))
 	_verifier(_joueur.mains.libres() and s.reserves["algues"] > 0.0, "il verse les algues dans la trémie")
-	await _utiliser(machine.get_node("Commande"))
+	await _utiliser(machine.get_node("Commande_pate"))
 	_verifier(machine.logique.etat() == MachinePate.Etat.EN_COURS, "la machine démarre")
 	await _attendre(12.5)
 	await _utiliser(machine.get_node("Sortie"))
-	_verifier(_joueur.mains.objet == Mains.PORTION, "il prend la portion")
+	_verifier(_joueur.mains.objet == Mains.PATE, "il prend la portion")
 	await _aller_dans("cuisine", [Vector2(-2.0, -8.9)])
 	await _utiliser(passe)
 	_verifier(_joueur.mains.libres() and s.reserves["pate"] == 1.0, "il la pose sur le comptoir")
 	await _utiliser(passe)
-	_verifier(_joueur.mains.objet == Mains.PORTION and s.reserves["pate"] == 0.0, "il peut la reprendre")
+	_verifier(_joueur.mains.objet == Mains.PATE and s.reserves["pate"] == 0.0, "il peut la reprendre")
 	await _utiliser(passe)
+
+	# Avec le reste des algues, un verre de jus.
+	await _aller([machine.global_transform * Vector3(0.3, 0, 1.95)])
+	await _utiliser(machine.get_node("Commande_jus"))
+	await _attendre(6.5)
+	await _utiliser(machine.get_node("Sortie"))
+	_verifier(_joueur.mains.objet == Mains.JUS, "il prend un verre de jus")
+	await _aller_dans("cuisine", [Vector2(-2.0, -8.9)])
+	_regarder(passe.global_position)
+	await _attendre(0.1)
+	_verifier(_joueur.cible == null, "le tapis des pâtes refuse le jus")
+	await _aller_dans("cuisine", [Vector2(-0.5, -8.9)])
+	await _utiliser(_station.get_node("cuisine/Passe_jus/Commande"))
+	_verifier(_joueur.mains.libres() and s.reserves["jus"] == 1.0, "il pose le jus sur le comptoir")
 
 	# Fermer la vanne de l'étage arrête la culture.
 	var jeune: BacAlgues = (_station.get_node("culture/Bac_5") as BacVue).logique

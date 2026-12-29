@@ -3,7 +3,9 @@ extends RefCounted
 ## Ce que le joueur porte. Il ne porte qu'un seul objet à la fois.
 
 const ALGUES: String = "algues"
-const PORTION: String = "portion"
+## Les plats portent le nom de leur recette et de leur réserve.
+const PATE: String = "pate"
+const JUS: String = "jus"
 
 ## Vide quand les mains sont libres.
 var objet: String = ""

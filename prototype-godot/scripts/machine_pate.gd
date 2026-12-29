@@ -1,38 +1,43 @@
 class_name MachinePate
 extends RefCounted
-## Règles de la machine à pâte, sans affichage. Expliquées dans tests/simulation.md, chiffrées dans
-## data/simulation.json. Sa trémie est la réserve d'algues de la station.
+## Règles de la machine à pâte et à jus, sans affichage. Expliquées dans tests/simulation.md, chiffrées
+## dans data/simulation.json. Sa trémie est la réserve d'algues de la station.
 
-enum Etat { PRETE, EN_COURS, PORTION_PRETE, SANS_ALGUES, SANS_EAU, SANS_COURANT }
+enum Etat { LIBRE, EN_COURS, PLAT_PRET, SANS_COURANT }
 
-## Avancement de la portion en cours, de 0 à 1.
+## Avancement du plat en cours, de 0 à 1.
 var avancement: float = 0.0
+## Recette en préparation ou posée sur le plateau, sinon texte vide.
+var recette: String = ""
 
-var _regles: Dictionary
+var _recettes: Dictionary
 var _simulation: Simulation
 var _piece: String
-var _en_cours: bool = false
-var _portion: bool = false
+var _pret: bool = false
 
 
 func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
-	_regles = regles
+	_recettes = regles["recettes"]
 	_simulation = simulation
 	_piece = piece
 
 
 func etat() -> Etat:
-	if _portion:
-		return Etat.PORTION_PRETE
+	if _pret:
+		return Etat.PLAT_PRET
 	if not _simulation.est_alimente(_piece):
 		return Etat.SANS_COURANT
-	if _en_cours:
-		return Etat.EN_COURS
-	if _simulation.reserves["algues"] < float(_regles["algues"]):
-		return Etat.SANS_ALGUES
-	if not _simulation.eau_arrive(_piece) or _simulation.reserves["eau_propre"] < float(_regles["eau"]):
-		return Etat.SANS_EAU
-	return Etat.PRETE
+	return Etat.LIBRE if recette == "" else Etat.EN_COURS
+
+
+## Ce qui manque pour cette recette : « algues », « eau », ou texte vide si tout y est.
+func manque(nom: String) -> String:
+	var besoins: Dictionary = _recettes[nom]
+	if _simulation.reserves["algues"] < float(besoins["algues"]):
+		return "algues"
+	if not _simulation.eau_arrive(_piece) or _simulation.reserves["eau_propre"] < float(besoins["eau"]):
+		return "eau"
+	return ""
 
 
 ## Verse des algues dans la trémie, et renvoie la quantité qui a tenu. Le surplus est perdu.
@@ -40,30 +45,30 @@ func verser(quantite: float) -> float:
 	return _simulation.ajouter("algues", quantite)
 
 
-## Prend de quoi faire une portion et démarre. Renvoie faux si la machine n'est pas prête.
-func lancer() -> bool:
-	if etat() != Etat.PRETE:
+## Prend les ingrédients et démarre. Renvoie faux si la machine n'est pas libre ou s'il manque quelque chose.
+func lancer(nom: String) -> bool:
+	if etat() != Etat.LIBRE or manque(nom) != "":
 		return false
-	_simulation.prelever("algues", _regles["algues"])
-	_simulation.prelever("eau_propre", _regles["eau"])
-	_en_cours = true
+	_simulation.prelever("algues", _recettes[nom]["algues"])
+	_simulation.prelever("eau_propre", _recettes[nom]["eau"])
+	recette = nom
 	avancement = 0.0
 	return true
 
 
-## Sans courant, la portion en cours attend.
+## Sans courant, le plat en cours attend.
 func avancer(delta: float) -> void:
 	if etat() != Etat.EN_COURS:
 		return
-	avancement = minf(1.0, avancement + delta / float(_regles["duree"]))
-	if avancement >= 1.0:
-		_en_cours = false
-		_portion = true
+	avancement = minf(1.0, avancement + delta / float(_recettes[recette]["duree"]))
+	_pret = avancement >= 1.0
 
 
-## Vide le plateau. Renvoie faux s'il n'y a pas de portion.
-func retirer_portion() -> bool:
-	if not _portion:
-		return false
-	_portion = false
-	return true
+## Vide le plateau et renvoie le plat pris, ou un texte vide s'il n'y en a pas.
+func retirer() -> String:
+	if not _pret:
+		return ""
+	var plat: String = recette
+	_pret = false
+	recette = ""
+	return plat

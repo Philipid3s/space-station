@@ -12,7 +12,9 @@ const REGLAGES: Dictionary = {
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {"salle": {"puissance": 2.0, "priorite": 1}}}
 const BAC: Dictionary = {"duree_pousse": 2.0, "eau_par_heure": 3.0, "oxygene_par_heure": 0.5, "recolte": 2.0}
-const MACHINE: Dictionary = {"algues": 1.0, "eau": 1.5, "duree": 4.0}
+const MACHINE: Dictionary = {"recettes": {
+	"pate": {"algues": 1.0, "eau": 1.5, "duree": 4.0},
+	"jus": {"algues": 0.5, "eau": 4.0, "duree": 2.0}}}
 
 var _s: Simulation = Simulation.new(REGLAGES, {"salle": "salle"}, {"salle": "haut"})
 var _bac: BacAlgues = BacAlgues.new(BAC, _s, "salle")
@@ -68,28 +70,42 @@ func test_une_reserve_vide_arrete_la_pousse() -> void:
 
 
 func test_la_machine_fait_une_portion() -> void:
-	verifier_egal(_machine.etat(), MachinePate.Etat.SANS_ALGUES, "vide au départ")
-	verifier(not _machine.lancer(), "elle ne démarre pas à vide")
+	verifier_egal(_machine.manque("pate"), "algues", "vide au départ")
+	verifier(not _machine.lancer("pate"), "elle ne démarre pas à vide")
 	verifier_egal(_machine.verser(2.0), 2.0, "une récolte versée")
-	verifier(_machine.lancer(), "elle démarre")
+	verifier(_machine.lancer("pate"), "elle démarre")
 	verifier(_proche(_s.reserves["algues"], 1.0) and _proche(_s.reserves["eau_propre"], 48.5), "ingrédients pris")
-	verifier(not _machine.lancer(), "une seule portion à la fois")
+	verifier(not _machine.lancer("jus"), "une seule préparation à la fois")
 	_machine.avancer(3.9)
-	verifier(not _machine.retirer_portion(), "pas encore prête")
+	verifier_egal(_machine.retirer(), "", "pas encore prête")
 	_machine.avancer(0.2)
-	verifier_egal(_machine.etat(), MachinePate.Etat.PORTION_PRETE, "portion prête")
-	verifier(not _machine.lancer(), "le plateau est occupé")
-	verifier(_machine.retirer_portion() and not _machine.retirer_portion(), "une seule portion à prendre")
-	verifier(_machine.lancer(), "une récolte fait deux portions")
+	verifier_egal(_machine.etat(), MachinePate.Etat.PLAT_PRET, "portion prête")
+	verifier(not _machine.lancer("pate"), "le plateau est occupé")
+	verifier_egal(_machine.retirer(), "pate", "une portion de pâte")
+	verifier_egal(_machine.retirer(), "", "une seule à prendre")
+	verifier(_machine.lancer("pate"), "une récolte fait deux portions")
+
+
+func test_la_machine_fait_aussi_du_jus() -> void:
+	_machine.verser(0.5)
+	verifier_egal(_machine.manque("pate"), "algues", "pas assez d'algues pour une pâte")
+	verifier(_machine.lancer("jus"), "mais assez pour un jus")
+	verifier(_proche(_s.reserves["algues"], 0.0) and _proche(_s.reserves["eau_propre"], 46.0), "peu d'algues, beaucoup d'eau")
+	_machine.avancer(2.0)
+	verifier_egal(_machine.retirer(), "jus", "un verre de jus")
+	_machine.verser(2.0)
+	_s.prelever("eau_propre", 44.0)
+	verifier_egal(_machine.manque("jus"), "eau", "pas assez d'eau pour un jus")
+	verifier_egal(_machine.manque("pate"), "", "mais assez pour une pâte")
 
 
 func test_la_machine_s_arrete_sans_courant_ni_eau() -> void:
 	_machine.verser(9.0)
 	verifier_egal(_s.reserves["algues"], 5.0, "le surplus est perdu")
 	_s.fermer_vanne("haut")
-	verifier_egal(_machine.etat(), MachinePate.Etat.SANS_EAU, "vanne fermée")
+	verifier_egal(_machine.manque("pate"), "eau", "vanne fermée")
 	_s.ouvrir_vanne("haut")
-	_machine.lancer()
+	_machine.lancer("pate")
 	_machine.avancer(2.0)
 	_s.couper_etage("haut")
 	_machine.avancer(10.0)
@@ -97,14 +113,14 @@ func test_la_machine_s_arrete_sans_courant_ni_eau() -> void:
 	_s.retablir_etage("haut")
 	verifier_egal(_machine.avancement, 0.5, "la portion a attendu")
 	_machine.avancer(2.0)
-	verifier(_machine.retirer_portion(), "puis se termine")
+	verifier_egal(_machine.retirer(), "pate", "puis se termine")
 
 
 func test_le_joueur_porte_un_seul_objet() -> void:
 	var mains: Mains = Mains.new()
 	verifier(mains.libres() and mains.prendre(Mains.ALGUES), "mains libres au départ")
-	verifier(not mains.prendre(Mains.PORTION), "un seul objet")
-	verifier(not mains.deposer(Mains.PORTION), "on ne pose que ce qu'on porte")
+	verifier(not mains.prendre(Mains.PATE), "un seul objet")
+	verifier(not mains.deposer(Mains.PATE), "on ne pose que ce qu'on porte")
 	verifier(mains.deposer(Mains.ALGUES) and mains.libres(), "mains libres après")
 
 
@@ -112,6 +128,9 @@ func test_les_vrais_reglages_laissent_faire_une_portion_des_le_debut() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	var bacs: Array = reglages["culture"]["pousse_depart"]
 	verifier(bacs.max() >= 1.0, "un bac est mûr au départ")
-	verifier(reglages["culture"]["recolte"] >= reglages["machine_a_pate"]["algues"], "une récolte suffit à une portion")
+	for recette: String in reglages["machine_a_pate"]["recettes"]:
+		verifier(reglages["culture"]["recolte"] >= reglages["machine_a_pate"]["recettes"][recette]["algues"],
+			"une récolte suffit pour : " + recette)
+		verifier(reglages["reserves"].has(recette), "une réserve pour : " + recette)
 	var air: float = bacs.size() * float(reglages["culture"]["oxygene_par_heure"])
 	verifier(air < reglages["respiration"]["oxygene_par_heure"], "les algues aident, mais ne suffisent pas à respirer")

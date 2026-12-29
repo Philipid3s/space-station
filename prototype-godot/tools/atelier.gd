@@ -23,6 +23,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("matelas", Color(0.45, 0.43, 0.36), 0.0, 0.9, 1.2)
 	_metal("pate", Color(0.36, 0.42, 0.16), 0.0, 0.7, 4.0)
+	_metal("jus", Color(0.20, 0.62, 0.30), 0.0, 0.3, 4.0)
 	_metal("couverture", Color(0.34, 0.13, 0.09), 0.0, 0.95, 1.6)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
 	_vitre("vitre", Color(0.55, 0.75, 0.70, 0.16))
@@ -385,6 +386,17 @@ func point_fuite(appui: Node3D) -> void:
 	p.add_child(flaque)
 	cylindre(flaque, "Eau", 0.75, 0.008, Vector3.ZERO, "eau", false)
 	son(p, "Son", Vector3(0, 1.2, 0.2), 0.0)
+
+
+## Verre de jus protéiné, posé à l'origine du nœud rendu.
+func verre(parent: Node3D, nom: String, position: Vector3) -> Node3D:
+	var p: Node3D = Node3D.new()
+	p.name = nom
+	p.position = position
+	parent.add_child(p, true)
+	cylindre(p, "Verre", 0.05, 0.16, Vector3(0, 0.08, 0), "vitre", false)
+	cylindre(p, "Jus", 0.043, 0.12, Vector3(0, 0.065, 0), "jus", false)
+	return p
 
 
 ## Assiette de pâte, posée à l'origine du nœud rendu.
