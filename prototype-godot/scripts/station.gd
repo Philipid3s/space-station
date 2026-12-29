@@ -61,7 +61,7 @@ func _ready() -> void:
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		(ecran as EcranSuivi).relier(simulation, _noms, fuites, arrimage)
 	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
-		(ecran as EcranMoniteur).relier(simulation, fuites, _noms)
+		(ecran as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, get_path_to(ecran).get_name(0))
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
 		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):

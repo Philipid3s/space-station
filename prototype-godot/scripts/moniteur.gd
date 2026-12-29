@@ -1,30 +1,40 @@
 class_name Moniteur
 extends RefCounted
-## Contenu des écrans de surveillance du local technique, sans affichage : l'essentiel, en quelques lignes.
+## Contenu des écrans de surveillance, au local technique et au contrôle, sans affichage : l'essentiel, en
+## quelques lignes.
 ## L'image est dans EcranMoniteur.
 
 const ELECTRICITE: String = "ÉLECTRICITÉ"
 const EAU: String = "EAU ET OXYGÈNE"
+const ARRIMAGE: String = "ARRIMAGE"
 
 var titre: String
 
 var _simulation: Simulation
 var _fuites: Fuites
 var _noms: Dictionary[String, String]
+var _arrimage: Arrimage
 
 
 ## « noms » : identifiant de pièce -> nom affiché.
-func _init(sujet: String, simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String]) -> void:
+func _init(sujet: String, simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String],
+		arrimage: Arrimage = null) -> void:
 	titre = sujet
 	_simulation = simulation
 	_fuites = fuites
 	_noms = noms
+	_arrimage = arrimage
 
 
 ## Du plus important au moins important : « titre », « valeur », « part » de 0 à 1 pour une barre, ou -1,
 ## et « grave » si c'est inquiétant.
 func lignes() -> Array[Dictionary]:
-	return _electricite() if titre == ELECTRICITE else _eau()
+	match titre:
+		ELECTRICITE:
+			return _electricite()
+		ARRIMAGE:
+			return _quai()
+	return _eau()
 
 
 func _electricite() -> Array[Dictionary]:
@@ -49,6 +59,18 @@ func _eau() -> Array[Dictionary]:
 			stock < Annonces.RESERVE_BASSE, stock),
 		_ligne("Taux d'oxygène", "%.1f %%" % _simulation.taux_oxygene, _simulation.taux_oxygene < _simulation.taux_alerte()),
 		_ligne("Fuite", "aucune" if _fuites.piece == "" else _noms[_fuites.piece], _fuites.piece != "")]
+
+
+## Le vaisseau à quai, ou celui qui attend une réponse.
+func _quai() -> Array[Dictionary]:
+	if _arrimage.etat == Arrimage.Etat.LIBRE:
+		return [_ligne("Vaisseau amarré", "aucun", false), _ligne("Quai", "libre", false)]
+	var amarre: bool = _arrimage.etat == Arrimage.Etat.A_QUAI
+	return [
+		_ligne("Vaisseau amarré" if amarre else "Vaisseau en approche", _arrimage.vaisseau, false),
+		_ligne("Quai", "occupé" if amarre else "EN ATTENTE", not amarre),
+		_ligne("Clients", "%d" % _arrimage.clients, false),
+		_ligne("Départ" if amarre else "Repart sans réponse", "dans %d h" % ceili(_arrimage.attente), false)]
 
 
 static func _ligne(nom: String, valeur: String, grave: bool, part: float = -1.0) -> Dictionary:

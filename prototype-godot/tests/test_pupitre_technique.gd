@@ -44,6 +44,20 @@ func test_les_moniteurs_montrent_l_essentiel() -> void:
 	verifier(is_equal_approx(eau.lignes()[0]["part"], 0.125), "la barre suit la réserve")
 
 
+func test_le_moniteur_d_arrimage_nomme_le_vaisseau() -> void:
+	var arrimage: Arrimage = Arrimage.new(_reglages["arrimage"], _s, RandomNumberGenerator.new())
+	var noms: Dictionary[String, String] = {}
+	var moniteur: Moniteur = Moniteur.new(Moniteur.ARRIMAGE, _s, _fuites, noms, arrimage)
+	verifier_egal(moniteur.lignes()[0]["valeur"], "aucun", "personne au départ")
+	arrimage.attente = 0.0
+	arrimage.avancer(0.01)
+	verifier_egal(moniteur.lignes()[0]["titre"], "Vaisseau en approche", "il n'est pas encore amarré")
+	verifier(moniteur.lignes()[1]["grave"], "sa demande attire l'œil")
+	arrimage.accepter()
+	verifier_egal(moniteur.lignes()[0]["titre"], "Vaisseau amarré", "accepté, il est à quai")
+	verifier_egal(moniteur.lignes()[0]["valeur"], arrimage.vaisseau, "avec son nom")
+
+
 func test_il_arrete_et_relance_le_reacteur() -> void:
 	verifier(_faire("reacteur") and not _s.reacteur_actif, "arrêté")
 	verifier_egal(_valeur("Réacteur"), "À L'ARRÊT", "l'écran le dit")

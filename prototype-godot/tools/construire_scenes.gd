@@ -798,7 +798,7 @@ func _technique() -> Node3D:
 	a.neon(r, Vector3(2.3, 2.9, -6.6), BLANC, 0.6, 5.0, "neon_blanc", false, true)
 	a.neon(r, Vector3(0, 2.9, -9.4), BLANC, 0.6, 5.0, "neon_blanc")
 	# Écran de l'électricité dans le mur de gauche.
-	_moniteur(_appui(r, "technique", "Mur_electricite", 0, -1.5), Moniteur.ELECTRICITE, "jaune")
+	_moniteur(_appui(r, "technique", "Mur_electricite", 0, -1.5), Moniteur.ELECTRICITE, "jaune").sur_pile = true
 	# À côté, le poste qui regroupe toutes les commandes. Sur pile : le réacteur ne se relance que d'ici.
 	var poste: Node3D = _appui(r, "technique", "Appui_poste", 0, -0.35)
 	a.boite(poste, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
@@ -807,7 +807,7 @@ func _technique() -> Node3D:
 		EcranTechnique.new(), Vector2i(1040, 800), Vector3(0, 0, 1.05)).sur_pile = true
 	_enseigne(poste, "COMMANDES", _pose(0, 2.3, 0.06), "jaune")
 	# En face, l'écran de l'eau et de l'oxygène.
-	_moniteur(_appui(r, "technique", "Mur_eau", 4, 0.0), Moniteur.EAU, "bleu_vif")
+	_moniteur(_appui(r, "technique", "Mur_eau", 4, 0.0), Moniteur.EAU, "bleu_vif").sur_pile = true
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(-1.2, 2.9, -6.4), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	a.secours(r, Vector3(0, 3.0, -3.6))
@@ -819,7 +819,7 @@ func _technique() -> Node3D:
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de
 ## l'entrée. « cote » : -1 à gauche, 1 à droite.
 ## Écran CRT étroit, à hauteur des yeux, qui ne montre que l'essentiel.
-func _moniteur(mur: Node3D, sujet: String, mat: String) -> void:
+func _moniteur(mur: Node3D, sujet: String, mat: String) -> EcranMoniteur:
 	var e: EcranMoniteur = EcranMoniteur.new()
 	e.name = "Moniteur"
 	e.sujet = sujet
@@ -831,6 +831,7 @@ func _moniteur(mur: Node3D, sujet: String, mat: String) -> void:
 	image.size = Vector2(480, 800)
 	_vue(e, Vector2i(480, 800), image).disable_3d = true
 	_verre(e, Vector2(0.6, 1.0), {"lueur": VERT, "balayage": 266.0})
+	return e
 
 
 ## Le réservoir d'oxygène comprimé, le diffuseur qui y puise et l'écran qui trace l'air. Les conduites
@@ -1089,6 +1090,9 @@ func _controle() -> Node3D:
 	etat.shaded = false
 	var feu: Label3D = a.texte(portail, "Feu", "ATTENDEZ", _pose(0, 2.52, z - 0.07, 180), 0.24, Color(1.0, 0.25, 0.15))
 	feu.shaded = false
+
+	# À droite du pupitre, l'écran qui dit quel vaisseau est amarré.
+	_moniteur(_appui(r, "controle", "Mur_arrimage", 4, 1.9), Moniteur.ARRIMAGE, "jaune")
 
 	# L'eau traverse la pièce vers le bras d'arrimage.
 	_conduite_murale(r, "controle", [[0, -3.65], [1, 0.0], [2, -1.22]])

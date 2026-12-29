@@ -332,6 +332,8 @@ func _recevoir_un_vaisseau() -> void:
 	var argent: float = s.reserves["argent"]
 	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "accepter")
 	_verifier(arrimage.etat == Arrimage.Etat.A_QUAI and s.reserves["argent"] == argent + 10.0, "il paie la taxe")
+	var quai: EcranMoniteur = _station.get_node("controle/Mur_arrimage/Moniteur")
+	_verifier(quai.contenu.lignes()[0]["valeur"] == arrimage.vaisseau and quai.allume(), "l'écran du contrôle donne son nom")
 	await _attendre(20.0)
 	_verifier(s.reserves["pate"] < 5.0 and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
 	_verifier(_station.journal.messages.any(func(m: Dictionary) -> bool: return String(m["texte"]).contains(arrimage.vaisseau)),

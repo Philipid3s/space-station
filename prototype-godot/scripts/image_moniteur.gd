@@ -4,6 +4,8 @@ extends Control
 
 const ENORME: int = 44
 const BARRE: float = 22.0
+## Place prévue, même si l'écran a moins à dire.
+const LIGNES: int = 4
 
 var contenu: Moniteur
 
@@ -21,7 +23,7 @@ func _draw() -> void:
 	draw_rect(Rect2(cadre.position, Vector2(cadre.size.x, 50)), EcranPoste.CHOISI)
 	_ecrire(Vector2(cadre.position.x, cadre.position.y + 37), contenu.titre, EcranPoste.GRAND, EcranPoste.FOND, cadre.size.x)
 	var lignes: Array[Dictionary] = contenu.lignes()
-	var pas: float = (cadre.size.y - 70.0) / lignes.size()
+	var pas: float = (cadre.size.y - 70.0) / LIGNES
 	for i: int in lignes.size():
 		var haut: float = cadre.position.y + 70.0 + i * pas
 		var couleur: Color = EcranPoste.ROUGE if lignes[i]["grave"] else EcranPoste.CLAIR
