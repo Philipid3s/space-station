@@ -413,6 +413,18 @@ func _refaire_de_l_air() -> void:
 	await _utiliser(machine.get_node("Commande"))
 	await _attendre(0.3)
 	_verifier(machine.logique.etat() == Electrolyseur.Etat.ARRETE and s.est_alimente("sanitaire"), "arrêté, il le rend")
+	# Le diffuseur puise dans le réservoir pour tenir le taux d'oxygène.
+	var diffuseur: DiffuseurVue = _station.get_node("technique").find_child("Diffusion", true, false)
+	await _aller([diffuseur.global_transform * Vector3(0, 0.05, 1.5)])
+	await _utiliser(diffuseur.get_node("Commande"))
+	await _attendre(6.0)
+	var bas: float = s.taux_oxygene
+	_verifier(diffuseur.logique.etat() == Diffuseur.Etat.ARRETE and bas < 20.99, "diffuseur arrêté, le taux d'oxygène baisse")
+	await _utiliser(diffuseur.get_node("Commande"))
+	await _attendre(4.0)
+	_verifier(s.taux_oxygene > bas and s.taux_oxygene > 20.99, "remis en marche, il le remonte")
+	var ecran: EcranAir = diffuseur.get_parent().get_node("Suivi_air")
+	_verifier(ecran.suivi.taux().size() > 3, "l'écran trace le taux")
 
 
 func _terminal() -> PosteVue:

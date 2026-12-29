@@ -19,8 +19,12 @@
 		"argent": { "nom": "Argent", "unite": "crédits", "depart": 100.0 }
 	},
 	"respiration": {
-		"_note": "Une personne consomme environ 0,84 kg d'oxygène par jour, soit 0,035 kg par heure.",
+		"_note": "Une personne consomme environ 0,84 kg d'oxygène par jour, soit 0,035 kg par heure. Taux d'oxygène de l'air en pour cent : normal, comme sur Terre ; alerte ; et minimum, sous lequel le joueur s'asphyxie. « kilos_par_point » : oxygène à fournir pour gagner un point dans toute la station, bien moins que dans la réalité pour que le joueur voie le taux bouger.",
 		"oxygene_par_heure": 0.035,
+		"taux_normal": 21.0,
+		"taux_alerte": 19.5,
+		"taux_minimum": 16.0,
+		"kilos_par_point": 0.14,
 		"duree_asphyxie": 40.0,
 		"duree_recuperation": 10.0
 	},
@@ -96,6 +100,20 @@
 		"hydrogene_par_kilo": 0.125,
 		"puissance": 6.0
 	},
+	"reservoir_oxygene": {
+		"_note": "Pression du réservoir plein, en bars. Sa capacité est celle de la réserve « oxygene ».",
+		"pression": 200.0
+	},
+	"diffuseur": {
+		"_note": "Puise dans le réservoir pour garder l'air à son taux normal. Débit le plus fort, en kilogrammes par heure de la station, et kilowatts demandés en marche.",
+		"oxygene_par_heure": 0.35,
+		"puissance": 1.0
+	},
+	"suivi_air": {
+		"_note": "Courbes de l'écran de suivi de l'air. Heures de la station montrées, et entre deux relevés.",
+		"duree": 24.0,
+		"pas": 0.25
+	},
 	"commandes": {
 		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « fournisseur » : la compagnie qui approvisionne la station.",
 		"fournisseur": "Kessler-Moriyama",
@@ -144,7 +162,7 @@
 	"modules": {
 		"_note": "Priorité 1 : servi en premier, éteint en dernier.",
 		"colonne": { "puissance": 8.0, "priorite": 1 },
-		"technique": { "puissance": 8.0, "priorite": 2 },
+		"technique": { "puissance": 7.0, "priorite": 2 },
 		"culture": { "puissance": 12.0, "priorite": 3 },
 		"bureau": { "puissance": 3.0, "priorite": 4 },
 		"controle": { "puissance": 2.0, "priorite": 5 },

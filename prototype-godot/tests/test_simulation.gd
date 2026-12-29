@@ -7,7 +7,8 @@ const REGLAGES: Dictionary = {
 		"eau_propre": {"depart": 50.0, "capacite": 80.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0},
 		"argent": {"depart": 100.0}},
-	"respiration": {"oxygene_par_heure": 1.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
+	"respiration": {"taux_normal": 21.0, "taux_alerte": 19.5, "taux_minimum": 16.0, "kilos_par_point": 0.1,
+		"oxygene_par_heure": 1.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {
@@ -167,22 +168,23 @@ func test_le_groupe_electrogene_s_arrete_quand_tout_est_revenu() -> void:
 	verifier(not s.secours_actif, "retour en veille")
 
 
-func test_le_joueur_vide_la_reserve_d_oxygene() -> void:
+## Un kilogramme par heure, dix secondes par heure et 0,1 kg par point : un point par seconde.
+func test_le_joueur_use_l_air_de_la_station() -> void:
 	var s: Simulation = _neuve()
-	_simuler(s, 10.0)
-	verifier(is_equal_approx(s.reserves["oxygene"], 1.0), "1 kg par heure")
-	verifier(s.air_respirable(), "encore de l'air")
-	_simuler(s, 10.5)
-	verifier_egal(s.reserves["oxygene"], 0.0, "réserve vide")
-	verifier(not s.air_respirable(), "air irrespirable")
+	_simuler(s, 4.0)
+	verifier(absf(s.taux_oxygene - 17.0) < 0.01, "quatre points en quatre secondes, ici %.2f" % s.taux_oxygene)
+	verifier(s.air_respirable(), "encore respirable")
+	verifier_egal(s.reserves["oxygene"], 2.0, "sans diffuseur, le réservoir ne sert à rien")
+	_simuler(s, 1.5)
+	verifier(not s.air_respirable(), "sous 16 %, irrespirable")
 
 
 func test_sans_air_le_souffle_baisse_puis_revient() -> void:
 	var s: Simulation = _neuve()
-	_simuler(s, 30.0)
+	_simuler(s, 15.0)
 	verifier(absf(s.souffle - 0.5) < 0.01, "à moitié après 10 s sur 20")
-	s.ajouter("oxygene", 5.0)
-	_simuler(s, 6.0)
+	s.rejeter_oxygene(5.0)
+	_simuler(s, 3.0)
 	verifier_egal(s.souffle, 1.0, "le joueur récupère")
 	_simuler(s, 80.0)
 	verifier_egal(s.souffle, 0.0, "il finit par perdre connaissance")
@@ -190,9 +192,9 @@ func test_sans_air_le_souffle_baisse_puis_revient() -> void:
 
 func test_un_grand_pas_de_temps_donne_le_meme_resultat() -> void:
 	var fin: Simulation = _neuve()
-	_simuler(fin, 30.0)
+	_simuler(fin, 15.0)
 	var gros: Simulation = _neuve()
-	gros.avancer(30.0)
+	gros.avancer(15.0)
 	verifier(absf(fin.souffle - gros.souffle) < 0.01, "même souffle (%s, %s)" % [fin.souffle, gros.souffle])
 
 

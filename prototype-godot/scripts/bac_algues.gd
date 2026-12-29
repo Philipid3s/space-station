@@ -41,7 +41,7 @@ func avancer(delta: float) -> void:
 	# Évite de rester bloqué juste sous 1 à cause des arrondis.
 	if pousse > 1.0 - Simulation.ARRONDI:
 		pousse = 1.0
-	_simulation.ajouter("oxygene", part * heures * float(_regles["oxygene_par_heure"]))
+	_simulation.rejeter_oxygene(part * heures * float(_regles["oxygene_par_heure"]))
 
 
 ## Vide le bac mûr, qui recommence à pousser. Renvoie faux s'il n'est pas mûr.

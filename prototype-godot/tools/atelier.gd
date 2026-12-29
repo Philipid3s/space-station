@@ -361,20 +361,21 @@ func son(parent: Node3D, nom: String, position: Vector3, volume: float) -> void:
 	parent.add_child(lecteur)
 
 
-## Conduite d'eau qui suit ces points, avec un coude à chacun. Sans collision.
-func conduite(parent: Node3D, points: Array[Vector3]) -> void:
+## Conduite qui suit ces points, avec un coude à chacun. Sans collision. L'eau passe dans « tuyau »,
+## l'oxygène dans « inox ».
+func conduite(parent: Node3D, points: Array[Vector3], mat: String = "tuyau") -> void:
 	for i: int in points.size():
 		var coude: SphereMesh = SphereMesh.new()
 		coude.radius = 0.06
 		coude.height = 0.12
 		coude.radial_segments = 12
 		coude.rings = 6
-		_piece(parent, "Coude", coude, null, points[i], "tuyau")
+		_piece(parent, "Coude", coude, null, points[i], mat)
 		if i == 0:
 			continue
 		var bas: Vector3 = points[i - 1] if points[i - 1].y <= points[i].y else points[i]
 		var haut: Vector3 = points[i] if points[i - 1].y <= points[i].y else points[i - 1]
-		var troncon: Node3D = cylindre(parent, "Conduite", 0.05, bas.distance_to(haut), (bas + haut) / 2.0, "tuyau", false)
+		var troncon: Node3D = cylindre(parent, "Conduite", 0.05, bas.distance_to(haut), (bas + haut) / 2.0, mat, false)
 		troncon.quaternion = Quaternion(Vector3.UP, bas.direction_to(haut))
 
 

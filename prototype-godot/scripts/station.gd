@@ -73,7 +73,8 @@ func _ready() -> void:
 			if noeud is PosteVue:
 				_relier_poste(noeud as PosteVue, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
-					or noeud is FondoirVue or noeud is ElectrolyseurVue:
+					or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
+					or noeud is ReservoirOxygene or noeud is EcranAir:
 				noeud.call("relier", simulation, id, _joueur.mains)
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		if (ecran as EcranSuivi).sujet == "cultures":

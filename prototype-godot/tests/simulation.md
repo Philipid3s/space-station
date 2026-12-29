@@ -135,10 +135,17 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 
 ## Air
 
-- Le joueur consomme de l'oxygène en continu. L'écran « Eau et oxygène » du local technique donne les heures d'air restantes, sans compter ce que rejettent les algues.
-- Quand la réserve est vide, l'air devient irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
-- S'il revient de l'oxygène, le souffle remonte plus vite qu'il n'est descendu.
-- Les algues qui poussent rejettent un peu d'oxygène. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur fait le reste.
+Vérifié par `test_air.gd`.
+
+- L'air de la station contient 21 % d'oxygène, comme sur Terre. Le joueur en consomme en continu.
+- L'oxygène de l'électrolyseur est stocké, comprimé, dans le réservoir du local technique. Sa jauge donne les heures d'air et la pression, 200 bars quand il est plein.
+- Le diffuseur d'air puise dans ce réservoir pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur peut l'arrêter.
+- Sans diffuseur, faute de courant ou de réserve, le taux baisse d'un point toutes les 4 heures de la station : alerte sous 19,5 %, soit 6 heures (moins de 4 minutes réelles), et air irrespirable sous 16 %, soit 20 heures (plus de 12 minutes réelles). Dans une vraie station, ce serait beaucoup plus lent.
+- De retour, le diffuseur remonte le taux peu à peu, de plus de 2 points par heure.
+- L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Il reste allumé sans courant.
+- Sous 16 %, l'air est irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
+- Si le taux remonte, le souffle remonte plus vite qu'il n'est descendu.
+- Les algues qui poussent rejettent un peu d'oxygène dans l'air ; à 21 %, le surplus part dans le réservoir. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur fait le reste.
 
 ## Bacs d'algues
 
@@ -168,7 +175,7 @@ Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiff
 
 Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes et durées dans `data/annonces.json`.
 
-- Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, passage sur le générateur de secours quand ses lampes s'allument, air irrespirable, réserve d'oxygène ou d'eau basse.
+- Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, passage sur le générateur de secours quand ses lampes s'allument, air irrespirable, réserve d'oxygène ou d'eau basse. Le taux d'oxygène en baisse s'affiche sans être dit.
 - Elle parle juste après l'alarme. Une fuite qui coule et l'air irrespirable sont répétés toutes les 20 secondes ; les autres alertes sont dites une seule fois.
 - Quand le joueur a fini de souder, elle annonce une fois la fin de l'alerte, après les alertes plus urgentes.
 - Deux annonces ne se chevauchent jamais : la plus urgente passe d'abord, dans l'ordre du fichier.

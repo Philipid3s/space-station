@@ -5,7 +5,7 @@ const REGLAGES: Dictionary = {
 	"temps": {"minutes_par_journee": 4.0},
 	"reserves": {"eau_propre": {"depart": 50.0, "capacite": 80.0}, "eau_usee": {"depart": 0.0, "capacite": 20.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0}},
-	"respiration": {"oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
+	"respiration": {"taux_normal": 21.0, "taux_alerte": 19.5, "taux_minimum": 16.0, "kilos_par_point": 0.1, "oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {"salle": {"puissance": 1.0, "priorite": 1}}}

@@ -27,7 +27,9 @@ static func alertes(simulation: Simulation) -> Array[String]:
 		liste.append("secours")
 	if not simulation.air_respirable():
 		liste.append("air")
-	elif simulation.reserves["oxygene"] < RESERVE_BASSE * simulation.capacite("oxygene"):
+	elif simulation.taux_oxygene < simulation.taux_alerte():
+		liste.append("taux")
+	if simulation.reserves["oxygene"] < RESERVE_BASSE * simulation.capacite("oxygene"):
 		liste.append("oxygene")
 	if simulation.reserves["eau_propre"] < RESERVE_BASSE * simulation.capacite("eau_propre"):
 		liste.append("eau")

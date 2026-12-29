@@ -9,6 +9,7 @@ const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "AMÉLIORATI
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable",
+	"taux": "Taux d'oxygène bas",
 	"oxygene": "Oxygène bas", "eau": "Eau basse"}
 ## États d'un module sans courant.
 const PANNES: Array[String] = ["COUPÉ", "ÉTEINT"]

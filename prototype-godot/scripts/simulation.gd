@@ -12,6 +12,8 @@ var reacteur_actif: bool = true
 var production: float = 0.0
 ## Vrai quand le groupe électrogène tourne : il n'alimente que les lampes de secours.
 var secours_actif: bool = false
+## Oxygène dans l'air de la station, en pour cent. Le réservoir, lui, est la réserve « oxygene ».
+var taux_oxygene: float = 0.0
 ## 1 : le joueur respire normalement, 0 : il perd connaissance.
 var souffle: float = 1.0
 
@@ -40,6 +42,7 @@ var _vannes_fermees: Array[String] = []
 func _init(reglages: Dictionary, modules: Dictionary, niveaux: Dictionary = {}) -> void:
 	_reglages = reglages
 	minutes_par_journee = reglages["temps"]["minutes_par_journee"]
+	taux_oxygene = taux_normal()
 	_niveaux = niveaux
 	for nom: String in reglages["reserves"]:
 		reserves[nom] = reglages["reserves"][nom]["depart"]
@@ -272,7 +275,7 @@ func utiliser_eau(quantite: float, part_rendue: float) -> float:
 
 # --- Air ---
 
-## Heures de la station avant de manquer d'air, sans compter ce que rejettent les algues.
+## Heures d'air dans le réservoir, sans compter ce que rejettent les algues.
 func heures_d_air() -> float:
 	return reserves["oxygene"] / float(_reglages["respiration"]["oxygene_par_heure"])
 
@@ -288,16 +291,53 @@ func jours_d_air_dans_l_eau() -> float:
 	return oxygene / float(_reglages["respiration"]["oxygene_par_heure"]) / 24.0
 
 
+func taux_normal() -> float:
+	return _reglages["respiration"]["taux_normal"]
+
+
+func taux_alerte() -> float:
+	return _reglages["respiration"]["taux_alerte"]
+
+
+func taux_minimum() -> float:
+	return _reglages["respiration"]["taux_minimum"]
+
+
 func air_respirable() -> bool:
-	return reserves["oxygene"] > 0.0
+	return taux_oxygene >= taux_minimum()
+
+
+## Passe de l'oxygène du réservoir dans l'air, au plus cette quantité, sans dépasser le taux normal.
+func diffuser(quantite: float) -> void:
+	_enrichir(prelever("oxygene", minf(quantite, _manque())))
+
+
+## Oxygène rejeté dans la station, par les algues. Au-delà du taux normal, il part dans le réservoir.
+func rejeter_oxygene(quantite: float) -> void:
+	var dans_l_air: float = minf(quantite, _manque())
+	_enrichir(dans_l_air)
+	ajouter("oxygene", quantite - dans_l_air)
+
+
+## Kilogrammes d'oxygène à fournir pour revenir au taux normal.
+func _manque() -> float:
+	return maxf(0.0, taux_normal() - taux_oxygene) * float(_reglages["respiration"]["kilos_par_point"])
+
+
+func _enrichir(quantite: float) -> void:
+	taux_oxygene += quantite / float(_reglages["respiration"]["kilos_par_point"])
 
 
 func _respirer(delta: float) -> void:
 	var regles: Dictionary = _reglages["respiration"]
-	var besoin: float = float(regles["oxygene_par_heure"]) * heures(delta)
-	var pris: float = prelever("oxygene", besoin)
-	# Part du temps écoulé passée sans air, pour rester juste même avec un grand pas de temps.
-	var sans_air: float = 1.0 - pris / besoin if besoin > 0.0 else 0.0
+	var avant: float = taux_oxygene
+	taux_oxygene = maxf(0.0, avant - float(regles["oxygene_par_heure"]) * heures(delta) / float(regles["kilos_par_point"]))
+	# Part du temps écoulé passée sous le taux minimum, pour rester juste même avec un grand pas de temps.
+	var sans_air: float = 0.0
+	if avant < taux_minimum():
+		sans_air = 1.0
+	elif taux_oxygene < taux_minimum():
+		sans_air = (taux_minimum() - taux_oxygene) / (avant - taux_oxygene)
 	if sans_air > 0.0:
 		souffle = maxf(0.0, souffle - delta * sans_air / float(regles["duree_asphyxie"]))
 	else:

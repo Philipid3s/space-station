@@ -110,5 +110,6 @@ func test_chaque_alerte_de_la_station_a_son_texte() -> void:
 	var attendues: Array[String] = ["reacteur", "secours", "air", "oxygene", "eau"]
 	for id: String in plan.niveaux:
 		attendues.append("fuite_%d" % plan.numero_niveau(id))
+	verifier(regles["muettes"].has("taux"), "texte pour le taux d'oxygène")
 	for alerte: String in attendues:
 		verifier(regles["alertes"].has(alerte), "texte pour : " + alerte)

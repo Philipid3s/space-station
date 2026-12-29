@@ -7,6 +7,7 @@ var _hangar: Hangar = Hangar.new(_reglages["drone"], _s, "hangar")
 var _drone: Drone = _hangar.drones[0]
 var _fondoir: Fondoir = Fondoir.new(_reglages["fondoir"], _s, "technique")
 var _electrolyseur: Electrolyseur = Electrolyseur.new(_reglages["electrolyseur"], _s, "technique")
+var _diffuseur: Diffuseur = Diffuseur.new(_reglages["diffuseur"], _s, "technique")
 var _prets: Array[int] = []
 
 
@@ -255,6 +256,7 @@ func _vivre(pas: float) -> void:
 	_hangar.avancer(pas)
 	_fondoir.avancer(pas)
 	_electrolyseur.avancer(pas)
+	_diffuseur.avancer(pas)
 
 
 func test_l_ecran_du_hangar_gere_les_drones() -> void:
