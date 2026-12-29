@@ -11,6 +11,8 @@ const PIED_A_TERRE: float = 0.3
 
 var echelle: Echelle = null
 var cible: Interactif = null
+## Ce que le joueur porte : un seul objet à la fois.
+var mains: Mains = Mains.new()
 ## Vrai quand le joueur a perdu connaissance, faute d'air.
 var evanoui: bool = false
 
@@ -24,6 +26,8 @@ var _dernier_sol: Vector3
 
 @onready var _camera: Camera3D = $Camera
 @onready var _visee: RayCast3D = $Camera/Visee
+## Un enfant par objet qu'on peut porter, à son nom.
+@onready var _main: Node3D = $Camera/Main
 @onready var _viseur: Viseur = $Interface/Viseur
 @onready var _voile: Voile = $Interface/Voile
 
@@ -94,6 +98,11 @@ func _quitter_en_bas() -> void:
 	_quitter_echelle(echelle.palier_bas if echelle.palier_bas != Vector3.ZERO else Vector3.UP * _hauteur_echelle)
 
 
+func _process(_delta: float) -> void:
+	for objet: Node3D in _main.get_children():
+		objet.visible = objet.name == mains.objet
+
+
 func _physics_process(delta: float) -> void:
 	if evanoui:
 		_viseur.afficher("", false)
@@ -155,6 +164,8 @@ func _viser() -> void:
 		_viseur.afficher(aide, false)
 	elif cible != null:
 		_viseur.afficher("%s   %s" % [_touche("interagir"), cible.libelle], true)
+	elif visee != null:
+		_viseur.afficher(visee.info, false)
 	else:
 		_viseur.afficher("", false)
 

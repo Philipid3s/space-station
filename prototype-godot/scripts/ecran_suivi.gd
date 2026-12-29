@@ -5,7 +5,7 @@ extends Node3D
 ## Enfants attendus : Titres et Valeurs (Label3D). La gestion au clavier arrive à l'étape 4.
 
 const PERIODE: float = 0.5
-## Sous cette part de la réserve, l'oxygène déclenche une alerte.
+## Sous cette part de la réserve, l'oxygène ou l'eau déclenche une alerte.
 const RESERVE_BASSE: float = 0.2
 
 ## ressources, reacteur, modules, alertes, arrimage ou camera.
@@ -69,6 +69,8 @@ func _alertes() -> PackedStringArray:
 		liste.append("Air irrespirable")
 	elif _simulation.reserves["oxygene"] < RESERVE_BASSE * _simulation.capacite("oxygene"):
 		liste.append("Oxygène bas")
+	if _simulation.reserves["eau_propre"] < RESERVE_BASSE * _simulation.capacite("eau_propre"):
+		liste.append("Eau basse")
 	if liste.is_empty():
 		liste.append("Aucune")
 	return liste

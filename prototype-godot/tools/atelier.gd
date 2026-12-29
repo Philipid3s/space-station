@@ -22,6 +22,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("bleu", Color(0.10, 0.26, 0.42), 0.2, 0.6, 1.0)
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("matelas", Color(0.45, 0.43, 0.36), 0.0, 0.9, 1.2)
+	_metal("pate", Color(0.36, 0.42, 0.16), 0.0, 0.7, 4.0)
 	_metal("couverture", Color(0.34, 0.13, 0.09), 0.0, 0.95, 1.6)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
 	_vitre("vitre", Color(0.55, 0.75, 0.70, 0.16))
@@ -29,6 +30,7 @@ func _init(dimensions: Dictionary) -> void:
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_lumineux("algues", Color(0.10, 0.42, 0.12), 0.45)
 	_lumineux("voyant_vert", Color(0.2, 1.0, 0.3), 2.0)
+	_lumineux("voyant_orange", Color(1.0, 0.5, 0.05), 2.0)
 	_lumineux("voyant_rouge", Color(1.0, 0.15, 0.08), 2.0)
 	_lumineux("ecran", Color(0.25, 0.9, 0.35), 0.8)
 
@@ -313,15 +315,48 @@ func anneau(parent: Node3D, nom: String, interieur: float, exterieur: float, mat
 
 
 ## Zone utilisable sans forme visible, à habiller avec d'autres pièces.
-func commande(parent: Node3D, nom: String, pose: Transform3D, taille: Vector3) -> Interactif:
+func commande(parent: Node3D, nom: String, pose: Transform3D, forme: Shape3D) -> Interactif:
 	var corps: Interactif = Interactif.new()
 	corps.name = nom
 	corps.transform = pose
 	parent.add_child(corps)
-	var forme: BoxShape3D = BoxShape3D.new()
-	forme.size = taille
 	_ajouter_collision(corps, forme)
 	return corps
+
+
+## Voyant à trois couleurs. À poser dans un Interactif, pour qu'il reste visible sans courant.
+func voyant(parent: Node3D, position: Vector3) -> void:
+	var v: Voyant = Voyant.new()
+	v.name = "Voyant"
+	var forme: BoxMesh = BoxMesh.new()
+	forme.size = Vector3(0.08, 0.08, 0.08)
+	v.mesh = forme
+	v.position = position
+	v.vert = matiere("voyant_vert")
+	v.orange = matiere("voyant_orange")
+	v.rouge = matiere("voyant_rouge")
+	v.material_override = v.orange
+	parent.add_child(v)
+
+
+func son(parent: Node3D, nom: String, position: Vector3, volume: float) -> void:
+	var lecteur: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	lecteur.name = nom
+	lecteur.position = position
+	lecteur.volume_db = volume
+	lecteur.max_distance = 14.0
+	parent.add_child(lecteur)
+
+
+## Assiette de pâte, posée à l'origine du nœud rendu.
+func portion(parent: Node3D, nom: String, position: Vector3) -> Node3D:
+	var p: Node3D = Node3D.new()
+	p.name = nom
+	p.position = position
+	parent.add_child(p, true)
+	cylindre(p, "Assiette", 0.12, 0.02, Vector3(0, 0.01, 0), "inox", false)
+	cylindre(p, "Pate", 0.08, 0.05, Vector3(0, 0.045, 0), "pate", false)
+	return p
 
 
 ## Bouton mural. Sa face utile regarde +Z dans le repère donné.

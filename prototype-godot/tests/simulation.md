@@ -38,7 +38,8 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 ## Eau
 
 - Chaque étage a une vanne générale dans la colonne, ouverte au départ. Fermée, l'eau n'arrive plus dans aucune pièce de l'étage.
-- Aucune machine ne consomme encore d'eau : pour l'instant, fermer une vanne ne change donc rien d'autre.
+- Les bacs d'algues et la machine à pâte s'en servent. Sans eau, les bacs arrêtent de pousser et la machine refuse de démarrer. Une réserve d'eau propre vide a le même effet qu'une vanne fermée.
+- Rien ne remplit encore la réserve : la glace arrive à l'étape 5.
 - Prévu avec l'usure (étape 7) : une fuite dans une pièce s'arrête quand on ferme la vanne de son étage, et il faut la fermer avant de souder.
 
 ## Air
@@ -46,4 +47,26 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - Le joueur consomme de l'oxygène en continu.
 - Quand la réserve est vide, l'air devient irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
 - S'il revient de l'oxygène, le souffle remonte plus vite qu'il n'est descendu.
-- Rien ne produit encore d'oxygène : les bacs d'algues arrivent à l'étape 3 et l'électrolyseur à l'étape 5. La réserve de départ tient environ 45 minutes réelles.
+- Les algues qui poussent rejettent un peu d'oxygène. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur arrive à l'étape 5.
+
+## Bacs d'algues
+
+Règles dans `scripts/bac_algues.gd`, vérifiées par `test_culture.gd`, chiffres dans « culture ».
+
+- Un bac pousse en 4 heures de la station, soit 4 minutes réelles, tant qu'il a du courant et de l'eau. Il boit et rejette de l'oxygène pendant ce temps.
+- Sans eau ou sans courant, la pousse attend. Rien n'est perdu.
+- Mûr, il ne boit plus et ne rejette plus d'oxygène : le récolter le relance. Il ne se récolte que mûr.
+- Au départ, un bac est mûr et les autres sont à des stades différents.
+
+## Machine à pâte
+
+Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiffres dans « machine_a_pate ».
+
+- Sa trémie est la réserve d'algues de la station. Une récolte donne de quoi faire deux portions. Ce qui déborde de la trémie est perdu.
+- Elle prend les algues et l'eau au démarrage, puis travaille 12 secondes. Sans courant, elle attend et reprend où elle en était.
+- Elle fait une portion à la fois et ne redémarre pas tant que le plateau est occupé.
+
+## Objet porté
+
+- Le joueur porte un seul objet à la fois : une récolte d'algues ou une portion.
+- Les portions posées sur le comptoir forment la réserve de pâte. On peut les reprendre.

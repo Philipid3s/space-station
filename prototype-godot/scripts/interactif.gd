@@ -9,11 +9,25 @@ const COUCHE: int = 2
 ## Ce que fait l'objet, affiché près du viseur.
 @export var libelle: String = ""
 @export var actif: bool = true
+## Ce qu'on lit en visant l'objet quand il n'y a rien à faire : « Algues : 60 % ».
+var info: String = ""
 
 
 func _init() -> void:
 	collision_layer = COUCHE
 	collision_mask = 0
+
+
+## Propose une action.
+func proposer(action: String) -> void:
+	libelle = action
+	actif = true
+
+
+## Montre seulement un état, sans action possible.
+func informer(etat: String) -> void:
+	info = etat
+	actif = false
 
 
 func utiliser(joueur: Joueur) -> void:

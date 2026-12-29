@@ -46,6 +46,10 @@ func _ready() -> void:
 		(tableau as TableauElectrique).relier(simulation, noms)
 	for vanne: Node in find_children("*", "VanneEau", true, false):
 		(vanne as VanneEau).relier(simulation)
+	for id: String in plan.pieces:
+		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
+			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat:
+				noeud.call("relier", simulation, id, _joueur.mains)
 
 
 func _physics_process(delta: float) -> void:

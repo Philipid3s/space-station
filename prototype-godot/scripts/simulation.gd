@@ -61,6 +61,11 @@ func avancer(delta: float) -> void:
 	_respirer(delta)
 
 
+## Convertit des secondes réelles en heures de la station.
+func heures(secondes: float) -> float:
+	return secondes / float(_reglages["temps"]["secondes_par_heure"])
+
+
 # --- Réserves ---
 
 ## Retire au plus cette quantité, et renvoie ce qui a vraiment été pris.
@@ -207,9 +212,9 @@ func vanne_ouverte(niveau: String) -> bool:
 	return niveau not in _vannes_fermees
 
 
-## Vrai si l'eau arrive jusqu'à la pièce, c'est-à-dire si la vanne de son étage est ouverte.
+## Vrai si l'eau arrive jusqu'à la pièce : la vanne de son étage est ouverte et il reste de l'eau propre.
 func eau_arrive(id: String) -> bool:
-	return vanne_ouverte(_niveaux.get(id, ""))
+	return vanne_ouverte(_niveaux.get(id, "")) and reserves["eau_propre"] > 0.0
 
 
 # --- Air ---
@@ -220,7 +225,7 @@ func air_respirable() -> bool:
 
 func _respirer(delta: float) -> void:
 	var regles: Dictionary = _reglages["respiration"]
-	var besoin: float = float(regles["oxygene_par_heure"]) * delta / float(_reglages["temps"]["secondes_par_heure"])
+	var besoin: float = float(regles["oxygene_par_heure"]) * heures(delta)
 	var pris: float = prelever("oxygene", besoin)
 	# Part du temps écoulé passée sans air, pour rester juste même avec un grand pas de temps.
 	var sans_air: float = 1.0 - pris / besoin if besoin > 0.0 else 0.0
