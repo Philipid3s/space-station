@@ -48,7 +48,17 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 - La machine du local technique recycle l'eau usée en eau propre : 10 litres par heure de la station, avec 2 % de perte. Elle travaille seule.
 - Elle démarre quand il y a 5 litres d'eau usée, puis tourne jusqu'à la dernière goutte. Elle s'arrête sans courant ou quand la cuve d'eau propre est pleine ; l'eau usée attend.
 - Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
-- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec six bacs récoltés sans attendre, dix plats par jour et deux fuites par semaine, la cuve de départ tient environ 17 jours de la station, soit plus de 4 heures réelles, contre moins de 2 jours sans la machine. L'eau neuve viendra de la glace (étape 5).
+- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec six bacs récoltés sans attendre, dix plats par jour et deux fuites par semaine, la cuve de départ tient environ 17 jours de la station, soit plus de 4 heures réelles, contre moins de 2 jours sans la machine. L'eau neuve vient des commandes, puis de la glace (étape 5).
+
+## Commandes
+
+Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
+
+- Le joueur commande depuis son bureau. Il paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
+- Un seul article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
+- Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
+- Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
+- Rien ne rapporte encore de crédits : les 100 crédits de départ paient deux livraisons. Les clients arrivent à l'étape 6.
 
 ## Fuites
 

@@ -5,6 +5,7 @@ extends Node3D
 var plan: PlanStation
 var simulation: Simulation
 var fuites: Fuites
+var commandes: Commandes
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
@@ -45,11 +46,12 @@ func _ready() -> void:
 	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
 		(pupitre as PupitreReacteur).relier(simulation)
 	_relier_fuites()
+	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
 	var noms: Dictionary[String, String] = {}
 	for id: String in plan.pieces:
 		noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, noms, fuites)
+		(ecran as EcranSuivi).relier(simulation, noms, fuites, commandes)
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
 		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
@@ -58,6 +60,8 @@ func _ready() -> void:
 		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
+			if noeud is PosteCommande:
+				(noeud as PosteCommande).relier(commandes, simulation, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
 
@@ -98,6 +102,7 @@ func _sonner(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
 	fuites.avancer(delta)
+	commandes.avancer(delta)
 	_sonner(delta)
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))

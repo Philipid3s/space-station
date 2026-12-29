@@ -9,12 +9,13 @@ const PERIODE: float = 0.5
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
 
-## ressources, reacteur, modules, alertes, arrimage ou camera.
+## ressources, reacteur, modules, alertes, arrimage, commandes ou camera.
 @export var sujet: String = "ressources"
 @export var numero: int = 1
 
 var _simulation: Simulation
 var _fuites: Fuites
+var _commandes: Commandes
 var _noms: Dictionary[String, String] = {}
 var _attente: float = 0.0
 
@@ -23,7 +24,9 @@ var _attente: float = 0.0
 
 
 ## « noms » : identifiant de pièce -> nom affiché.
-func relier(simulation: Simulation, noms: Dictionary[String, String], fuites: Fuites) -> void:
+func relier(simulation: Simulation, noms: Dictionary[String, String], fuites: Fuites,
+		commandes: Commandes) -> void:
+	_commandes = commandes
 	_simulation = simulation
 	_fuites = fuites
 	_noms = noms
@@ -58,10 +61,20 @@ func _afficher() -> void:
 			titres.append_array(_alertes())
 		"arrimage":
 			titres.append("Aucun appel")
+		"commandes":
+			var eau: Dictionary = _commandes.fiche("eau")
+			titres.append_array(["Crédits", "%s, %d L" % [eau["nom"], int(eau["quantite"])], "Livraison"])
+			valeurs.append_array(["%d cr" % floori(_simulation.reserves["argent"]), "%d cr" % int(eau["prix"]), _livraison()])
 		"camera":
 			titres = ["CAMÉRA %d" % numero, "Signal absent"]
 	_titres.text = "\n".join(titres)
 	_valeurs.text = "\n".join(valeurs)
+
+
+func _livraison() -> String:
+	if _commandes.article == "":
+		return "aucune"
+	return "dans %d h" % ceili(_commandes.attente) if _commandes.attente > 0.0 else "à quai"
 
 
 func _alertes() -> PackedStringArray:

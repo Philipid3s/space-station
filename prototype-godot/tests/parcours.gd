@@ -184,7 +184,9 @@ func _visiter_etage() -> void:
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y - 18.0) < 0.1, "l'ascenseur monte au niveau 2")
 	await _aller([Vector3(-0.6, 18, -2.4)])
-	await _aller_dans("bureau", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.6, -4.0), Vector2(0, -3.6), Vector2(1.6, -4.0), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller_dans("bureau", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.6, -4.0), Vector2(0, -3.6), Vector2(1.6, -4.0)])
+	await _commander_de_l_eau()
+	await _aller_dans("bureau", [Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller_dans("chambre", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.2, -2.8), Vector2(0.9, -3.4), Vector2(0, -2.0), Vector2(0, 0.8)])
 
 	var haute: Echelle = _station.get_node("colonne/Echelle_1")
@@ -209,6 +211,22 @@ func _visiter_etage() -> void:
 	await _appuyer("reculer", 6.5)
 	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "jusqu'en bas")
 	await _aller([Vector3(1.1, 0, 2.2)])
+
+
+## Commande de l'eau à la touche du bureau, et attend la livraison.
+func _commander_de_l_eau() -> void:
+	var s: Simulation = _station.simulation
+	var poste: Node3D = _station.get_node("bureau").find_child("Poste_eau", true, false)
+	var touche: Interactif = poste.get_node("Commande")
+	await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(-0.9, 0, 1.3)])
+	var argent: float = s.reserves["argent"]
+	await _utiliser(touche)
+	_verifier(_station.commandes.article == "eau" and s.reserves["argent"] < argent, "l'eau est commandée et payée")
+	_verifier(not touche.actif, "une seule livraison à la fois")
+	_station.commandes.attente = s.heures(1.0)
+	var avant: float = s.reserves["eau_propre"]
+	await _attendre(1.5)
+	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.
