@@ -32,10 +32,17 @@ jobs:
       - name: Réécouter
         run: |
           python - <<'FIN'
+          import wave
           from pathlib import Path
+          import numpy as np
           from faster_whisper import WhisperModel
           modele = WhisperModel("small", device="cpu", compute_type="int8")
           for f in sorted(Path("sortie").glob("*.wav")):
-              texte = " ".join(s.text.strip() for s in modele.transcribe(str(f), language="fr")[0])
+              with wave.open(str(f)) as w:
+                  taux = w.getframerate()
+                  son = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32) / 32768
+              # La reconnaissance attend 16 000 mesures par seconde.
+              son = np.interp(np.arange(0, len(son), taux / 16000), np.arange(len(son)), son).astype(np.float32)
+              texte = " ".join(s.text.strip() for s in modele.transcribe(son, language="fr")[0])
               print(f"ENTENDU {f.stem} : {texte}")
           FIN
