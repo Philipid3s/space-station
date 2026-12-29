@@ -54,16 +54,28 @@ func avancer(delta: float, en_cours: Array[String]) -> String:
 	return ""
 
 
-## Ce que dit la voix pour cette alerte. Une fuite donne aussi l'eau restante, « part » de 0 à 1.
-func texte(alerte: String, part: float) -> String:
-	var phrase: String = _regles["alertes"][alerte]["texte"]
-	if not alerte.begins_with("fuite"):
-		return phrase
+## Phrases à dire pour cette alerte, dans l'ordre. Chacune a son fichier son, à son nom.
+## Une fuite donne aussi l'eau restante, « part » de 0 à 1.
+func phrases(alerte: String, part: float) -> Array[String]:
+	var liste: Array[String] = [alerte]
+	if alerte.begins_with("fuite"):
+		var pas: int = _regles["reste"]["pas"]
+		liste.append("reste_vide" if part <= 0.0
+			else "reste_%d" % (floori(part * 100.0 / pas + Simulation.ARRONDI) * pas))
+	return liste
+
+
+## Texte d'une phrase.
+func texte(phrase: String) -> String:
 	var reste: Dictionary = _regles["reste"]
-	if part <= 0.0:
-		return phrase + " " + reste["vide"]
-	var pour_cent: int = floori(part * 100.0 + Simulation.ARRONDI)
-	return phrase + " " + (reste["presque_vide"] if pour_cent == 0 else reste["texte"] % pour_cent)
+	match phrase:
+		"reste_vide":
+			return reste["vide"]
+		"reste_0":
+			return reste["presque_vide"]
+	if phrase.begins_with("reste_"):
+		return reste["texte"] % phrase.get_slice("_", 1).to_int()
+	return _regles["alertes"][phrase]["texte"]
 
 
 func _repetition(alerte: String) -> float:

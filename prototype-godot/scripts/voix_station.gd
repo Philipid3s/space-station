@@ -1,11 +1,14 @@
 class_name VoixStation
-extends CanvasLayer
-## Voix de la station, entendue partout. Ce qu'elle dit est décidé par Annonces.
+extends AudioStreamPlayer
+## Voix de la station, entendue partout. Ce qu'elle dit est décidé par Annonces ; les fichiers son,
+## livrés avec le jeu, viennent de tools/voix.py. Le texte s'affiche en même temps.
 ##
-## Elle emprunte la voix française de Windows. S'il n'y en a pas, l'annonce s'affiche à la place.
-## Enfant attendu : Bandeau (Label).
+## Enfant attendu : Bandeau (CanvasLayer) avec Texte (Label).
 
-## Dernière annonce.
+const DOSSIER: String = "res://assets/voix/%s.wav"
+const SORTIE: String = "Haut-parleurs"
+
+## Dernière annonce, en toutes lettres.
 var dite: String = ""
 
 var _regles: Dictionary
@@ -13,10 +16,27 @@ var _annonces: Annonces
 var _simulation: Simulation
 var _fuites: Fuites
 var _plan: PlanStation
-var _voix: String = ""
+## Fichiers qui restent à lire pour finir l'annonce.
+var _suite: Array[String] = []
 var _affichage: float = 0.0
 
-@onready var _bandeau: Label = $Bandeau
+@onready var _texte: Label = $Bandeau/Texte
+
+
+func _ready() -> void:
+	# Un peu d'écho : la voix sort des haut-parleurs d'une station métallique.
+	if AudioServer.get_bus_index(SORTIE) < 0:
+		var rang: int = AudioServer.bus_count
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(rang, SORTIE)
+		var echo: AudioEffectReverb = AudioEffectReverb.new()
+		echo.room_size = 0.55
+		echo.damping = 0.4
+		echo.wet = 0.16
+		echo.hipass = 0.2
+		AudioServer.add_bus_effect(rang, echo)
+	bus = SORTIE
+	finished.connect(_enchainer)
 
 
 func relier(simulation: Simulation, fuites: Fuites, plan: PlanStation) -> void:
@@ -25,37 +45,28 @@ func relier(simulation: Simulation, fuites: Fuites, plan: PlanStation) -> void:
 	_plan = plan
 	_regles = Reglages.charger("res://data/annonces.json")
 	_annonces = Annonces.new(_regles)
-	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		var francaises: PackedStringArray = DisplayServer.tts_get_voices_for_language("fr")
-		if not francaises.is_empty():
-			_voix = francaises[0]
-
-
-func parle() -> bool:
-	return _voix != "" and DisplayServer.tts_is_speaking()
 
 
 func _physics_process(delta: float) -> void:
 	if _annonces == null:
 		return
 	_affichage -= delta
-	_bandeau.visible = _affichage > 0.0
+	_texte.visible = _affichage > 0.0
 	var en_cours: Array[String] = Annonces.alertes(_simulation)
 	if _fuites.coule():
 		en_cours.append("fuite_%d" % _plan.numero_niveau(_fuites.piece))
 	var alerte: String = _annonces.avancer(delta, en_cours)
 	if alerte == "":
 		return
-	dite = _annonces.texte(alerte, _simulation.reserves["eau_propre"] / _simulation.capacite("eau_propre"))
-	if _voix == "":
-		_bandeau.text = dite
-		_affichage = _regles["affichage"]
-	else:
-		var ton: Dictionary = _regles["voix"]
-		DisplayServer.tts_speak(dite, _voix, ton["volume"], ton["hauteur"], ton["debit"])
+	var part: float = _simulation.reserves["eau_propre"] / _simulation.capacite("eau_propre")
+	_suite = _annonces.phrases(alerte, part)
+	dite = " ".join(_suite.map(_annonces.texte))
+	_texte.text = dite
+	_affichage = _regles["affichage"]
+	_enchainer()
 
 
-## Quitter le jeu ne laisse pas la voix finir toute seule.
-func _exit_tree() -> void:
-	if _voix != "":
-		DisplayServer.tts_stop()
+func _enchainer() -> void:
+	if not _suite.is_empty():
+		stream = load(DOSSIER % _suite.pop_front())
+		play()

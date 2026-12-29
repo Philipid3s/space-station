@@ -1,13 +1,14 @@
 {
-	"_note": "Ce que dit la voix de la station. Durées en secondes. « delai » : silence après le début d'une alerte, le temps que l'alarme sonne. « ecart » : du début d'une annonce au début de la suivante, plus long que la plus longue phrase. « calme » : une alerte terminée puis revenue n'est pas redite avant ce temps. « repetition » : 0 pour une alerte dite une seule fois. Les alertes sont dans l'ordre d'urgence. « reste » : dit après une fuite, avec le pourcentage d'eau restante. « voix » : hauteur et débit, 1 pour une voix normale ; volume de 0 à 100. « affichage » : durée du texte à l'écran quand Windows n'a pas de voix française.",
+	"_note": "Ce que dit la voix de la station. Durées en secondes. « delai » : silence après le début d'une alerte, le temps que l'alarme sonne. « ecart » : du début d'une annonce au début de la suivante, plus long que la plus longue phrase. « calme » : une alerte terminée puis revenue n'est pas redite avant ce temps. « repetition » : 0 pour une alerte dite une seule fois. Les alertes sont dans l'ordre d'urgence. « reste » : dit après une fuite, avec l'eau restante arrondie vers le bas au « pas ». « affichage » : durée du texte à l'écran. « voix » : hauteur (1 pour la voix d'origine) et lenteur (1 pour un débit normal). Après un changement de texte ou de voix, refaire les fichiers son : voir tools/voix.py.",
 	"delai": 1.3,
 	"ecart": 10.0,
 	"calme": 60.0,
 	"affichage": 7.0,
-	"voix": { "volume": 80, "hauteur": 0.85, "debit": 0.9 },
+	"voix": { "hauteur": 0.94, "lenteur": 1.08 },
 	"reste": {
+		"pas": 5,
 		"texte": "Réserve d'eau en baisse. Il reste %d pour cent.",
-		"presque_vide": "Réserve d'eau en baisse. Il reste moins d'un pour cent.",
+		"presque_vide": "Réserve d'eau en baisse. Il reste moins de cinq pour cent.",
 		"vide": "Réserve d'eau épuisée."
 	},
 	"alertes": {

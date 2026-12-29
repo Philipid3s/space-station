@@ -88,7 +88,7 @@ func _sonner(delta: float) -> void:
 		return
 	_avant_alarme -= delta
 	# L'alarme laisse finir la voix.
-	if _avant_alarme <= 0.0 and not _voix.parle():
+	if _avant_alarme <= 0.0 and not _voix.playing:
 		_avant_alarme = _reglages_alarme["periode"]
 		_alarme.play()
 

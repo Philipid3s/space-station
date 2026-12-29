@@ -43,12 +43,29 @@ func test_une_reserve_basse_n_est_dite_qu_une_fois() -> void:
 
 func test_une_fuite_donne_l_eau_restante() -> void:
 	_annonces = Annonces.new(Reglages.charger("res://data/annonces.json"))
-	var debut: String = "Alerte. Fuite d'eau. Niveau zéro. Réserve d'eau "
-	verifier_egal(_annonces.texte("fuite_0", 0.479), debut + "en baisse. Il reste 47 pour cent.", "arrondie vers le bas")
-	verifier_egal(_annonces.texte("fuite_0", 0.29), debut + "en baisse. Il reste 29 pour cent.", "pile")
-	verifier_egal(_annonces.texte("fuite_0", 0.005), debut + "en baisse. Il reste moins d'un pour cent.", "presque vide")
-	verifier_egal(_annonces.texte("fuite_0", 0.0), debut + "épuisée.", "vide")
-	verifier_egal(_annonces.texte("reacteur", 0.47), "Alerte. Réacteur arrêté.", "les autres alertes n'en parlent pas")
+	verifier_egal(_annonces.phrases("fuite_0", 0.479), ["fuite_0", "reste_45"], "arrondie vers le bas")
+	verifier_egal(_annonces.phrases("fuite_0", 0.45), ["fuite_0", "reste_45"], "pile sur le pas")
+	verifier_egal(_annonces.phrases("fuite_0", 0.03), ["fuite_0", "reste_0"], "presque vide")
+	verifier_egal(_annonces.phrases("fuite_0", 0.0), ["fuite_0", "reste_vide"], "vide")
+	verifier_egal(_annonces.phrases("reacteur", 0.47), ["reacteur"], "les autres alertes n'en parlent pas")
+	verifier_egal(_annonces.texte("fuite_0"), "Alerte. Fuite d'eau. Niveau zéro.", "le texte de la fuite")
+	verifier_egal(_annonces.texte("reste_45"), "Réserve d'eau en baisse. Il reste 45 pour cent.", "celui de la réserve")
+
+
+## Le jeu est livré avec toutes ses phrases, et la plus longue annonce tient avant la suivante.
+func test_chaque_phrase_a_son_fichier_son() -> void:
+	var regles: Dictionary = Reglages.charger("res://data/annonces.json")
+	_annonces = Annonces.new(regles)
+	for alerte: String in regles["alertes"]:
+		for pour_cent: int in 101:
+			var duree: float = 0.0
+			for phrase: String in _annonces.phrases(alerte, pour_cent / 100.0):
+				var son: AudioStream = null
+				if ResourceLoader.exists(VoixStation.DOSSIER % phrase):
+					son = load(VoixStation.DOSSIER % phrase)
+				verifier(son != null and son.get_length() > 0.8, "fichier son : " + phrase)
+				duree += son.get_length() if son != null else 0.0
+			verifier(duree < regles["ecart"], "%s : %.1f s, trop long" % [alerte, duree])
 
 
 func test_chaque_alerte_de_la_station_a_son_texte() -> void:
@@ -59,4 +76,3 @@ func test_chaque_alerte_de_la_station_a_son_texte() -> void:
 		attendues.append("fuite_%d" % plan.numero_niveau(id))
 	for alerte: String in attendues:
 		verifier(regles["alertes"].has(alerte), "texte pour : " + alerte)
-	verifier(regles["ecart"] >= 9.0, "le temps de finir la plus longue annonce")
