@@ -29,6 +29,21 @@ func _valeur(titre: String) -> String:
 	return ""
 
 
+func test_les_moniteurs_montrent_l_essentiel() -> void:
+	var noms: Dictionary[String, String] = {"cuisine": "Réfectoire"}
+	var courant: Moniteur = Moniteur.new(Moniteur.ELECTRICITE, _s, _fuites, noms)
+	var eau: Moniteur = Moniteur.new(Moniteur.EAU, _s, _fuites, noms)
+	for moniteur: Moniteur in [courant, eau]:
+		verifier_egal(moniteur.lignes().size(), 4, moniteur.titre)
+		verifier(not moniteur.lignes().any(func(l: Dictionary) -> bool: return l["grave"]), "rien d'inquiétant au départ")
+	_s.couper_reacteur()
+	_s.prelever("eau_propre", 150.0)
+	_s.taux_oxygene = 18.0
+	verifier(courant.lignes()[0]["grave"], "réacteur arrêté, en rouge")
+	verifier(eau.lignes()[0]["grave"] and eau.lignes()[2]["grave"], "eau basse et taux bas, en rouge")
+	verifier(is_equal_approx(eau.lignes()[0]["part"], 0.125), "la barre suit la réserve")
+
+
 func test_il_arrete_et_relance_le_reacteur() -> void:
 	verifier(_faire("reacteur") and not _s.reacteur_actif, "arrêté")
 	verifier_egal(_valeur("Réacteur"), "À L'ARRÊT", "l'écran le dit")

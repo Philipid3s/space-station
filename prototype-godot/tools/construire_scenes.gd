@@ -790,15 +790,9 @@ func _technique() -> Node3D:
 	_oxygene(r, oxygene)
 	# Lumière froide du côté de l'eau, chaude du côté du courant.
 	a.neon(r, Vector3(3.0, 2.9, -5.0), BLANC, 0.6, 4.5, "neon_blanc")
-	# Écran de l'électricité dans le mur de gauche, avec la commande du réacteur dessous.
-	var gauche: Node3D = _appui(r, "technique", "Mur_electricite", 0, -2.15)
-	var pupitre: PupitreReacteur = PupitreReacteur.new()
-	pupitre.name = "Pupitre"
-	gauche.add_child(pupitre)
-	_ecran(pupitre, "Electricite", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "electricite", 0.075, 1, "jaune").sur_pile = true
-	a.bouton(pupitre, "Commande", _pose(0, 0.95, 0.02), "voyant_rouge")
-	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.73, 0.005), 0.07, POCHOIR)
-	# À côté, le poste qui regroupe toutes les commandes. Sur pile, pour relancer le réacteur d'ici.
+	# Écran de l'électricité dans le mur de gauche.
+	_moniteur(_appui(r, "technique", "Mur_electricite", 0, -1.74), Moniteur.ELECTRICITE, "jaune")
+	# À côté, le poste qui regroupe toutes les commandes. Sur pile : le réacteur ne se relance que d'ici.
 	var poste: Node3D = _appui(r, "technique", "Appui_poste", 0, -0.62)
 	a.boite(poste, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
 	a.boite(poste, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.3), "sombre", false)
@@ -806,8 +800,7 @@ func _technique() -> Node3D:
 		EcranTechnique.new(), Vector2i(1040, 800), Vector3(0, 0, 1.05)).sur_pile = true
 	_enseigne(poste, "COMMANDES", _pose(0, 2.3, 0.06), "jaune")
 	# En face, l'écran de l'eau et de l'oxygène.
-	var droite: Node3D = _appui(r, "technique", "Mur_eau", 4, 2.15)
-	_ecran(droite, "Eau", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "eau", 0.062, 1, "bleu_vif").sur_pile = true
+	_moniteur(_appui(r, "technique", "Mur_eau", 4, 2.0), Moniteur.EAU, "bleu_vif")
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	a.secours(r, Vector3(0, 3.0, -4.0))
@@ -817,6 +810,21 @@ func _technique() -> Node3D:
 
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de
 ## l'entrée. « cote » : -1 à gauche, 1 à droite.
+## Écran CRT étroit, à hauteur des yeux, qui ne montre que l'essentiel.
+func _moniteur(mur: Node3D, sujet: String, mat: String) -> void:
+	var e: EcranMoniteur = EcranMoniteur.new()
+	e.name = "Moniteur"
+	e.sujet = sujet
+	e.position = Vector3(0, 1.5, 0)
+	mur.add_child(e)
+	_cadre(e, Vector2(0.7, 1.1), mat)
+	var image: ImageMoniteur = ImageMoniteur.new()
+	image.name = "Ecran"
+	image.size = Vector2(480, 800)
+	_vue(e, Vector2i(480, 800), image).disable_3d = true
+	_verre(e, Vector2(0.6, 1.0), {"lueur": VERT, "balayage": 266.0})
+
+
 ## Le réservoir d'oxygène comprimé, le diffuseur qui y puise et l'écran qui trace l'air. Les conduites
 ## d'oxygène sont en inox : de l'électrolyseur au réservoir, puis du réservoir au diffuseur.
 func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
@@ -1387,6 +1395,16 @@ func _joueur() -> Node3D:
 	voile.name = "Voile"
 	voile.set_anchors_preset(Control.PRESET_FULL_RECT)
 	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Sous les textes, qui restent nets.
+	var flou: ColorRect = ColorRect.new()
+	flou.name = "Flou"
+	flou.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flou.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flou.visible = false
+	var trouble: ShaderMaterial = ShaderMaterial.new()
+	trouble.shader = load("res://shaders/vertige.gdshader")
+	flou.material = trouble
+	interface.add_child(flou)
 	interface.add_child(voile)
 	interface.add_child(viseur)
 	return j
@@ -1451,6 +1469,8 @@ func _station() -> Node3D:
 	s.add_child(voix)
 	var calque: CanvasLayer = CanvasLayer.new()
 	calque.name = "Bandeau"
+	# Au-dessus de la vue du joueur, pour rester net quand elle se trouble.
+	calque.layer = 2
 	voix.add_child(calque)
 	var bandeau: Label = Label.new()
 	bandeau.name = "Texte"

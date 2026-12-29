@@ -427,6 +427,30 @@ func _refaire_de_l_air() -> void:
 	_verifier(s.taux_oxygene > bas and s.taux_oxygene > 20.99, "remis en marche, il le remonte")
 	var ecran: EcranAir = diffuseur.get_parent().get_node("Suivi_air")
 	_verifier(ecran.suivi.taux().size() > 3, "l'écran trace le taux")
+	# Quand l'oxygène manque, le joueur ralentit et sa vue se trouble, puis il s'en remet.
+	var flou: ColorRect = _joueur.get_node("Interface/Flou")
+	_verifier(not flou.visible, "la vue est nette quand l'air est bon")
+	var normale: float = await _vitesse_de_marche()
+	diffuseur.logique.actif = false
+	s.taux_oxygene = 16.5
+	var lente: float = await _vitesse_de_marche()
+	_verifier(lente > 0.5 and lente < normale * 0.65, "sans assez d'oxygène, il marche lentement (%.1f, %.1f)" % [normale, lente])
+	_verifier(flou.visible and _joueur.vertige > 0.8, "et sa vue se trouble")
+	diffuseur.logique.actif = true
+	s.taux_oxygene = s.taux_normal()
+	await _attendre(0.2)
+	_verifier(not flou.visible and is_zero_approx(_joueur.vertige), "l'air revenu, tout redevient net")
+
+
+## Vitesse atteinte en marchant tout droit au milieu du local technique.
+func _vitesse_de_marche() -> float:
+	_joueur.global_transform = _station.plan.poses["technique"] * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, -2.0))
+	Input.action_press("avancer")
+	await _attendre(0.8)
+	var vitesse: float = _joueur.velocity.length()
+	Input.action_release("avancer")
+	await _attendre(0.3)
+	return vitesse
 
 
 ## Au poste de commande : réacteur coupé puis relancé, une machine arrêtée, l'eau d'un étage fermée.
@@ -512,18 +536,20 @@ func _couper_le_courant() -> void:
 	await _attendre(5.0)
 	_verifier(recyclage.logique.etat() == Filtration.Etat.EN_MARCHE and s.reserves["eau_propre"] > propre,
 		"la filtration rend de l'eau propre")
-	var commande: Interactif = _station.get_node("technique/Mur_electricite/Pupitre/Commande")
-	var devant: Vector3 = (_station.get_node("technique/Mur_electricite/Pupitre") as Node3D).global_transform * Vector3(0, 0, 1.35)
+	var poste: PosteVue = _station.get_node("technique").find_child("Poste_commande", true, false)
+	var devant: Vector3 = (poste.get_parent() as Node3D).global_transform * Vector3(0, 0, 1.4)
 	await _aller([devant])
 	_verifier(_lampes_allumees() > 20, "la station est éclairée au départ")
-	await _utiliser(commande)
+	await _s_asseoir(poste)
+	await _toucher("interagir")
 	_verifier(_lampes_allumees() > 0, "le réacteur ralentit avant de s'arrêter")
+	await _toucher("ui_cancel")
 	await _attendre(8.0)
 	_verifier(_lampes_allumees() == 0, "couper le réacteur plonge la station dans le noir")
 	_verifier(not _ascenseur.logique.en_service, "l'ascenseur s'arrête sans courant")
 	_verifier(recyclage.logique.etat() == Filtration.Etat.SANS_COURANT, "la filtration s'arrête aussi")
-	var ecran: Label3D = _station.get_node("technique/Mur_electricite/Pupitre/Electricite/Valeurs")
-	_verifier(ecran.text.contains("ARRÊT") and ecran.modulate.g > 0.5, "l'écran du courant reste lisible dans le noir")
+	var ecran: EcranMoniteur = _station.get_node("technique/Mur_electricite/Moniteur")
+	_verifier(ecran.contenu.lignes()[0]["valeur"] == "À L'ARRÊT", "l'écran du courant le montre")
 	_verifier(not (_station.get_node("controle/Portail/Commande") as Interactif).actif, "le portail reste verrouillé sans courant")
 	await _attendre(3.0)
 	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),
@@ -531,14 +557,16 @@ func _couper_le_courant() -> void:
 	await _attendre(2.0)
 	_verifier((_station.get_node("Voix") as VoixStation).dite.contains("générateur de secours"),
 		"la voix annonce le générateur de secours")
-	# Le joueur retrouve la sortie, puis le pupitre, à la lumière rouge.
+	# Le joueur retrouve la sortie, puis le poste, à la lumière rouge.
 	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller([Vector3(-0.8, 9, 3.6)])
 	await _ouvrir_l_issue(1)
 	await _aller([Vector3(-0.8, 9, 3.6)])
 	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0)])
 	await _aller([devant])
-	await _utiliser(commande)
+	await _s_asseoir(poste)
+	await _toucher("interagir")
+	await _toucher("ui_cancel")
 	await _attendre(12.0)
 	_verifier(_lampes_allumees() > 20, "relancer le réacteur rallume la station")
 	_verifier(_ascenseur.logique.en_service, "l'ascenseur repart avec le courant")

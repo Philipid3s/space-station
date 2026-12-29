@@ -50,8 +50,6 @@ func _ready() -> void:
 		_equiper_raccords(id)
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees, plan.niveaux)
 	($Menu as Menu).relier(simulation)
-	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
-		(pupitre as PupitreReacteur).relier(simulation)
 	_relier_fuites()
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
 	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
@@ -61,7 +59,9 @@ func _ready() -> void:
 	for id: String in plan.pieces:
 		_noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, _noms, fuites, commandes, arrimage)
+		(ecran as EcranSuivi).relier(simulation, _noms, fuites, arrimage)
+	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
+		(ecran as EcranMoniteur).relier(simulation, fuites, _noms)
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
 		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
@@ -235,7 +235,7 @@ func _physics_process(delta: float) -> void:
 		ascenseur.alimenter(simulation.est_alimente(PlanStation.COLONNE))
 	for portail: PortailVue in _portails:
 		portail.alimenter(simulation.est_alimente(_portails[portail]))
-	_joueur.respirer(simulation.souffle, simulation.air_respirable())
+	_joueur.respirer(simulation.souffle, simulation.air_respirable(), simulation.vertige())
 	_regler_ambiante(delta)
 
 

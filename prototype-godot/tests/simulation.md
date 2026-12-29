@@ -75,8 +75,10 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 
 Règles dans `scripts/pupitre_technique.gd`, vérifiées par `test_pupitre_technique.gd`.
 
+- De chaque côté, un écran étroit (`scripts/moniteur.gd`) ne montre que l'essentiel : l'électricité à gauche ; l'eau, l'oxygène et la fuite à droite. Ce qui inquiète passe en rouge.
 - Il regroupe les commandes techniques de la station en quatre pages : énergie (réacteur, disjoncteur de chaque niveau), machines (électrolyseur, diffuseur d'air, fondoir, filtration), eau (vanne de chaque niveau) et modules (courant de chaque pièce).
-- Les commandes sur place marchent toujours, et les deux restent d'accord : fermer une vanne au poste tourne son volant.
+- Le réacteur ne se commande qu'ici.
+- Les autres commandes sur place marchent toujours, et les deux restent d'accord : fermer une vanne au poste tourne son volant.
 - Il reste allumé sans courant, sur pile : le joueur peut relancer le réacteur ou le local technique d'ici.
 - Le fondoir et la filtration ne s'arrêtent qu'au poste. Sinon, ils travaillent seuls.
 
@@ -95,7 +97,7 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
-- Le réacteur, les vannes et les disjoncteurs d'étage restent des commandes sur place.
+- Le réacteur, les vannes et les disjoncteurs d'étage ne se commandent pas d'ici.
 
 ## Caméras de sécurité
 
@@ -152,6 +154,7 @@ Vérifié par `test_air.gd`.
 - Sans diffuseur, faute de courant ou de réserve, le taux baisse d'un point toutes les 4 heures de la station : alerte sous 19,5 %, soit 6 heures (moins de 4 minutes réelles), et air irrespirable sous 16 %, soit 20 heures (plus de 12 minutes réelles). Dans une vraie station, ce serait beaucoup plus lent.
 - De retour, le diffuseur remonte le taux peu à peu, de plus de 2 points par heure.
 - L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Il reste allumé sans courant.
+- Sous 19,5 %, le joueur le ressent, de plus en plus fort jusqu'à 16 % : il marche moitié moins vite, sa tête se balance et sa vue se trouble. Réglages dans `data/prototype.json`, « vertige ».
 - Sous 16 %, l'air est irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
 - Si le taux remonte, le souffle remonte plus vite qu'il n'est descendu.
 - Les algues qui poussent rejettent un peu d'oxygène dans l'air ; à 21 %, le surplus part dans le réservoir. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur fait le reste.

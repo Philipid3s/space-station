@@ -303,6 +303,11 @@ func taux_minimum() -> float:
 	return _reglages["respiration"]["taux_minimum"]
 
 
+## Effet du manque d'oxygène sur le joueur : 0 au-dessus du taux d'alerte, 1 au taux minimum et dessous.
+func vertige() -> float:
+	return clampf((taux_alerte() - taux_oxygene) / (taux_alerte() - taux_minimum()), 0.0, 1.0)
+
+
 func air_respirable() -> bool:
 	return taux_oxygene >= taux_minimum()
 

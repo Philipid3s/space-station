@@ -1,6 +1,6 @@
 class_name EcranSuivi
 extends Node3D
-## Écran du bureau ou du local technique : affiche un sujet de la station, en lecture seule.
+## Écran du bureau ou de la culture : affiche un sujet de la station, en lecture seule.
 ## On agit sur la station au terminal du bureau (Terminal).
 ##
 ## Enfants attendus : Titres et Valeurs (Label3D) ; Jauge et Jauge_rouge (Node3D), l'origine à gauche,
@@ -10,19 +10,16 @@ const PERIODE: float = 0.5
 ## Un écran des cultures suit une rangée : les cuves 1 à 3 pour l'écran 1, 4 à 6 pour l'écran 2.
 const CUVES_PAR_ECRAN: int = 3
 
-## ressources, electricite, eau, modules, alertes, arrimage, cultures, ou une jauge : courant,
+## ressources, modules, alertes, arrimage, cultures, ou une jauge : courant,
 ## eau_propre, oxygene.
 @export var sujet: String = "ressources"
 @export var numero: int = 1
-## Vrai si l'écran reste allumé quand sa pièce n'a plus de courant.
-@export var sur_pile: bool = false
 
 ## Cuves suivies par l'écran des cultures.
 var bacs: Array[BacVue] = []
 
 var _simulation: Simulation
 var _fuites: Fuites
-var _commandes: Commandes
 var _arrimage: Arrimage
 var _noms: Dictionary[String, String] = {}
 var _attente: float = 0.0
@@ -35,9 +32,8 @@ var _part: float = 0.0
 
 ## « noms » : identifiant de pièce -> nom affiché.
 func relier(simulation: Simulation, noms: Dictionary[String, String], fuites: Fuites,
-		commandes: Commandes, arrimage: Arrimage) -> void:
+		arrimage: Arrimage) -> void:
 	_arrimage = arrimage
-	_commandes = commandes
 	_simulation = simulation
 	_fuites = fuites
 	_noms = noms
@@ -59,21 +55,6 @@ func _afficher() -> void:
 			for nom: String in _simulation.reserves:
 				titres.append(_simulation.description(nom)["nom"])
 				valeurs.append("%.1f %s" % [_simulation.reserves[nom], _simulation.description(nom)["unite"]])
-		"electricite":
-			var pieces: Array[String] = _simulation.pieces()
-			var eteintes: int = pieces.filter(func(id: String) -> bool: return not _simulation.est_alimente(id)).size()
-			titres = ["ÉLECTRICITÉ", "Réacteur", "Produit", "Demande", "Disponible", "Secours", "Pièces éteintes"]
-			valeurs.append_array(["marche" if _simulation.reacteur_actif else "ARRÊT",
-				"%.1f kW" % _simulation.production, "%.1f kW" % _simulation.demande(),
-				"%.1f kW" % maxf(0.0, _simulation.production - _simulation.demande()),
-				"MARCHE" if _simulation.secours_actif else "veille", "%d sur %d" % [eteintes, pieces.size()]])
-		"eau":
-			titres = ["EAU ET OXYGÈNE", "Glace", "Eau propre", "Eau usée", "Recyclage", "Fuite", "Livraison", "Taux d'oxygène", "Air en réserve", "Air dans l'eau"]
-			valeurs.append_array([_niveau("glace", "%d / %d %s"), _niveau("eau_propre", "%d / %d %s"), _niveau("eau_usee", "%d / %d %s"),
-				"%d %%" % roundi(_simulation.niveau_machine("filtration")["rendement"] * 100.0),
-				"aucune" if _fuites.piece == "" else _noms[_fuites.piece], _livraison(),
-				"%.1f %%" % _simulation.taux_oxygene, "%d / %d h" % [floori(_simulation.heures_d_air()), floori(_simulation.heures_d_air_au_plus())],
-				"%d jours" % floori(_simulation.jours_d_air_dans_l_eau())])
 		"modules":
 			for id: String in _simulation.pieces():
 				titres.append(_noms[id])
@@ -136,12 +117,6 @@ func _pousse(bac: BacAlgues) -> String:
 		BacAlgues.Etat.SANS_COURANT:
 			return part + ", sans courant"
 	return part
-
-
-func _livraison() -> String:
-	if _commandes.article == "":
-		return "aucune"
-	return "dans %d h" % ceili(_commandes.attente) if _commandes.attente > 0.0 else "à quai"
 
 
 func _alertes() -> PackedStringArray:

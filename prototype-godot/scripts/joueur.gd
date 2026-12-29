@@ -17,6 +17,8 @@ var terminal: PosteVue = null
 var mains: Mains = Mains.new()
 ## Vrai quand le joueur a perdu connaissance, faute d'air.
 var evanoui: bool = false
+## Manque d'oxygène, de 0 à 1 : le joueur ralentit, sa tête tourne et sa vue se trouble.
+var vertige: float = 0.0
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -35,6 +37,7 @@ var _mouvement: Tween = null
 @onready var _main: Node3D = $Camera/Main
 @onready var _viseur: Viseur = $Interface/Viseur
 @onready var _voile: Voile = $Interface/Voile
+@onready var _flou: ColorRect = $Interface/Flou
 
 
 func _ready() -> void:
@@ -102,7 +105,10 @@ func _en_mouvement() -> bool:
 
 
 ## Reçoit l'état de l'air. Sans souffle, le joueur perd connaissance et la partie recommence.
-func respirer(souffle: float, respirable: bool) -> void:
+func respirer(souffle: float, respirable: bool, manque: float) -> void:
+	vertige = manque
+	_flou.visible = vertige > 0.0
+	(_flou.material as ShaderMaterial).set_shader_parameter("force", vertige)
 	evanoui = evanoui or souffle <= 0.0
 	var message: String = "" if respirable else "AIR IRRESPIRABLE"
 	if evanoui:
@@ -137,9 +143,24 @@ func _quitter_en_bas() -> void:
 
 
 func _process(_delta: float) -> void:
+	_tituber()
 	_main.visible = terminal == null
 	for objet: Node3D in _main.get_children():
 		objet.visible = objet.name == mains.objet
+
+
+## La tête se balance et le champ de vision respire. Le viseur reste au même endroit : on peut encore agir.
+func _tituber() -> void:
+	var regles: Dictionary = _reglages["vertige"]
+	var phase: float = TAU * Time.get_ticks_msec() / 1000.0 / float(regles["periode"])
+	_camera.fov = float(_reglages["champ_de_vision"]) + float(regles["champ"]) * vertige * sin(phase * 0.6)
+	if terminal == null and not _en_mouvement():
+		_camera.rotation.z = deg_to_rad(regles["roulis"]) * vertige * (0.7 * sin(phase) + 0.3 * sin(phase * 2.3))
+
+
+## Vitesse selon le réglage, réduite quand l'oxygène manque.
+func _vitesse(nom: String) -> float:
+	return float(_reglages[nom]) * (1.0 - float(_reglages["vertige"]["lenteur"]) * vertige)
 
 
 func _physics_process(delta: float) -> void:
@@ -165,7 +186,7 @@ func _marcher(delta: float) -> void:
 	if _attendre_relache:
 		entree.y = maxf(0.0, entree.y)
 	var direction: Vector3 = global_basis * Vector3(entree.x, 0, entree.y)
-	var vitesse: float = _reglages["vitesse_course" if Input.is_action_pressed("courir") else "vitesse_marche"]
+	var vitesse: float = _vitesse("vitesse_course" if Input.is_action_pressed("courir") else "vitesse_marche")
 	var plat: Vector3 = Vector3(velocity.x, 0, velocity.z).move_toward(
 		direction * vitesse, float(_reglages["acceleration"]) * delta)
 	velocity = Vector3(plat.x, velocity.y, plat.z)
@@ -186,7 +207,7 @@ func _grimper(delta: float) -> void:
 	if _attendre_relache:
 		sens = minf(0.0, sens)
 	_hauteur_echelle = clampf(
-		_hauteur_echelle + sens * float(_reglages["vitesse_echelle"]) * delta, 0.0, echelle.hauteur)
+		_hauteur_echelle + sens * _vitesse("vitesse_echelle") * delta, 0.0, echelle.hauteur)
 	_a_grimpe = _a_grimpe or _hauteur_echelle > PIED_A_TERRE
 	var arrivee: Vector3 = echelle.to_global(Vector3.UP * _hauteur_echelle)
 	global_position = global_position.move_toward(arrivee, 4.0 * delta)

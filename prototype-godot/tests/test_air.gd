@@ -36,6 +36,16 @@ func test_sans_courant_le_taux_baisse_puis_remonte_seul() -> void:
 	verifier(not Annonces.alertes(_s).has("taux"), "fin de l'alerte")
 
 
+func test_le_manque_d_oxygene_se_ressent_peu_a_peu() -> void:
+	verifier_egal(_s.vertige(), 0.0, "rien à 21 %")
+	_s.taux_oxygene = _s.taux_alerte()
+	verifier_egal(_s.vertige(), 0.0, "rien jusqu'à l'alerte")
+	_s.taux_oxygene = 17.75
+	verifier(is_equal_approx(_s.vertige(), 0.5), "à moitié entre l'alerte et le minimum")
+	_s.taux_oxygene = 10.0
+	verifier_egal(_s.vertige(), 1.0, "au plus fort sous le minimum")
+
+
 func test_il_ne_remonte_pas_l_air_d_un_coup() -> void:
 	_diffuseur.basculer()
 	_passer(12.0)
