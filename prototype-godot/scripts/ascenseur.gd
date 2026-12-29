@@ -48,6 +48,11 @@ func appeler(vers: int) -> bool:
 	return true
 
 
+## Vrai de l'appel jusqu'à l'arrivée de la cabine à ce niveau.
+func arrive_a(n: int) -> bool:
+	return destination == n and niveau != n
+
+
 func couper() -> void:
 	en_service = false
 	if etat != Etat.TRAJET:

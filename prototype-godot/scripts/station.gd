@@ -69,6 +69,10 @@ func _ready() -> void:
 				(noeud as PosteArrimage).relier(arrimage, simulation, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
+	for ecran: Node in find_children("*", "EcranSuivi", true, false):
+		if (ecran as EcranSuivi).sujet == "cultures":
+			for bac: Node in get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false):
+				(ecran as EcranSuivi).bacs.append(bac as BacVue)
 
 
 func _relier_arrimage() -> void:

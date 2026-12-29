@@ -9,11 +9,14 @@ const PERIODE: float = 0.5
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
 
-## ressources, reacteur, electricite, eau, modules, alertes, arrimage, commandes ou camera.
+## ressources, reacteur, electricite, eau, modules, alertes, arrimage, commandes, cultures ou camera.
 @export var sujet: String = "ressources"
 @export var numero: int = 1
 ## Vrai si l'écran reste allumé quand sa pièce n'a plus de courant.
 @export var sur_pile: bool = false
+
+## Cuves suivies par l'écran des cultures.
+var bacs: Array[BacVue] = []
 
 var _simulation: Simulation
 var _fuites: Fuites
@@ -91,6 +94,10 @@ func _afficher() -> void:
 			titres = [_commandes.fournisseur().to_upper(), "Crédits",
 				"%s, %d L" % [eau["nom"], int(eau["quantite"])], "Livraison"]
 			valeurs.append_array(["%d cr" % floori(_simulation.reserves["argent"]), "%d cr" % int(eau["prix"]), _livraison()])
+		"cultures":
+			for bac: BacVue in bacs:
+				titres.append("Cuve %d" % (bac.numero + 1))
+				valeurs.append(_pousse(bac.logique))
 		"camera":
 			titres = ["CAMÉRA %d" % numero, "Signal absent"]
 	_titres.text = "\n".join(titres)
@@ -101,6 +108,18 @@ func _afficher() -> void:
 func _niveau(ressource: String, format: String) -> String:
 	return format % [_simulation.reserves[ressource], _simulation.capacite(ressource),
 		_simulation.description(ressource)["unite"]]
+
+
+func _pousse(bac: BacAlgues) -> String:
+	var part: String = "%d %%" % floori(bac.pousse * 100.0)
+	match bac.etat():
+		BacAlgues.Etat.MUR:
+			return "MÛRE"
+		BacAlgues.Etat.SANS_EAU:
+			return part + ", sans eau"
+		BacAlgues.Etat.SANS_COURANT:
+			return part + ", sans courant"
+	return part
 
 
 func _livraison() -> String:

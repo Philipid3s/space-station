@@ -12,6 +12,11 @@ static func pret() -> AudioStreamWAV:
 	return _notes("pret", [660.0, 990.0], 0.14)
 
 
+## Bip court : l'appel est enregistré.
+static func bip() -> AudioStreamWAV:
+	return _notes("bip", [780.0], 0.12)
+
+
 ## Un grognement grave : la machine s'arrête.
 static func arret() -> AudioStreamWAV:
 	return _notes("arret", [150.0, 95.0], 0.22)

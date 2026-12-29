@@ -242,6 +242,8 @@ func _ascenseur(r: Node3D, def: Dictionary) -> void:
 	r.add_child(asc)
 
 	var cabine: AnimatableBody3D = a.mobile(asc, "Cabine", Vector3(X_ASCENSEUR, haut, 0))
+	a.son(cabine, "Moteur", Vector3(0, 2.0, 0), -2.0)
+	a.son(cabine, "Son", Vector3(0, 2.0, 0), -2.0)
 	a.plaque(cabine, "Plancher", Vector3(1.94, 0.1, 2.14), Vector3(0, -0.05, 0), "inox")
 	a.plaque(cabine, "Toit", Vector3(1.94, 0.08, 2.14), Vector3(0, 2.44, 0), "sombre")
 	a.plaque(cabine, "Gauche", Vector3(0.06, 2.4, 2.14), Vector3(-0.94, 1.2, 0), "machine")
@@ -272,7 +274,9 @@ func _ascenseur(r: Node3D, def: Dictionary) -> void:
 		a.plaque(porte, "Panneau", Vector3(1.2, 2.2, 0.06), Vector3.ZERO, "inox")
 		a.boite(porte, "Bande", Vector3(1.18, 0.12, 0.07), Vector3(0, -0.2, 0), "jaune", false)
 		a.zone(asc, "Seuil_%d" % n, Vector3(1.2, 2.0, 0.3), Vector3(X_ASCENSEUR, y + 1.1, -1.1))
-		a.bouton(asc, "Appel_%d" % n, _pose(0.3, y + 1.2, -1.24, 180), "voyant_vert")
+		var appel: Interactif = a.bouton(asc, "Appel_%d" % n, _pose(0.3, y + 1.2, -1.24, 180), "voyant_vert")
+		a.voyant(appel, Vector3(0, 0.2, 0))
+		a.son(appel, "Son", Vector3.ZERO, -4.0)
 		a.bouton(asc, "Coupure_%d" % n, _pose(0.85, y + 1.2, -1.24, 180), "voyant_rouge")
 		a.texte(asc, "Etat_%d" % n, "EN SERVICE", _pose(0.58, y + 1.6, -1.21, 180), 0.1, VERT)
 		a.texte(asc, "Legende_appel_%d" % n, "APPEL", _pose(0.3, y + 0.95, -1.21, 180), 0.06, POCHOIR)
@@ -423,6 +427,8 @@ func _culture() -> Node3D:
 			conduite.append(pied + Vector3(-s * Z_CONDUITE, Y_CONDUITE, 0))
 		conduite.push_front(conduite[0] + rangee * ((conduite[0].z + 0.1) / -rangee.z))
 		a.conduite(r, conduite)
+	# Panneau suspendu au-dessus de l'allée, face à l'entrée : la pousse de chaque cuve.
+	_ecran(r, "Panneau", Vector3(0, 2.43, -3.6), Vector2(1.5, 0.8), "cultures", 0.063)
 	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
 	a.secours(r, Vector3(0, 3.0, -4.1))
@@ -438,6 +444,8 @@ func _bac(r: Node3D, numero: int, position: Vector3) -> void:
 	b.position = position
 	r.add_child(b)
 	a.cylindre(b, "Socle", 0.62, 0.5, Vector3(0, 0.25, 0), "machine")
+	var cote: float = -signf(position.x)
+	a.texte(b, "Numero", str(numero + 1), _pose(cote * 0.45, 0.25, 0.45, cote * 45.0), 0.3, BLANC)
 	a.cylindre(b, "Verre", 0.52, 1.5, Vector3(0, 1.25, 0), "vitre")
 	a.cylindre(b, "Couvercle", 0.62, 0.2, Vector3(0, 2.1, 0), "machine")
 	a.cylindre(b, "Tuyau", 0.07, 0.9, Vector3(0, 2.6, 0), "tuyau", false)
