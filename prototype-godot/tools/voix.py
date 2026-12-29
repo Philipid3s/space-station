@@ -20,6 +20,7 @@ SILENCE = 0.32  # secondes entre deux phrases d'une même annonce
 def phrases(regles: dict) -> dict[str, str]:
     """Nom du fichier -> texte. Les mêmes noms que dans scripts/annonces.gd."""
     liste = {nom: alerte["texte"] for nom, alerte in regles["alertes"].items()}
+    liste |= {nom: evenement["texte"] for nom, evenement in regles["evenements"].items()}
     reste = regles["reste"]
     liste["reste_vide"] = reste["vide"]
     liste["reste_0"] = reste["presque_vide"]
