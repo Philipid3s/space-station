@@ -41,7 +41,7 @@ func test_un_probleme_remplace_les_affiches() -> void:
 	_s.prelever("eau_propre", 1000.0)
 	verifier(not _attendre("affiche"), "eau basse, plus d'affiche")
 	verifier(_attendre("flash"), "mais un flash")
-	verifier_egal(_chaine.contenu, _programmes["flash"]["eau"], "sur ce problème")
+	verifier(_chaine.contenu in _programmes["flash"]["eau"], "sur ce problème")
 	for alerte: String in Terminal.ALERTES:
 		verifier(alerte in _programmes["flash"], "chaque alerte a son flash : %s" % alerte)
 
@@ -55,6 +55,31 @@ func test_elle_donne_les_vraies_informations() -> void:
 	_arrimage.avancer(0.01)
 	_arrimage.accepter()
 	verifier(_chaine.bandeau().begins_with(_arrimage.vaisseau), "le bandeau annonce le vaisseau à quai")
+
+
+func test_la_derniere_personne_admise_passe_a_l_antenne() -> void:
+	verifier(_attendre("client"), "sans client,")
+	verifier(_chaine.contenu["prime"] != "" and _chaine.frequentation() == "", "un avis de recherche")
+	_arrimage.attente = 0.0
+	_arrimage.avancer(0.01)
+	_arrimage.clients = 2
+	_arrimage.accepter()
+	var personne: Visiteur = _arrimage.visiteurs[0]
+	_arrimage.laisser_entrer()
+	_arrimage.refouler()
+	verifier(_attendre("client"), "puis,")
+	verifier(_chaine.contenu["visiteur"] == personne and _chaine.contenu["prime"] == "", "la personne admise est remerciée")
+	verifier_egal(_chaine.frequentation(), "Visiteurs admis à bord : 1, refusés : 1", "et le compte est tenu")
+
+
+func test_la_station_monte_au_classement_avec_ses_credits() -> void:
+	var rangs: Array[int] = []
+	for argent: float in [0.0, 200.0, 100000.0]:
+		_s.reserves["argent"] = argent
+		verifier(_attendre("classement"), "classement")
+		rangs.append(_chaine.contenu["rang"])
+		verifier_egal(_chaine.contenu["stations"][rangs[-1]]["nom"], "Votre station", "à sa place")
+	verifier(rangs[0] == _programmes["classement"].size() and rangs[1] < rangs[0] and rangs[2] == 0, "de la dernière place à la première : %s" % [rangs])
 
 
 ## Les textes viennent d'un fichier qu'on retouche : rien ne doit déborder de l'écran.
@@ -73,6 +98,27 @@ func test_les_textes_tiennent_et_s_ecrivent() -> void:
 	for film: Dictionary in _programmes["cinema"]:
 		for replique: String in film["repliques"]:
 			verifier(ImageSalle._largeur(replique, ImageSalle.MOYEN) <= 1060.0, "réplique trop longue : %s" % replique)
+	for produit: Dictionary in _programmes["publicites"]:
+		var titre: int = ImageSalle.couper(produit["nom"], ImageSalle.GRAND, 600).size()
+		var texte: int = ImageSalle.couper(produit["texte"], ImageSalle.MOYEN, 600).size()
+		verifier(110.0 + 14.0 + (titre * ImageSalle.GRAND + texte * ImageSalle.MOYEN) * 1.15 <= 436.0, "argument trop long : %s" % produit["nom"])
+		verifier(ImageSalle._largeur(produit["mention"], ImageSalle.PETIT) <= 1020.0, "mention trop longue : %s" % produit["nom"])
+		verifier(ImageSalle._largeur(produit["prix"], ImageSalle.MOYEN) <= 560.0, "prix trop long : %s" % produit["nom"])
+	for consigne: Dictionary in _programmes["consignes"]:
+		verifier_egal(consigne["etapes"].size(), 3, "trois dessins : %s" % consigne["titre"])
+		for etape: Dictionary in consigne["etapes"]:
+			verifier(ImageSalle.couper(etape["texte"], ImageSalle.PETIT, ImageSalle.LARGEUR_ETAPE).size() <= 3, "étape trop longue : %s" % etape["texte"])
+	for signe: Dictionary in _programmes["horoscope"]:
+		verifier(ImageSalle.couper(signe["texte"], ImageSalle.MOYEN, 600).size() <= 6, "horoscope trop long : %s" % signe["signe"])
+	for avis: Dictionary in _programmes["avis"]:
+		verifier(ImageSalle.couper(avis["texte"], ImageSalle.MOYEN, ImageSalle.TEXTE.size.x).size() <= 4, "avis trop long : %s" % avis["texte"])
+	for texte: String in _programmes["clients"]:
+		verifier(ImageSalle.couper(texte, ImageSalle.MOYEN, ImageSalle.TEXTE.size.x).size() <= 5, "trop long : %s" % texte)
+	for texte: String in _programmes["commentaires"]:
+		verifier(ImageSalle._largeur(texte, ImageSalle.PETIT) <= 1060.0, "commentaire trop long : %s" % texte)
+	for souci: String in _programmes["flash"]:
+		for texte: String in _programmes["flash"][souci]:
+			verifier(ImageSalle.couper(texte, ImageSalle.GRAND, 960).size() <= 4, "flash trop long : %s" % texte)
 	for signe: String in FileAccess.get_file_as_string("res://data/programmes.json"):
 		verifier(signe in "\n\t{}" or EcranPoste.POLICE.has_char(signe.unicode_at(0)), "signe absent de la police : %s" % signe)
 
@@ -93,3 +139,9 @@ func test_le_bandeau_defile_sans_vide() -> void:
 func test_le_logo_a_son_orbite() -> void:
 	for i: int in LogoCompagnie.ORBITE.size():
 		verifier(LogoCompagnie.ORBITE[i].size() >= 16 and LogoCompagnie.ORBITE[i][0] != 0.0, "morceau %d" % i)
+
+
+func test_la_ponctuation_ne_commence_pas_une_ligne() -> void:
+	for largeur: float in [120.0, 200.0, 310.0, 600.0]:
+		for ligne: String in ImageSalle.couper("Un problème ? Deux gouttes. Prime : 94 % des dormeurs", ImageSalle.MOYEN, largeur):
+			verifier(ligne[0] not in "?:%", "« %s » à %d points" % [ligne, largeur])

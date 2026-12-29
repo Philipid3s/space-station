@@ -27,6 +27,10 @@ var vaisseau: String = ""
 var clients: int = 0
 ## Clients qui attendent au portail, dans l'ordre. Le joueur les autorise ou les refuse un par un.
 var visiteurs: Array[Visiteur] = []
+## Dernière personne admise dans la station, et nombre de personnes admises et refusées depuis le début.
+var dernier_admis: Visiteur = null
+var admis: int = 0
+var refuses: int = 0
 ## Heures de la station avant la suite : prochain appel, fin de l'attente ou départ.
 var attente: float = 0.0
 ## Plats que les clients entrés dans la station n'ont pas encore pris.
@@ -122,7 +126,9 @@ func accepter() -> bool:
 func laisser_entrer() -> bool:
 	if visiteurs.is_empty():
 		return false
-	envies.append_array(visiteurs.pop_front().envies)
+	dernier_admis = visiteurs.pop_front()
+	admis += 1
+	envies.append_array(dernier_admis.envies)
 	attente = _regles["duree_visite"]
 	return true
 
@@ -132,6 +138,7 @@ func refouler() -> bool:
 	if visiteurs.is_empty():
 		return false
 	visiteurs.pop_front()
+	refuses += 1
 	return true
 
 

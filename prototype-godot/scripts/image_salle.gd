@@ -18,11 +18,14 @@ const CORPS: Rect2 = Rect2(34, 90, 1072, 478)
 const PHOTO: Rect2 = Rect2(40, 97, 368, 464)
 ## Colonne de droite, à côté d'un portrait ou d'un emblème.
 const TEXTE: Rect2 = Rect2(448, 97, 652, 464)
+## Largeur du texte sous un dessin de consigne.
+const LARGEUR_ETAPE: float = 316.0
 ## Vitesse du bandeau, en points par seconde, et durée de la neige entre deux séquences.
 const DEFILE: float = 120.0
 const NEIGE: float = 0.3
 const NOMS: Dictionary[String, String] = {"indicatif": "Votre chaîne", "station": "Votre station", "journal": "Le journal",
-	"affiche": "Le mot du jour", "meteo": "Météo des anneaux", "cours": "Les marchés", "cinema": "Ciné-club",
+	"affiche": "Le mot du jour", "publicite": "Achetez", "consigne": "Votre sécurité",
+	"client": "Nos clients", "classement": "Classement", "horoscope": "Horoscope orbital", "meteo": "Météo des anneaux", "cours": "Les marchés", "cinema": "Ciné-club",
 	"flash": "Information"}
 
 var chaine: Chaine
@@ -60,7 +63,7 @@ func avancer(delta: float) -> void:
 func _draw() -> void:
 	if chaine == null or _portrait == null:
 		return
-	_portrait.visible = chaine.genre == "journal"
+	_portrait.visible = chaine.genre in ["journal", "client"]
 	var temps: float = chaine.temps
 	match chaine.genre:
 		"indicatif":
@@ -71,6 +74,16 @@ func _draw() -> void:
 			_journal(temps)
 		"affiche":
 			_affiche(temps)
+		"publicite":
+			_publicite(temps)
+		"consigne":
+			_consigne(temps)
+		"client":
+			_client(temps)
+		"classement":
+			_classement(temps)
+		"horoscope":
+			_horoscope(temps)
 		"meteo":
 			_meteo(temps)
 		"cours":
@@ -149,21 +162,109 @@ func _journal(temps: float) -> void:
 func _affiche(temps: float) -> void:
 	var centre: Vector2 = Vector2(256, 330)
 	_rayonner(centre, temps)
-	match String(chaine.contenu["embleme"]):
-		"oeil":
-			_oeil(centre, temps)
-		"engrenage":
-			_engrenage(centre, temps)
-		"goutte":
-			_goutte(centre, temps)
-		_:
-			LogoCompagnie.dessiner(self, centre, 2.1)
+	DessinsSalle.dessiner(self, chaine.contenu["embleme"], centre, temps)
 	var slogan: String = chaine.contenu["slogan"]
 	var haut: float = EcranPoste.POLICE.get_multiline_string_size(slogan, HORIZONTAL_ALIGNMENT_LEFT, TEXTE.size.x - 50, SLOGAN).y
 	_paragraphe(Vector2(500, 300 - haut / 2.0), slogan, SLOGAN, CLAIR, TEXTE.size.x - 50, int(temps * 20.0))
 	if temps > 1.8:
 		draw_rect(Rect2(490, 486, 616, 52), FOND)
 		_ecrire(Vector2(500, 524), chaine.contenu["signature"], PETIT, ROUGE)
+
+
+## Publicité : le produit, son argument, son prix, et ce qu'on lit trop tard.
+func _publicite(temps: float) -> void:
+	var produit: Dictionary = chaine.contenu
+	var centre: Vector2 = Vector2(250, 300)
+	_rayonner(centre, -temps * 2.0)
+	DessinsSalle.dessiner(self, produit["objet"], centre, temps)
+	var bas: float = _paragraphe(Vector2(500, 110), produit["nom"], GRAND, CLAIR, 600)
+	_paragraphe(Vector2(500, bas + 14), produit["texte"], MOYEN, VIF, 600, int((temps - 0.5) * 26.0))
+	if temps > 2.6:
+		var large: float = _largeur(produit["prix"], MOYEN) + 40.0
+		draw_rect(Rect2(500, 440, large, 62), ROUGE if fmod(temps, 1.0) < 0.75 else CLAIR)
+		_ecrire(Vector2(520, 487), produit["prix"], MOYEN, FOND)
+	if temps > 5.0:
+		draw_rect(Rect2(34, 520, 1072, 48), FOND)
+		_ecrire(Vector2(34, 554), "* " + String(produit["mention"]), PETIT, SOMBRE, 1072, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Consigne de sécurité en trois dessins, qui apparaissent l'un après l'autre.
+func _consigne(temps: float) -> void:
+	_ecrire(Vector2(34, 136), chaine.contenu["titre"], MOYEN, CLAIR, 1072, HORIZONTAL_ALIGNMENT_CENTER)
+	for i: int in 3:
+		if temps < 0.6 + i * 2.2:
+			return
+		var etape: Dictionary = chaine.contenu["etapes"][i]
+		var case: Rect2 = Rect2(44 + i * 356, 160, 340, 400)
+		draw_rect(case, SOMBRE, false, 3.0)
+		draw_rect(Rect2(case.position, Vector2(46, 46)), VIF)
+		_ecrire(case.position + Vector2(14, 34), str(i + 1), PETIT, FOND)
+		var centre: Vector2 = Vector2(case.get_center().x, 294)
+		DessinsSalle.bonhomme(self, etape["pose"], centre, temps)
+		if etape.get("interdit", false):
+			DessinsSalle.interdire(self, centre)
+		_paragraphe(Vector2(case.position.x + 14, 424), etape["texte"], PETIT, CLAIR, LARGEUR_ETAPE)
+
+
+## La dernière personne admise, ou un avis de recherche.
+func _client(temps: float) -> void:
+	var personne: Visiteur = chaine.contenu["visiteur"]
+	var recherche: bool = chaine.contenu["prime"] != ""
+	var couleur: Color = ROUGE if recherche else VIF
+	_portrait.montrer(personne.visage, temps / 0.9, 0.5 * sin(temps * 0.6 + 0.4))
+	draw_rect(PHOTO.grow(4.0), couleur, false, 3.0)
+	draw_rect(Rect2(TEXTE.position.x, 104, TEXTE.size.x, 56), couleur)
+	_ecrire(Vector2(TEXTE.position.x, 148), "AVIS DE RECHERCHE" if recherche else "CLIENT DU JOUR", MOYEN, FOND, TEXTE.size.x,
+		HORIZONTAL_ALIGNMENT_CENTER)
+	_ecrire(Vector2(TEXTE.position.x, 222), personne.nom_complet(), MOYEN, CLAIR)
+	_ecrire(Vector2(TEXTE.position.x, 266), "%s, %s" % [personne.profession, personne.origine], PETIT, SOMBRE)
+	draw_line(Vector2(TEXTE.position.x, 284), Vector2(TEXTE.end.x, 284), couleur, 3.0)
+	_paragraphe(Vector2(TEXTE.position.x, 298), chaine.contenu["texte"], MOYEN, VIF, TEXTE.size.x, int((temps - 0.9) * 26.0))
+	if recherche and temps > 3.4:
+		_ecrire(Vector2(TEXTE.position.x, 552), "Prime : %s" % chaine.contenu["prime"], GRAND, ROUGE)
+
+
+## Les stations du conglomérat, de la plus riche à la plus pauvre, et l'avis du siège.
+func _classement(temps: float) -> void:
+	var stations: Array = chaine.contenu["stations"]
+	var riche: float = maxf(1.0, stations[0]["credits"])
+	for i: int in stations.size():
+		if temps < 0.15 * i:
+			return
+		var y: float = 104.0 + i * 54.0
+		var ici: bool = i == chaine.contenu["rang"]
+		var credits: float = stations[i]["credits"]
+		if ici:
+			draw_rect(Rect2(44, y, 1052, 48), VIF)
+		var couleur: Color = FOND if ici else VIF
+		_ecrire(Vector2(56, y + 38), "%d" % (i + 1), MOYEN, couleur)
+		_ecrire(Vector2(110, y + 38), stations[i]["nom"], MOYEN, couleur)
+		# Une racine : les plus pauvres gardent une barre visible.
+		draw_rect(Rect2(570, y + 14, 330.0 * sqrt(maxf(credits, 0.0) / riche) * minf(temps, 1.0), 22), couleur)
+		_ecrire(Vector2(56, y + 38), "%d cr" % int(credits), MOYEN, couleur, 1028, HORIZONTAL_ALIGNMENT_RIGHT)
+	if temps > 1.6:
+		_ecrire(Vector2(34, 538), chaine.contenu["commentaire"], PETIT, ROUGE if chaine.contenu["rang"] > 2 else CLAIR, 1072,
+			HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Un signe et sa constellation, tracée étoile par étoile, toujours la même pour ce signe.
+func _horoscope(temps: float) -> void:
+	var signe: String = chaine.contenu["signe"]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = hash(signe)
+	for k: int in 40:
+		draw_rect(Rect2(Vector2(hasard.randf_range(44, 440), hasard.randf_range(100, 556)).snapped(Vector2(4, 4)), Vector2(4, 4)), SOMBRE)
+	var etoiles: PackedVector2Array = []
+	for k: int in 7:
+		etoiles.append(Vector2(242, 328) + Vector2.from_angle(k * 2.4 + hasard.randf_range(-0.4, 0.4)) * hasard.randf_range(70, 180))
+	var vues: float = temps * 3.0
+	for k: int in mini(int(vues) + 1, etoiles.size()):
+		if k > 0:
+			draw_line(etoiles[k - 1], etoiles[k - 1].lerp(etoiles[k], clampf(vues - k + 1.0, 0.0, 1.0)), VIF, 3.0)
+		draw_circle(etoiles[k], 9.0 + 2.0 * sin(temps * 3.0 + k), CLAIR)
+	var bas: float = _paragraphe(Vector2(500, 130), signe, GRAND, CLAIR, 600)
+	draw_line(Vector2(500, bas + 8), Vector2(1100, bas + 8), CLAIR, 3.0)
+	_paragraphe(Vector2(500, bas + 26), chaine.contenu["texte"], MOYEN, VIF, 600, int((temps - 0.8) * 24.0))
 
 
 func _rayonner(centre: Vector2, temps: float) -> void:
@@ -173,48 +274,6 @@ func _rayonner(centre: Vector2, temps: float) -> void:
 			centre + Vector2.from_angle(angle + TAU / 24.0) * 1300.0]
 		for morceau: PackedVector2Array in Geometry2D.intersect_polygons(rayon, _contour(CORPS)):
 			draw_colored_polygon(morceau, Color(SOMBRE, 0.22))
-
-
-func _oeil(centre: Vector2, temps: float) -> void:
-	# Il cligne de temps en temps, et son regard balaie la salle.
-	var ouvert: float = 0.08 if fmod(temps, 3.0) > 2.82 else 1.0
-	var forme: PackedVector2Array = []
-	for k: int in 33:
-		var part: float = k / 32.0
-		forme.append(centre + Vector2((part * 2.0 - 1.0) * 190.0, -sin(part * PI) * 105.0 * ouvert))
-	for k: int in range(1, 32):
-		var part: float = 1.0 - k / 32.0
-		forme.append(centre + Vector2((part * 2.0 - 1.0) * 190.0, sin(part * PI) * 105.0 * ouvert))
-	draw_colored_polygon(forme, CLAIR)
-	if ouvert == 1.0:
-		var iris: Vector2 = centre + Vector2(sin(temps * 1.1) * 46.0, 0)
-		draw_circle(iris, 82.0, FOND)
-		draw_circle(iris, 66.0, ROUGE)
-		draw_circle(iris, 30.0, FOND)
-		draw_circle(iris + Vector2(-20, -24), 12.0, CLAIR)
-
-
-func _engrenage(centre: Vector2, temps: float) -> void:
-	for roue: Array in [[centre + Vector2(-34, 34), 116.0, 12, 1.0, CLAIR], [centre + Vector2(104, -96), 66.0, 8, -1.5, ROUGE]]:
-		var forme: PackedVector2Array = []
-		var dents: int = roue[2]
-		for k: int in dents * 4:
-			var rayon: float = roue[1] * (1.22 if k % 4 < 2 else 1.0)
-			forme.append(roue[0] + Vector2.from_angle((k + 0.5) * TAU / (dents * 4.0) + temps * 0.5 * float(roue[3])) * rayon)
-		draw_colored_polygon(forme, roue[4])
-		draw_circle(roue[0], float(roue[1]) * 0.45, FOND)
-
-
-func _goutte(centre: Vector2, temps: float) -> void:
-	var bas: Vector2 = centre + Vector2(0, 44)
-	var forme: PackedVector2Array = [centre + Vector2(0, -180)]
-	for k: int in 25:
-		forme.append(bas + Vector2.from_angle(lerpf(-0.42, PI + 0.42, k / 24.0)) * 112.0)
-	draw_colored_polygon(forme, CLAIR)
-	draw_arc(bas, 78.0, 1.9, 2.9, 12, FOND, 12.0)
-	for k: int in 3:
-		var part: float = fmod(temps * 0.4 + k / 3.0, 1.0)
-		draw_arc(centre + Vector2(0, 170), 40.0 + 130.0 * part, PI + 0.2, TAU - 0.2, 20, Color(CLAIR, 1.0 - part), 4.0)
 
 
 ## Saturne et ses anneaux, avec ce qui y circule, et la force du danger dans chaque zone.
@@ -259,11 +318,12 @@ func _orbite(centre: Vector2, rayon: float, angle: float) -> Vector2:
 
 ## Le cours de la compagnie, qui ne sait que monter, et quelques valeurs.
 func _cours(temps: float) -> void:
+	var liste: Array = chaine.contenu
 	var cadre: Rect2 = Rect2(50, 120, 420, 420)
 	for k: int in 6:
 		draw_line(cadre.position + Vector2(0, k * 84), cadre.position + Vector2(cadre.size.x, k * 84), Color(SOMBRE, 0.5), 2.0)
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
-	hasard.seed = 11
+	hasard.seed = hash(liste)
 	var points: PackedVector2Array = []
 	for k: int in 29:
 		var part: float = k / 28.0
@@ -271,7 +331,6 @@ func _cours(temps: float) -> void:
 	var vus: int = clampi(int(temps * 16.0), 2, points.size())
 	draw_polyline(points.slice(0, vus), CLAIR, 6.0)
 	draw_circle(points[vus - 1], 10.0, ROUGE)
-	var liste: Array = chaine.cours()
 	for i: int in liste.size():
 		var y: float = 160.0 + i * 86.0
 		var variation: float = liste[i]["variation"]
@@ -281,25 +340,18 @@ func _cours(temps: float) -> void:
 		draw_line(Vector2(510, y + 24), Vector2(1090, y + 24), SOMBRE, 2.0)
 
 
-## Un vieux film : un cargo passe devant une planète, avec des sous-titres.
+## Un vieux film et ses sous-titres.
 func _cinema(temps: float) -> void:
-	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
-	hasard.seed = 3
-	for k: int in 70:
-		var x: float = fposmod(hasard.randf() * 1072.0 - temps * hasard.randf_range(2.0, 9.0), 1072.0)
-		draw_rect(Rect2(Vector2(34 + x, hasard.randf_range(96.0, 470.0)).snapped(Vector2(4, 4)), Vector2(4, 4)), SOMBRE if k % 3 else CLAIR)
-	var astre: Vector2 = Vector2(830, 270)
-	draw_circle(astre, 120.0, SOMBRE)
-	draw_circle(astre + Vector2(34, 18), 112.0, FOND)
-	var cargo: Vector2 = Vector2(-160.0 + 1200.0 * temps / chaine.duree(), 330.0 + 6.0 * sin(temps * 0.7)).round()
-	draw_rect(Rect2(cargo, Vector2(230, 34)), VIF)
-	for k: int in 4:
-		draw_rect(Rect2(cargo + Vector2(16 + k * 44, -26), Vector2(36, 26)), CLAIR)
-	draw_rect(Rect2(cargo + Vector2(200, -44), Vector2(30, 44)), VIF)
-	draw_rect(Rect2(cargo + Vector2(212, -36), Vector2(12, 10)), ROUGE)
-	draw_rect(Rect2(cargo + Vector2(-24 - 8 * (int(temps * 12.0) % 3), 8), Vector2(24 + 8 * (int(temps * 12.0) % 3), 16)), CLAIR)
+	match String(chaine.contenu["scene"]):
+		"apesanteur":
+			DessinsSalle.scene_apesanteur(self, temps)
+		"couloir":
+			DessinsSalle.scene_couloir(self, temps, temps / chaine.duree())
+		_:
+			DessinsSalle.scene_cargo(self, temps, temps / chaine.duree())
 	draw_rect(Rect2(0, 480, size.x, 94), FOND)
-	_ecrire(Vector2(60, 134), chaine.contenu["titre"], PETIT, SOMBRE)
+	draw_rect(Rect2(44, 98, _largeur(chaine.contenu["titre"], PETIT) + 28.0, 46), FOND)
+	_ecrire(Vector2(58, 134), chaine.contenu["titre"], PETIT, SOMBRE)
 	_ecrire(Vector2(34, 536), chaine.replique(), MOYEN, CLAIR, 1072, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -337,7 +389,14 @@ func _paragraphe(place: Vector2, texte: String, corps: int, couleur: Color, larg
 ## Coupe un texte entre ses mots, pour qu'il tienne dans cette largeur.
 static func couper(texte: String, corps: int, largeur: float) -> PackedStringArray:
 	var lignes: PackedStringArray = [""]
+	var mots: PackedStringArray = []
 	for mot: String in texte.split(" "):
+		# Un « ? » ou un « : » reste avec le mot qui le précède.
+		if mot in ["?", "!", ":", ";", "»", "%"] and not mots.is_empty():
+			mots[-1] += " " + mot
+		else:
+			mots.append(mot)
+	for mot: String in mots:
 		var essai: String = mot if lignes[-1] == "" else lignes[-1] + " " + mot
 		if lignes[-1] != "" and _largeur(essai, corps) > largeur:
 			lignes.append(mot)

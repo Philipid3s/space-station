@@ -3,15 +3,22 @@ extends RefCounted
 ## Programme de Canal K-M, l'écran du réfectoire, sans affichage : quelle séquence passe, et le bandeau
 ## qui défile. Les textes sont dans data/programmes.json ; la station y mêle ses vraies informations.
 
-## Genre de la séquence : indicatif, station, journal, affiche, meteo, cours, cinema ou flash.
+## Genres de séquence qui puisent dans une liste du même fichier.
+const LISTES: Dictionary[String, String] = {"journal": "journal", "affiche": "affiches", "publicite": "publicites",
+	"consigne": "consignes", "horoscope": "horoscope", "meteo": "meteo", "cinema": "cinema", "clients": "clients",
+	"avis": "avis", "depeches": "depeches", "presentateurs": "presentateurs"}
+
+## Genre de la séquence : ceux de « durees » dans data/programmes.json.
 var genre: String = ""
-## Ce que montre la séquence : un élément de la liste de son genre.
+## Ce que montre la séquence : un élément de la liste de son genre, ou ce que calcule _composer.
 var contenu: Variant = null
 ## Secondes depuis le début de la séquence.
 var temps: float = 0.0
 var presentateur: Dictionary = {}
 
 var _regles: Dictionary
+var _identites: Dictionary
+var _hasard: RandomNumberGenerator
 var _simulation: Simulation
 var _arrimage: Arrimage
 var _fuites: Fuites
@@ -23,15 +30,16 @@ var _passes: Dictionary[String, int] = {}
 
 
 func _init(regles: Dictionary, simulation: Simulation, arrimage: Arrimage, fuites: Fuites, journal: Journal,
-		hasard: RandomNumberGenerator) -> void:
+		hasard: RandomNumberGenerator, identites: Dictionary = Reglages.charger("res://data/visiteurs.json")) -> void:
 	_regles = regles
+	_identites = identites
+	_hasard = hasard
 	_simulation = simulation
 	_arrimage = arrimage
 	_fuites = fuites
 	_journal = journal
-	_listes = {"journal": _melanger(regles["journal"], hasard), "affiche": _melanger(regles["affiches"], hasard),
-		"meteo": _melanger(regles["meteo"], hasard), "cinema": _melanger(regles["cinema"], hasard),
-		"depeches": _melanger(regles["depeches"], hasard), "presentateurs": regles["presentateurs"]}
+	for liste: String in LISTES:
+		_listes[liste] = _melanger(regles[LISTES[liste]], hasard)
 	_suivante()
 
 
@@ -47,10 +55,6 @@ func duree() -> float:
 
 func date() -> String:
 	return _journal.date()
-
-
-func cours() -> Array:
-	return _regles["cours"]
 
 
 ## Réplique du film en ce moment.
@@ -90,9 +94,26 @@ func probleme() -> String:
 	return "" if alertes.is_empty() else alertes[0]
 
 
+## Ce que le dernier vaisseau a laissé, ou rien.
+func derniere_visite() -> String:
+	if _arrimage.etat == Arrimage.Etat.A_QUAI or _arrimage.ventes <= 0.0:
+		return ""
+	return "%s a dépensé %d cr ici, merci" % [_arrimage.vaisseau, int(_arrimage.ventes)]
+
+
+## Combien de personnes ont passé le portail, ou rien.
+func frequentation() -> String:
+	if _arrimage.admis + _arrimage.refuses == 0:
+		return ""
+	return "Visiteurs admis à bord : %d, refusés : %d" % [_arrimage.admis, _arrimage.refuses]
+
+
 ## Texte du bandeau pour un passage : des dépêches, entre lesquelles viennent les nouvelles de la station.
 func bandeau() -> String:
-	var phrases: PackedStringArray = [quai(), _prochaine("depeches"), _prochaine("depeches"), air(), _prochaine("depeches")]
+	var phrases: PackedStringArray = []
+	for vraie: String in [quai(), derniere_visite(), air(), frequentation()]:
+		if vraie != "":
+			phrases.append_array([vraie, _prochaine("depeches")])
 	return "   +++   ".join(phrases) + "   +++   "
 
 
@@ -100,15 +121,58 @@ func _suivante() -> void:
 	temps = 0.0
 	_rang = (_rang + 1) % _regles["ordre"].size()
 	genre = _regles["ordre"][_rang]
-	contenu = null
 	var souci: String = probleme()
 	if genre == "affiche" and souci != "":
 		genre = "flash"
-		contenu = _regles["flash"][souci]
-	elif genre in _listes:
-		contenu = _prochaine(genre)
+		var phrases: Array = _regles["flash"][souci]
+		contenu = phrases[_hasard.randi_range(0, phrases.size() - 1)]
+	else:
+		contenu = _prochaine(genre) if genre in _listes else _composer()
 	if genre == "journal":
 		presentateur = _prochaine("presentateurs")
+
+
+## Contenu des séquences qui ne viennent pas d'une liste.
+func _composer() -> Variant:
+	match genre:
+		"client":
+			return _portraiturer()
+		"classement":
+			return _classer()
+		"cours":
+			return _coter()
+	return null
+
+
+## La dernière personne admise dans la station, remerciée à l'antenne. S'il n'y en a pas : un avis de
+## recherche, avec une personne tirée au hasard.
+func _portraiturer() -> Dictionary:
+	if _arrimage.dernier_admis != null:
+		return {"visiteur": _arrimage.dernier_admis, "texte": _prochaine("clients"), "prime": ""}
+	var avis: Dictionary = _prochaine("avis")
+	return {"visiteur": Visiteur.au_hasard(_identites, _hasard.randi()), "texte": avis["texte"], "prime": avis["prime"]}
+
+
+## La station prend sa place parmi les autres, selon ses crédits.
+func _classer() -> Dictionary:
+	var stations: Array = _regles["classement"].duplicate()
+	stations.append({"nom": "Votre station", "credits": _simulation.reserves["argent"], "ici": true})
+	stations.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["credits"] > b["credits"])
+	var rang: int = stations.find_custom(func(station: Dictionary) -> bool: return station.has("ici"))
+	var phrases: Array = _regles["commentaires"]
+	return {"stations": stations, "rang": rang,
+		"commentaire": phrases[roundi(float(rang) / (stations.size() - 1) * (phrases.size() - 1))]}
+
+
+## Les cours bougent un peu à chaque passage. Un cours à zéro est suspendu, et le reste.
+func _coter() -> Array[Dictionary]:
+	var valeurs: Array[Dictionary] = []
+	for valeur: Dictionary in _regles["cours"]:
+		var variation: float = valeur["variation"]
+		if variation != 0.0:
+			variation = signf(variation) * maxf(0.1, absf(variation) + _hasard.randf_range(-0.9, 0.9))
+		valeurs.append({"nom": valeur["nom"], "variation": variation})
+	return valeurs
 
 
 func _prochaine(liste: String) -> Variant:
