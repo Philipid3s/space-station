@@ -3,6 +3,8 @@ extends Node3D
 ## Écran du bureau qui montre en direct ce que voit une caméra de sécurité. On n'y agit pas.
 ## L'image n'est refaite que quelques fois par seconde, et seulement si le joueur est au bureau.
 ##
+## Une ligne claire traverse parfois l'image, comme sur un vieux moniteur (« cameras » de data/prototype.json).
+##
 ## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Oeil (Camera3D), et Nom (Label3D).
 
 const PERIODE: float = 0.25
@@ -27,7 +29,12 @@ var _attente: float = 0.0
 
 
 func _ready() -> void:
-	(_image.material_override as ShaderMaterial).set_shader_parameter("image", _vue.get_texture())
+	var verre: ShaderMaterial = _image.material_override
+	verre.set_shader_parameter("image", _vue.get_texture())
+	var reglages: Dictionary = Reglages.charger("res://data/prototype.json")["cameras"]
+	for nom: String in ["periode", "chance", "duree", "force"]:
+		verre.set_shader_parameter("bande_" + nom, float(reglages[nom]))
+	verre.set_shader_parameter("bande_phase", numero * 0.37)
 	_image.visible = false
 
 

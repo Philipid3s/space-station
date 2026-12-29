@@ -81,7 +81,7 @@ func _ready() -> void:
 				_relier_poste(noeud as PosteVue, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
 					or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
-					or noeud is ReservoirOxygene or noeud is EcranAir:
+					or noeud is ReservoirGaz or noeud is EcranAir:
 				noeud.call("relier", simulation, id, _joueur.mains)
 	_relier_poste_technique()
 	for ecran: Node in find_children("*", "EcranMoniteur", true, false):

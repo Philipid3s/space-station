@@ -54,7 +54,7 @@ Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.
 - Sa batterie baisse pendant le vol, et il rentre avec 10 % (`charge_au_retour`).
 - Il se recharge ensuite 4 heures dans le rack, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
-- L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.
+- L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène part dans sa cuve, sans usage pour l'instant ; le trop-plein part dans l'espace.
 - L'oxygène s'affiche en heures d'air, jamais en kilogrammes : ce qui reste, sur ce que la réserve peut contenir. L'écran de l'électrolyseur ne le répète pas : il montre l'eau disponible, les jours d'air qu'elle donnerait en entier (« Oxygène à en tirer ») et l'hydrogène stocké. Il reste allumé sans courant.
 - Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
 - Il s'arrête seul quand la réserve d'oxygène est pleine. Après une coupure de courant, il faut le relancer.
@@ -107,6 +107,7 @@ Règles dans `scripts/regie_cameras.gd`, vérifiées par `test_regie_cameras.gd`
 
 - Il y a une caméra dans chaque pièce, sauf dans la colonne, la chambre et le local sanitaire. Une caméra ajoutée dans un module apparaît toute seule dans la liste.
 - Quatre écrans du bureau les montrent. Un petit écran à côté choisit laquelle suit chaque écran.
+- Leur image est bleutée, alors que les écrans de texte sont verts. Une ligne claire la traverse de temps en temps, sur un écran ou un autre (« cameras » dans `data/prototype.json`).
 - Une pièce sans courant ne se voit plus : son écran affiche « signal perdu ».
 
 ## Commandes
@@ -177,7 +178,8 @@ Vérifié par `test_air.gd`.
 
 - L'air de la station contient 21 % d'oxygène, comme sur Terre. Le joueur en consomme en continu.
 - L'oxygène de l'électrolyseur est stocké, comprimé, dans le réservoir du local technique. Son écran montre le niveau, les heures d'air et la pression, 200 bars quand il est plein. Il passe au rouge sous 20 %, et reste allumé sans courant.
-- Le diffuseur d'air puise dans ce réservoir pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur l'arrête avec un levier. Voyant vert : il marche. Rouge fixe : il est arrêté. Rouge clignotant : il manque de courant ou d'oxygène.
+- L'hydrogène de l'électrolyseur a sa propre cuve, dans l'autre coin : 5 kg, 350 bars quand elle est pleine. Son écran montre le niveau, les kilogrammes et la pression, et signale « cuve pleine » sans rouge : ce n'est pas un danger.
+- Le diffuseur d'air puise dans le réservoir d'oxygène pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur l'arrête avec un levier. Voyant vert : il marche. Rouge fixe : il est arrêté. Rouge clignotant : il manque de courant ou d'oxygène.
 - Sans diffuseur, faute de courant ou de réserve, le taux baisse d'un point toutes les 4 heures de la station : alerte sous 19,5 %, soit 6 heures (moins de 4 minutes réelles), et air irrespirable sous 16 %, soit 20 heures (plus de 12 minutes réelles). Dans une vraie station, ce serait beaucoup plus lent.
 - De retour, le diffuseur remonte le taux peu à peu, de plus de 2 points par heure.
 - L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Le même est sur le mur de gauche du bureau. Il reste allumé sans courant.

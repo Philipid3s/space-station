@@ -5,6 +5,8 @@ extends SceneTree
 const BLANC: Color = Color(0.80, 0.92, 1.0)
 const CHAUD: Color = Color(1.0, 0.70, 0.38)
 const VERT: Color = Atelier.VERT_ECRAN
+## Seules les images des caméras sont bleues : les écrans de texte restent verts.
+const BLEU_CAMERA: Color = Color(0.5, 0.74, 1.0)
 const POCHOIR: Color = Color(0.72, 0.70, 0.60)
 
 # Puits de la colonne, vus de dessus (x, z). L'ascenseur des clients s'ouvre vers -Z, face au contrôle ;
@@ -748,7 +750,7 @@ func _technique() -> Node3D:
 	_marquer_zone(r, -1.0, "jaune", "ÉLECTRICITÉ")
 	_marquer_zone(r, 1.0, "bleu_vif", "EAU")
 	a.boite(r, "Bande_oxygene", Vector3(7.7, 0.012, 0.1), Vector3(0, 0.006, -9.6), "faience", false)
-	a.texte(r, "Zone", "OXYGÈNE", Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0.013, -9.35)), 0.2, POCHOIR)
+	a.texte(r, "Zone", "OXYGÈNE ET HYDROGÈNE", Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0.013, -9.35)), 0.2, POCHOIR)
 	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-2.85, 1.2, -5.9), "machine")
 	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-2.85, 1.4, -5.9), "neon_chaud", false)
 	_enseigne(r, "RÉACTEUR", _pose(-2.2, 2.6, -4.7, 35), "jaune")
@@ -862,29 +864,12 @@ func _moniteur(mur: Node3D, sujet: String, mat: String) -> EcranMoniteur:
 func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 	var a: Atelier = _atelier
 	var fond: Node3D = _appui(r, "technique", "Appui_reservoir", 2, 1.65)
-	var cuve: CapsuleMesh = CapsuleMesh.new()
-	cuve.radius = 0.42
-	cuve.height = 2.0
-	var bloc: CylinderShape3D = CylinderShape3D.new()
-	bloc.radius = 0.42
-	bloc.height = 2.0
-	a._piece(fond, "Cuve_oxygene", cuve, bloc, Vector3(0, 1.08, 0.47), "faience")
-	for y: float in [0.5, 1.66]:
-		a.cylindre(fond, "Cerclage", 0.435, 0.07, Vector3(0, y, 0.47), "bleu_vif", false)
-	a.cylindre(fond, "Socle", 0.34, 0.16, Vector3(0, 0.08, 0.47), "sombre", false)
-	_enseigne(fond, "OXYGÈNE", _pose(0, 2.38, 0.9), "faience")
-	var jauge: ReservoirOxygene = ReservoirOxygene.new()
-	jauge.name = "Reservoir"
-	jauge.position = Vector3(0, 1.08, 0.94)
-	fond.add_child(jauge)
-	# Le boîtier s'enfonce dans la cuve, qui est ronde.
-	a.boite(jauge, "Boitier", Vector3(0.58, 0.98, 0.24), Vector3(0, 0, -0.12), "machine", false)
-	_cadre(jauge, Vector2(0.6, 1.0), "faience")
-	var niveau: ImageReservoir = ImageReservoir.new()
-	niveau.name = "Ecran"
-	niveau.size = Vector2(400, 720)
-	_vue(jauge, Vector2i(400, 720), niveau).disable_3d = true
-	_verre(jauge, Vector2(0.5, 0.9), {"lueur": VERT, "balayage": 240.0})
+	_reservoir(fond, "Reservoir", "oxygene", "OXYGÈNE", "faience", "bleu_vif")
+	# Dans l'autre coin : près de l'électrolyseur, la cuve d'hydrogène cacherait son écran.
+	_reservoir(_appui(r, "technique", "Appui_hydrogene", 2, -3.4), "Reservoir_hydrogene", "hydrogene", "HYDROGÈNE", "inox", "rouge")
+	# Sa conduite passe devant et sous celles de l'oxygène, au-dessus de la porte.
+	a.conduite(electrolyseur, [Vector3(0, 1.6, 0.2), Vector3(0, 2.68, 0.2), Vector3(-6.45, 2.68, 0.2),
+		Vector3(-6.45, 2.68, 0.47), Vector3(-6.45, 2.0, 0.47)], "rouge")
 
 	var mur: Node3D = _appui(r, "technique", "Appui_diffuseur", 2, -2.15)
 	a.boite(mur, "Diffuseur", Vector3(1.2, 1.0, 0.6), Vector3(0, 0.5, 0.3), "machine")
@@ -911,6 +896,36 @@ func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 	a.conduite(fond, [Vector3(0, Y_CONDUITE, Z_CONDUITE), Vector3(0, Y_CONDUITE, 0.47), Vector3(0, 2.0, 0.47)], "inox")
 	a.conduite(mur, [Vector3(0.93, Y_CONDUITE, Z_CONDUITE), Vector3(0.93, 0.6, Z_CONDUITE), Vector3(0.93, 0.6, 0.3),
 		Vector3(0.55, 0.6, 0.3)], "inox")
+
+
+## Réservoir de gaz debout contre un mur, avec son écran devant, voir ReservoirGaz. « mat » : la cuve ;
+## « bandes » : la couleur du gaz.
+func _reservoir(appui: Node3D, nom: String, gaz: String, enseigne: String, mat: String, bandes: String) -> void:
+	var a: Atelier = _atelier
+	var cuve: CapsuleMesh = CapsuleMesh.new()
+	cuve.radius = 0.42
+	cuve.height = 2.0
+	var bloc: CylinderShape3D = CylinderShape3D.new()
+	bloc.radius = 0.42
+	bloc.height = 2.0
+	a._piece(appui, "Cuve_" + gaz, cuve, bloc, Vector3(0, 1.08, 0.47), mat)
+	for y: float in [0.5, 1.66]:
+		a.cylindre(appui, "Cerclage", 0.435, 0.07, Vector3(0, y, 0.47), bandes, false)
+	a.cylindre(appui, "Socle", 0.34, 0.16, Vector3(0, 0.08, 0.47), "sombre", false)
+	_enseigne(appui, enseigne, _pose(0, 2.38, 0.9), bandes if gaz == "hydrogene" else mat)
+	var jauge: ReservoirGaz = ReservoirGaz.new()
+	jauge.name = nom
+	jauge.gaz = gaz
+	jauge.position = Vector3(0, 1.08, 0.94)
+	appui.add_child(jauge)
+	# Le boîtier s'enfonce dans la cuve, qui est ronde.
+	a.boite(jauge, "Boitier", Vector3(0.58, 0.98, 0.24), Vector3(0, 0, -0.12), "machine", false)
+	_cadre(jauge, Vector2(0.6, 1.0), "faience")
+	var niveau: ImageReservoir = ImageReservoir.new()
+	niveau.name = "Ecran"
+	niveau.size = Vector2(400, 720)
+	_vue(jauge, Vector2i(400, 720), niveau).disable_3d = true
+	_verre(jauge, Vector2(0.5, 0.9), {"lueur": VERT, "balayage": 240.0})
 
 
 ## Écran, voyant, sons et zone d'interaction d'une machine murale, voir AppareilVue. « y » et « z » :
@@ -1310,11 +1325,11 @@ func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
 	oeil.fov = 70.0
 	oeil.far = 40.0
 	_vue(e, Vector2i(440, 260), oeil)
-	_verre(e, Vector2(0.9, 0.56), {"lueur": Color(0.75, 1.0, 0.85), "balayage": 90.0, "monochrome": 0.85})
-	var nom: Label3D = _atelier.texte(e, "Nom", "", _pose(-0.41, 0.23, Z_IMAGE + 0.004), 0.05, VERT)
+	_verre(e, Vector2(0.9, 0.56), {"lueur": BLEU_CAMERA, "balayage": 90.0, "monochrome": 1.0})
+	var nom: Label3D = _atelier.texte(e, "Nom", "", _pose(-0.41, -0.23, Z_IMAGE + 0.004), 0.05, BLEU_CAMERA)
 	nom.shaded = false
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	nom.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	nom.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 
 
 ## Caméra de sécurité au-dessus de l'entrée d'un module, tournée vers le fond.

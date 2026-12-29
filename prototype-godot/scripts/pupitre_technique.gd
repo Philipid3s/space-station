@@ -75,6 +75,7 @@ func lignes() -> Array[Dictionary]:
 				liste.append(_ligne(NOMS[nom], _etat(nom), "machine:" + nom))
 			liste.append(_ligne("Taux d'oxygène", "%.1f %%" % _simulation.taux_oxygene))
 			liste.append(_ligne("Oxygène stocké", "%d / %d h" % [floori(_simulation.heures_d_air()), floori(_simulation.heures_d_air_au_plus())]))
+			liste.append(_ligne("Hydrogène stocké", "%d %%" % roundi(100.0 * _simulation.reserves["hydrogene"] / _simulation.capacite("hydrogene"))))
 		Page.EAU:
 			for niveau: String in _niveaux:
 				liste.append(_ligne("Eau du niveau %d" % _numeros[niveau],
