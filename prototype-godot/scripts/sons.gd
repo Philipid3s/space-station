@@ -35,12 +35,40 @@ static func jet() -> AudioStreamWAV:
 	return _souffle("jet", 1.0, 0.35)
 
 
-## Grésillement de la soudure, en boucle.
+## Arc de soudure, en boucle : un ronflement grave, un souffle sourd et des crépitements irréguliers.
 static func soudure() -> AudioStreamWAV:
-	return _souffle("soudure", 0.5, 1.0)
+	if _faits.has("soudure"):
+		return _faits["soudure"]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 11
+	# Assez long pour que l'oreille ne repère pas la répétition.
+	var nombre: int = 3 * FREQUENCE
+	var donnees: PackedByteArray = []
+	donnees.resize(nombre * 2)
+	var souffle: float = 0.0
+	var eclat: float = 0.0
+	var filtre: float = 0.0
+	for i: int in nombre:
+		var t: float = float(i) / FREQUENCE
+		var bruit: float = hasard.randf_range(-1.0, 1.0)
+		if hasard.randf() < 22.0 / FREQUENCE:
+			eclat = hasard.randf_range(0.3, 1.0)
+		eclat *= 0.994
+		souffle = lerpf(souffle, bruit, 0.12)
+		filtre = lerpf(filtre, bruit * eclat, 0.3)
+		var arc: float = 0.10 * sin(TAU * 100.0 * t) + 0.05 * sin(TAU * 200.0 * t)
+		var valeur: float = arc + souffle * (0.35 + 0.25 * absf(sin(TAU * 50.0 * t))) + filtre * 0.7
+		# Un court fondu aux deux bouts évite un claquement à chaque tour.
+		var bord: float = minf(1.0, minf(i, nombre - 1 - i) / (0.004 * FREQUENCE))
+		donnees.encode_s16(i * 2, roundi(clampf(valeur * bord, -1.0, 1.0) * 9000.0))
+	var son: AudioStreamWAV = _wav(donnees)
+	son.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	son.loop_end = nombre
+	_faits["soudure"] = son
+	return son
 
 
-## Bruit en boucle. « vif » : 1 pour un crépitement, près de 0 pour un souffle sourd.
+## Bruit en boucle. « vif » : près de 0 pour un souffle sourd ; plus il est haut, plus il est strident.
 static func _souffle(nom: String, duree: float, vif: float) -> AudioStreamWAV:
 	if _faits.has(nom):
 		return _faits[nom]
