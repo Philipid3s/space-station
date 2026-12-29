@@ -568,10 +568,14 @@ func _machine_a_pate(appui: Node3D) -> void:
 		var commande: Interactif = a.bouton(m, "Commande_" + recette[0], _pose(recette[2], 1.2, 0.94), "jaune")
 		a.voyant(commande, Vector3(0.16, 0, 0))
 		a.texte(commande, "Legende", recette[1], _pose(0, -0.095, 0.045), 0.055, POCHOIR)
-	var sortie: Interactif = a.commande(m, "Sortie", _pose(0.36, 0.86, 1.06), _bloc(Vector3(0.44, 0.24, 0.36)))
-	a.boite(sortie, "Plateau", Vector3(0.4, 0.03, 0.32), Vector3(0, -0.1, 0), "inox", false)
-	a.portion(sortie, Mains.PATE, Vector3(0, -0.084, 0))
-	a.verre(sortie, Mains.JUS, Vector3(0, -0.084, 0))
+	var sortie: Interactif = a.commande(m, "Sortie", _pose(0.3, 0.86, 1.12), _bloc(Vector3(0.94, 0.24, 0.46)))
+	# Un plateau large sous les deux boutons : la pâte sort sous le sien, le jus aussi.
+	a.boite(sortie, "Plateau", Vector3(0.92, 0.04, 0.44), Vector3(0, -0.105, 0), "inox", false)
+	a.boite(sortie, "Rebord", Vector3(0.92, 0.04, 0.02), Vector3(0, -0.065, 0.2), "inox", false)
+	for cote: float in [-0.4, 0.4]:
+		a.boite(sortie, "Equerre", Vector3(0.04, 0.16, 0.3), Vector3(cote, -0.205, -0.07), "sombre", false)
+	a.portion(sortie, Mains.PATE, Vector3(-0.2, -0.084, 0))
+	a.verre(sortie, Mains.JUS, Vector3(0.2, -0.084, 0))
 	a.son(m, "Son", Vector3(0, 1.5, 1.0), 0.0)
 	a.son(m, "Moteur", Vector3(0, 1.0, 1.0), -10.0)
 
