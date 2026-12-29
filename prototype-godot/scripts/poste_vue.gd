@@ -10,6 +10,8 @@ const PERIODE: float = 0.25
 
 ## Ce que dit la commande, comme « S'asseoir au terminal ».
 @export var invitation: String = "S'asseoir"
+## Vrai si l'écran marche encore quand sa pièce n'a plus de courant.
+@export var sur_pile: bool = false
 
 var logique: Poste
 
@@ -88,13 +90,17 @@ func _process(delta: float) -> void:
 		return
 	_attente = PERIODE
 	# Sans courant ou sans connaissance, le joueur quitte l'écran.
-	if _joueur != null and (not _simulation.est_alimente(_piece) or _joueur.evanoui):
+	if _joueur != null and (not _allume() or _joueur.evanoui):
 		_lever()
 	_afficher()
 
 
+func _allume() -> bool:
+	return sur_pile or _simulation.est_alimente(_piece)
+
+
 func _afficher() -> void:
-	var allume: bool = _simulation.est_alimente(_piece)
+	var allume: bool = _allume()
 	if allume:
 		_commande.proposer(invitation)
 	else:

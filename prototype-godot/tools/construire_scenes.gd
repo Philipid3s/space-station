@@ -798,6 +798,13 @@ func _technique() -> Node3D:
 	_ecran(pupitre, "Electricite", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "electricite", 0.075, 1, "jaune").sur_pile = true
 	a.bouton(pupitre, "Commande", _pose(0, 0.95, 0.02), "voyant_rouge")
 	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.73, 0.005), 0.07, POCHOIR)
+	# À côté, le poste qui regroupe toutes les commandes. Sur pile, pour relancer le réacteur d'ici.
+	var poste: Node3D = _appui(r, "technique", "Appui_poste", 0, -0.62)
+	a.boite(poste, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
+	a.boite(poste, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.3), "sombre", false)
+	_poste(poste, "Poste_commande", "S'asseoir au poste de commande", Vector3(0, 1.5, 0), Vector2(1.4, 1.1),
+		EcranTechnique.new(), Vector2i(1040, 800), Vector3(0, 0, 1.05)).sur_pile = true
+	_enseigne(poste, "COMMANDES", _pose(0, 2.3, 0.06), "jaune")
 	# En face, l'écran de l'eau et de l'oxygène.
 	var droite: Node3D = _appui(r, "technique", "Mur_eau", 4, 2.15)
 	_ecran(droite, "Eau", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "eau", 0.062, 1, "bleu_vif").sur_pile = true
@@ -1124,7 +1131,7 @@ func _bureau() -> Node3D:
 
 ## Terminal du bureau, encastré comme les autres écrans. Le joueur s'y assoit : ses yeux vont à « Assise ».
 func _poste(mur: Node3D, nom: String, invitation: String, centre: Vector3, taille: Vector2, ecran: EcranPoste,
-		points: Vector2i, yeux: Vector3) -> void:
+		points: Vector2i, yeux: Vector3) -> PosteVue:
 	var a: Atelier = _atelier
 	var t: PosteVue = PosteVue.new()
 	t.name = nom
@@ -1145,6 +1152,7 @@ func _poste(mur: Node3D, nom: String, invitation: String, centre: Vector3, taill
 	assise.position = yeux
 	t.add_child(assise)
 	a.son(t, "Son", Vector3(0, 0, 0.1), -10.0)
+	return t
 
 
 ## Écran encastré dans un mur : la vitre au ras du mur, un cadre fin autour. « parent » est un appui de

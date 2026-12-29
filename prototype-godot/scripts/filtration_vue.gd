@@ -10,6 +10,7 @@ const TEXTES: Dictionary[Filtration.Etat, String] = {
 	Filtration.Etat.EN_MARCHE: "RECYCLAGE",
 	Filtration.Etat.CUVE_PLEINE: "CUVE PLEINE",
 	Filtration.Etat.SANS_COURANT: "PAS DE COURANT",
+	Filtration.Etat.ARRETE: "ARRÊTÉE",
 }
 
 var logique: Filtration

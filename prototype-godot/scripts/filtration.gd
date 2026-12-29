@@ -3,7 +3,10 @@ extends RefCounted
 ## Règles de la machine qui recycle l'eau usée, sans affichage. Expliquées dans tests/simulation.md,
 ## chiffrées dans data/simulation.json.
 
-enum Etat { ATTENTE, EN_MARCHE, CUVE_PLEINE, SANS_COURANT }
+enum Etat { ATTENTE, EN_MARCHE, CUVE_PLEINE, SANS_COURANT, ARRETE }
+
+## Faux si le joueur l'a arrêtée.
+var actif: bool = true
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -25,9 +28,16 @@ func rendement() -> float:
 func etat() -> Etat:
 	if not _simulation.est_alimente(_piece):
 		return Etat.SANS_COURANT
+	if not actif:
+		return Etat.ARRETE
 	if not _lancee:
 		return Etat.ATTENTE
 	return Etat.EN_MARCHE if _place() > Simulation.ARRONDI else Etat.CUVE_PLEINE
+
+
+## Le joueur l'arrête ou la remet en service, au poste de commande.
+func basculer() -> void:
+	actif = not actif
 
 
 ## Fait passer le temps, en secondes réelles. La machine attend d'avoir assez d'eau usée pour démarrer,
@@ -39,7 +49,7 @@ func avancer(delta: float) -> void:
 
 
 func _filtrer(delta: float) -> void:
-	if etat() == Etat.SANS_COURANT:
+	if etat() == Etat.SANS_COURANT or not actif:
 		return
 	var usee: float = _simulation.reserves["eau_usee"]
 	_lancee = usee > Simulation.ARRONDI if _lancee else usee >= float(_regles["litres_pour_demarrer"])

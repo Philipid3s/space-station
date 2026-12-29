@@ -76,11 +76,24 @@ func _ready() -> void:
 					or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
 					or noeud is ReservoirOxygene or noeud is EcranAir:
 				noeud.call("relier", simulation, id, _joueur.mains)
+	_relier_poste_technique()
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		if (ecran as EcranSuivi).sujet == "cultures":
 			for bac: Node in get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false):
 				if floori(float((bac as BacVue).numero) / EcranSuivi.CUVES_PAR_ECRAN) == (ecran as EcranSuivi).numero - 1:
 					(ecran as EcranSuivi).bacs.append(bac as BacVue)
+
+
+## Le poste de commande du local technique agit sur les machines de sa pièce, déjà reliées.
+func _relier_poste_technique() -> void:
+	for poste: Node in find_children("Poste_commande", "PosteVue", true, false):
+		var piece: String = get_path_to(poste).get_name(0)
+		var salle: Node = get_node(piece)
+		(poste as PosteVue).relier(PupitreTechnique.new(simulation, fuites, plan,
+			(salle.find_child("Electrolyse", true, false) as ElectrolyseurVue).logique,
+			(salle.find_child("Diffusion", true, false) as DiffuseurVue).logique,
+			(salle.find_child("Fonte", true, false) as FondoirVue).logique,
+			(salle.find_child("Recyclage", true, false) as FiltrationVue).logique), simulation, piece)
 
 
 ## Chaque écran où l'on s'assoit reçoit son contenu, selon son nom dans la scène.

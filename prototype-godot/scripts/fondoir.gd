@@ -3,7 +3,10 @@ extends RefCounted
 ## Règles de la machine qui fait fondre la glace et la filtre, sans affichage. Expliquées dans
 ## tests/simulation.md, chiffrées dans data/simulation.json.
 
-enum Etat { SANS_GLACE, EN_MARCHE, CUVE_PLEINE, SANS_COURANT }
+enum Etat { SANS_GLACE, EN_MARCHE, CUVE_PLEINE, SANS_COURANT, ARRETE }
+
+## Faux si le joueur l'a arrêté.
+var actif: bool = true
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -19,9 +22,16 @@ func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
 func etat() -> Etat:
 	if not _simulation.est_alimente(_piece):
 		return Etat.SANS_COURANT
+	if not actif:
+		return Etat.ARRETE
 	if _simulation.reserves["glace"] <= Simulation.ARRONDI:
 		return Etat.SANS_GLACE
 	return Etat.EN_MARCHE if _place() > Simulation.ARRONDI else Etat.CUVE_PLEINE
+
+
+## Le joueur l'arrête ou la remet en service, au poste de commande.
+func basculer() -> void:
+	actif = not actif
 
 
 ## Fait passer le temps, en secondes réelles. Un kilogramme de glace donne un litre d'eau, moins ce que

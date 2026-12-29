@@ -41,6 +41,8 @@ func _initialize() -> void:
 		await _regler_la_journee()
 	if parties.is_empty() or "glace" in parties:
 		await _refaire_de_l_air()
+	if parties.is_empty() or "poste" in parties:
+		await _commander_du_local_technique()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -425,6 +427,37 @@ func _refaire_de_l_air() -> void:
 	_verifier(s.taux_oxygene > bas and s.taux_oxygene > 20.99, "remis en marche, il le remonte")
 	var ecran: EcranAir = diffuseur.get_parent().get_node("Suivi_air")
 	_verifier(ecran.suivi.taux().size() > 3, "l'écran trace le taux")
+
+
+## Au poste de commande : réacteur coupé puis relancé, une machine arrêtée, l'eau d'un étage fermée.
+func _commander_du_local_technique() -> void:
+	var s: Simulation = _station.simulation
+	var poste: PosteVue = _station.get_node("technique").find_child("Poste_commande", true, false)
+	_joueur.global_position = _station.plan.poses["technique"] * Vector3(0, 0.05, -1.2)
+	await _attendre(0.3)
+	await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(0, 0, 1.4)])
+	await _s_asseoir(poste)
+	await _toucher("interagir")
+	await _attendre(9.0)
+	_verifier(s.production == 0.0 and not s.est_alimente("technique"), "le poste coupe le réacteur")
+	_verifier(_joueur.terminal == poste, "il marche encore dans le noir")
+	await _toucher("interagir")
+	await _attendre(11.0)
+	_verifier(s.est_alimente("sanitaire"), "et le relance")
+	await _toucher("droite")
+	await _toucher("reculer")
+	await _toucher("interagir")
+	var diffuseur: DiffuseurVue = _station.get_node("technique").find_child("Diffusion", true, false)
+	_verifier(not diffuseur.logique.actif, "il arrête le diffuseur")
+	await _toucher("interagir")
+	await _toucher("droite")
+	await _toucher("interagir")
+	_verifier(not s.vanne_ouverte("sommet"), "il ferme l'eau du niveau 2")
+	await _toucher("interagir")
+	_verifier(diffuseur.logique.actif and s.vanne_ouverte("sommet"), "et remet tout en service")
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
+	_verifier(_joueur.terminal == null, "le joueur se relève")
 
 
 func _terminal() -> PosteVue:

@@ -71,6 +71,15 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 - Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
 - Le recyclage ralentit le manque d'eau sans l'empêcher. Avec cinq récoltes, six pâtes et six jus par jour, et deux fuites par semaine, la station perd environ 40, 31 ou 23 litres par jour selon le niveau : la cuve de départ tient 5, 6 ou 9 jours de la station. L'eau neuve vient de la glace, ou des commandes.
 
+## Poste de commande du local technique
+
+Règles dans `scripts/pupitre_technique.gd`, vérifiées par `test_pupitre_technique.gd`.
+
+- Il regroupe les commandes techniques de la station en quatre pages : énergie (réacteur, disjoncteur de chaque niveau), machines (électrolyseur, diffuseur d'air, fondoir, filtration), eau (vanne de chaque niveau) et modules (courant de chaque pièce).
+- Les commandes sur place marchent toujours, et les deux restent d'accord : fermer une vanne au poste tourne son volant.
+- Il reste allumé sans courant, sur pile : le joueur peut relancer le réacteur ou le local technique d'ici.
+- Le fondoir et la filtration ne s'arrêtent qu'au poste. Sinon, ils travaillent seuls.
+
 ## Terminal du bureau
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que tous les écrans où l'on s'assoit ont en commun est dans `scripts/poste.gd`.

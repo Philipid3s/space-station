@@ -9,6 +9,7 @@ const TEXTES: Dictionary[Fondoir.Etat, String] = {
 	Fondoir.Etat.EN_MARCHE: "FONTE",
 	Fondoir.Etat.CUVE_PLEINE: "CUVE PLEINE",
 	Fondoir.Etat.SANS_COURANT: "PAS DE COURANT",
+	Fondoir.Etat.ARRETE: "ARRÊTÉ",
 }
 
 var logique: Fondoir
