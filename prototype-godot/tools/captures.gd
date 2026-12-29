@@ -36,6 +36,7 @@ func _initialize() -> void:
 	var station: Station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
 	root.add_child(station)
 	await process_frame
+	station.fuites.attente = INF
 	# Vue du joueur devant le bouton de coupure, pour contrôler l'indicateur.
 	var joueur: Joueur = station.get_node("Joueur")
 	joueur.global_position = Vector3(0.85, 9.0, -2.6)

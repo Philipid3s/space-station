@@ -4,13 +4,18 @@ extends Node3D
 
 var plan: PlanStation
 var simulation: Simulation
+var fuites: Fuites
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
 var _portails: Dictionary[PortailVue, String] = {}
 var _reglages: Dictionary
+## Secondes avant de répéter l'alarme.
+var _avant_alarme: float = 0.0
 
 @onready var _joueur: Joueur = $Joueur
+@onready var _alarme: AudioStreamPlayer = $Alarme
+@onready var _reglages_alarme: Dictionary = Reglages.charger("res://data/prototype.json")["alarme"]
 @onready var _environnement: Environment = ($Environnement as WorldEnvironment).environment
 
 
@@ -37,23 +42,50 @@ func _ready() -> void:
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees, plan.niveaux)
 	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
 		(pupitre as PupitreReacteur).relier(simulation)
+	_relier_fuites()
 	var noms: Dictionary[String, String] = {}
 	for id: String in plan.pieces:
 		noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, noms)
+		(ecran as EcranSuivi).relier(simulation, noms, fuites)
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
 		(tableau as TableauElectrique).relier(simulation, noms)
 	for vanne: Node in find_children("*", "VanneEau", true, false):
-		(vanne as VanneEau).relier(simulation)
+		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat:
 				noeud.call("relier", simulation, id, _joueur.mains)
 
 
+func _relier_fuites() -> void:
+	var points: Dictionary[String, PointFuite] = {}
+	for id: String in plan.pieces:
+		for point: Node in get_node(id).find_children("*", "PointFuite", true, false):
+			points[id] = point
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.randomize()
+	fuites = Fuites.new(Reglages.charger("res://data/simulation.json")["fuites"], simulation, points.keys(), hasard)
+	for id: String in points:
+		points[id].relier(fuites, id, plan.numero_niveau(id), _joueur.mains)
+	_alarme.stream = Sons.alarme()
+
+
+## L'alarme s'entend dans toute la station, tant que l'eau se perd.
+func _sonner(delta: float) -> void:
+	if not fuites.coule():
+		_avant_alarme = 0.0
+		return
+	_avant_alarme -= delta
+	if _avant_alarme <= 0.0:
+		_avant_alarme = _reglages_alarme["periode"]
+		_alarme.play()
+
+
 func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
+	fuites.avancer(delta)
+	_sonner(delta)
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))
 	($colonne/Ascenseur as AscenseurVue).alimenter(simulation.est_alimente(PlanStation.COLONNE))

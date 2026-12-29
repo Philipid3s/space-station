@@ -3,6 +3,8 @@ extends StaticBody3D
 ## Objet que le joueur utilise avec la touche d'interaction quand il le vise.
 
 signal utilise(joueur: Joueur)
+## Émis à chaque instant tant que la touche d'interaction reste enfoncée sur l'objet.
+signal maintenu(delta: float)
 
 const COUCHE: int = 2
 
@@ -28,6 +30,11 @@ func proposer(action: String) -> void:
 func informer(etat: String) -> void:
 	info = etat
 	actif = false
+
+
+func maintenir(delta: float) -> void:
+	if actif:
+		maintenu.emit(delta)
 
 
 func utiliser(joueur: Joueur) -> void:

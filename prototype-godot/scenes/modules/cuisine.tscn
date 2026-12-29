@@ -1,12 +1,13 @@
 [gd_scene format=4]
 
-[ext_resource type="Script" path="res://scripts/machine_vue.gd" id="1_uv6oy"]
-[ext_resource type="Script" path="res://scripts/interactif.gd" id="2_eg41y"]
-[ext_resource type="Script" path="res://scripts/voyant.gd" id="3_3mx2f"]
-[ext_resource type="Script" path="res://scripts/passe_plat.gd" id="4_cfo1h"]
-[ext_resource type="Script" path="res://scripts/lampe_secours.gd" id="5_t0fm3"]
+[ext_resource type="Script" path="res://scripts/point_fuite.gd" id="1_eg41y"]
+[ext_resource type="Script" path="res://scripts/interactif.gd" id="2_3mx2f"]
+[ext_resource type="Script" path="res://scripts/machine_vue.gd" id="3_cfo1h"]
+[ext_resource type="Script" path="res://scripts/voyant.gd" id="4_t0fm3"]
+[ext_resource type="Script" path="res://scripts/passe_plat.gd" id="5_ur23o"]
+[ext_resource type="Script" path="res://scripts/lampe_secours.gd" id="6_3a3ns"]
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ur23o"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_6aden"]
 points = PackedVector3Array(-2.2, 0, 0, -2.2, -0.2, 0, -7.2378006, 0, -10.329021, -7.2378006, -0.2, -10.329021, -2.4879217, 0, -11.811476, -2.4879217, -0.2, -11.811476, 2.4879217, 0, -11.811476, 2.4879217, -0.2, -11.811476, 7.2378006, 0, -10.329021, 7.2378006, -0.2, -10.329021, 2.2, 0, 0, 2.2, -0.2, 0)
 
 [sub_resource type="Gradient" id="Gradient_aue03"]
@@ -31,7 +32,7 @@ uv1_scale = Vector3(0.6, 0.6, 0.6)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_3a3ns"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_4pixu"]
 _surfaces = [{
 "aabb": AABB(-7.2378006, -0.2, -11.811476, 14.475601, 0.2, 11.811476),
 "format": 34359738375,
@@ -41,7 +42,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("zcwMQAAAAAAAAAAAzcwMwAAAAAAAAAAAEJznwAAAAACsQyXBzcwMQM3MTL4AAAAAEJznwM3MTL6sQyXBzcwMwM3MTL4AAAAAEJznwAAAAACsQyXBHDofwAAAAADO+zzBHDofQAAAAADO+zzBEJznwM3MTL6sQyXBHDofQM3MTL7O+zzBHDofwM3MTL7O+zzBHDofQAAAAADO+zzBEJznQAAAAACsQyXBzcwMQAAAAAAAAAAAHDofQM3MTL7O+zzBzcwMQM3MTL4AAAAAEJznQM3MTL6sQyXBzcwMQAAAAAAAAAAAEJznwAAAAACsQyXBHDofQAAAAADO+zzBzcwMQM3MTL4AAAAAHDofQM3MTL7O+zzBEJznwM3MTL6sQyXBzcwMwM3MTL4AAAAAEJznwM3MTL6sQyXBEJznwAAAAACsQyXBzcwMwM3MTL4AAAAAEJznwAAAAACsQyXBzcwMwAAAAAAAAAAAEJznwM3MTL6sQyXBHDofwM3MTL7O+zzBHDofwAAAAADO+zzBEJznwM3MTL6sQyXBHDofwAAAAADO+zzBEJznwAAAAACsQyXBHDofwM3MTL7O+zzBHDofQM3MTL7O+zzBHDofQAAAAADO+zzBHDofwM3MTL7O+zzBHDofQAAAAADO+zzBHDofwAAAAADO+zzBHDofQM3MTL7O+zzBEJznQM3MTL6sQyXBEJznQAAAAACsQyXBHDofQM3MTL7O+zzBEJznQAAAAACsQyXBHDofQAAAAADO+zzBEJznQM3MTL6sQyXBzcwMQM3MTL4AAAAAzcwMQAAAAAAAAAAAEJznQM3MTL6sQyXBzcwMQAAAAAAAAAAAEJznQAAAAACsQyXBzcwMQM3MTL4AAAAAzcwMwM3MTL4AAAAAzcwMwAAAAAAAAAAAzcwMQM3MTL4AAAAAzcwMwAAAAAAAAAAAzcwMQAAAAAAAAAAA/3///wAA/7//f///AAD/v/9///8AAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//3///wAA/7//f///AAD/v/9///8AAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//3///wAA/7//f///AAD/v/9///8AAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//3///wAA/7//f///AAD/v/9///8AAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/9in/fyykLLf2Kf9/LKQst/Yp/38spCy39in/fyykLLf2Kf9/LKQst/Yp/38spCy3AACM4adjl5IAAIzhp2OXkgAAjOGnY5eSAACM4adjl5IAAIzhp2OXkgAAjOGnY5eSAAD///9/AIAAAP///38AgAAA////fwCAAAD///9/AIAAAP///38AgAAA////fwCA//+M4Vecl5L//4zhV5yXkv//jOFXnJeS//+M4Vecl5L//4zhV5yXkv//jOFXnJeSCNb/f9JbLLcI1v9/0lsstwjW/3/SWyy3CNb/f9JbLLcI1v9/0lsstwjW/3/SWyy3/3//f/9/AID/f/9//38AgP9//3//fwCA/3//f/9/AID/f/9//38AgP9//3//fwCA")
 }]
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_6aden"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ac2w7"]
 points = PackedVector3Array(-2.2, 3.2, 0, -2.2, 3, 0, -7.2378006, 3.2, -10.329021, -7.2378006, 3, -10.329021, -2.4879217, 3.2, -11.811476, -2.4879217, 3, -11.811476, 2.4879217, 3.2, -11.811476, 2.4879217, 3, -11.811476, 7.2378006, 3.2, -10.329021, 7.2378006, 3, -10.329021, 2.2, 3.2, 0, 2.2, 3, 0)
 
 [sub_resource type="Gradient" id="Gradient_qkjkn"]
@@ -66,7 +67,7 @@ uv1_scale = Vector3(0.35, 0.35, 0.35)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_4pixu"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_mnhks"]
 _surfaces = [{
 "aabb": AABB(-7.2378006, 3, -11.811476, 14.475601, 0.20000005, 11.811476),
 "format": 34359738375,
@@ -98,22 +99,22 @@ uv1_scale = Vector3(0.35, 0.35, 0.35)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="BoxMesh" id="BoxMesh_ac2w7"]
-size = Vector3(11.492089, 3, 0.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_mnhks"]
-size = Vector3(11.492089, 3, 0.15)
-
 [sub_resource type="BoxMesh" id="BoxMesh_3yuoy"]
-size = Vector3(4.9758434, 3, 0.15)
+size = Vector3(11.492089, 3, 0.15)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_lxxkd"]
-size = Vector3(4.9758434, 3, 0.15)
+size = Vector3(11.492089, 3, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_b4o3h"]
-size = Vector3(1.6879218, 3, 0.15)
+size = Vector3(4.9758434, 3, 0.15)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_uhew5"]
+size = Vector3(4.9758434, 3, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_35c2f"]
+size = Vector3(1.6879218, 3, 0.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iylrr"]
 size = Vector3(1.6879218, 3, 0.15)
 
 [sub_resource type="Gradient" id="Gradient_kr6on"]
@@ -138,65 +139,142 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="BoxMesh" id="BoxMesh_35c2f"]
+[sub_resource type="BoxMesh" id="BoxMesh_yb17o"]
 size = Vector3(0.14, 2.3, 0.2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_iylrr"]
-size = Vector3(1.6879218, 3, 0.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_yb17o"]
-size = Vector3(1.6879218, 3, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rv68n"]
+size = Vector3(1.6879218, 3, 0.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1ak3h"]
+size = Vector3(1.6879218, 3, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wt4ve"]
 size = Vector3(0.14, 2.3, 0.2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_1ak3h"]
-size = Vector3(1.6, 0.7, 0.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_wt4ve"]
-size = Vector3(1.6, 0.7, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_g8pq0"]
+size = Vector3(1.6, 0.7, 0.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2jycj"]
+size = Vector3(1.6, 0.7, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_a3bp1"]
 size = Vector3(1.84, 0.14, 0.2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_2jycj"]
-size = Vector3(4.9758434, 3, 0.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_a3bp1"]
-size = Vector3(4.9758434, 3, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_yx288"]
-size = Vector3(11.492089, 3, 0.15)
+size = Vector3(4.9758434, 3, 0.15)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mirt5"]
-size = Vector3(11.492089, 3, 0.15)
+size = Vector3(4.9758434, 3, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_tjak1"]
-size = Vector3(1.4000001, 3, 0.15)
+size = Vector3(11.492089, 3, 0.15)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_nsoik"]
-size = Vector3(1.4000001, 3, 0.15)
+size = Vector3(11.492089, 3, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_25vll"]
+size = Vector3(1.4000001, 3, 0.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vna1v"]
+size = Vector3(1.4000001, 3, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cqykt"]
 size = Vector3(0.14, 2.3, 0.2)
-
-[sub_resource type="BoxMesh" id="BoxMesh_vna1v"]
-size = Vector3(1.4000001, 3, 0.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_cqykt"]
-size = Vector3(1.4000001, 3, 0.15)
 
 [sub_resource type="BoxMesh" id="BoxMesh_4gxda"]
+size = Vector3(1.4000001, 3, 0.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yebqy"]
+size = Vector3(1.4000001, 3, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_56otb"]
 size = Vector3(0.14, 2.3, 0.2)
 
-[sub_resource type="BoxMesh" id="BoxMesh_yebqy"]
-size = Vector3(1.6, 0.7, 0.15)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_56otb"]
-size = Vector3(1.6, 0.7, 0.15)
-
 [sub_resource type="BoxMesh" id="BoxMesh_6do1b"]
+size = Vector3(1.6, 0.7, 0.15)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y4dpl"]
+size = Vector3(1.6, 0.7, 0.15)
+
+[sub_resource type="BoxMesh" id="BoxMesh_be22l"]
 size = Vector3(1.84, 0.14, 0.2)
+
+[sub_resource type="Gradient" id="Gradient_s47w3"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.22440001, 0.1496, 0.102000006, 0.68, 0.33, 0.22, 0.15, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_f2mic"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bfo8v"]
+noise = SubResource("FastNoiseLite_f2mic")
+color_ramp = SubResource("Gradient_s47w3")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ba0xa"]
+albedo_texture = SubResource("NoiseTexture2D_bfo8v")
+metallic = 0.7
+roughness = 0.5
+uv1_scale = Vector3(1.5, 1.5, 1.5)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_3a3vv"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 3.0
+radial_segments = 24
+
+[sub_resource type="Gradient" id="Gradient_7yu73"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.068, 0.1768, 0.2856, 0.68, 0.1, 0.26, 0.42, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_c16s4"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_1xs5q"]
+noise = SubResource("FastNoiseLite_c16s4")
+color_ramp = SubResource("Gradient_7yu73")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8wp60"]
+albedo_texture = SubResource("NoiseTexture2D_1xs5q")
+metallic = 0.2
+roughness = 0.6
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_w5vlf"]
+top_radius = 0.085
+bottom_radius = 0.085
+height = 0.18
+radial_segments = 24
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g74yu"]
+size = Vector3(0.45, 0.6, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fdk6a"]
+transparency = 1
+albedo_color = Color(0.45, 0.65, 0.75, 0.5)
+metallic = 0.2
+roughness = 0.12
+
+[sub_resource type="SphereMesh" id="SphereMesh_u4qeq"]
+material = SubResource("StandardMaterial3D_fdk6a")
+radius = 0.018
+height = 0.036
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4mfg6"]
+top_radius = 0.75
+bottom_radius = 0.75
+height = 0.008
+radial_segments = 24
 
 [sub_resource type="Gradient" id="Gradient_hk1ri"]
 offsets = PackedFloat32Array(0.15, 0.8)
@@ -220,10 +298,10 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="BoxMesh" id="BoxMesh_y4dpl"]
+[sub_resource type="BoxMesh" id="BoxMesh_qdqop"]
 size = Vector3(0.75, 0.05, 0.7)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_be22l"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_jmsgr"]
 size = Vector3(0.75, 0.05, 0.7)
 
 [sub_resource type="Gradient" id="Gradient_5swre"]
@@ -248,85 +326,31 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_3a3vv"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_4bw4h"]
 top_radius = 0.06
 bottom_radius = 0.06
 height = 0.72
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_w5vlf"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_g68vd"]
 height = 0.72
 radius = 0.06
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_g74yu"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_cqjv1"]
 top_radius = 0.05
 bottom_radius = 0.05
 height = 0.42
 radial_segments = 24
-
-[sub_resource type="Gradient" id="Gradient_s47w3"]
-offsets = PackedFloat32Array(0.15, 0.8)
-colors = PackedColorArray(0.22440001, 0.1496, 0.102000006, 0.68, 0.33, 0.22, 0.15, 1)
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_f2mic"]
-frequency = 0.012
-fractal_octaves = 6
-fractal_gain = 0.62
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bfo8v"]
-noise = SubResource("FastNoiseLite_f2mic")
-color_ramp = SubResource("Gradient_s47w3")
-seamless = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ba0xa"]
-albedo_texture = SubResource("NoiseTexture2D_bfo8v")
-metallic = 0.7
-roughness = 0.5
-uv1_scale = Vector3(1.5, 1.5, 1.5)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_u4qeq"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_4mfg6"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_qdqop"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_jmsgr"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_4bw4h"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="BoxMesh" id="BoxMesh_g68vd"]
-size = Vector3(0.75, 0.05, 1.3)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_cqjv1"]
-size = Vector3(0.75, 0.05, 1.3)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_wwhxi"]
-top_radius = 0.06
-bottom_radius = 0.06
-height = 0.72
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
 radial_segments = 24
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_gjd7y"]
-height = 0.72
-radius = 0.06
+height = 0.08
+radius = 0.19
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_4lff6"]
 top_radius = 0.05
@@ -344,69 +368,69 @@ radial_segments = 24
 height = 0.08
 radius = 0.19
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_hc4lq"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
-radial_segments = 24
+[sub_resource type="BoxMesh" id="BoxMesh_hc4lq"]
+size = Vector3(0.75, 0.05, 1.3)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_teujo"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
+[sub_resource type="BoxShape3D" id="BoxShape3D_teujo"]
+size = Vector3(0.75, 0.05, 1.3)
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_0mx7c"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_sk0sb"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_1mkx7"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_i7lco"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_3b1ga"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_fr6bi"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_6re2s"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="BoxMesh" id="BoxMesh_4pg73"]
-size = Vector3(0.75, 0.05, 0.7)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_t2nvf"]
-size = Vector3(0.75, 0.05, 0.7)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_16g76"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_0mx7c"]
 top_radius = 0.06
 bottom_radius = 0.06
 height = 0.72
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_smk41"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_sk0sb"]
 height = 0.72
 radius = 0.06
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1mkx7"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_i7lco"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_3b1ga"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_fr6bi"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_6re2s"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_4pg73"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_t2nvf"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_16g76"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_smk41"]
+height = 0.08
+radius = 0.19
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_gdb7h"]
 top_radius = 0.05
@@ -424,37 +448,37 @@ radial_segments = 24
 height = 0.08
 radius = 0.19
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_k68qu"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
-radial_segments = 24
+[sub_resource type="BoxMesh" id="BoxMesh_k68qu"]
+size = Vector3(0.75, 0.05, 0.7)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_rxdo6"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
+[sub_resource type="BoxShape3D" id="BoxShape3D_rxdo6"]
+size = Vector3(0.75, 0.05, 0.7)
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_y2lwt"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="BoxMesh" id="BoxMesh_rg7q3"]
-size = Vector3(0.75, 0.05, 1.3)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_n3w3h"]
-size = Vector3(0.75, 0.05, 1.3)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_wl3s1"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_y2lwt"]
 top_radius = 0.06
 bottom_radius = 0.06
 height = 0.72
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_fmw3w"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_rg7q3"]
 height = 0.72
 radius = 0.06
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_n3w3h"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wl3s1"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_fmw3w"]
+height = 0.08
+radius = 0.19
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_t46e0"]
 top_radius = 0.05
@@ -472,51 +496,83 @@ radial_segments = 24
 height = 0.08
 radius = 0.19
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_0lpdy"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
+[sub_resource type="BoxMesh" id="BoxMesh_0lpdy"]
+size = Vector3(0.75, 0.05, 1.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wnov8"]
+size = Vector3(0.75, 0.05, 1.3)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_itjai"]
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.72
 radial_segments = 24
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_wnov8"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_itjai"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_va6xq"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.42
-radial_segments = 24
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_va6xq"]
+height = 0.72
+radius = 0.06
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_vvkq8"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_pq8cy"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_j2dp0"]
 top_radius = 0.05
 bottom_radius = 0.05
 height = 0.42
 radial_segments = 24
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_m4qhp"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_pq8cy"]
 top_radius = 0.19
 bottom_radius = 0.19
 height = 0.08
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_lte4j"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_j2dp0"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_m4qhp"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lte4j"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_jmxe0"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dyb4b"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1v17a"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_8sq6i"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_n0cr4"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.42
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_whxi6"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_42fp6"]
 height = 0.08
 radius = 0.19
 
@@ -542,154 +598,154 @@ uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="BoxMesh" id="BoxMesh_jmxe0"]
+[sub_resource type="BoxMesh" id="BoxMesh_y56jx"]
 size = Vector3(8.5, 1, 0.6)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_dyb4b"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_0webm"]
 size = Vector3(8.5, 1, 0.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_1v17a"]
+[sub_resource type="BoxMesh" id="BoxMesh_77xmh"]
 size = Vector3(8.6, 0.06, 0.8)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_8sq6i"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_vw8fr"]
 size = Vector3(8.6, 0.06, 0.8)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_n0cr4"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.7
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_whxi6"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_42fp6"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_y56jx"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.7
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_0webm"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_77xmh"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_vw8fr"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.7
-radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_iv62s"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.7
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_s8hxb"]
 top_radius = 0.19
 bottom_radius = 0.19
 height = 0.08
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_s8hxb"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_tnyuu"]
 height = 0.08
 radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_tnyuu"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.7
-radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_duvuw"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.7
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_cb7rm"]
 top_radius = 0.19
 bottom_radius = 0.19
 height = 0.08
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_cb7rm"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_hgo70"]
 height = 0.08
 radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_hgo70"]
-top_radius = 0.05
-bottom_radius = 0.05
-height = 0.7
-radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ueffu"]
-top_radius = 0.19
-bottom_radius = 0.19
-height = 0.08
-radial_segments = 24
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_ik0ph"]
-height = 0.08
-radius = 0.19
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_km1rt"]
 top_radius = 0.05
 bottom_radius = 0.05
 height = 0.7
 radial_segments = 24
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_2xrxg"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_ik0ph"]
 top_radius = 0.19
 bottom_radius = 0.19
 height = 0.08
 radial_segments = 24
 
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_k3qdx"]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_km1rt"]
 height = 0.08
 radius = 0.19
 
-[sub_resource type="BoxMesh" id="BoxMesh_3wegf"]
-size = Vector3(1.6, 1.9, 0.9)
+[sub_resource type="CylinderMesh" id="CylinderMesh_2xrxg"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.7
+radial_segments = 24
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_v8v03"]
-size = Vector3(1.6, 1.9, 0.9)
+[sub_resource type="CylinderMesh" id="CylinderMesh_k3qdx"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_3wegf"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_v8v03"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.7
+radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_xbn68"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_2oxr0"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wv7te"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.7
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_l1dt4"]
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.08
+radial_segments = 24
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_8vsyr"]
+height = 0.08
+radius = 0.19
+
+[sub_resource type="BoxMesh" id="BoxMesh_at3be"]
+size = Vector3(1.6, 1.9, 0.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xi62k"]
+size = Vector3(1.6, 1.9, 0.9)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5la3i"]
 top_radius = 0.45
 bottom_radius = 0.45
 height = 0.8
 radial_segments = 24
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_2oxr0"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_tp74h"]
 size = Vector3(0.56, 0.5, 0.3)
 
-[sub_resource type="BoxMesh" id="BoxMesh_wv7te"]
+[sub_resource type="BoxMesh" id="BoxMesh_ysoro"]
 size = Vector3(0.5, 0.4, 0.22)
 
-[sub_resource type="BoxMesh" id="BoxMesh_l1dt4"]
+[sub_resource type="BoxMesh" id="BoxMesh_bx8je"]
 size = Vector3(0.42, 0.02, 0.14)
 
-[sub_resource type="BoxMesh" id="BoxMesh_8vsyr"]
+[sub_resource type="BoxMesh" id="BoxMesh_2rjxd"]
 size = Vector3(0.74, 0.3, 0.02)
 
-[sub_resource type="BoxMesh" id="BoxMesh_at3be"]
+[sub_resource type="BoxMesh" id="BoxMesh_bjmc2"]
 size = Vector3(0.2, 0.28, 0.08)
 
-[sub_resource type="BoxMesh" id="BoxMesh_xi62k"]
+[sub_resource type="BoxMesh" id="BoxMesh_55jt5"]
 size = Vector3(0.09, 0.09, 0.04)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_5la3i"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_qr2vc"]
 size = Vector3(0.28, 0.36, 0.16)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5ebsx"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_agrea"]
 albedo_color = Color(0.5, 0.25, 0.025, 0.5)
 emission_enabled = true
 emission = Color(1, 0.5, 0.05, 1)
 emission_energy_multiplier = 2.0
 
-[sub_resource type="BoxMesh" id="BoxMesh_tp74h"]
+[sub_resource type="BoxMesh" id="BoxMesh_4e8ov"]
 size = Vector3(0.08, 0.08, 0.08)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4voe8"]
@@ -704,157 +760,157 @@ emission_enabled = true
 emission = Color(1, 0.15, 0.08, 1)
 emission_energy_multiplier = 2.0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ysoro"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_8p8pf"]
 size = Vector3(0.44, 0.24, 0.36)
 
-[sub_resource type="BoxMesh" id="BoxMesh_bx8je"]
+[sub_resource type="BoxMesh" id="BoxMesh_lwafo"]
 size = Vector3(0.4, 0.03, 0.32)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_2rjxd"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_wjlcg"]
 top_radius = 0.12
 bottom_radius = 0.12
 height = 0.02
 radial_segments = 24
 
-[sub_resource type="Gradient" id="Gradient_bjmc2"]
+[sub_resource type="Gradient" id="Gradient_qdsdi"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.24480002, 0.2856, 0.1088, 0.68, 0.36, 0.42, 0.16, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_55jt5"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_h35xb"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_qr2vc"]
-noise = SubResource("FastNoiseLite_55jt5")
-color_ramp = SubResource("Gradient_bjmc2")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_pttm3"]
+noise = SubResource("FastNoiseLite_h35xb")
+color_ramp = SubResource("Gradient_qdsdi")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4e8ov"]
-albedo_texture = SubResource("NoiseTexture2D_qr2vc")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hbseb"]
+albedo_texture = SubResource("NoiseTexture2D_pttm3")
 roughness = 0.7
 uv1_scale = Vector3(4, 4, 4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_8p8pf"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_ohhvg"]
 top_radius = 0.08
 bottom_radius = 0.08
 height = 0.05
 radial_segments = 24
 
-[sub_resource type="BoxMesh" id="BoxMesh_lwafo"]
+[sub_resource type="BoxMesh" id="BoxMesh_x81ts"]
 size = Vector3(1.3, 0.012, 0.62)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_wjlcg"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_o66ad"]
 size = Vector3(1.3, 0.2, 0.7)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_qdsdi"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_h35xb"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_pttm3"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_hbseb"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_ohhvg"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_x81ts"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_o66ad"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
-radial_segments = 24
-
 [sub_resource type="CylinderMesh" id="CylinderMesh_8o7ij"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
 radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_04fpy"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
 radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_81cfy"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
 radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_5jyy3"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
 radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_oye3b"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
 radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_2fcrg"]
-top_radius = 0.12
-bottom_radius = 0.12
-height = 0.02
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
 radial_segments = 24
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_mrva3"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.05
-radial_segments = 24
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_3m2ti"]
 top_radius = 0.12
 bottom_radius = 0.12
 height = 0.02
 radial_segments = 24
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_631u2"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_3m2ti"]
 top_radius = 0.08
 bottom_radius = 0.08
 height = 0.05
 radial_segments = 24
 
-[sub_resource type="BoxMesh" id="BoxMesh_rx2im"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_631u2"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rx2im"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_2eid6"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mjt8c"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_md1rx"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_c1dim"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_f2psv"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.02
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_q17fo"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.05
+radial_segments = 24
+
+[sub_resource type="BoxMesh" id="BoxMesh_f7xe3"]
 size = Vector3(3, 0.92, 0.7)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_2eid6"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_hiyxu"]
 size = Vector3(3, 0.92, 0.7)
 
-[sub_resource type="BoxMesh" id="BoxMesh_mjt8c"]
+[sub_resource type="BoxMesh" id="BoxMesh_g52gu"]
 size = Vector3(3, 0.05, 0.35)
 
-[sub_resource type="BoxMesh" id="BoxMesh_md1rx"]
+[sub_resource type="BoxMesh" id="BoxMesh_6o3j7"]
 size = Vector3(1.42, 0.08, 0.24)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_opnfs"]
@@ -863,670 +919,718 @@ emission_enabled = true
 emission = Color(1, 0.72, 0.38, 1)
 emission_energy_multiplier = 3.0
 
-[sub_resource type="BoxMesh" id="BoxMesh_c1dim"]
-size = Vector3(1.3, 0.06, 0.12)
-
-[sub_resource type="BoxMesh" id="BoxMesh_f2psv"]
-size = Vector3(1.42, 0.08, 0.24)
-
-[sub_resource type="BoxMesh" id="BoxMesh_q17fo"]
-size = Vector3(1.3, 0.06, 0.12)
-
-[sub_resource type="BoxMesh" id="BoxMesh_f7xe3"]
-size = Vector3(1.42, 0.08, 0.24)
-
-[sub_resource type="BoxMesh" id="BoxMesh_hiyxu"]
-size = Vector3(1.3, 0.06, 0.12)
-
-[sub_resource type="BoxMesh" id="BoxMesh_g52gu"]
-size = Vector3(0.26, 0.06, 0.26)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_6o3j7"]
-top_radius = 0.08
-bottom_radius = 0.08
-height = 0.12
-radial_segments = 24
-
 [sub_resource type="BoxMesh" id="BoxMesh_5q6gc"]
+size = Vector3(1.3, 0.06, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_b0m1d"]
+size = Vector3(1.42, 0.08, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wgnul"]
+size = Vector3(1.3, 0.06, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vvo7h"]
+size = Vector3(1.42, 0.08, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k0ghl"]
+size = Vector3(1.3, 0.06, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8m0ne"]
 size = Vector3(0.26, 0.06, 0.26)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_b0m1d"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_gpk3w"]
 top_radius = 0.08
 bottom_radius = 0.08
 height = 0.12
 radial_segments = 24
 
-[node name="Cuisine" type="Node3D" unique_id=999280549]
+[sub_resource type="BoxMesh" id="BoxMesh_w6w3w"]
+size = Vector3(0.26, 0.06, 0.26)
 
-[node name="Sol" type="StaticBody3D" parent="." unique_id=1676823689]
+[sub_resource type="CylinderMesh" id="CylinderMesh_vg6pb"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.12
+radial_segments = 24
+
+[node name="Cuisine" type="Node3D" unique_id=856581728]
+
+[node name="Sol" type="StaticBody3D" parent="." unique_id=1782974299]
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Sol" unique_id=909470640]
-shape = SubResource("ConvexPolygonShape3D_ur23o")
-
-[node name="Forme" type="MeshInstance3D" parent="Sol" unique_id=1902344506]
-material_override = SubResource("StandardMaterial3D_ptooq")
-mesh = SubResource("ArrayMesh_3a3ns")
-
-[node name="Plafond" type="StaticBody3D" parent="." unique_id=1313993280]
-collision_mask = 0
-
-[node name="Collision" type="CollisionShape3D" parent="Plafond" unique_id=2137269284]
+[node name="Collision" type="CollisionShape3D" parent="Sol" unique_id=1962572592]
 shape = SubResource("ConvexPolygonShape3D_6aden")
 
-[node name="Forme" type="MeshInstance3D" parent="Plafond" unique_id=1367914152]
-material_override = SubResource("StandardMaterial3D_ww8bd")
+[node name="Forme" type="MeshInstance3D" parent="Sol" unique_id=1613183803]
+material_override = SubResource("StandardMaterial3D_ptooq")
 mesh = SubResource("ArrayMesh_4pixu")
 
-[node name="Mur_0" type="Node3D" parent="." unique_id=412844114]
+[node name="Plafond" type="StaticBody3D" parent="." unique_id=1861914827]
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="Plafond" unique_id=1755198626]
+shape = SubResource("ConvexPolygonShape3D_ac2w7")
+
+[node name="Forme" type="MeshInstance3D" parent="Plafond" unique_id=579796528]
+material_override = SubResource("StandardMaterial3D_ww8bd")
+mesh = SubResource("ArrayMesh_mnhks")
+
+[node name="Mur_0" type="Node3D" parent="." unique_id=534079237]
 transform = Transform3D(-0.4383712, 0, 0.89879405, 0, 1.0000001, 0, -0.89879405, 0, -0.4383712, -4.7189, 0, -5.1645107)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_0" unique_id=271501811]
+[node name="Plein" type="StaticBody3D" parent="Mur_0" unique_id=1044204070]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_0/Plein" unique_id=1565591620]
-material_override = SubResource("StandardMaterial3D_rpa2q")
-mesh = SubResource("BoxMesh_ac2w7")
-
-[node name="Collision" type="CollisionShape3D" parent="Mur_0/Plein" unique_id=1724897005]
-shape = SubResource("BoxShape3D_mnhks")
-
-[node name="Mur_1" type="Node3D" parent="." unique_id=33625065]
-transform = Transform3D(0.9545877, 0, 0.29793027, 0, 1.0000001, 0, -0.29793027, 0, 0.9545877, -4.862861, 0, -11.070249)
-
-[node name="Plein" type="StaticBody3D" parent="Mur_1" unique_id=1803548396]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Mur_1/Plein" unique_id=1467062541]
+[node name="Forme" type="MeshInstance3D" parent="Mur_0/Plein" unique_id=762008236]
 material_override = SubResource("StandardMaterial3D_rpa2q")
 mesh = SubResource("BoxMesh_3yuoy")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_1/Plein" unique_id=1276293092]
+[node name="Collision" type="CollisionShape3D" parent="Mur_0/Plein" unique_id=1624753799]
 shape = SubResource("BoxShape3D_lxxkd")
 
-[node name="Mur_2" type="Node3D" parent="." unique_id=1829647935]
-transform = Transform3D(1, 0, 4.371139e-08, 0, 1, 0, -4.371139e-08, 0, 1, 0, 0, -11.811476)
+[node name="Mur_1" type="Node3D" parent="." unique_id=77117786]
+transform = Transform3D(0.9545877, 0, 0.29793027, 0, 1.0000001, 0, -0.29793027, 0, 0.9545877, -4.862861, 0, -11.070249)
 
-[node name="Cote" type="StaticBody3D" parent="Mur_2" unique_id=1565090372]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6439608, 1.5, 0.075)
+[node name="Plein" type="StaticBody3D" parent="Mur_1" unique_id=173321659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_2/Cote" unique_id=1761486404]
+[node name="Forme" type="MeshInstance3D" parent="Mur_1/Plein" unique_id=937031963]
 material_override = SubResource("StandardMaterial3D_rpa2q")
 mesh = SubResource("BoxMesh_b4o3h")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_2/Cote" unique_id=1555316578]
+[node name="Collision" type="CollisionShape3D" parent="Mur_1/Plein" unique_id=1829348830]
 shape = SubResource("BoxShape3D_uhew5")
 
-[node name="Montant" type="MeshInstance3D" parent="Mur_2" unique_id=432338311]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.15, 0.11)
-material_override = SubResource("StandardMaterial3D_rxky6")
+[node name="Mur_2" type="Node3D" parent="." unique_id=1009056374]
+transform = Transform3D(1, 0, 4.371139e-08, 0, 1, 0, -4.371139e-08, 0, 1, 0, 0, -11.811476)
+
+[node name="Cote" type="StaticBody3D" parent="Mur_2" unique_id=744972243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6439608, 1.5, 0.075)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Mur_2/Cote" unique_id=1210799841]
+material_override = SubResource("StandardMaterial3D_rpa2q")
 mesh = SubResource("BoxMesh_35c2f")
 
-[node name="Cote2" type="StaticBody3D" parent="Mur_2" unique_id=1075707742]
+[node name="Collision" type="CollisionShape3D" parent="Mur_2/Cote" unique_id=827298792]
+shape = SubResource("BoxShape3D_iylrr")
+
+[node name="Montant" type="MeshInstance3D" parent="Mur_2" unique_id=1502023543]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.15, 0.11)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_yb17o")
+
+[node name="Cote2" type="StaticBody3D" parent="Mur_2" unique_id=1956380214]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6439608, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_2/Cote2" unique_id=282777391]
+[node name="Forme" type="MeshInstance3D" parent="Mur_2/Cote2" unique_id=280974137]
 material_override = SubResource("StandardMaterial3D_rpa2q")
-mesh = SubResource("BoxMesh_iylrr")
-
-[node name="Collision" type="CollisionShape3D" parent="Mur_2/Cote2" unique_id=1692046570]
-shape = SubResource("BoxShape3D_yb17o")
-
-[node name="Montant2" type="MeshInstance3D" parent="Mur_2" unique_id=53345176]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.15, 0.11)
-material_override = SubResource("StandardMaterial3D_rxky6")
 mesh = SubResource("BoxMesh_rv68n")
 
-[node name="Linteau" type="StaticBody3D" parent="Mur_2" unique_id=2042314371]
+[node name="Collision" type="CollisionShape3D" parent="Mur_2/Cote2" unique_id=991398969]
+shape = SubResource("BoxShape3D_1ak3h")
+
+[node name="Montant2" type="MeshInstance3D" parent="Mur_2" unique_id=2015363363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.15, 0.11)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_wt4ve")
+
+[node name="Linteau" type="StaticBody3D" parent="Mur_2" unique_id=1556465564]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_2/Linteau" unique_id=812992940]
+[node name="Forme" type="MeshInstance3D" parent="Mur_2/Linteau" unique_id=1610525833]
 material_override = SubResource("StandardMaterial3D_rpa2q")
-mesh = SubResource("BoxMesh_1ak3h")
-
-[node name="Collision" type="CollisionShape3D" parent="Mur_2/Linteau" unique_id=86679954]
-shape = SubResource("BoxShape3D_wt4ve")
-
-[node name="Traverse" type="MeshInstance3D" parent="Mur_2" unique_id=1081234859]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.11)
-material_override = SubResource("StandardMaterial3D_rxky6")
 mesh = SubResource("BoxMesh_g8pq0")
 
-[node name="Mur_3" type="Node3D" parent="." unique_id=3800907]
+[node name="Collision" type="CollisionShape3D" parent="Mur_2/Linteau" unique_id=376567266]
+shape = SubResource("BoxShape3D_2jycj")
+
+[node name="Traverse" type="MeshInstance3D" parent="Mur_2" unique_id=290858326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.11)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_a3bp1")
+
+[node name="Mur_3" type="Node3D" parent="." unique_id=2085638288]
 transform = Transform3D(0.9545877, 0, -0.2979302, 0, 1.0000001, 0, 0.2979302, 0, 0.9545877, 4.862861, 0, -11.070249)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_3" unique_id=1587870135]
+[node name="Plein" type="StaticBody3D" parent="Mur_3" unique_id=663663893]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_3/Plein" unique_id=805841909]
-material_override = SubResource("StandardMaterial3D_rpa2q")
-mesh = SubResource("BoxMesh_2jycj")
-
-[node name="Collision" type="CollisionShape3D" parent="Mur_3/Plein" unique_id=1496075019]
-shape = SubResource("BoxShape3D_a3bp1")
-
-[node name="Mur_4" type="Node3D" parent="." unique_id=1662552322]
-transform = Transform3D(-0.43837115, 0, -0.89879405, 0, 1, 0, 0.89879405, 0, -0.43837115, 4.7189, 0, -5.1645107)
-
-[node name="Plein" type="StaticBody3D" parent="Mur_4" unique_id=126275713]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Mur_4/Plein" unique_id=848760229]
+[node name="Forme" type="MeshInstance3D" parent="Mur_3/Plein" unique_id=1804079878]
 material_override = SubResource("StandardMaterial3D_rpa2q")
 mesh = SubResource("BoxMesh_yx288")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_4/Plein" unique_id=874155117]
+[node name="Collision" type="CollisionShape3D" parent="Mur_3/Plein" unique_id=1714370196]
 shape = SubResource("BoxShape3D_mirt5")
 
-[node name="Mur_5" type="Node3D" parent="." unique_id=1968908915]
-transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 0, 0, 0)
+[node name="Mur_4" type="Node3D" parent="." unique_id=846602916]
+transform = Transform3D(-0.43837115, 0, -0.89879405, 0, 1, 0, 0.89879405, 0, -0.43837115, 4.7189, 0, -5.1645107)
 
-[node name="Cote" type="StaticBody3D" parent="Mur_5" unique_id=247546979]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.5, 0.075)
+[node name="Plein" type="StaticBody3D" parent="Mur_4" unique_id=1269515620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote" unique_id=1823127791]
+[node name="Forme" type="MeshInstance3D" parent="Mur_4/Plein" unique_id=1324760480]
 material_override = SubResource("StandardMaterial3D_rpa2q")
 mesh = SubResource("BoxMesh_tjak1")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote" unique_id=541539959]
+[node name="Collision" type="CollisionShape3D" parent="Mur_4/Plein" unique_id=1080844811]
 shape = SubResource("BoxShape3D_nsoik")
 
-[node name="Montant" type="MeshInstance3D" parent="Mur_5" unique_id=1355720213]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.15, 0.11)
-material_override = SubResource("StandardMaterial3D_rxky6")
+[node name="Mur_5" type="Node3D" parent="." unique_id=622513823]
+transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 0, 0, 0)
+
+[node name="Cote" type="StaticBody3D" parent="Mur_5" unique_id=982708788]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.5, 0.075)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote" unique_id=519175432]
+material_override = SubResource("StandardMaterial3D_rpa2q")
 mesh = SubResource("BoxMesh_25vll")
 
-[node name="Cote2" type="StaticBody3D" parent="Mur_5" unique_id=192365545]
+[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote" unique_id=34712415]
+shape = SubResource("BoxShape3D_vna1v")
+
+[node name="Montant" type="MeshInstance3D" parent="Mur_5" unique_id=615314270]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.15, 0.11)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_cqykt")
+
+[node name="Cote2" type="StaticBody3D" parent="Mur_5" unique_id=729224295]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote2" unique_id=893455914]
+[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote2" unique_id=1036455809]
 material_override = SubResource("StandardMaterial3D_rpa2q")
-mesh = SubResource("BoxMesh_vna1v")
-
-[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote2" unique_id=440496289]
-shape = SubResource("BoxShape3D_cqykt")
-
-[node name="Montant2" type="MeshInstance3D" parent="Mur_5" unique_id=1838171100]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.15, 0.11)
-material_override = SubResource("StandardMaterial3D_rxky6")
 mesh = SubResource("BoxMesh_4gxda")
 
-[node name="Linteau" type="StaticBody3D" parent="Mur_5" unique_id=770769941]
+[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote2" unique_id=846656274]
+shape = SubResource("BoxShape3D_yebqy")
+
+[node name="Montant2" type="MeshInstance3D" parent="Mur_5" unique_id=635097883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.15, 0.11)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_56otb")
+
+[node name="Linteau" type="StaticBody3D" parent="Mur_5" unique_id=1224334059]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_5/Linteau" unique_id=1163794846]
+[node name="Forme" type="MeshInstance3D" parent="Mur_5/Linteau" unique_id=1414449950]
 material_override = SubResource("StandardMaterial3D_rpa2q")
-mesh = SubResource("BoxMesh_yebqy")
-
-[node name="Collision" type="CollisionShape3D" parent="Mur_5/Linteau" unique_id=91956244]
-shape = SubResource("BoxShape3D_56otb")
-
-[node name="Traverse" type="MeshInstance3D" parent="Mur_5" unique_id=407566119]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.11)
-material_override = SubResource("StandardMaterial3D_rxky6")
 mesh = SubResource("BoxMesh_6do1b")
 
-[node name="Raccord_entree" type="Marker3D" parent="." unique_id=1356910913]
+[node name="Collision" type="CollisionShape3D" parent="Mur_5/Linteau" unique_id=1300496646]
+shape = SubResource("BoxShape3D_y4dpl")
+
+[node name="Traverse" type="MeshInstance3D" parent="Mur_5" unique_id=506697404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.11)
+material_override = SubResource("StandardMaterial3D_rxky6")
+mesh = SubResource("BoxMesh_be22l")
+
+[node name="Raccord_entree" type="Marker3D" parent="." unique_id=971082090]
 transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 0, 0, 0)
 
-[node name="Raccord_fond" type="Marker3D" parent="." unique_id=343679980]
+[node name="Raccord_fond" type="Marker3D" parent="." unique_id=337037265]
 transform = Transform3D(1, 0, 4.371139e-08, 0, 1, 0, -4.371139e-08, 0, 1, 0, 0, -11.811476)
 
-[node name="Tables_gauche" type="Node3D" parent="." unique_id=1869500833]
+[node name="Appui_fuite" type="Node3D" parent="." unique_id=2033545762]
+transform = Transform3D(-0.4383712, 0, 0.89879405, 0, 1.0000001, 0, -0.89879405, 0, -0.4383712, -2.436062, 0, -0.8261757)
+
+[node name="Point_fuite" type="Node3D" parent="Appui_fuite" unique_id=1454950765]
+script = ExtResource("1_eg41y")
+
+[node name="Tuyau" type="MeshInstance3D" parent="Appui_fuite/Point_fuite" unique_id=601580590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.08)
+material_override = SubResource("StandardMaterial3D_ba0xa")
+mesh = SubResource("CylinderMesh_3a3vv")
+
+[node name="Raccord" type="MeshInstance3D" parent="Appui_fuite/Point_fuite" unique_id=1942048335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.08)
+material_override = SubResource("StandardMaterial3D_8wp60")
+mesh = SubResource("CylinderMesh_w5vlf")
+
+[node name="Commande" type="StaticBody3D" parent="Appui_fuite/Point_fuite" unique_id=152015469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.16)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_3mx2f")
+
+[node name="Collision" type="CollisionShape3D" parent="Appui_fuite/Point_fuite/Commande" unique_id=1327107033]
+shape = SubResource("BoxShape3D_g74yu")
+
+[node name="Jet" type="CPUParticles3D" parent="Appui_fuite/Point_fuite" unique_id=267208346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.16)
+emitting = false
+amount = 120
+lifetime = 0.6
+mesh = SubResource("SphereMesh_u4qeq")
+direction = Vector3(0, 0.25, 1)
+spread = 14.0
+initial_velocity_min = 1.4
+initial_velocity_max = 2.4
+
+[node name="Flaque" type="Node3D" parent="Appui_fuite/Point_fuite" unique_id=1773979831]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0.8)
+visible = false
+
+[node name="Eau" type="MeshInstance3D" parent="Appui_fuite/Point_fuite/Flaque" unique_id=123025457]
+material_override = SubResource("StandardMaterial3D_fdk6a")
+mesh = SubResource("CylinderMesh_4mfg6")
+
+[node name="Son" type="AudioStreamPlayer3D" parent="Appui_fuite/Point_fuite" unique_id=1524176078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.2)
+max_distance = 14.0
+
+[node name="Tables_gauche" type="Node3D" parent="." unique_id=660590472]
 transform = Transform3D(-0.4383712, 0, 0.89879405, 0, 1.0000001, 0, -0.89879405, 0, -0.4383712, -4.584081, 0, -5.2302666)
 
-[node name="Table_2" type="StaticBody3D" parent="Tables_gauche" unique_id=731354808]
+[node name="Table_2" type="StaticBody3D" parent="Tables_gauche" unique_id=749041566]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.75, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Table_2" unique_id=1615656223]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Table_2" unique_id=1722792858]
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_y4dpl")
+mesh = SubResource("BoxMesh_qdqop")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Table_2" unique_id=959286437]
-shape = SubResource("BoxShape3D_be22l")
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Table_2" unique_id=741987081]
+shape = SubResource("BoxShape3D_jmsgr")
 
-[node name="Pied_table" type="StaticBody3D" parent="Tables_gauche" unique_id=2125731889]
+[node name="Pied_table" type="StaticBody3D" parent="Tables_gauche" unique_id=726596915]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.36, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Pied_table" unique_id=1311709034]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Pied_table" unique_id=2110165723]
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_3a3vv")
+mesh = SubResource("CylinderMesh_4bw4h")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Pied_table" unique_id=74268933]
-shape = SubResource("CylinderShape3D_w5vlf")
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Pied_table" unique_id=969362771]
+shape = SubResource("CylinderShape3D_g68vd")
 
-[node name="Pied" type="MeshInstance3D" parent="Tables_gauche" unique_id=1545545170]
+[node name="Pied" type="MeshInstance3D" parent="Tables_gauche" unique_id=1289542850]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.12, 0.21, 0.35)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_g74yu")
+mesh = SubResource("CylinderMesh_cqjv1")
 
-[node name="Tabouret" type="StaticBody3D" parent="Tables_gauche" unique_id=142082255]
+[node name="Tabouret" type="StaticBody3D" parent="Tables_gauche" unique_id=556548775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.12, 0.46, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret" unique_id=845811467]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret" unique_id=94215608]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_u4qeq")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret" unique_id=336019989]
-shape = SubResource("CylinderShape3D_4mfg6")
-
-[node name="Pied2" type="MeshInstance3D" parent="Tables_gauche" unique_id=988708684]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0.21, 0.35)
-material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_qdqop")
-
-[node name="Tabouret2" type="StaticBody3D" parent="Tables_gauche" unique_id=1638676824]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0.46, 0.35)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret2" unique_id=870114183]
-material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_jmsgr")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret2" unique_id=857096853]
-shape = SubResource("CylinderShape3D_4bw4h")
-
-[node name="Table_4" type="StaticBody3D" parent="Tables_gauche" unique_id=1540151020]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.75, 0.65)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Table_4" unique_id=239437353]
-material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_g68vd")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Table_4" unique_id=1436390728]
-shape = SubResource("BoxShape3D_cqjv1")
-
-[node name="Pied_table2" type="StaticBody3D" parent="Tables_gauche" unique_id=1249350902]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.36, 0.65)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Pied_table2" unique_id=1325165667]
-material_override = SubResource("StandardMaterial3D_sph3q")
 mesh = SubResource("CylinderMesh_wwhxi")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Pied_table2" unique_id=1909031369]
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret" unique_id=445883277]
 shape = SubResource("CylinderShape3D_gjd7y")
 
-[node name="Pied3" type="MeshInstance3D" parent="Tables_gauche" unique_id=1068481477]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 0.21, 0.35)
+[node name="Pied2" type="MeshInstance3D" parent="Tables_gauche" unique_id=1558734771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0.21, 0.35)
 material_override = SubResource("StandardMaterial3D_sph3q")
 mesh = SubResource("CylinderMesh_4lff6")
 
-[node name="Tabouret3" type="StaticBody3D" parent="Tables_gauche" unique_id=873996398]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 0.46, 0.35)
+[node name="Tabouret2" type="StaticBody3D" parent="Tables_gauche" unique_id=423178809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0.46, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret3" unique_id=64601480]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret2" unique_id=1234682245]
 material_override = SubResource("StandardMaterial3D_ba0xa")
 mesh = SubResource("CylinderMesh_amv45")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret3" unique_id=1216483904]
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret2" unique_id=538447614]
 shape = SubResource("CylinderShape3D_i6u4p")
 
-[node name="Pied4" type="MeshInstance3D" parent="Tables_gauche" unique_id=217412722]
+[node name="Table_4" type="StaticBody3D" parent="Tables_gauche" unique_id=1837698102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.75, 0.65)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Table_4" unique_id=620671998]
+material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("BoxMesh_hc4lq")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Table_4" unique_id=1514096463]
+shape = SubResource("BoxShape3D_teujo")
+
+[node name="Pied_table2" type="StaticBody3D" parent="Tables_gauche" unique_id=302000288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.36, 0.65)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Pied_table2" unique_id=1421137430]
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_0mx7c")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Pied_table2" unique_id=867627249]
+shape = SubResource("CylinderShape3D_sk0sb")
+
+[node name="Pied3" type="MeshInstance3D" parent="Tables_gauche" unique_id=1925857012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 0.21, 0.35)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_1mkx7")
+
+[node name="Tabouret3" type="StaticBody3D" parent="Tables_gauche" unique_id=501874964]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 0.46, 0.35)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret3" unique_id=1821298229]
+material_override = SubResource("StandardMaterial3D_ba0xa")
+mesh = SubResource("CylinderMesh_i7lco")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret3" unique_id=1736060889]
+shape = SubResource("CylinderShape3D_3b1ga")
+
+[node name="Pied4" type="MeshInstance3D" parent="Tables_gauche" unique_id=1273439912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 0.21, 0.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_hc4lq")
+mesh = SubResource("CylinderMesh_fr6bi")
 
-[node name="Tabouret4" type="StaticBody3D" parent="Tables_gauche" unique_id=1740991155]
+[node name="Tabouret4" type="StaticBody3D" parent="Tables_gauche" unique_id=183025755]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 0.46, 0.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret4" unique_id=1519993494]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret4" unique_id=1141163361]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_teujo")
+mesh = SubResource("CylinderMesh_6re2s")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret4" unique_id=736844739]
-shape = SubResource("CylinderShape3D_0mx7c")
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret4" unique_id=498505730]
+shape = SubResource("CylinderShape3D_4pg73")
 
-[node name="Pied5" type="MeshInstance3D" parent="Tables_gauche" unique_id=388722680]
+[node name="Pied5" type="MeshInstance3D" parent="Tables_gauche" unique_id=368662442]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.21, 0.35)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_sk0sb")
+mesh = SubResource("CylinderMesh_t2nvf")
 
-[node name="Tabouret5" type="StaticBody3D" parent="Tables_gauche" unique_id=189427342]
+[node name="Tabouret5" type="StaticBody3D" parent="Tables_gauche" unique_id=1984105242]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.46, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret5" unique_id=2069135712]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret5" unique_id=2114528004]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_1mkx7")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret5" unique_id=941375006]
-shape = SubResource("CylinderShape3D_i7lco")
-
-[node name="Pied6" type="MeshInstance3D" parent="Tables_gauche" unique_id=1227706430]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.21, 0.95)
-material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_3b1ga")
-
-[node name="Tabouret6" type="StaticBody3D" parent="Tables_gauche" unique_id=1627406489]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.46, 0.95)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret6" unique_id=1791342342]
-material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_fr6bi")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret6" unique_id=828874718]
-shape = SubResource("CylinderShape3D_6re2s")
-
-[node name="Tables_droite" type="Node3D" parent="." unique_id=481747094]
-transform = Transform3D(-0.43837115, 0, -0.89879405, 0, 1, 0, 0.89879405, 0, -0.43837115, 4.584081, 0, -5.2302666)
-
-[node name="Table_2" type="StaticBody3D" parent="Tables_droite" unique_id=523121563]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.75, 0.35)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Table_2" unique_id=767187608]
-material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_4pg73")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Table_2" unique_id=1516172696]
-shape = SubResource("BoxShape3D_t2nvf")
-
-[node name="Pied_table" type="StaticBody3D" parent="Tables_droite" unique_id=1314779564]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.36, 0.35)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Pied_table" unique_id=2139978584]
-material_override = SubResource("StandardMaterial3D_sph3q")
 mesh = SubResource("CylinderMesh_16g76")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Pied_table" unique_id=892578294]
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret5" unique_id=858435555]
 shape = SubResource("CylinderShape3D_smk41")
 
-[node name="Pied" type="MeshInstance3D" parent="Tables_droite" unique_id=38092601]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.88, 0.21, 0.35)
+[node name="Pied6" type="MeshInstance3D" parent="Tables_gauche" unique_id=2114460540]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.21, 0.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
 mesh = SubResource("CylinderMesh_gdb7h")
 
-[node name="Tabouret" type="StaticBody3D" parent="Tables_droite" unique_id=1749143357]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.88, 0.46, 0.35)
+[node name="Tabouret6" type="StaticBody3D" parent="Tables_gauche" unique_id=1304876891]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23, 0.46, 0.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret" unique_id=652391902]
+[node name="Forme" type="MeshInstance3D" parent="Tables_gauche/Tabouret6" unique_id=1625166716]
 material_override = SubResource("StandardMaterial3D_ba0xa")
 mesh = SubResource("CylinderMesh_jdy6u")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret" unique_id=557023933]
+[node name="Collision" type="CollisionShape3D" parent="Tables_gauche/Tabouret6" unique_id=903440555]
 shape = SubResource("CylinderShape3D_lbe6m")
 
-[node name="Pied2" type="MeshInstance3D" parent="Tables_droite" unique_id=1153507103]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.12, 0.21, 0.35)
-material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_k68qu")
+[node name="Tables_droite" type="Node3D" parent="." unique_id=321667299]
+transform = Transform3D(-0.43837115, 0, -0.89879405, 0, 1, 0, 0.89879405, 0, -0.43837115, 4.584081, 0, -5.2302666)
 
-[node name="Tabouret2" type="StaticBody3D" parent="Tables_droite" unique_id=1739696020]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.12, 0.46, 0.35)
+[node name="Table_2" type="StaticBody3D" parent="Tables_droite" unique_id=513384440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.75, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret2" unique_id=1492813616]
-material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_rxdo6")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret2" unique_id=788293640]
-shape = SubResource("CylinderShape3D_y2lwt")
-
-[node name="Table_4" type="StaticBody3D" parent="Tables_droite" unique_id=49075302]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.75, 0.65)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Table_4" unique_id=1983625832]
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Table_2" unique_id=1609790002]
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_rg7q3")
+mesh = SubResource("BoxMesh_k68qu")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Table_4" unique_id=417542841]
-shape = SubResource("BoxShape3D_n3w3h")
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Table_2" unique_id=80920655]
+shape = SubResource("BoxShape3D_rxdo6")
 
-[node name="Pied_table2" type="StaticBody3D" parent="Tables_droite" unique_id=407396016]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.36, 0.65)
+[node name="Pied_table" type="StaticBody3D" parent="Tables_droite" unique_id=1931420726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.36, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Pied_table2" unique_id=1637041740]
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Pied_table" unique_id=1002728463]
 material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_y2lwt")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Pied_table" unique_id=662001078]
+shape = SubResource("CylinderShape3D_rg7q3")
+
+[node name="Pied" type="MeshInstance3D" parent="Tables_droite" unique_id=465226221]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.88, 0.21, 0.35)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_n3w3h")
+
+[node name="Tabouret" type="StaticBody3D" parent="Tables_droite" unique_id=243143514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.88, 0.46, 0.35)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret" unique_id=1461189507]
+material_override = SubResource("StandardMaterial3D_ba0xa")
 mesh = SubResource("CylinderMesh_wl3s1")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Pied_table2" unique_id=282509540]
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret" unique_id=1705569052]
 shape = SubResource("CylinderShape3D_fmw3w")
 
-[node name="Pied3" type="MeshInstance3D" parent="Tables_droite" unique_id=2113733705]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.21, 0.35)
+[node name="Pied2" type="MeshInstance3D" parent="Tables_droite" unique_id=2005217330]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.12, 0.21, 0.35)
 material_override = SubResource("StandardMaterial3D_sph3q")
 mesh = SubResource("CylinderMesh_t46e0")
 
-[node name="Tabouret3" type="StaticBody3D" parent="Tables_droite" unique_id=919223350]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.46, 0.35)
+[node name="Tabouret2" type="StaticBody3D" parent="Tables_droite" unique_id=1520929185]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.12, 0.46, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret3" unique_id=1789182875]
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret2" unique_id=1242736848]
 material_override = SubResource("StandardMaterial3D_ba0xa")
 mesh = SubResource("CylinderMesh_n7l1b")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret3" unique_id=1890744929]
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret2" unique_id=1800107278]
 shape = SubResource("CylinderShape3D_odb1u")
 
-[node name="Pied4" type="MeshInstance3D" parent="Tables_droite" unique_id=2038925067]
+[node name="Table_4" type="StaticBody3D" parent="Tables_droite" unique_id=615465150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.75, 0.65)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Table_4" unique_id=432315923]
+material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("BoxMesh_0lpdy")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Table_4" unique_id=1883082901]
+shape = SubResource("BoxShape3D_wnov8")
+
+[node name="Pied_table2" type="StaticBody3D" parent="Tables_droite" unique_id=501860306]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.36, 0.65)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Pied_table2" unique_id=1083939343]
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_itjai")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Pied_table2" unique_id=2020361038]
+shape = SubResource("CylinderShape3D_va6xq")
+
+[node name="Pied3" type="MeshInstance3D" parent="Tables_droite" unique_id=173347132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.21, 0.35)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_vvkq8")
+
+[node name="Tabouret3" type="StaticBody3D" parent="Tables_droite" unique_id=924806080]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.46, 0.35)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret3" unique_id=141594735]
+material_override = SubResource("StandardMaterial3D_ba0xa")
+mesh = SubResource("CylinderMesh_pq8cy")
+
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret3" unique_id=396597689]
+shape = SubResource("CylinderShape3D_j2dp0")
+
+[node name="Pied4" type="MeshInstance3D" parent="Tables_droite" unique_id=965303464]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.21, 0.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_0lpdy")
+mesh = SubResource("CylinderMesh_m4qhp")
 
-[node name="Tabouret4" type="StaticBody3D" parent="Tables_droite" unique_id=1473948360]
+[node name="Tabouret4" type="StaticBody3D" parent="Tables_droite" unique_id=1693460677]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.23, 0.46, 0.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret4" unique_id=456927232]
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret4" unique_id=548416558]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_wnov8")
+mesh = SubResource("CylinderMesh_lte4j")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret4" unique_id=426411965]
-shape = SubResource("CylinderShape3D_itjai")
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret4" unique_id=1528510561]
+shape = SubResource("CylinderShape3D_jmxe0")
 
-[node name="Pied5" type="MeshInstance3D" parent="Tables_droite" unique_id=1588342779]
+[node name="Pied5" type="MeshInstance3D" parent="Tables_droite" unique_id=1791397683]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.47, 0.21, 0.35)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_va6xq")
+mesh = SubResource("CylinderMesh_dyb4b")
 
-[node name="Tabouret5" type="StaticBody3D" parent="Tables_droite" unique_id=183668728]
+[node name="Tabouret5" type="StaticBody3D" parent="Tables_droite" unique_id=1960840149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.47, 0.46, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret5" unique_id=1522587838]
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret5" unique_id=873271854]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_vvkq8")
+mesh = SubResource("CylinderMesh_1v17a")
 
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret5" unique_id=1912897389]
-shape = SubResource("CylinderShape3D_pq8cy")
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret5" unique_id=412886428]
+shape = SubResource("CylinderShape3D_8sq6i")
 
-[node name="Pied6" type="MeshInstance3D" parent="Tables_droite" unique_id=1628205498]
+[node name="Pied6" type="MeshInstance3D" parent="Tables_droite" unique_id=2064659435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.47, 0.21, 0.95)
-material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_j2dp0")
-
-[node name="Tabouret6" type="StaticBody3D" parent="Tables_droite" unique_id=484151834]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.47, 0.46, 0.95)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret6" unique_id=2048801017]
-material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_m4qhp")
-
-[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret6" unique_id=1247318495]
-shape = SubResource("CylinderShape3D_lte4j")
-
-[node name="Comptoir" type="StaticBody3D" parent="." unique_id=1289053939]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0.5, -7.9)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Comptoir" unique_id=1967568102]
-material_override = SubResource("StandardMaterial3D_u26ch")
-mesh = SubResource("BoxMesh_jmxe0")
-
-[node name="Collision" type="CollisionShape3D" parent="Comptoir" unique_id=502300373]
-shape = SubResource("BoxShape3D_dyb4b")
-
-[node name="Plateau" type="StaticBody3D" parent="." unique_id=1921972950]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 1.03, -7.85)
-collision_mask = 0
-
-[node name="Forme" type="MeshInstance3D" parent="Plateau" unique_id=626916803]
-material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_1v17a")
-
-[node name="Collision" type="CollisionShape3D" parent="Plateau" unique_id=1530897503]
-shape = SubResource("BoxShape3D_8sq6i")
-
-[node name="Pied" type="MeshInstance3D" parent="." unique_id=1976883410]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0.35, -6.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
 mesh = SubResource("CylinderMesh_n0cr4")
 
-[node name="Tabouret" type="StaticBody3D" parent="." unique_id=1420417488]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0.74, -6.95)
+[node name="Tabouret6" type="StaticBody3D" parent="Tables_droite" unique_id=1438064141]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.47, 0.46, 0.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tabouret" unique_id=1516826090]
+[node name="Forme" type="MeshInstance3D" parent="Tables_droite/Tabouret6" unique_id=1953304361]
 material_override = SubResource("StandardMaterial3D_ba0xa")
 mesh = SubResource("CylinderMesh_whxi6")
 
-[node name="Collision" type="CollisionShape3D" parent="Tabouret" unique_id=753475368]
+[node name="Collision" type="CollisionShape3D" parent="Tables_droite/Tabouret6" unique_id=252746396]
 shape = SubResource("CylinderShape3D_42fp6")
 
-[node name="Pied2" type="MeshInstance3D" parent="." unique_id=2027706485]
+[node name="Comptoir" type="StaticBody3D" parent="." unique_id=1861752313]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0.5, -7.9)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Comptoir" unique_id=976817666]
+material_override = SubResource("StandardMaterial3D_u26ch")
+mesh = SubResource("BoxMesh_y56jx")
+
+[node name="Collision" type="CollisionShape3D" parent="Comptoir" unique_id=1573268076]
+shape = SubResource("BoxShape3D_0webm")
+
+[node name="Plateau" type="StaticBody3D" parent="." unique_id=1419392788]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 1.03, -7.85)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Plateau" unique_id=1007721680]
+material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("BoxMesh_77xmh")
+
+[node name="Collision" type="CollisionShape3D" parent="Plateau" unique_id=706323687]
+shape = SubResource("BoxShape3D_vw8fr")
+
+[node name="Pied" type="MeshInstance3D" parent="." unique_id=1299746243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0.35, -6.95)
+material_override = SubResource("StandardMaterial3D_sph3q")
+mesh = SubResource("CylinderMesh_iv62s")
+
+[node name="Tabouret" type="StaticBody3D" parent="." unique_id=2025096527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0.74, -6.95)
+collision_mask = 0
+
+[node name="Forme" type="MeshInstance3D" parent="Tabouret" unique_id=1280729147]
+material_override = SubResource("StandardMaterial3D_ba0xa")
+mesh = SubResource("CylinderMesh_s8hxb")
+
+[node name="Collision" type="CollisionShape3D" parent="Tabouret" unique_id=1819739099]
+shape = SubResource("CylinderShape3D_tnyuu")
+
+[node name="Pied2" type="MeshInstance3D" parent="." unique_id=772540864]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0.35, -6.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_y56jx")
+mesh = SubResource("CylinderMesh_duvuw")
 
-[node name="Tabouret2" type="StaticBody3D" parent="." unique_id=248169922]
+[node name="Tabouret2" type="StaticBody3D" parent="." unique_id=1302258710]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0.74, -6.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tabouret2" unique_id=1431665591]
+[node name="Forme" type="MeshInstance3D" parent="Tabouret2" unique_id=34030142]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_0webm")
+mesh = SubResource("CylinderMesh_cb7rm")
 
-[node name="Collision" type="CollisionShape3D" parent="Tabouret2" unique_id=1857352135]
-shape = SubResource("CylinderShape3D_77xmh")
+[node name="Collision" type="CollisionShape3D" parent="Tabouret2" unique_id=203438780]
+shape = SubResource("CylinderShape3D_hgo70")
 
-[node name="Pied3" type="MeshInstance3D" parent="." unique_id=220407488]
+[node name="Pied3" type="MeshInstance3D" parent="." unique_id=896438725]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0.35, -6.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_vw8fr")
+mesh = SubResource("CylinderMesh_ueffu")
 
-[node name="Tabouret3" type="StaticBody3D" parent="." unique_id=1526193610]
+[node name="Tabouret3" type="StaticBody3D" parent="." unique_id=731368210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0.74, -6.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tabouret3" unique_id=1442349030]
+[node name="Forme" type="MeshInstance3D" parent="Tabouret3" unique_id=698067320]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_iv62s")
+mesh = SubResource("CylinderMesh_ik0ph")
 
-[node name="Collision" type="CollisionShape3D" parent="Tabouret3" unique_id=1320250677]
-shape = SubResource("CylinderShape3D_s8hxb")
+[node name="Collision" type="CollisionShape3D" parent="Tabouret3" unique_id=1984282453]
+shape = SubResource("CylinderShape3D_km1rt")
 
-[node name="Pied4" type="MeshInstance3D" parent="." unique_id=1255720279]
+[node name="Pied4" type="MeshInstance3D" parent="." unique_id=197644041]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.35, -6.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_tnyuu")
+mesh = SubResource("CylinderMesh_2xrxg")
 
-[node name="Tabouret4" type="StaticBody3D" parent="." unique_id=792114600]
+[node name="Tabouret4" type="StaticBody3D" parent="." unique_id=1458543365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.74, -6.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tabouret4" unique_id=923560091]
+[node name="Forme" type="MeshInstance3D" parent="Tabouret4" unique_id=1405274852]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_duvuw")
+mesh = SubResource("CylinderMesh_k3qdx")
 
-[node name="Collision" type="CollisionShape3D" parent="Tabouret4" unique_id=861168946]
-shape = SubResource("CylinderShape3D_cb7rm")
+[node name="Collision" type="CollisionShape3D" parent="Tabouret4" unique_id=1906629339]
+shape = SubResource("CylinderShape3D_3wegf")
 
-[node name="Pied5" type="MeshInstance3D" parent="." unique_id=706424719]
+[node name="Pied5" type="MeshInstance3D" parent="." unique_id=1679162632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.35, -6.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_hgo70")
+mesh = SubResource("CylinderMesh_v8v03")
 
-[node name="Tabouret5" type="StaticBody3D" parent="." unique_id=1162600913]
+[node name="Tabouret5" type="StaticBody3D" parent="." unique_id=431837577]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.74, -6.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tabouret5" unique_id=370447431]
+[node name="Forme" type="MeshInstance3D" parent="Tabouret5" unique_id=107268724]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_ueffu")
+mesh = SubResource("CylinderMesh_xbn68")
 
-[node name="Collision" type="CollisionShape3D" parent="Tabouret5" unique_id=450428194]
-shape = SubResource("CylinderShape3D_ik0ph")
+[node name="Collision" type="CollisionShape3D" parent="Tabouret5" unique_id=279350547]
+shape = SubResource("CylinderShape3D_2oxr0")
 
-[node name="Pied6" type="MeshInstance3D" parent="." unique_id=474656806]
+[node name="Pied6" type="MeshInstance3D" parent="." unique_id=1067197157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0.35, -6.95)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("CylinderMesh_km1rt")
+mesh = SubResource("CylinderMesh_wv7te")
 
-[node name="Tabouret6" type="StaticBody3D" parent="." unique_id=1587959601]
+[node name="Tabouret6" type="StaticBody3D" parent="." unique_id=2031944898]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0.74, -6.95)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Tabouret6" unique_id=404620584]
+[node name="Forme" type="MeshInstance3D" parent="Tabouret6" unique_id=435356415]
 material_override = SubResource("StandardMaterial3D_ba0xa")
-mesh = SubResource("CylinderMesh_2xrxg")
+mesh = SubResource("CylinderMesh_l1dt4")
 
-[node name="Collision" type="CollisionShape3D" parent="Tabouret6" unique_id=1565241059]
-shape = SubResource("CylinderShape3D_k3qdx")
+[node name="Collision" type="CollisionShape3D" parent="Tabouret6" unique_id=692771866]
+shape = SubResource("CylinderShape3D_8vsyr")
 
-[node name="Appui_gauche" type="Node3D" parent="." unique_id=277678124]
+[node name="Appui_gauche" type="Node3D" parent="." unique_id=1623866177]
 transform = Transform3D(0.9545877, 0, 0.29793027, 0, 1.0000001, 0, -0.29793027, 0, 0.9545877, -4.14996, 0, -11.135612)
 
-[node name="Machine_a_pate" type="Node3D" parent="Appui_gauche" unique_id=931633691]
-script = ExtResource("1_uv6oy")
+[node name="Machine_a_pate" type="Node3D" parent="Appui_gauche" unique_id=125590864]
+script = ExtResource("3_cfo1h")
 
-[node name="Caisson" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=1919922707]
+[node name="Caisson" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=1569988097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0.45)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Caisson" unique_id=470825414]
+[node name="Forme" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Caisson" unique_id=1444845174]
 material_override = SubResource("StandardMaterial3D_u26ch")
-mesh = SubResource("BoxMesh_3wegf")
+mesh = SubResource("BoxMesh_at3be")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Caisson" unique_id=1039415614]
-shape = SubResource("BoxShape3D_v8v03")
+[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Caisson" unique_id=181364275]
+shape = SubResource("BoxShape3D_xi62k")
 
-[node name="Cuve" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate" unique_id=180629529]
+[node name="Cuve" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate" unique_id=1933600466]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0.47)
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("CylinderMesh_xbn68")
+mesh = SubResource("CylinderMesh_5la3i")
 
-[node name="Tremie" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=1710164866]
+[node name="Tremie" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=124273260]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.3, 1)
 collision_layer = 2
 collision_mask = 0
-script = ExtResource("2_eg41y")
+script = ExtResource("2_3mx2f")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Tremie" unique_id=1687724047]
-shape = SubResource("BoxShape3D_2oxr0")
+[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Tremie" unique_id=134197753]
+shape = SubResource("BoxShape3D_tp74h")
 
-[node name="Bac" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Tremie" unique_id=1039898174]
+[node name="Bac" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Tremie" unique_id=900428373]
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_wv7te")
+mesh = SubResource("BoxMesh_ysoro")
 
-[node name="Ouverture" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Tremie" unique_id=475795646]
+[node name="Ouverture" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Tremie" unique_id=2020855920]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.01)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("BoxMesh_l1dt4")
+mesh = SubResource("BoxMesh_bx8je")
 
-[node name="Legende_tremie" type="Label3D" parent="Appui_gauche/Machine_a_pate" unique_id=1615733536]
+[node name="Legende_tremie" type="Label3D" parent="Appui_gauche/Machine_a_pate" unique_id=381164079]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.3, 1.12)
 pixel_size = 0.0015625
 shaded = true
@@ -1535,317 +1639,317 @@ text = "ALGUES"
 font_size = 64
 outline_size = 0
 
-[node name="Vitre" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate" unique_id=1104482914]
+[node name="Vitre" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate" unique_id=785867925]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.6, 0.905)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("BoxMesh_8vsyr")
+mesh = SubResource("BoxMesh_2rjxd")
 
-[node name="Etat" type="Label3D" parent="Appui_gauche/Machine_a_pate" unique_id=764536113]
+[node name="Etat" type="Label3D" parent="Appui_gauche/Machine_a_pate" unique_id=388086208]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.6, 0.925)
 pixel_size = 0.001015625
 modulate = Color(0.45, 1, 0.45, 1)
 font_size = 64
 outline_size = 0
 
-[node name="Commande" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=137771007]
+[node name="Commande" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=1934634040]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.18, 0.94)
 collision_layer = 2
 collision_mask = 0
-script = ExtResource("2_eg41y")
+script = ExtResource("2_3mx2f")
 
-[node name="Boitier" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=1711004433]
+[node name="Boitier" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=214924436]
 material_override = SubResource("StandardMaterial3D_u26ch")
-mesh = SubResource("BoxMesh_at3be")
+mesh = SubResource("BoxMesh_bjmc2")
 
-[node name="Touche" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=1556218359]
+[node name="Touche" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=753828012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
 material_override = SubResource("StandardMaterial3D_rxky6")
-mesh = SubResource("BoxMesh_xi62k")
+mesh = SubResource("BoxMesh_55jt5")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=1950504683]
-shape = SubResource("BoxShape3D_5la3i")
+[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=1262390792]
+shape = SubResource("BoxShape3D_qr2vc")
 
-[node name="Voyant" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=784718336]
+[node name="Voyant" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Commande" unique_id=2084382737]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, 0)
-material_override = SubResource("StandardMaterial3D_5ebsx")
-mesh = SubResource("BoxMesh_tp74h")
-script = ExtResource("3_3mx2f")
+material_override = SubResource("StandardMaterial3D_agrea")
+mesh = SubResource("BoxMesh_4e8ov")
+script = ExtResource("4_t0fm3")
 vert = SubResource("StandardMaterial3D_4voe8")
-orange = SubResource("StandardMaterial3D_5ebsx")
+orange = SubResource("StandardMaterial3D_agrea")
 rouge = SubResource("StandardMaterial3D_fpohj")
 
-[node name="Sortie" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=1944054371]
+[node name="Sortie" type="StaticBody3D" parent="Appui_gauche/Machine_a_pate" unique_id=1373281667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.86, 1.06)
 collision_layer = 2
 collision_mask = 0
-script = ExtResource("2_eg41y")
+script = ExtResource("2_3mx2f")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Sortie" unique_id=863726903]
-shape = SubResource("BoxShape3D_ysoro")
+[node name="Collision" type="CollisionShape3D" parent="Appui_gauche/Machine_a_pate/Sortie" unique_id=1237466033]
+shape = SubResource("BoxShape3D_8p8pf")
 
-[node name="Plateau" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Sortie" unique_id=1438968279]
+[node name="Plateau" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Sortie" unique_id=45543398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_bx8je")
+mesh = SubResource("BoxMesh_lwafo")
 
-[node name="Portion" type="Node3D" parent="Appui_gauche/Machine_a_pate/Sortie" unique_id=1715224095]
+[node name="Portion" type="Node3D" parent="Appui_gauche/Machine_a_pate/Sortie" unique_id=1382434791]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.084, 0)
 
-[node name="Assiette" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Sortie/Portion" unique_id=1206208844]
+[node name="Assiette" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Sortie/Portion" unique_id=1647010777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("CylinderMesh_2rjxd")
+mesh = SubResource("CylinderMesh_wjlcg")
 
-[node name="Pate" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Sortie/Portion" unique_id=1182604952]
+[node name="Pate" type="MeshInstance3D" parent="Appui_gauche/Machine_a_pate/Sortie/Portion" unique_id=1711372686]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
-mesh = SubResource("CylinderMesh_8p8pf")
+material_override = SubResource("StandardMaterial3D_hbseb")
+mesh = SubResource("CylinderMesh_ohhvg")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Appui_gauche/Machine_a_pate" unique_id=1080889188]
+[node name="Son" type="AudioStreamPlayer3D" parent="Appui_gauche/Machine_a_pate" unique_id=1284254712]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 1)
 max_distance = 14.0
 
-[node name="Moteur" type="AudioStreamPlayer3D" parent="Appui_gauche/Machine_a_pate" unique_id=195275377]
+[node name="Moteur" type="AudioStreamPlayer3D" parent="Appui_gauche/Machine_a_pate" unique_id=616060564]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1)
 volume_db = -10.0
 max_distance = 14.0
 
-[node name="Passe_plat" type="Node3D" parent="." unique_id=1455291837]
+[node name="Passe_plat" type="Node3D" parent="." unique_id=906884857]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.06, -7.85)
-script = ExtResource("4_cfo1h")
+script = ExtResource("5_ur23o")
 
-[node name="Tapis" type="MeshInstance3D" parent="Passe_plat" unique_id=212010376]
+[node name="Tapis" type="MeshInstance3D" parent="Passe_plat" unique_id=217541630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("BoxMesh_lwafo")
+mesh = SubResource("BoxMesh_x81ts")
 
-[node name="Commande" type="StaticBody3D" parent="Passe_plat" unique_id=180069801]
+[node name="Commande" type="StaticBody3D" parent="Passe_plat" unique_id=1973495512]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 collision_layer = 2
 collision_mask = 0
-script = ExtResource("2_eg41y")
+script = ExtResource("2_3mx2f")
 
-[node name="Collision" type="CollisionShape3D" parent="Passe_plat/Commande" unique_id=692098852]
-shape = SubResource("BoxShape3D_wjlcg")
+[node name="Collision" type="CollisionShape3D" parent="Passe_plat/Commande" unique_id=955494982]
+shape = SubResource("BoxShape3D_o66ad")
 
-[node name="Portions" type="Node3D" parent="Passe_plat" unique_id=1436627219]
+[node name="Portions" type="Node3D" parent="Passe_plat" unique_id=1605163463]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.013, 0)
 
-[node name="Portion" type="Node3D" parent="Passe_plat/Portions" unique_id=944850835]
+[node name="Portion" type="Node3D" parent="Passe_plat/Portions" unique_id=1209859968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0.15)
 
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion" unique_id=683134781]
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion" unique_id=1406673636]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("CylinderMesh_qdsdi")
-
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion" unique_id=741663613]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
-mesh = SubResource("CylinderMesh_h35xb")
-
-[node name="Portion2" type="Node3D" parent="Passe_plat/Portions" unique_id=2004090667]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, 0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion2" unique_id=1163457044]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("CylinderMesh_pttm3")
-
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion2" unique_id=2093151187]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
-mesh = SubResource("CylinderMesh_hbseb")
-
-[node name="Portion3" type="Node3D" parent="Passe_plat/Portions" unique_id=673331451]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0, 0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion3" unique_id=1125176049]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("CylinderMesh_ohhvg")
-
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion3" unique_id=2000086406]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
-mesh = SubResource("CylinderMesh_x81ts")
-
-[node name="Portion4" type="Node3D" parent="Passe_plat/Portions" unique_id=163334414]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion4" unique_id=802671370]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("CylinderMesh_o66ad")
-
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion4" unique_id=1696056527]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
 mesh = SubResource("CylinderMesh_8o7ij")
 
-[node name="Portion5" type="Node3D" parent="Passe_plat/Portions" unique_id=195787840]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, -0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion5" unique_id=1614249404]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-material_override = SubResource("StandardMaterial3D_r12tf")
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion" unique_id=2021310148]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
 mesh = SubResource("CylinderMesh_04fpy")
 
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion5" unique_id=433149291]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
+[node name="Portion2" type="Node3D" parent="Passe_plat/Portions" unique_id=1086704603]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, 0.15)
+
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion2" unique_id=356301336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+material_override = SubResource("StandardMaterial3D_r12tf")
 mesh = SubResource("CylinderMesh_81cfy")
 
-[node name="Portion6" type="Node3D" parent="Passe_plat/Portions" unique_id=2070989106]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, -0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion6" unique_id=1502321494]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-material_override = SubResource("StandardMaterial3D_r12tf")
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion2" unique_id=1178206845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
 mesh = SubResource("CylinderMesh_5jyy3")
 
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion6" unique_id=1952934201]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
+[node name="Portion3" type="Node3D" parent="Passe_plat/Portions" unique_id=1997821911]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0, 0.15)
+
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion3" unique_id=1309464591]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+material_override = SubResource("StandardMaterial3D_r12tf")
 mesh = SubResource("CylinderMesh_oye3b")
 
-[node name="Portion7" type="Node3D" parent="Passe_plat/Portions" unique_id=1233567705]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0, -0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion7" unique_id=982675769]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
-material_override = SubResource("StandardMaterial3D_r12tf")
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion3" unique_id=1814567867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
 mesh = SubResource("CylinderMesh_2fcrg")
 
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion7" unique_id=1796265253]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
-mesh = SubResource("CylinderMesh_mrva3")
+[node name="Portion4" type="Node3D" parent="Passe_plat/Portions" unique_id=1879087121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0.15)
 
-[node name="Portion8" type="Node3D" parent="Passe_plat/Portions" unique_id=1935347593]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, -0.15)
-
-[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion8" unique_id=1621082303]
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion4" unique_id=1107642457]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
 material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("CylinderMesh_mrva3")
+
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion4" unique_id=1113353822]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
 mesh = SubResource("CylinderMesh_3m2ti")
 
-[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion8" unique_id=1006921307]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
-material_override = SubResource("StandardMaterial3D_4e8ov")
+[node name="Portion5" type="Node3D" parent="Passe_plat/Portions" unique_id=881943990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, -0.15)
+
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion5" unique_id=696885898]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+material_override = SubResource("StandardMaterial3D_r12tf")
 mesh = SubResource("CylinderMesh_631u2")
 
-[node name="Appui_droite" type="Node3D" parent="." unique_id=896635715]
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion5" unique_id=1822184405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
+mesh = SubResource("CylinderMesh_rx2im")
+
+[node name="Portion6" type="Node3D" parent="Passe_plat/Portions" unique_id=1986464990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, -0.15)
+
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion6" unique_id=591264909]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("CylinderMesh_2eid6")
+
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion6" unique_id=949636266]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
+mesh = SubResource("CylinderMesh_mjt8c")
+
+[node name="Portion7" type="Node3D" parent="Passe_plat/Portions" unique_id=1124707048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0, -0.15)
+
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion7" unique_id=707338469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("CylinderMesh_md1rx")
+
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion7" unique_id=1621407651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
+mesh = SubResource("CylinderMesh_c1dim")
+
+[node name="Portion8" type="Node3D" parent="Passe_plat/Portions" unique_id=93062104]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, -0.15)
+
+[node name="Assiette" type="MeshInstance3D" parent="Passe_plat/Portions/Portion8" unique_id=559517033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+material_override = SubResource("StandardMaterial3D_r12tf")
+mesh = SubResource("CylinderMesh_f2psv")
+
+[node name="Pate" type="MeshInstance3D" parent="Passe_plat/Portions/Portion8" unique_id=576381894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("StandardMaterial3D_hbseb")
+mesh = SubResource("CylinderMesh_q17fo")
+
+[node name="Appui_droite" type="Node3D" parent="." unique_id=1913065607]
 transform = Transform3D(0.9545877, 0, -0.2979302, 0, 1.0000001, 0, 0.2979302, 0, 0.9545877, 4.4363365, 0, -11.046232)
 
-[node name="Plan_de_travail" type="StaticBody3D" parent="Appui_droite" unique_id=669764055]
+[node name="Plan_de_travail" type="StaticBody3D" parent="Appui_droite" unique_id=1054028121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0.35)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Appui_droite/Plan_de_travail" unique_id=1339979313]
+[node name="Forme" type="MeshInstance3D" parent="Appui_droite/Plan_de_travail" unique_id=1666644201]
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_rx2im")
+mesh = SubResource("BoxMesh_f7xe3")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_droite/Plan_de_travail" unique_id=1871739486]
-shape = SubResource("BoxShape3D_2eid6")
+[node name="Collision" type="CollisionShape3D" parent="Appui_droite/Plan_de_travail" unique_id=1352866610]
+shape = SubResource("BoxShape3D_hiyxu")
 
-[node name="Etagere" type="MeshInstance3D" parent="Appui_droite" unique_id=184196910]
+[node name="Etagere" type="MeshInstance3D" parent="Appui_droite" unique_id=863166016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0.175)
 material_override = SubResource("StandardMaterial3D_r12tf")
-mesh = SubResource("BoxMesh_mjt8c")
+mesh = SubResource("BoxMesh_g52gu")
 
-[node name="Boitier" type="MeshInstance3D" parent="." unique_id=2048334047]
+[node name="Boitier" type="MeshInstance3D" parent="." unique_id=1042561633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, -3.4)
 material_override = SubResource("StandardMaterial3D_sph3q")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_md1rx")
+mesh = SubResource("BoxMesh_6o3j7")
 
-[node name="Tube" type="MeshInstance3D" parent="." unique_id=1580002422]
+[node name="Tube" type="MeshInstance3D" parent="." unique_id=1575854965]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, -3.4)
 material_override = SubResource("StandardMaterial3D_opnfs")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_c1dim")
+mesh = SubResource("BoxMesh_5q6gc")
 
-[node name="Lampe" type="OmniLight3D" parent="." unique_id=434743614]
+[node name="Lampe" type="OmniLight3D" parent="." unique_id=322741731]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, -3.4)
 light_color = Color(1, 0.7, 0.38, 1)
 light_energy = 1.3
 shadow_enabled = true
 omni_range = 7.0
 
-[node name="Boitier2" type="MeshInstance3D" parent="." unique_id=1472132099]
+[node name="Boitier2" type="MeshInstance3D" parent="." unique_id=802402759]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.95, -6.8)
 material_override = SubResource("StandardMaterial3D_sph3q")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_f2psv")
+mesh = SubResource("BoxMesh_b0m1d")
 
-[node name="Tube2" type="MeshInstance3D" parent="." unique_id=1557097795]
+[node name="Tube2" type="MeshInstance3D" parent="." unique_id=2015215420]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.9, -6.8)
 material_override = SubResource("StandardMaterial3D_opnfs")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_q17fo")
+mesh = SubResource("BoxMesh_wgnul")
 
-[node name="Lampe2" type="OmniLight3D" parent="." unique_id=829139435]
+[node name="Lampe2" type="OmniLight3D" parent="." unique_id=1615979200]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.65, -6.8)
 light_color = Color(1, 0.7, 0.38, 1)
 light_energy = 1.4
 shadow_enabled = true
 omni_range = 7.0
 
-[node name="Boitier3" type="MeshInstance3D" parent="." unique_id=1976269998]
+[node name="Boitier3" type="MeshInstance3D" parent="." unique_id=520873157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, -9.9)
 material_override = SubResource("StandardMaterial3D_sph3q")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_f7xe3")
+mesh = SubResource("BoxMesh_vvo7h")
 
-[node name="Tube3" type="MeshInstance3D" parent="." unique_id=2075849954]
+[node name="Tube3" type="MeshInstance3D" parent="." unique_id=1212237053]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, -9.9)
 material_override = SubResource("StandardMaterial3D_opnfs")
 cast_shadow = 0
-mesh = SubResource("BoxMesh_hiyxu")
+mesh = SubResource("BoxMesh_k0ghl")
 
-[node name="Lampe3" type="OmniLight3D" parent="." unique_id=362582496]
+[node name="Lampe3" type="OmniLight3D" parent="." unique_id=302622011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, -9.9)
 light_color = Color(1, 0.7, 0.38, 1)
 omni_range = 6.5
 
-[node name="Secours" type="Node3D" parent="." unique_id=389561321]
+[node name="Secours" type="Node3D" parent="." unique_id=968572456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, -5)
-script = ExtResource("5_t0fm3")
+script = ExtResource("6_3a3ns")
 
-[node name="Socle" type="MeshInstance3D" parent="Secours" unique_id=375617992]
+[node name="Socle" type="MeshInstance3D" parent="Secours" unique_id=1453066918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("BoxMesh_g52gu")
+mesh = SubResource("BoxMesh_8m0ne")
 
-[node name="Ampoule" type="MeshInstance3D" parent="Secours" unique_id=1152168432]
+[node name="Ampoule" type="MeshInstance3D" parent="Secours" unique_id=672894558]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
 material_override = SubResource("StandardMaterial3D_fpohj")
 cast_shadow = 0
-mesh = SubResource("CylinderMesh_6o3j7")
+mesh = SubResource("CylinderMesh_gpk3w")
 
-[node name="Lampe" type="OmniLight3D" parent="Secours" unique_id=1346137209]
+[node name="Lampe" type="OmniLight3D" parent="Secours" unique_id=46042899]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 visible = false
 light_color = Color(1, 0.1, 0.05, 1)
 omni_range = 7.0
 
-[node name="Secours2" type="Node3D" parent="." unique_id=323207023]
+[node name="Secours2" type="Node3D" parent="." unique_id=593750312]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, -9)
-script = ExtResource("5_t0fm3")
+script = ExtResource("6_3a3ns")
 
-[node name="Socle" type="MeshInstance3D" parent="Secours2" unique_id=553843838]
+[node name="Socle" type="MeshInstance3D" parent="Secours2" unique_id=189639589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
 material_override = SubResource("StandardMaterial3D_sph3q")
-mesh = SubResource("BoxMesh_5q6gc")
+mesh = SubResource("BoxMesh_w6w3w")
 
-[node name="Ampoule" type="MeshInstance3D" parent="Secours2" unique_id=1696531755]
+[node name="Ampoule" type="MeshInstance3D" parent="Secours2" unique_id=630810996]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
 material_override = SubResource("StandardMaterial3D_fpohj")
 cast_shadow = 0
-mesh = SubResource("CylinderMesh_b0m1d")
+mesh = SubResource("CylinderMesh_vg6pb")
 
-[node name="Lampe" type="OmniLight3D" parent="Secours2" unique_id=1072350057]
+[node name="Lampe" type="OmniLight3D" parent="Secours2" unique_id=1895608536]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 visible = false
 light_color = Color(1, 0.1, 0.05, 1)

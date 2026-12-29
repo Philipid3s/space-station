@@ -40,7 +40,18 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - Chaque étage a une vanne générale dans la colonne, ouverte au départ. Fermée, l'eau n'arrive plus dans aucune pièce de l'étage.
 - Les bacs d'algues et la machine à pâte s'en servent. Sans eau, les bacs arrêtent de pousser et la machine refuse de démarrer. Une réserve d'eau propre vide a le même effet qu'une vanne fermée.
 - Rien ne remplit encore la réserve : la glace arrive à l'étape 5.
-- Prévu avec l'usure (étape 7) : une fuite dans une pièce s'arrête quand on ferme la vanne de son étage, et il faut la fermer avant de souder.
+
+## Fuites
+
+Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dans « fuites ».
+
+- De temps en temps, un raccord lâche dans une pièce au hasard. La première fuite arrive entre 2 min 30 et 4 minutes après le début, puis il se passe 6 à 10 minutes entre une réparation et la fuite suivante : deux ou trois par journée.
+- Il n'y a qu'une fuite à la fois, et jamais deux de suite dans la même pièce si une autre est possible.
+- Elle vide la réserve d'eau propre : 45 litres par heure de la station, soit la réserve de départ en moins de 5 minutes réelles.
+- Fermer la vanne de l'étage arrête l'eau, mais aussi les bacs et la machine à pâte de cet étage. Les tuyaux d'une pièce sans eau ne lâchent pas.
+- La soudure n'est possible que si l'eau ne coule plus. Elle demande 4 secondes, mains libres, et garde son avancement si le joueur s'interrompt.
+- Rouvrir la vanne avant la fin fait couler la fuite de nouveau. Réparée, rien ne rouvre la vanne à la place du joueur.
+- L'alarme s'entend partout tant que l'eau se perd. Chaque vanne affiche l'étage qui fuit, et l'écran des alertes du bureau donne la pièce.
 
 ## Air
 

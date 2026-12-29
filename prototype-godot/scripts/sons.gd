@@ -25,6 +25,49 @@ static func moteur() -> AudioStreamWAV:
 	return son
 
 
+## Sirène à deux tons, deux fois.
+static func alarme() -> AudioStreamWAV:
+	return _notes("alarme", [740.0, 520.0, 740.0, 520.0], 0.25)
+
+
+## Sifflement de l'eau qui s'échappe, en boucle.
+static func jet() -> AudioStreamWAV:
+	return _souffle("jet", 1.0, 0.35)
+
+
+## Grésillement de la soudure, en boucle.
+static func soudure() -> AudioStreamWAV:
+	return _souffle("soudure", 0.5, 1.0)
+
+
+## Bruit en boucle. « vif » : 1 pour un crépitement, près de 0 pour un souffle sourd.
+static func _souffle(nom: String, duree: float, vif: float) -> AudioStreamWAV:
+	if _faits.has(nom):
+		return _faits[nom]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 7
+	var nombre: int = roundi(duree * FREQUENCE)
+	var donnees: PackedByteArray = []
+	donnees.resize(nombre * 2)
+	var valeur: float = 0.0
+	for i: int in nombre:
+		valeur = lerpf(valeur, hasard.randf_range(-1.0, 1.0), vif)
+		donnees.encode_s16(i * 2, roundi(valeur * 7000.0))
+	var son: AudioStreamWAV = _wav(donnees)
+	son.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	son.loop_end = nombre
+	_faits[nom] = son
+	return son
+
+
+static func _wav(donnees: PackedByteArray) -> AudioStreamWAV:
+	var son: AudioStreamWAV = AudioStreamWAV.new()
+	son.format = AudioStreamWAV.FORMAT_16_BITS
+	son.mix_rate = FREQUENCE
+	son.data = donnees
+	return son
+
+
 static func _notes(nom: String, hauteurs: Array, duree: float, fondu: bool = true) -> AudioStreamWAV:
 	if _faits.has(nom):
 		return _faits[nom]
@@ -37,9 +80,6 @@ static func _notes(nom: String, hauteurs: Array, duree: float, fondu: bool = tru
 			var onde: float = sin(TAU * hauteurs[n] * t) + 0.4 * sin(TAU * 2.0 * hauteurs[n] * t)
 			var volume: float = sin(PI * i / par_note) if fondu else 1.0
 			donnees.encode_s16((n * par_note + i) * 2, roundi(onde * volume * 9000.0))
-	var son: AudioStreamWAV = AudioStreamWAV.new()
-	son.format = AudioStreamWAV.FORMAT_16_BITS
-	son.mix_rate = FREQUENCE
-	son.data = donnees
+	var son: AudioStreamWAV = _wav(donnees)
 	_faits[nom] = son
 	return son

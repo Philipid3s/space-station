@@ -13,6 +13,7 @@ const RESERVE_BASSE: float = 0.2
 @export var numero: int = 1
 
 var _simulation: Simulation
+var _fuites: Fuites
 var _noms: Dictionary[String, String] = {}
 var _attente: float = 0.0
 
@@ -21,8 +22,9 @@ var _attente: float = 0.0
 
 
 ## « noms » : identifiant de pièce -> nom affiché.
-func relier(simulation: Simulation, noms: Dictionary[String, String]) -> void:
+func relier(simulation: Simulation, noms: Dictionary[String, String], fuites: Fuites) -> void:
 	_simulation = simulation
+	_fuites = fuites
 	_noms = noms
 	_afficher()
 
@@ -63,6 +65,8 @@ func _afficher() -> void:
 
 func _alertes() -> PackedStringArray:
 	var liste: PackedStringArray = []
+	if _fuites.piece != "":
+		liste.append_array(["Fuite d'eau :", _noms[_fuites.piece]])
 	if not _simulation.reacteur_actif:
 		liste.append("Réacteur arrêté")
 	if not _simulation.air_respirable():

@@ -26,6 +26,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("couverture", Color(0.34, 0.13, 0.09), 0.0, 0.95, 1.6)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
 	_vitre("vitre", Color(0.55, 0.75, 0.70, 0.16))
+	_vitre("eau", Color(0.45, 0.65, 0.75, 0.5))
 	_lumineux("neon_blanc", Color(0.85, 0.95, 1.0), 3.0)
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_lumineux("algues", Color(0.10, 0.42, 0.12), 0.45)
@@ -346,6 +347,44 @@ func son(parent: Node3D, nom: String, position: Vector3, volume: float) -> void:
 	lecteur.volume_db = volume
 	lecteur.max_distance = 14.0
 	parent.add_child(lecteur)
+
+
+## Tuyau vertical plaqué contre un mur, avec un raccord qui peut fuir. « appui » : repère au sol
+## contre le mur, +Z vers la pièce.
+func point_fuite(appui: Node3D) -> void:
+	var p: PointFuite = PointFuite.new()
+	p.name = "Point_fuite"
+	appui.add_child(p)
+	cylindre(p, "Tuyau", 0.05, gabarit["hauteur"], Vector3(0, float(gabarit["hauteur"]) / 2.0, 0.08), "tuyau", false)
+	cylindre(p, "Raccord", 0.085, 0.18, Vector3(0, 1.2, 0.08), "bleu", false)
+	var forme: BoxShape3D = BoxShape3D.new()
+	forme.size = Vector3(0.45, 0.6, 0.3)
+	commande(p, "Commande", Transform3D(Basis.IDENTITY, Vector3(0, 1.2, 0.16)), forme)
+	var goutte: SphereMesh = SphereMesh.new()
+	goutte.radius = 0.018
+	goutte.height = 0.036
+	goutte.radial_segments = 6
+	goutte.rings = 3
+	goutte.material = matiere("eau")
+	var jet: CPUParticles3D = CPUParticles3D.new()
+	jet.name = "Jet"
+	jet.position = Vector3(0, 1.2, 0.16)
+	jet.mesh = goutte
+	jet.emitting = false
+	jet.amount = 120
+	jet.lifetime = 0.6
+	jet.direction = Vector3(0, 0.25, 1)
+	jet.spread = 14.0
+	jet.initial_velocity_min = 1.4
+	jet.initial_velocity_max = 2.4
+	p.add_child(jet)
+	var flaque: Node3D = Node3D.new()
+	flaque.name = "Flaque"
+	flaque.position = Vector3(0, 0.006, 0.8)
+	flaque.visible = false
+	p.add_child(flaque)
+	cylindre(flaque, "Eau", 0.75, 0.008, Vector3.ZERO, "eau", false)
+	son(p, "Son", Vector3(0, 1.2, 0.2), 0.0)
 
 
 ## Assiette de pâte, posée à l'origine du nœud rendu.

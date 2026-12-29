@@ -114,6 +114,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_marcher(delta)
 	_viser()
+	if cible != null and Input.is_action_pressed("interagir"):
+		cible.maintenir(delta)
 
 
 func _marcher(delta: float) -> void:

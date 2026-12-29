@@ -14,6 +14,10 @@ const TROU_ASCENSEUR: Rect2 = Rect2(-1.65, -1.08, 2.09, 2.23)
 const TROU_ECHELLE_PLAFOND: Rect2 = Rect2(0.46, -1.15, 1.29, 2.3)
 ## En haut, l'échelle garde un palier devant l'ouverture.
 const TROU_ECHELLE_SOL: Rect2 = Rect2(0.46, -1.15, 1.29, 1.15)
+## Raccord qui peut fuir dans chaque module : [côté du contour, distance au milieu du mur], voir _appui.
+const POINTS_FUITE: Dictionary[String, Array] = {
+	"culture": [0, -3.0], "cuisine": [0, -4.9], "technique": [4, 2.5], "sanitaire": [0, -1.3],
+	"controle": [0, -2.2], "bureau": [4, 1.5], "chambre": [0, -1.2], "bras": [0, -3.0], "baie": [0, 0.6]}
 const X_ASCENSEUR: float = -0.6
 const X_ECHELLE: float = 1.1
 
@@ -206,6 +210,8 @@ func _vanne(r: Node3D, niveau: String, numero: int, pose: Transform3D) -> void:
 	a.texte(v, "Legende", "EAU", _pose(0.47, 1.35, -0.055), 0.12, POCHOIR)
 	a.texte(v, "Legende_etage", "NIVEAU %d" % numero, _pose(0.47, 1.24, -0.055), 0.06, POCHOIR)
 	a.texte(v, "Etat", "OUVERTE", _pose(0.47, 1.14, -0.055), 0.07, VERT)
+	var alerte: Label3D = a.texte(v, "Alerte", "", _pose(0.47, 1.55, -0.055), 0.08, Color(1.0, 0.25, 0.15))
+	alerte.shaded = false
 
 
 ## Façade d'un puits, percée d'une ouverture à chaque niveau.
@@ -325,6 +331,9 @@ func _echelle(r: Node3D, n: int, niveaux: Array) -> void:
 func _module(nom: String) -> Node3D:
 	var r: Node3D = _racine(nom.capitalize())
 	_atelier.coque(r, _modules["modules"][nom])
+	if POINTS_FUITE.has(nom):
+		var place: Array = POINTS_FUITE[nom]
+		_atelier.point_fuite(_appui(r, nom, "Appui_fuite", place[0], place[1]))
 	return r
 
 
@@ -864,6 +873,10 @@ func _station() -> Node3D:
 	monde.name = "Environnement"
 	monde.environment = env
 	s.add_child(monde)
+	var alarme: AudioStreamPlayer = AudioStreamPlayer.new()
+	alarme.name = "Alarme"
+	alarme.volume_db = -8.0
+	s.add_child(alarme)
 	var joueur: Node3D = (load("res://scenes/joueur.tscn") as PackedScene).instantiate()
 	joueur.position = Vector3(0, float(_modules["colonne"]["niveaux"]["haut"]) + 0.05, -1.9)
 	s.add_child(joueur)

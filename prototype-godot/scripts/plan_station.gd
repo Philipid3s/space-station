@@ -89,6 +89,11 @@ func brancher(piece: Dictionary) -> String:
 	return ""
 
 
+## Numéro affiché de l'étage d'une pièce : 0 pour le plus bas.
+func numero_niveau(id: String) -> int:
+	return (pieces[COLONNE]["niveaux"] as Dictionary).keys().find(niveaux[id])
+
+
 func est_libre(piece: String, raccord: String) -> bool:
 	return not branchements.has(_cle(piece, raccord))
 

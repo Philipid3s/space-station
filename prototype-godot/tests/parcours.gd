@@ -19,6 +19,8 @@ func _initialize() -> void:
 	await _attendre(0.5)
 	_joueur = _station.get_node("Joueur")
 	_ascenseur = _station.get_node("colonne/Ascenseur")
+	# Aucune fuite au hasard pendant la visite : la partie « fuites » les déclenche elle-même.
+	_station.fuites.attente = INF
 	# « -- visite », « -- algues » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
 	var parties: PackedStringArray = OS.get_cmdline_user_args()
 	if parties.is_empty() or "visite" in parties:
@@ -27,6 +29,8 @@ func _initialize() -> void:
 		await _couper_le_courant()
 	if parties.is_empty() or "algues" in parties:
 		await _faire_une_portion()
+	if parties.is_empty() or "fuites" in parties:
+		await _reparer_les_fuites()
 	if parties.is_empty() or "coupures" in parties:
 		await _essayer_les_coupures()
 	if parties.is_empty() or "etage" in parties:
@@ -276,6 +280,45 @@ func _faire_une_portion() -> void:
 	s.ouvrir_vanne("haut")
 	await _attendre(2.0)
 	_verifier(jeune.pousse > avant, "la pousse reprend avec l'eau")
+
+
+## Une fuite dans chaque pièce : l'eau se perd, la vanne de l'étage l'arrête, puis le joueur soude.
+func _reparer_les_fuites() -> void:
+	var s: Simulation = _station.simulation
+	var f: Fuites = _station.fuites
+	var points: Array[Node] = _station.find_children("*", "PointFuite", true, false)
+	_verifier(points.size() == _station.plan.pieces.size() - 1, "chaque pièce a un point de fuite")
+	for point: Node3D in points:
+		var id: String = _station.get_path_to(point).get_name(0)
+		var niveau: String = _station.plan.niveaux[id]
+		var vanne: Interactif = _station.get_node("colonne/Vanne_%d/Commande" % _station.plan.numero_niveau(id))
+		var raccord: Interactif = point.get_node("Commande")
+		_joueur.echelle = null
+		_joueur.global_position = point.global_transform * Vector3(0, 0.05, 1.7)
+		await _attendre(0.3)
+		await _aller([point.global_transform * Vector3(0, 0, 1.2)])
+		f.declencher(id)
+		var avant: float = s.reserves["eau_propre"]
+		await _attendre(1.0)
+		_verifier(s.reserves["eau_propre"] < avant - 0.5, "%s : la fuite vide la réserve" % id)
+		_regarder(raccord.global_position)
+		await _appuyer("interagir", 5.0)
+		_verifier(f.piece == id and f.soudure == 0.0, "%s : pas de soudure tant que l'eau coule" % id)
+
+		var y: float = vanne.global_position.y - 1.25
+		_joueur.global_position = Vector3(-0.85, y + 0.05, 2.4)
+		await _attendre(0.3)
+		await _utiliser(vanne)
+		_verifier(not f.coule(), "%s : la vanne arrête la fuite" % id)
+		_joueur.global_position = point.global_transform * Vector3(0, 0.05, 1.2)
+		await _attendre(0.3)
+		_regarder(raccord.global_position)
+		await _appuyer("interagir", 2.0)
+		_verifier(f.piece == id and f.soudure > 0.3, "%s : relâcher la touche arrête la soudure" % id)
+		await _appuyer("interagir", 2.5)
+		_verifier(f.piece == "", "%s : la soudure répare la fuite" % id)
+		s.ouvrir_vanne(niveau)
+		f.attente = INF
 
 
 ## À chaque niveau : le tableau électrique éteint puis rallume l'étage, la vanne ferme puis rouvre l'eau.
