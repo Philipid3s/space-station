@@ -55,7 +55,7 @@ Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.
 - Il se recharge ensuite 4 heures dans le rack, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
 - L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.
-- L'oxygène s'affiche en heures d'air, jamais en kilogrammes : ce qui reste, sur ce que la réserve peut contenir. L'écran de l'électrolyseur ne le répète pas : il dit combien de jours d'air donnerait toute l'eau propre, « L'eau peut donner 203 jours d'air ».
+- L'oxygène s'affiche en heures d'air, jamais en kilogrammes : ce qui reste, sur ce que la réserve peut contenir. L'écran de l'électrolyseur ne le répète pas : il montre l'eau disponible, les jours d'air qu'elle donnerait en entier (« Oxygène à en tirer ») et l'hydrogène stocké. Il reste allumé sans courant.
 - Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
 - Il s'arrête seul quand la réserve d'oxygène est pleine. Après une coupure de courant, il faut le relancer.
 - Sans drone ni commande, l'eau finit par manquer, puis l'oxygène. Un voyage suffit à repartir.
@@ -176,8 +176,8 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 Vérifié par `test_air.gd`.
 
 - L'air de la station contient 21 % d'oxygène, comme sur Terre. Le joueur en consomme en continu.
-- L'oxygène de l'électrolyseur est stocké, comprimé, dans le réservoir du local technique. Sa jauge donne les heures d'air et la pression, 200 bars quand il est plein.
-- Le diffuseur d'air puise dans ce réservoir pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur peut l'arrêter.
+- L'oxygène de l'électrolyseur est stocké, comprimé, dans le réservoir du local technique. Son écran montre le niveau, les heures d'air et la pression, 200 bars quand il est plein. Il passe au rouge sous 20 %, et reste allumé sans courant.
+- Le diffuseur d'air puise dans ce réservoir pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur l'arrête avec un levier. Voyant vert : il marche. Rouge fixe : il est arrêté. Rouge clignotant : il manque de courant ou d'oxygène.
 - Sans diffuseur, faute de courant ou de réserve, le taux baisse d'un point toutes les 4 heures de la station : alerte sous 19,5 %, soit 6 heures (moins de 4 minutes réelles), et air irrespirable sous 16 %, soit 20 heures (plus de 12 minutes réelles). Dans une vraie station, ce serait beaucoup plus lent.
 - De retour, le diffuseur remonte le taux peu à peu, de plus de 2 points par heure.
 - L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Il reste allumé sans courant.
@@ -216,6 +216,7 @@ Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes e
 
 - Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, passage sur le générateur de secours quand ses lampes s'allument, air irrespirable, taux d'oxygène sous 19,5 % (redit chaque minute), réserve d'oxygène ou d'eau basse. Le taux d'oxygène en baisse s'affiche sans être dit.
 - Elle parle juste après l'alarme. Une fuite qui coule et l'air irrespirable sont répétés toutes les 20 secondes ; les autres alertes sont dites une seule fois.
+- Quand un vaisseau accepté s'arrime, elle annonce ses visiteurs au portail de sécurité. L'écran donne leur nombre et le nom du vaisseau.
 - Quand le joueur a fini de souder, elle annonce une fois la fin de l'alerte, après les alertes plus urgentes.
 - Deux annonces ne se chevauchent jamais : la plus urgente passe d'abord, dans l'ordre du fichier.
 - Les phrases sont des fichiers son livrés avec le jeu (`assets/voix/`) : le joueur n'a rien à installer. Elles sont fabriquées par `tools/voix.py`, sur GitHub, à partir des textes. L'eau restante est arrondie à 5 % vers le bas. Le texte s'affiche en même temps en haut de l'écran.

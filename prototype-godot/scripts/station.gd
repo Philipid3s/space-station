@@ -189,8 +189,12 @@ func _relier_arrimage() -> void:
 		await get_tree().create_timer(_appel.stream.get_length(), false).timeout
 		if arrimage.etat == Arrimage.Etat.APPEL:
 			_voix.annoncer("vaisseau", message))
+	arrimage.amarre.connect(func() -> void:
+		_voix.annoncer("portail", "%s : %d visiteur%s au portail de sécurité." % [
+			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]))
 	arrimage.parti.connect(func(accepte: bool) -> void:
 		_voix.annuler("vaisseau")
+		_voix.annuler("portail")
 		journal.ajouter(("%s repart, ventes : %d cr" % [arrimage.vaisseau, int(arrimage.ventes)]) if accepte
 			else "%s repart sans s'arrimer" % arrimage.vaisseau)
 		if accepte:

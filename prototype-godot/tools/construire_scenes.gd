@@ -241,14 +241,20 @@ func _tableau(r: Node3D, niveau: String, numero: int, pose: Transform3D) -> void
 	a.texte(t, "Legende", "DISJONCTEUR", _pose(0.13, 1.33, 0.17), 0.05, POCHOIR)
 	a.texte(t, "Legende_etage", "GÉNÉRAL", _pose(0.13, 1.2, 0.17), 0.05, POCHOIR)
 	var commande: Interactif = a.commande(t, "Commande", _pose(-0.2, 1.24, 0.16), _bloc(Vector3(0.3, 0.34, 0.24)))
-	a.boite(commande, "Socle", Vector3(0.14, 0.26, 0.04), Vector3(0, 0, 0.02), "sombre", false)
-	var levier: Node3D = _racine("Levier")
-	levier.position = Vector3(0, 0, 0.03)
-	commande.add_child(levier)
-	a.boite(levier, "Bras", Vector3(0.035, 0.035, 0.12), Vector3(0, 0, 0.06), "inox", false)
-	a.boite(levier, "Poignee", Vector3(0.1, 0.045, 0.045), Vector3(0, 0, 0.13), "jaune", false)
+	_levier(commande, Vector3.ZERO)
 	a.boite(commande, "Voyant_marche", Vector3(0.04, 0.04, 0.03), Vector3(0.11, 0.06, 0.01), "voyant_vert", false)
 	a.boite(commande, "Voyant_arret", Vector3(0.04, 0.04, 0.03), Vector3(0.11, -0.06, 0.01), "voyant_rouge", false)
+
+
+## Levier de marche et d'arrêt, à poser sur une face. « place » : son pied, +Z vers le joueur.
+func _levier(commande: Interactif, place: Vector3) -> void:
+	_atelier.boite(commande, "Socle", Vector3(0.14, 0.26, 0.04), place + Vector3(0, 0, 0.02), "sombre", false)
+	var levier: Levier = Levier.new()
+	levier.name = "Levier"
+	levier.position = place + Vector3(0, 0, 0.03)
+	commande.add_child(levier)
+	_atelier.boite(levier, "Bras", Vector3(0.035, 0.035, 0.12), Vector3(0, 0, 0.06), "inox", false)
+	_atelier.boite(levier, "Poignee", Vector3(0.1, 0.045, 0.045), Vector3(0, 0, 0.13), "jaune", false)
 
 
 ## Vanne générale d'eau d'un étage, montée sur un tuyau vertical. Origine : au sol, dans l'axe du
@@ -795,7 +801,18 @@ func _technique() -> Node3D:
 	var electrolyseur: ElectrolyseurVue = ElectrolyseurVue.new()
 	electrolyseur.name = "Electrolyse"
 	oxygene.add_child(electrolyseur)
-	_tableau_de_bord(electrolyseur, Vector3(1.25, 1.7, 0.74), 1.25, 0.71, Vector3(0.55, 0.85, 0.0))
+	_commande_machine(electrolyseur, Vector3(1.25, 1.7, 0.74), 0.71, Vector3(0.45, 0.6, 0.0))
+	var image: ImageElectrolyseur = ImageElectrolyseur.new()
+	image.name = "Ecran"
+	image.size = Vector2(760, 600)
+	_vue(electrolyseur, Vector2i(760, 600), image).disable_3d = true
+	_verre(electrolyseur, Vector2(0.95, 0.75), {"lueur": VERT, "balayage": 200.0})
+	# L'écran est encastré dans la face avant de la machine.
+	var facade: Node3D = _racine("Facade")
+	facade.position = Vector3(0, 1.2, 0.7)
+	electrolyseur.add_child(facade)
+	_cadre(facade, Vector2(1.05, 0.85), "faience")
+	(electrolyseur.get_node("Image") as Node3D).position += facade.position
 	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 1.87, 0.62), "faience")
 	# L'eau monte du fondoir et redescend dans l'électrolyseur.
 	_conduite_murale(r, "technique", [[3, -1.55], [2, 3.45]])
@@ -860,18 +877,16 @@ func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 	_enseigne(fond, "OXYGÈNE", _pose(0, 2.38, 0.9), "faience")
 	var jauge: ReservoirOxygene = ReservoirOxygene.new()
 	jauge.name = "Reservoir"
-	jauge.position = Vector3(0, 1.08, 0.9)
+	jauge.position = Vector3(0, 1.08, 0.94)
 	fond.add_child(jauge)
-	a.boite(jauge, "Boitier", Vector3(0.36, 0.98, 0.1), Vector3(0, 0, -0.03), "machine", false)
-	a.boite(jauge, "Vitre", Vector3(0.3, 0.92, 0.02), Vector3(0, 0, 0.025), "sombre", false)
-	a.texte(jauge, "Etat", "", _pose(0, 0.3, 0.04), 0.075, VERT).shaded = false
-	for barre: Array in [["Jauge", "voyant_vert", 0.04], ["Jauge_rouge", "voyant_rouge", 0.044]]:
-		var origine: Node3D = _racine(barre[0])
-		origine.position = Vector3(0, -0.42, barre[2])
-		jauge.add_child(origine)
-		a.boite(origine, "Barre", Vector3(0.12, 0.56, 0.004), Vector3(0, 0.28, 0), barre[1], false)
-	for k: int in 5:
-		a.boite(jauge, "Trait", Vector3(0.05, 0.008, 0.004), Vector3(-0.1, -0.42 + k * 0.14, 0.04), "faience", false)
+	# Le boîtier s'enfonce dans la cuve, qui est ronde.
+	a.boite(jauge, "Boitier", Vector3(0.58, 0.98, 0.24), Vector3(0, 0, -0.12), "machine", false)
+	_cadre(jauge, Vector2(0.6, 1.0), "faience")
+	var niveau: ImageReservoir = ImageReservoir.new()
+	niveau.name = "Ecran"
+	niveau.size = Vector2(400, 720)
+	_vue(jauge, Vector2i(400, 720), niveau).disable_3d = true
+	_verre(jauge, Vector2(0.5, 0.9), {"lueur": VERT, "balayage": 240.0})
 
 	var mur: Node3D = _appui(r, "technique", "Appui_diffuseur", 2, -2.15)
 	a.boite(mur, "Diffuseur", Vector3(1.2, 1.0, 0.6), Vector3(0, 0.5, 0.3), "machine")
@@ -880,7 +895,15 @@ func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 	var diffuseur: DiffuseurVue = DiffuseurVue.new()
 	diffuseur.name = "Diffusion"
 	mur.add_child(diffuseur)
-	_tableau_de_bord(diffuseur, Vector3(1.2, 1.0, 0.64), 0.72, 0.61, Vector3(0.52, 0.72, 0.0))
+	# Un levier et deux voyants : les chiffres sont sur l'écran au-dessus.
+	a.boite(diffuseur, "Platine", Vector3(0.8, 0.4, 0.02), Vector3(0, 0.72, 0.61), "sombre", false)
+	var commande: Interactif = a.commande(diffuseur, "Commande", _pose(0, 0.5, 0.32), _bloc(Vector3(1.2, 1.0, 0.64)))
+	_levier(commande, Vector3(-0.22, 0.22, 0.3))
+	for voyant: Array in [["Voyant_marche", "MARCHE", 0.08, "voyant_vert"], ["Voyant_arret", "ARRÊT", -0.08, "voyant_rouge"]]:
+		a.boite(commande, "Douille", Vector3(0.09, 0.09, 0.02), Vector3(0.02, 0.22 + voyant[2], 0.305), "machine", false)
+		a.boite(commande, voyant[0], Vector3(0.06, 0.06, 0.04), Vector3(0.02, 0.22 + voyant[2], 0.318), voyant[3], false)
+		a.texte(diffuseur, "Legende", voyant[1], _pose(0.23, 0.72 + voyant[2], 0.625), 0.06, POCHOIR)
+	_sons_machine(diffuseur)
 	_enseigne(mur, "DIFFUSEUR D'AIR", _pose(0, 2.45, 0.06), "faience")
 	var ecran: EcranAir = EcranAir.new()
 	ecran.name = "Suivi_air"
@@ -907,13 +930,23 @@ func _tableau_de_bord(machine: AppareilVue, taille: Vector3, y: float, z: float,
 	var a: Atelier = _atelier
 	a.boite(machine, "Vitre", Vector3(1.0, 0.44, 0.02), Vector3(-0.08, y, z), "sombre", false)
 	a.texte(machine, "Etat", "", _pose(-0.08, y, z + 0.015), 0.075, VERT).shaded = false
+	_commande_machine(machine, taille, z, voyant)
+
+
+## Voyant, sons et zone d'interaction d'une machine murale : on la vise n'importe où.
+func _commande_machine(machine: AppareilVue, taille: Vector3, z: float, voyant: Vector3) -> void:
+	var a: Atelier = _atelier
 	var zone: BoxShape3D = BoxShape3D.new()
 	zone.size = taille
 	var centre: Vector3 = Vector3(0, taille.y / 2.0, taille.z / 2.0)
 	a.voyant(a.commande(machine, "Commande", _pose(centre.x, centre.y, centre.z), zone),
 		Vector3(voyant.x, voyant.y - centre.y, z + 0.01 - centre.z))
-	a.son(machine, "Son", Vector3(0, 1.0, 0.35), -6.0)
-	a.son(machine, "Moteur", Vector3(0, 0.5, 0.35), -16.0)
+	_sons_machine(machine)
+
+
+func _sons_machine(machine: AppareilVue) -> void:
+	_atelier.son(machine, "Son", Vector3(0, 1.0, 0.35), -6.0)
+	_atelier.son(machine, "Moteur", Vector3(0, 0.5, 0.35), -16.0)
 
 
 func _marquer_zone(r: Node3D, cote: float, mat: String, nom: String) -> void:

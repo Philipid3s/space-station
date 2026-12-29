@@ -2,7 +2,7 @@ class_name TableauElectrique
 extends Node3D
 ## Tableau électrique d'un étage : montre l'état de ses pièces et porte leur disjoncteur général.
 ##
-## Enfants attendus : Titres et Valeurs (Label3D), Commande (Interactif) avec Levier (Node3D),
+## Enfants attendus : Titres et Valeurs (Label3D), Commande (Interactif) avec Levier,
 ## Voyant_marche et Voyant_arret.
 
 ## Niveau de la colonne, comme dans data/modules.json.
@@ -12,21 +12,11 @@ extends Node3D
 
 var _simulation: Simulation
 var _noms: Dictionary[String, String] = {}
-var _duree: float = 1.0
-var _inclinaison: float = 0.0
-## 1 : levier en position marche, 0 : arrêt.
-var _position: float = 1.0
 
 @onready var _titres: Label3D = $Titres
 @onready var _valeurs: Label3D = $Valeurs
 @onready var _commande: Interactif = $Commande
-@onready var _levier: Node3D = $Commande/Levier
-
-
-func _ready() -> void:
-	var reglages: Dictionary = Reglages.charger("res://data/prototype.json")["tableau"]
-	_duree = reglages["duree"]
-	_inclinaison = deg_to_rad(reglages["inclinaison"])
+@onready var _levier: Levier = $Commande/Levier
 
 
 ## « noms » : identifiant de pièce -> nom affiché.
@@ -45,11 +35,9 @@ func _basculer() -> void:
 	_afficher()
 
 
-func _process(delta: float) -> void:
-	if _simulation == null:
-		return
-	_position = move_toward(_position, 0.0 if _simulation.etage_coupe(niveau) else 1.0, delta / _duree)
-	_afficher()
+func _process(_delta: float) -> void:
+	if _simulation != null:
+		_afficher()
 
 
 func _afficher() -> void:
@@ -57,7 +45,7 @@ func _afficher() -> void:
 	_commande.libelle = "%s le courant du niveau %d" % ["Rétablir" if coupe else "Couper", numero]
 	(_commande.get_node("Voyant_marche") as Node3D).visible = not coupe
 	(_commande.get_node("Voyant_arret") as Node3D).visible = coupe
-	_levier.rotation.x = lerpf(_inclinaison, -_inclinaison, _position)
+	_levier.marche = not coupe
 	var titres: PackedStringArray = ["NIVEAU %d" % numero]
 	var valeurs: PackedStringArray = ["COUPÉ" if coupe else ""]
 	for id: String in _simulation.pieces_de_l_etage(niveau):

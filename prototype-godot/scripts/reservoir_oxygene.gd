@@ -1,13 +1,22 @@
 class_name ReservoirOxygene
 extends Node3D
-## Jauge du réservoir d'oxygène comprimé : une barre, les heures d'air et la pression.
+## Écran du réservoir d'oxygène comprimé : son niveau, les heures d'air et la pression. Il reste allumé
+## sans courant.
 ##
-## Enfants attendus : Etat (Label3D) ; Jauge et Jauge_rouge (Node3D), l'origine en bas.
+## Enfants attendus : Image (MeshInstance3D) et Vue (SubViewport) avec Ecran (ImageReservoir).
+
+const PERIODE: float = 0.25
 
 var _simulation: Simulation
 var _pression: float
+var _attente: float = 0.0
 
-@onready var _etat: Label3D = $Etat
+@onready var _vue: SubViewport = $Vue
+@onready var _ecran: ImageReservoir = $Vue/Ecran
+
+
+func _ready() -> void:
+	(($Image as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("image", _vue.get_texture())
 
 
 func relier(simulation: Simulation, _piece: String, _mains: Mains) -> void:
@@ -15,12 +24,15 @@ func relier(simulation: Simulation, _piece: String, _mains: Mains) -> void:
 	_pression = Reglages.charger("res://data/simulation.json")["reservoir_oxygene"]["pression"]
 
 
-func _process(_delta: float) -> void:
-	if _simulation == null:
+func _process(delta: float) -> void:
+	_attente -= delta
+	if _simulation == null or _attente > 0.0:
 		return
-	var part: float = _simulation.reserves["oxygene"] / _simulation.capacite("oxygene")
-	_etat.text = "%d h\n%d bar" % [floori(_simulation.heures_d_air()), roundi(part * _pression)]
-	for nom: String in ["Jauge", "Jauge_rouge"]:
-		var barre: Node3D = get_node(nom)
-		barre.visible = (part < Annonces.RESERVE_BASSE) == (nom == "Jauge_rouge") and part > 0.0
-		barre.scale.y = maxf(part, 0.001)
+	_attente = PERIODE
+	_ecran.part = _simulation.reserves["oxygene"] / _simulation.capacite("oxygene")
+	_ecran.heures = floori(_simulation.heures_d_air())
+	_ecran.heures_au_plus = floori(_simulation.heures_d_air_au_plus())
+	_ecran.bars = roundi(_ecran.part * _pression)
+	_ecran.bas = _ecran.part < Annonces.RESERVE_BASSE
+	_ecran.queue_redraw()
+	_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
