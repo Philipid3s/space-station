@@ -547,7 +547,7 @@ func _cuisine() -> Node3D:
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.0)
 	_etagere(gauche, "Rangement_haut", -1.55, 1.2, [0.1, 0.6, 1.1, 1.6, 2.1], 0)
 	_etagere(gauche, "Rangement_bas", 0.55, 2.8, [0.1, 0.6, 1.1], 3)
-	_ecran_salle(gauche, Vector3(0.55, 2.05, 0))
+	_ecran_salle(gauche, Vector3(0.55, 2.1, 0))
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
 	_armoire_froide(droite, -0.75)
 	a.boite(droite, "Plan_de_travail", Vector3(1.44, 0.92, 0.7), Vector3(0.78, 0.46, 0.35), "inox")
@@ -595,28 +595,18 @@ func _provisions(mur: Node3D, x: float, largeur: float, y: float, z: float, suit
 				_atelier.cylindre(mur, "Bidon", 0.12, 0.26, place + Vector3(0, 0.13, 0), "tuyau", false)
 
 
-## Grand écran pour les clients : une planète à anneaux, un vaisseau qui passe et des sous-titres.
+## Grand écran pour les clients : la chaîne du conglomérat, voir EcranSalle.
 func _ecran_salle(mur: Node3D, centre: Vector3) -> void:
-	var a: Atelier = _atelier
 	var e: EcranSalle = EcranSalle.new()
 	e.name = "Ecran_salle"
 	e.position = centre
 	mur.add_child(e)
-	_cadre(e, Vector2(2.0, 1.2), "machine")
-	var image: Node3D = _racine("Image")
-	image.position = Vector3(0, 0, Z_IMAGE)
-	e.add_child(image)
-	var planete: Node3D = a.cylindre(image, "Planete", 0.2, 0.004, Vector3(0.35, 0.06, 0), "ecran", false)
-	planete.rotation.x = PI / 2.0
-	var anneau: Node3D = a.boite(image, "Anneau", Vector3(0.72, 0.016, 0.004), Vector3(0.35, 0.06, 0.004), "voyant_vert", false)
-	anneau.rotation.z = 0.35
-	var vaisseau: Node3D = _racine("Vaisseau")
-	image.add_child(vaisseau)
-	a.boite(vaisseau, "Coque", Vector3(0.16, 0.035, 0.004), Vector3(0, -0.06, 0.008), "voyant_vert", false)
-	a.boite(vaisseau, "Cabine", Vector3(0.045, 0.03, 0.004), Vector3(0.04, -0.03, 0.008), "voyant_vert", false)
-	for ligne: Array in [["Titre", 0.42, 0.075], ["Replique", -0.4, 0.085]]:
-		var label: Label3D = a.texte(image, ligne[0], "", _pose(0, ligne[1], 0.004), ligne[2], VERT)
-		label.shaded = false
+	_cadre(e, Vector2(2.6, 1.55), "jaune")
+	var image: ImageSalle = ImageSalle.new()
+	image.name = "Ecran"
+	image.size = Vector2(1140, 660)
+	_vue(e, Vector2i(1140, 660), image).disable_3d = true
+	_verre(e, Vector2(2.5, 1.45), {"lueur": VERT, "balayage": 220.0})
 	_lampe(e, "Lueur", Vector3(0, 0, 0.7), 0.35, 3.5, VERT)
 
 

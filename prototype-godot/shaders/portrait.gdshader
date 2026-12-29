@@ -19,6 +19,8 @@ uniform float lunettes = 0.0;
 // 0 col rond, 1 col montant, 2 collier de scaphandre.
 uniform float col = 0.0;
 uniform float clairs = 0.0;
+// Ouverture de la bouche, de 0 à 1.
+uniform float parole = 0.0;
 
 const float PEAU = 0.0;
 const float POILS = 1.0;
@@ -66,7 +68,7 @@ vec2 buste(vec3 p) {
 	tete = fondre(tete, baton(p, vec3(0.0, 0.20, 0.60), vec3(0.0, -0.05, 0.70 + 0.09 * nez), 0.055), 0.07);
 	tete = fondre(tete, oeuf(p - vec3(0.0, -0.08, 0.67), vec3(0.115 * nez, 0.06, 0.10)), 0.06);
 	tete = fondre(tete, oeuf(p - vec3(0.0, -0.30, 0.57), vec3(0.17, 0.065, 0.08)), 0.05);
-	tete = creuser(tete, oeuf(p - vec3(0.0, -0.30, 0.67), vec3(0.17, 0.012, 0.09)), 0.02);
+	tete = creuser(tete, oeuf(p - vec3(0.0, -0.30, 0.67), vec3(0.17 - 0.05 * parole, 0.012 + 0.055 * parole, 0.09)), 0.02);
 	tete = fondre(tete, oeuf(m - vec3(0.61 * largeur, 0.10, -0.06), vec3(0.06, 0.17, 0.11)), 0.04);
 	tete = fondre(tete, baton(p, vec3(0.0, -0.5, -0.12), vec3(0.0, -1.3, -0.20), 0.27), 0.12);
 	vec2 d = vec2(tete, PEAU);

@@ -8,17 +8,13 @@ const TAMPON: int = 66
 ## Largeur d'une lettre, pour un corps de 11 points.
 const LETTRE: float = 6.0
 const PHOTO: Rect2 = Rect2(40, 88, 368, 464)
-## Points du portrait, agrandis quatre fois.
-const POINTS: Vector2i = Vector2i(92, 116)
 const FICHE: float = 456.0
 const DROITE: float = 1006.0
 ## Secondes pour dévoiler le portrait, et lettres écrites par seconde.
 const BALAYAGE: float = 1.4
 const FRAPPE: float = 38.0
 
-var _portrait: TextureRect
-var _studio: SubViewport
-var _trouble: ShaderMaterial = ShaderMaterial.new()
+var _portrait: PortraitPoints
 
 
 func _ready() -> void:
@@ -28,24 +24,7 @@ func _ready() -> void:
 	fond.size = size
 	fond.show_behind_parent = true
 	add_child(fond)
-	# Calculé à sa vraie taille, puis agrandi : l'image est la même, pour seize fois moins de calculs.
-	_studio = SubViewport.new()
-	_studio.size = POINTS
-	_studio.disable_3d = true
-	_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_studio)
-	var modele: ColorRect = ColorRect.new()
-	modele.size = POINTS
-	_trouble.shader = load("res://shaders/portrait.gdshader")
-	_trouble.set_shader_parameter("points", Vector2(POINTS))
-	modele.material = _trouble
-	_studio.add_child(modele)
-	_portrait = TextureRect.new()
-	_portrait.texture = _studio.get_texture()
-	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait.position = PHOTO.position
-	_portrait.size = PHOTO.size
-	_portrait.show_behind_parent = true
+	_portrait = PortraitPoints.new(PHOTO)
 	add_child(_portrait)
 
 
@@ -97,11 +76,7 @@ func _mire() -> void:
 
 func _fiche(pupitre: PupitreVisiteurs, personne: Visiteur) -> void:
 	var temps: float = pupitre.depuis
-	for reglage: String in personne.visage:
-		_trouble.set_shader_parameter(reglage, personne.visage[reglage])
-	_trouble.set_shader_parameter("devoile", temps / BALAYAGE)
-	_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_trouble.set_shader_parameter("lacet", 0.62 * sin(temps * 0.55 + 0.45))
+	_portrait.montrer(personne.visage, temps / BALAYAGE, 0.62 * sin(temps * 0.55 + 0.45))
 	_code_barres(Rect2(PHOTO.position.x, 572, PHOTO.size.x, 34), personne.matricule)
 	_ecrire(PHOTO.position.x, 632, personne.matricule, PETIT, CLAIR, PHOTO.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_ecrire(FICHE, 102, "SUJET", PETIT, SOMBRE)

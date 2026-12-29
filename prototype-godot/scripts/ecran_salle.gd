@@ -1,45 +1,53 @@
 class_name EcranSalle
 extends Node3D
-## Écran du réfectoire, pour les clients : passe en boucle les programmes de data/programmes.json.
-## Sans courant, l'image disparaît et le programme attend.
+## Grand écran du réfectoire, pour les clients : Canal K-M, la chaîne du conglomérat. Le programme est
+## dans Chaine, l'image dans ImageSalle. Sans courant, il s'éteint et le programme attend.
 ##
-## Enfant attendu : Image, avec Titre et Replique (Label3D) et Vaisseau, qui traverse l'image.
+## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Ecran (ImageSalle), et Lueur.
 
-## Demi-largeur parcourue par le vaisseau, en mètres, et durée d'une traversée, en secondes.
-const COURSE: float = 0.72
-const TRAVERSEE: float = 24.0
+const PERIODE: float = 1.0 / 30.0
+## Au-delà, en mètres, personne ne voit l'écran : il ne se redessine pas.
+const PORTEE: float = 16.0
+
+var chaine: Chaine
 
 var _simulation: Simulation
 var _piece: String
-var _duree: float
-## Chaque réplique avec son titre, dans l'ordre.
-var _repliques: Array[PackedStringArray] = []
-var _temps: float = 0.0
+var _attente: float = 0.0
 
-@onready var _image: Node3D = $Image
-@onready var _titre: Label3D = $Image/Titre
-@onready var _replique: Label3D = $Image/Replique
-@onready var _vaisseau: Node3D = $Image/Vaisseau
+@onready var _vue: SubViewport = $Vue
+@onready var _ecran: ImageSalle = $Vue/Ecran
+@onready var _lueur: Node3D = $Lueur
+@onready var _verre: ShaderMaterial = ($Image as MeshInstance3D).material_override
 
 
-func relier(simulation: Simulation, piece: String) -> void:
+func _ready() -> void:
+	_verre.set_shader_parameter("image", _vue.get_texture())
+
+
+func relier(programme: Chaine, simulation: Simulation, piece: String) -> void:
+	chaine = programme
+	_ecran.chaine = programme
 	_simulation = simulation
 	_piece = piece
-	var regles: Dictionary = Reglages.charger("res://data/programmes.json")
-	_duree = regles["duree"]
-	for programme: Dictionary in regles["programmes"]:
-		for replique: String in programme["repliques"]:
-			_repliques.append(PackedStringArray([programme["titre"], replique]))
+
+
+func allume() -> bool:
+	return _simulation.est_alimente(_piece)
 
 
 func _process(delta: float) -> void:
-	if _simulation == null:
+	if chaine == null:
 		return
-	_image.visible = _simulation.est_alimente(_piece)
-	if not _image.visible:
+	_lueur.visible = allume()
+	_verre.set_shader_parameter("allume", 1.0 if allume() else 0.0)
+	if not allume():
 		return
-	_temps += delta
-	var texte: PackedStringArray = _repliques[floori(_temps / _duree) % _repliques.size()]
-	_titre.text = texte[0]
-	_replique.text = texte[1]
-	_vaisseau.position.x = lerpf(-COURSE, COURSE, fmod(_temps, TRAVERSEE) / TRAVERSEE)
+	chaine.avancer(delta)
+	_ecran.avancer(delta)
+	_attente -= delta
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if _attente <= 0.0 and camera != null and camera.global_position.distance_to(global_position) < PORTEE:
+		_attente = PERIODE
+		_ecran.queue_redraw()
+		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

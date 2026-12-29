@@ -65,7 +65,10 @@ func _ready() -> void:
 	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
 		(ecran as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, get_path_to(ecran).get_name(0))
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
-		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
+		var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+		hasard.randomize()
+		(ecran as EcranSalle).relier(Chaine.new(Reglages.charger("res://data/programmes.json"), simulation, arrimage, fuites,
+			journal, hasard), simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
 		(tableau as TableauElectrique).relier(simulation, _noms)
 	for vanne: Node in find_children("*", "VanneEau", true, false):

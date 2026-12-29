@@ -1,31 +1,75 @@
 {
-	"_note": "Ce que passe l'écran du réfectoire, en boucle. « duree » : secondes par réplique.",
-	"duree": 6.0,
-	"programmes": [
-		{
-			"titre": "CINÉ-CLUB : LE DERNIER CARGO",
-			"repliques": [
-				"Capitaine, plus personne ne répond.",
-				"Alors on continue sans eux.",
-				"Et s'ils nous attendaient ?",
-				"Personne n'attend un cargo, Nora."
-			]
-		},
-		{
-			"titre": "MÉTÉO DES ANNEAUX",
-			"repliques": [
-				"Glace dense sur l'anneau intérieur.",
-				"Poussières modérées, visibilité moyenne.",
-				"Pilotes, ralentissez à l'approche."
-			]
-		},
-		{
-			"titre": "KESSLER-MORIYAMA VOUS PARLE",
-			"repliques": [
-				"Une station propre est une station rentable.",
-				"Une fuite signalée est une fuite payée.",
-				"Votre dette est notre confiance."
-			]
-		}
+	"_note": "Ce que passe Canal K-M, l'écran du réfectoire. « ordre » : les séquences qui se suivent, en boucle ; chaque genre avance dans sa propre liste, mélangée au lancement. « durees » : secondes par séquence. « visage » : proportions du portrait, voir shaders/portrait.gdshader. « flash » : remplace une affiche tant que la station a ce problème. Dans les affiches et les titres, rester sous 15 lettres par mot. « depeches » : phrases du bandeau qui défile ; la station y ajoute les siennes.",
+	"ordre": ["indicatif", "station", "journal", "affiche", "meteo", "journal", "affiche", "cours", "cinema", "affiche"],
+	"durees": { "indicatif": 5.0, "station": 9.0, "journal": 10.0, "affiche": 6.0, "meteo": 9.0, "cours": 9.0, "cinema": 16.0, "flash": 7.0 },
+	"presentateurs": [
+		{ "nom": "Irma Voss", "visage": { "largeur": 0.92, "machoire": 0.88, "nez": 0.8, "arcade": 0.6, "cheveux": 4, "barbe": 0, "lunettes": 0, "col": 1, "clairs": 0 } },
+		{ "nom": "Anton Reuss", "visage": { "largeur": 1.05, "machoire": 1.1, "nez": 1.1, "arcade": 1.0, "cheveux": 1, "barbe": 0, "lunettes": 0, "col": 1, "clairs": 1 } }
+	],
+	"journal": [
+		{ "titre": "Bénéfices en hausse", "texte": "Douzième trimestre record pour Kessler-Moriyama. Les salaires, eux, restent stables, comme promis." },
+		{ "titre": "Grève évitée sur Cérès", "texte": "Les mineurs ont repris le travail dans la joie. La direction a rétabli l'oxygène peu après." },
+		{ "titre": "Un air plus économique", "texte": "Selon nos chercheurs, respirer moins souvent prolonge la vie. Et les réserves de la station." },
+		{ "titre": "Station 14 retrouvée", "texte": "L'épave dérivait depuis neuf ans. Le contrat de ses occupants court toujours." },
+		{ "titre": "Pâte : nouvelle recette", "texte": "Le goût ne change pas. Le Conglomérat remercie les 4 000 volontaires, et leurs familles." },
+		{ "titre": "Débris sur Titan", "texte": "Un cargo a perdu sa cargaison en orbite. Tout objet ramassé reste la propriété du Conglomérat." },
+		{ "titre": "Hommage à Oda Moriyama", "texte": "Notre fondatrice aurait 140 ans. Elle siège toujours au conseil, en cuve, et vote." },
+		{ "titre": "Droïdes : tout va bien", "texte": "Les rumeurs d'ordres cachés sont fausses. C'est ce que répètent tous nos droïdes." },
+		{ "titre": "Dette : bonne nouvelle", "texte": "Votre dette est désormais transmissible. Vos enfants sont déjà clients chez nous." },
+		{ "titre": "Loterie du personnel", "texte": "Le gagnant du voyage vers la Terre n'a pas pu être joint. Son lot est remis en jeu." }
+	],
+	"affiches": [
+		{ "embleme": "orbite", "slogan": "UNE ORBITE, UNE FAMILLE", "signature": "Partout chez nous, donc chez vous" },
+		{ "embleme": "oeil", "slogan": "NOUS VEILLONS SUR VOUS", "signature": "Souriez, c'est enregistré" },
+		{ "embleme": "engrenage", "slogan": "LE REPOS EST UNE PANNE", "signature": "Ministère interne du rendement" },
+		{ "embleme": "goutte", "slogan": "CHAQUE GOUTTE EST À NOUS", "signature": "Dénoncez les fuites. Toutes." },
+		{ "embleme": "engrenage", "slogan": "PROPRE DONC RENTABLE", "signature": "Sol brillant, avenir brillant" },
+		{ "embleme": "orbite", "slogan": "VOTRE DETTE, NOTRE CONFIANCE", "signature": "Crédit Kessler-Moriyama, à vie" },
+		{ "embleme": "oeil", "slogan": "DOUTER, C'EST FUIR", "signature": "Parlez-en à votre superviseur" },
+		{ "embleme": "goutte", "slogan": "BUVEZ, PUIS RENDEZ", "signature": "Recyclage : la soif du progrès" }
+	],
+	"meteo": [
+		[
+			{ "lieu": "Anneau intérieur", "temps": "glace dense", "force": 4 },
+			{ "lieu": "Anneau médian", "temps": "poussières", "force": 2 },
+			{ "lieu": "Couloir de Titan", "temps": "dégagé", "force": 1 }
+		],
+		[
+			{ "lieu": "Anneau intérieur", "temps": "calme", "force": 1 },
+			{ "lieu": "Anneau médian", "temps": "glace dense", "force": 4 },
+			{ "lieu": "Couloir de Titan", "temps": "débris, 5 sur 5", "force": 5 }
+		]
+	],
+	"cours": [
+		{ "nom": "Kessler-Moriyama", "variation": 4.2 },
+		{ "nom": "Glace brute", "variation": -1.8 },
+		{ "nom": "Pâte d'algues", "variation": 0.6 },
+		{ "nom": "Dette moyenne", "variation": 7.5 },
+		{ "nom": "Moral", "variation": 0.0 }
+	],
+	"cinema": [
+		{ "titre": "Le dernier cargo", "repliques": ["Capitaine, plus personne ne répond.", "Alors on continue sans eux.", "Et s'ils nous attendaient ?", "Personne n'attend un cargo, Nora."] },
+		{ "titre": "Un amour en apesanteur", "repliques": ["Tu m'aimes, ou c'est ton contrat ?", "Mon contrat expire demain.", "Alors reste jusqu'à demain.", "Je ne peux pas. Tu es ma cargaison."] }
+	],
+	"flash": {
+		"fuite": "Un léger rafraîchissement est offert par une canalisation. Il ne vous sera pas facturé.",
+		"air": "Respirer devient facultatif. Restez assis, finissez votre repas.",
+		"taux": "L'air est un peu plus léger que prévu. Vous aussi.",
+		"oxygene": "Réserve d'air basse. Évitez le sport, le chant et la panique.",
+		"eau": "Réserve d'eau basse. La soif forge le caractère.",
+		"reacteur": "Ambiance tamisée ce soir. Le réacteur prend un repos mérité.",
+		"secours": "Ambiance tamisée ce soir. Le générateur de secours vous salue."
+	},
+	"depeches": [
+		"Couvre-feu maintenu sur Vesta, pour votre confort",
+		"Le Conglomérat rachète la Lune, livraison incluse",
+		"Pénurie de café : jour 3 214",
+		"Pilotes, déclarez vos passagers clandestins, prime en crédits",
+		"Rappel : les hublots ne s'ouvrent pas",
+		"Le module de plainte est en panne, plainte à déposer sur place",
+		"Tempête de poussière sur Hygie, les vacances sont annulées",
+		"Naissance sur Pallas : le bébé a déjà un matricule",
+		"Le mot « syndicat » disparaît du dictionnaire maison",
+		"Championnat de soudure : la station 9 éliminée, dans tous les sens du terme"
 	]
 }

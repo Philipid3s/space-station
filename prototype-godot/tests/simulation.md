@@ -145,6 +145,15 @@ Règles dans `scripts/pupitre_visiteurs.gd` et `scripts/portail.gd`, vérifiées
 - Sans courant au contrôle, l'écran s'éteint et le portail reste verrouillé.
 - Le joueur passe par la porte du personnel, à côté.
 
+## Canal K-M
+
+Règles dans `scripts/chaine.gd`, vérifiées par `test_chaine.gd`. Textes et durées dans `data/programmes.json`.
+
+- Le grand écran du réfectoire passe en boucle la chaîne du conglomérat : indicatif, informations de la station, journal présenté, affiches de propagande, météo des anneaux, marchés et ciné-club. Dans chaque genre, tout passe avant de se répéter.
+- Une partie est vraie : le menu avec les prix et les portions qui restent, le vaisseau à quai et son départ, le taux d'oxygène. Ces nouvelles reviennent aussi dans le bandeau qui défile, entre deux dépêches.
+- Quand la station a un problème, un flash remplace les affiches : le conglomérat assure que tout va bien.
+- La chaîne n'a pas d'effet sur les clients. Sans courant au réfectoire, l'écran s'éteint et le programme attend.
+
 ## Fuites
 
 Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dans « fuites ».
