@@ -11,6 +11,8 @@ const PIED_A_TERRE: float = 0.3
 
 var echelle: Echelle = null
 var cible: Interactif = null
+## Terminal où le joueur est assis : ses touches y vont, et il ne marche plus.
+var terminal: TerminalVue = null
 ## Ce que le joueur porte : un seul objet à la fois.
 var mains: Mains = Mains.new()
 ## Vrai quand le joueur a perdu connaissance, faute d'air.
@@ -23,6 +25,9 @@ var _a_grimpe: bool = false
 ## relâchée. Sans cela, le joueur retomberait dans le puits en arrivant en haut.
 var _attendre_relache: bool = false
 var _dernier_sol: Vector3
+## Place des yeux avant de s'asseoir, et mouvement en cours pour s'asseoir ou se lever.
+var _debout: Transform3D
+var _mouvement: Tween = null
 
 @onready var _camera: Camera3D = $Camera
 @onready var _visee: RayCast3D = $Camera/Visee
@@ -40,7 +45,16 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## Assis, les touches vont au terminal avant tout le reste : Échap le quitte sans ouvrir le menu.
+func _input(evenement: InputEvent) -> void:
+	if terminal != null and (evenement is InputEventKey or evenement is InputEventAction):
+		get_viewport().set_input_as_handled()
+		terminal.recevoir(evenement)
+
+
 func _unhandled_input(evenement: InputEvent) -> void:
+	if terminal != null or _en_mouvement():
+		return
 	if evenement is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mouvement: Vector2 = (evenement as InputEventMouseMotion).screen_relative
 		var sensibilite: float = _reglages["sensibilite_souris"]
@@ -61,12 +75,38 @@ func tourner(lacet: float, tangage: float) -> void:
 	_camera.rotation.x = clampf(_camera.rotation.x + tangage, -REGARD_MAX, REGARD_MAX)
 
 
+func s_asseoir(nouveau: TerminalVue) -> void:
+	terminal = nouveau
+	cible = null
+	velocity = Vector3.ZERO
+	_debout = _camera.transform
+	_glisser(global_transform.affine_inverse() * terminal.assise.global_transform)
+
+
+func se_lever() -> void:
+	terminal = null
+	_glisser(_debout)
+
+
+func _glisser(arrivee: Transform3D) -> void:
+	if _en_mouvement():
+		_mouvement.kill()
+	var depart: Transform3D = _camera.transform
+	_mouvement = create_tween()
+	_mouvement.tween_method(func(part: float) -> void: _camera.transform = depart.interpolate_with(arrivee, part),
+		0.0, 1.0, _reglages["duree_assise"])
+
+
+func _en_mouvement() -> bool:
+	return _mouvement != null and _mouvement.is_running()
+
+
 ## Reçoit l'état de l'air. Sans souffle, le joueur perd connaissance et la partie recommence.
 func respirer(souffle: float, respirable: bool) -> void:
 	evanoui = evanoui or souffle <= 0.0
 	var message: String = "" if respirable else "AIR IRRESPIRABLE"
 	if evanoui:
-		message = "VOUS AVEZ PERDU CONNAISSANCE   %s recommencer" % _touche("interagir")
+		message = "VOUS AVEZ PERDU CONNAISSANCE   %s recommencer" % touche("interagir")
 	_voile.afficher(0.0 if evanoui else souffle, message)
 
 
@@ -97,12 +137,16 @@ func _quitter_en_bas() -> void:
 
 
 func _process(_delta: float) -> void:
+	_main.visible = terminal == null
 	for objet: Node3D in _main.get_children():
 		objet.visible = objet.name == mains.objet
 
 
 func _physics_process(delta: float) -> void:
 	if evanoui:
+		_viseur.afficher("", false)
+		return
+	if terminal != null or _en_mouvement():
 		_viseur.afficher("", false)
 		return
 	if not Input.is_action_pressed("avancer"):
@@ -158,12 +202,12 @@ func _viser() -> void:
 	var visee: Interactif = _visee.get_collider() as Interactif
 	cible = visee if visee != null and visee.actif and echelle == null else null
 	if echelle != null:
-		var aide: String = "%s monter   %s descendre" % [_touche("avancer"), _touche("reculer")]
+		var aide: String = "%s monter   %s descendre" % [touche("avancer"), touche("reculer")]
 		if minf(_hauteur_echelle, echelle.hauteur - _hauteur_echelle) < SORTIE_ECHELLE:
-			aide += "   %s lâcher" % _touche("interagir")
+			aide += "   %s lâcher" % touche("interagir")
 		_viseur.afficher(aide, false)
 	elif cible != null:
-		_viseur.afficher("%s   %s" % [_touche("interagir"), cible.libelle], true)
+		_viseur.afficher("%s   %s" % [touche("interagir"), cible.libelle], true)
 	elif visee != null:
 		_viseur.afficher(visee.info, false)
 	else:
@@ -171,7 +215,7 @@ func _viser() -> void:
 
 
 ## Lettre de la touche sur le clavier du joueur (Z sur un clavier français, W sur un américain).
-func _touche(action: String) -> String:
+static func touche(action: String) -> String:
 	var evenement: InputEventKey = InputMap.action_get_events(action)[0] as InputEventKey
 	var touche: Key = evenement.physical_keycode
 	if DisplayServer.get_name() != "headless":

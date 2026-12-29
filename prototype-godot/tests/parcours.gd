@@ -217,36 +217,49 @@ func _visiter_etage() -> void:
 	await _aller([Vector3(1.1, 0, 2.2)])
 
 
-## Commande de l'eau à la touche du bureau, et attend la livraison.
+## S'assoit au terminal et y commande de l'eau, puis un recycleur.
 func _commander_de_l_eau() -> void:
 	var s: Simulation = _station.simulation
-	var poste: Node3D = _station.get_node("bureau").find_child("Poste_eau", true, false)
-	var touche: Interactif = poste.get_node("Commande")
-	await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(-0.9, 0, 1.3)])
+	var terminal: TerminalVue = _terminal()
+	await _aller([(terminal.get_parent() as Node3D).global_transform * Vector3(0.8, 0, 1.3)])
+	var place: Vector3 = _joueur.global_position
+	await _s_asseoir()
+	_verifier(_joueur.terminal == terminal, "le joueur s'assoit au terminal")
 	var argent: float = s.reserves["argent"]
-	await _utiliser(touche)
+	await _valider_au_terminal(Terminal.Page.COMMANDES, "commander:eau")
 	_verifier(_station.commandes.article == "eau" and s.reserves["argent"] < argent, "l'eau est commandée et payée")
-	_verifier(not touche.actif, "une seule livraison à la fois")
+	argent = s.reserves["argent"]
+	await _toucher("interagir")
+	_verifier(s.reserves["argent"] == argent and terminal.logique.message != "", "une seule livraison à la fois")
 	_station.commandes.attente = s.heures(1.0)
 	var avant: float = s.reserves["eau_propre"]
 	await _attendre(1.5)
 	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
-	await _utiliser((poste.get_parent().get_node("Poste_recycleur/Commande")))
+	await _valider_au_terminal(Terminal.Page.COMMANDES, "commander:recycleur")
 	_verifier(_station.commandes.article == "recycleur", "un meilleur recycleur est commandé")
 	_station.commandes.attente = s.heures(1.0)
 	await _attendre(1.5)
 	_verifier(s.niveaux_machines["filtration"] == 1, "il remplace l'ancien à la livraison")
+	await _valider_au_terminal(Terminal.Page.MODULES, "module:culture")
+	_verifier(not s.est_alimente("culture"), "le terminal coupe un module")
+	await _toucher("interagir")
+	_verifier(s.est_alimente("culture"), "et le rétablit")
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
+	_verifier(_joueur.terminal == null and not (_station.get_node("Menu") as Menu).visible, "Échap quitte le terminal, sans ouvrir le menu")
+	var camera: Camera3D = _joueur.get_node("Camera")
+	_verifier(_joueur.global_position.distance_to(place) < 0.1 and camera.position.distance_to(Vector3(0, 1.62, 0)) < 0.01,
+		"le joueur se relève où il était")
 
 
-## Règle la taxe, autorise un vaisseau et vérifie que ses clients se servent en payant.
+## Règle la taxe, autorise un vaisseau au terminal et vérifie que ses clients se servent en payant.
 func _recevoir_un_vaisseau() -> void:
 	var s: Simulation = _station.simulation
 	var arrimage: Arrimage = _station.arrimage
-	var poste: Node3D = _station.get_node("bureau").find_child("Poste_arrimage", true, false)
-	await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(0.9, 0, 1.35)])
-	await _utiliser(poste.get_node("Plus"))
+	await _s_asseoir()
+	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "monter")
 	_verifier(arrimage.taxe == 15.0, "le joueur monte la taxe")
-	await _utiliser(poste.get_node("Moins"))
+	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "baisser")
 	_verifier(arrimage.taxe == 10.0, "puis la baisse")
 	if arrimage.etat == Arrimage.Etat.LIBRE:
 		arrimage.attente = 0.0
@@ -254,15 +267,44 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(arrimage.etat == Arrimage.Etat.APPEL, "un vaisseau appelle")
 	await _attendre(3.0)
 	_verifier((_station.get_node("Voix") as VoixStation).dite.begins_with("Vaisseau en approche"), "la voix l'annonce")
-	await _utiliser(poste.get_node("Plus"))
+	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "monter")
 	_verifier(arrimage.taxe == 15.0 and arrimage.taxe_due == 10.0, "la taxe montée après l'appel ne le concerne pas")
 	s.ajouter("pate", 5.0)
 	s.ajouter("jus", 5.0)
 	var argent: float = s.reserves["argent"]
-	await _utiliser(poste.get_node("Accepter"))
+	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "accepter")
 	_verifier(arrimage.etat == Arrimage.Etat.A_QUAI and s.reserves["argent"] == argent + 10.0, "il paie la taxe")
 	await _attendre(20.0)
 	_verifier(s.reserves["pate"] < 5.0 and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
+	s.couper_module("bureau")
+	await _attendre(1.0)
+	_verifier(_joueur.terminal == null, "sans courant, le terminal rend la main")
+	await _attendre(0.3)
+	_verifier(_joueur.cible == null, "et on ne peut plus s'y asseoir")
+	s.retablir_module("bureau")
+	await _attendre(0.5)
+
+
+func _terminal() -> TerminalVue:
+	return _station.get_node("bureau").find_child("Terminal", true, false)
+
+
+func _s_asseoir() -> void:
+	await _utiliser(_terminal().get_node("Commande"))
+	await _attendre(0.5)
+
+
+## Va à la page puis à la ligne voulues avec les touches, et valide.
+func _valider_au_terminal(page: Terminal.Page, action: String) -> void:
+	var logique: Terminal = _terminal().logique
+	for i: int in Terminal.TITRES.size():
+		if logique.page != page:
+			await _toucher("droite")
+	for i: int in logique.lignes().size():
+		if logique.lignes()[logique.rang()]["action"] != action:
+			await _toucher("reculer")
+	_verifier(logique.lignes()[logique.rang()]["action"] == action, "la ligne « %s » se choisit au clavier" % action)
+	await _toucher("interagir")
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.

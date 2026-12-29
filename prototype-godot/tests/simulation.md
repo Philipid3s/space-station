@@ -52,11 +52,22 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 - Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
 - Le recyclage ralentit le manque d'eau sans l'empêcher. Avec cinq récoltes, six pâtes et six jus par jour, et deux fuites par semaine, la station perd environ 40, 31 ou 23 litres par jour selon le niveau : la cuve de départ tient 5, 6 ou 9 jours de la station. L'eau neuve vient des commandes, puis de la glace (étape 5).
 
+## Terminal du bureau
+
+Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`.
+
+- Toute la gestion se fait là. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre.
+- Quatre pages : l'état de la station et ses alertes, les modules à couper ou rétablir, l'arrimage, les commandes.
+- La ligne choisie suit son action : si un vaisseau appelle pendant que le joueur règle la taxe, il ne valide pas autre chose par erreur.
+- Une action refusée dit pourquoi.
+- Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
+- Le réacteur, les vannes et les disjoncteurs d'étage restent des commandes sur place.
+
 ## Commandes
 
 Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
 
-- Le joueur commande depuis son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
+- Le joueur commande au terminal de son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
 - Deux articles pour l'instant : 100 litres d'eau propre pour 40 crédits, et le niveau suivant de la machine de recyclage. D'autres s'ajoutent dans « articles ».
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
@@ -65,9 +76,9 @@ Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffr
 
 Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres dans « arrimage ».
 
-- Un vaisseau à la fois demande à s'arrimer. Un son s'entend partout, et le joueur répond au bureau. Sans réponse après 4 heures de la station, soit 2 min 30 réelles, il repart.
+- Un vaisseau à la fois demande à s'arrimer. Un son s'entend partout, et le joueur répond au terminal du bureau. Sans réponse après 4 heures de la station, soit 2 min 30 réelles, il repart.
 - Accepté, il paie tout de suite la taxe affichée quand il a fait sa demande. La changer ensuite ne vaut que pour les vaisseaux suivants. Refusé, il ne paie rien et repart.
-- Le joueur règle la taxe au bureau, de 0 à 30 crédits. Elle change le nombre de vaisseaux : quatre par jour sans taxe, un de moins tous les 10 crédits.
+- Le joueur règle la taxe au terminal, de 0 à 30 crédits. Elle change le nombre de vaisseaux : quatre par jour sans taxe, un de moins tous les 10 crédits.
 - Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Ils se servent seuls dans l'armoire froide, un plat toutes les demi-heures de la station, et paient en se servant.
 - S'il manque un plat, ils l'attendent, jusqu'au départ du vaisseau, 5 heures après son arrivée. Remplir l'armoire à temps sauve la vente. Servis, ils repartent plus tôt.
 - Ils montent par l'ascenseur : s'il est coupé, ou si le réfectoire n'a plus de courant, ils ne prennent rien.

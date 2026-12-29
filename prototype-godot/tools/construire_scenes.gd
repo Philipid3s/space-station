@@ -934,34 +934,13 @@ func _bureau() -> Node3D:
 		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
 	_ecran(gauche, "Ressources", Vector3(-0.5, 1.33, 0), Vector2(1.35, 0.9), "ressources", 0.062)
 	_ecran(gauche, "Reacteur", Vector3(0.75, 1.23, 0), Vector2(0.95, 0.7), "reacteur", 0.055)
-	_ecran(fond, "Modules", Vector3(0, 1.48, 0), Vector2(1.2, 1.2), "modules", 0.06)
+	_terminal(fond, Vector3(0, 1.48, 0), Vector2(1.2, 1.2))
 	_ecran(fond, "Alertes", Vector3(-1.05, 1.18, 0), Vector2(0.8, 0.6), "alertes", 0.055)
 	_ecran(fond, "Arrimage", Vector3(1.03, 1.24, 0), Vector2(0.84, 0.72), "arrimage", 0.05)
-	# Touches à plat sur la console, sous l'écran d'arrimage.
-	var quai: PosteArrimage = PosteArrimage.new()
-	quai.name = "Poste_arrimage"
-	quai.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.95, 0.88, 0.53))
-	fond.add_child(quai)
-	for touche: Array in [["Accepter", -0.37, "voyant_vert", "OUI"], ["Refuser", -0.12, "voyant_rouge", "NON"],
-			["Moins", 0.13, "jaune", "TAXE -"], ["Plus", 0.38, "jaune", "TAXE +"]]:
-		var bouton: Interactif = a.bouton(quai, touche[0], _pose(touche[1], 0, 0), touche[2])
-		a.texte(bouton, "Legende", touche[3], _pose(0, -0.1, 0.045), 0.045, POCHOIR)
-	a.voyant(quai, Vector3(-0.56, 0, 0))
 	for k: int in 4:
 		_ecran(droite, "Camera_%d" % (k + 1), Vector3(0.12 + 0.88 * (k % 2), 1.68 - 0.6 * floori(k / 2.0), 0),
 			Vector2(0.85, 0.56), "camera", 0.055, k + 1)
 	_ecran(droite, "Commandes", Vector3(-0.9, 1.33, 0), Vector2(1.0, 0.75), "commandes", 0.06)
-	# Une touche par article, à plat sur la console, sous l'écran des commandes.
-	for article: Array in [["eau", -1.15, "EAU"], ["recycleur", -0.65, "RECYCLEUR"]]:
-		var poste: PosteCommande = PosteCommande.new()
-		poste.name = "Poste_" + String(article[0])
-		poste.article = article[0]
-		poste.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(article[1], 0.88, 0.53))
-		droite.add_child(poste)
-		var bouton: Interactif = a.bouton(poste, "Commande", Transform3D.IDENTITY, "bleu_vif")
-		a.voyant(bouton, Vector3(0.2, 0, 0.02))
-		a.texte(bouton, "Legende", article[2], _pose(0, -0.1, 0.045), 0.036, POCHOIR)
-		a.son(poste, "Son", Vector3.ZERO, -6.0)
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.
@@ -974,6 +953,33 @@ func _bureau() -> Node3D:
 	_lampe(r, "Lueur_ecrans", Vector3(0, 1.7, -5.0), 0.45, 4.0, VERT)
 	a.secours(r, Vector3(0, 3.0, -3.4))
 	return r
+
+
+## Terminal du bureau, encastré comme les autres écrans. Le joueur s'y assoit : ses yeux vont à « Assise ».
+func _terminal(mur: Node3D, centre: Vector3, taille: Vector2) -> void:
+	var a: Atelier = _atelier
+	var t: TerminalVue = TerminalVue.new()
+	t.name = "Terminal"
+	t.position = centre
+	mur.add_child(t)
+	_cadre(t, taille, "jaune")
+	var bord: float = taille.x / 2.0 - 0.1
+	var haut: float = taille.y / 2.0 - 0.09
+	for ligne: Array in [["Pages", -bord, haut, 0.036], ["Curseur", -bord, haut - 0.1, 0.045],
+			["Titres", -bord + 0.05, haut - 0.1, 0.045], ["Valeurs", bord, haut - 0.1, 0.045],
+			["Message", -bord, 0.17 - haut, 0.038], ["Aide", -bord, 0.08 - haut, 0.03]]:
+		var label: Label3D = a.texte(t, ligne[0], ">" if ligne[0] == "Curseur" else "", _pose(ligne[1], ligne[2], Z_IMAGE), ligne[3], VERT)
+		label.shaded = false
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if ligne[0] == "Valeurs" else HORIZONTAL_ALIGNMENT_LEFT
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var zone: BoxShape3D = BoxShape3D.new()
+	zone.size = Vector3(taille.x, taille.y, 0.1)
+	a.commande(t, "Commande", _pose(0, 0, 0.05), zone)
+	var assise: Marker3D = Marker3D.new()
+	assise.name = "Assise"
+	assise.position = Vector3(0, 0, 0.98)
+	t.add_child(assise)
+	a.son(t, "Son", Vector3(0, 0, 0.1), -10.0)
 
 
 ## Écran encastré dans un mur : la vitre au ras du mur, un cadre fin autour. « parent » est un appui de

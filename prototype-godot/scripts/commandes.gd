@@ -31,6 +31,18 @@ func fiche(nom: String) -> Dictionary:
 	return _regles["articles"][nom]
 
 
+func articles() -> Array:
+	return _regles["articles"].keys()
+
+
+## Ce qui sera livré, en toutes lettres.
+func designation(nom: String) -> String:
+	if not fiche(nom).has("ameliore"):
+		return "%s, %d L" % [fiche(nom)["nom"], int(fiche(nom)["quantite"])]
+	var suivant: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], 1)
+	return fiche(nom)["nom"] if suivant.is_empty() else "%s %d %%" % [fiche(nom)["nom"], roundi(suivant["rendement"] * 100.0)]
+
+
 ## Prix d'un article. Pour une amélioration, celui du niveau suivant.
 func prix(nom: String) -> float:
 	if fiche(nom).has("ameliore"):

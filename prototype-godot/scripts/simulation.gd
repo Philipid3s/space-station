@@ -136,6 +136,11 @@ func retablir_module(id: String) -> void:
 	_distribuer()
 
 
+## Vrai si cette pièce est coupée seule, sans compter le disjoncteur de son étage.
+func module_coupe(id: String) -> bool:
+	return _modules[id]["coupe"]
+
+
 ## Coupe le disjoncteur général d'un étage : aucune de ses pièces ne demande plus de courant.
 func couper_etage(niveau: String) -> void:
 	if not etage_coupe(niveau):

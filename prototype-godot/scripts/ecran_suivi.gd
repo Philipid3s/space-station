@@ -1,15 +1,13 @@
 class_name EcranSuivi
 extends Node3D
 ## Écran du bureau ou du local technique : affiche un sujet de la station, en lecture seule.
+## On agit sur la station au terminal du bureau (TerminalVue).
 ##
-## Enfants attendus : Titres et Valeurs (Label3D). La gestion au clavier arrive à l'étape 4.
+## Enfants attendus : Titres et Valeurs (Label3D).
 
 const PERIODE: float = 0.5
 ## Un écran des cultures suit une rangée : les cuves 1 à 3 pour l'écran 1, 4 à 6 pour l'écran 2.
 const CUVES_PAR_ECRAN: int = 3
-## Alerte (voir Annonces) -> ce qu'affiche l'écran.
-const ALERTES: Dictionary[String, String] = {
-	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
 
 ## ressources, reacteur, electricite, eau, modules, alertes, arrimage, commandes, cultures ou camera.
 @export var sujet: String = "ressources"
@@ -94,15 +92,13 @@ func _afficher() -> void:
 				valeurs.append_array([_arrimage.vaisseau, "%d cr" % int(_arrimage.taxe_due), "%d" % _arrimage.clients, "%d cr" % int(_arrimage.ventes),
 					"%d h" % ceili(_arrimage.attente)])
 		"commandes":
-			var eau: Dictionary = _commandes.fiche("eau")
-			titres = [_commandes.fournisseur().to_upper(), "Crédits",
-				"%s, %d L" % [eau["nom"], int(eau["quantite"])], "Recycleur", "Livraison"]
-			valeurs.append_array(["%d cr" % floori(_simulation.reserves["argent"]), "%d cr" % int(eau["prix"]),
-				"au maximum", _livraison()])
-			var suivant: Dictionary = _simulation.niveau_machine("filtration", 1)
-			if not suivant.is_empty():
-				titres[3] = "Recycleur %d %%" % roundi(suivant["rendement"] * 100.0)
-				valeurs[3] = "%d cr" % int(suivant["prix"])
+			titres = [_commandes.fournisseur().to_upper(), "Crédits"]
+			valeurs.append("%d cr" % floori(_simulation.reserves["argent"]))
+			for nom: String in _commandes.articles():
+				titres.append(_commandes.designation(nom))
+				valeurs.append("au maximum" if _commandes.manque(nom) == "maximum" else "%d cr" % int(_commandes.prix(nom)))
+			titres.append("Livraison")
+			valeurs.append(_livraison())
 		"cultures":
 			titres = ["CUVES %d À %d" % [(numero - 1) * CUVES_PAR_ECRAN + 1, numero * CUVES_PAR_ECRAN]]
 			for bac: BacVue in bacs:
@@ -143,7 +139,7 @@ func _alertes() -> PackedStringArray:
 	if _fuites.piece != "":
 		liste.append_array(["Fuite d'eau :", _noms[_fuites.piece]])
 	for alerte: String in Annonces.alertes(_simulation):
-		liste.append(ALERTES[alerte])
+		liste.append(Terminal.ALERTES[alerte])
 	if liste.is_empty():
 		liste.append("Aucune")
 	return liste

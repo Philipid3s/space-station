@@ -63,10 +63,9 @@ func _ready() -> void:
 		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
-			if noeud is PosteCommande:
-				(noeud as PosteCommande).relier(commandes, simulation, id)
-			if noeud is PosteArrimage:
-				(noeud as PosteArrimage).relier(arrimage, simulation, id)
+			if noeud is TerminalVue:
+				(noeud as TerminalVue).relier(Terminal.new(simulation, commandes, arrimage, fuites, noms, id),
+					simulation, arrimage, commandes, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
@@ -83,7 +82,7 @@ func _relier_arrimage() -> void:
 	_appel.stream = Sons.appel()
 	arrimage.appel.connect(func() -> void:
 		_appel.play()
-		var message: String = "%s demande à s'arrimer, avec %d client%s. Répondez au bureau." % [
+		var message: String = "%s demande à s'arrimer, avec %d client%s. Répondez au terminal du bureau." % [
 			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]
 		_voix.montrer(message)
 		# La voix parle une fois le carillon fini.

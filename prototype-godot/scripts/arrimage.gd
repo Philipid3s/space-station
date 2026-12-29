@@ -49,6 +49,11 @@ func frequence() -> float:
 	return maxf(0.0, float(_regles["vaisseaux_par_jour"]) - taxe * float(_regles["vaisseaux_perdus_par_credit"]))
 
 
+## Crédits d'un cran de taxe.
+func pas_de_taxe() -> float:
+	return _regles["taxe"]["pas"]
+
+
 func peut_changer_taxe(sens: float) -> bool:
 	var voulue: float = taxe + sens * float(_regles["taxe"]["pas"])
 	return voulue >= float(_regles["taxe"]["minimum"]) and voulue <= float(_regles["taxe"]["maximum"])
