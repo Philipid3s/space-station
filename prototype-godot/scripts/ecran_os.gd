@@ -1,6 +1,6 @@
 class_name EcranOs
 extends EcranPoste
-## Image du terminal du bureau : la fenêtre du programme ouvert, et une barre de programmes en bas.
+## Image d'un terminal : la fenêtre du programme ouvert, et une barre de programmes en bas.
 ## La page des modules est un plan filaire de la station, celle des améliorations dessine l'appareil choisi.
 
 ## Titres raccourcis, pour tenir sous une icône.
@@ -46,11 +46,13 @@ func _contenu(place: Rect2) -> void:
 
 
 func _programmes() -> void:
-	var largeur: float = _cadre().size.x / Terminal.TITRES.size()
-	for i: int in Terminal.TITRES.size():
-		var cadre: Rect2 = Rect2(_cadre().position.x + i * largeur + 4, 618, largeur - 8, 140)
+	var pages: Array[Terminal.Page] = _terminal().pages
+	var largeur: float = _cadre().size.x / pages.size()
+	for rang: int in pages.size():
+		var i: Terminal.Page = pages[rang]
+		var cadre: Rect2 = Rect2(_cadre().position.x + rang * largeur + 4, 618, largeur - 8, 140)
 		var ouvert: bool = i == _terminal().page
-		var signal_page: String = _terminal().a_signaler(i as Terminal.Page)
+		var signal_page: String = _terminal().a_signaler(i)
 		if ouvert:
 			draw_rect(cadre, CHOISI)
 		else:

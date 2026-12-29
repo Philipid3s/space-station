@@ -1,11 +1,14 @@
 class_name Terminal
 extends Poste
-## Contenu du terminal du bureau, sans affichage : ses pages, la ligne choisie et ce que chaque ligne
-## fait. Expliqué dans tests/simulation.md. L'image est dans EcranOs, le clavier dans PosteVue.
+## Contenu d'un terminal, sans affichage : ses pages, la ligne choisie et ce que chaque ligne fait. Celui
+## du bureau a toutes les pages, ceux des étages n'en ont que deux. Expliqué dans tests/simulation.md.
+## L'image est dans EcranOs, le clavier dans PosteVue.
 
 enum Page { MESSAGES, ARRIMAGE, COMMANDES, AMELIORATIONS, ADMINISTRATION, MODULES }
 
 const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "AMÉLIORATIONS", "ADMINISTRATION", "MODULES"]
+## Pages des terminaux d'étage.
+const PAGES_ETAGE: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable",
@@ -15,6 +18,8 @@ const ALERTES: Dictionary[String, String] = {
 const PANNES: Array[String] = ["COUPÉ", "ÉTEINT"]
 
 var page: Page = Page.MESSAGES
+## Pages de ce terminal, dans l'ordre de la barre.
+var pages: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE, Page.COMMANDES, Page.AMELIORATIONS, Page.ADMINISTRATION, Page.MODULES]
 ## Vrai pendant qu'on règle un tarif ou qu'on se déplace dans le plan : les touches de déplacement
 ## servent à cela, et Échap en sort.
 var en_reglage: bool = false
@@ -37,7 +42,7 @@ var _piece: String
 
 
 func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commandes, arrimage: Arrimage,
-		fuites: Fuites, notes: Journal, plan: PlanStation, piece: String) -> void:
+		fuites: Fuites, notes: Journal, plan: PlanStation, piece: String, choisies: Array[Page] = []) -> void:
 	_simulation = simulation
 	_commandes = commandes
 	_ameliorations = ameliorations
@@ -51,6 +56,9 @@ func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commande
 	for id: String in plan.pieces:
 		_noms[id] = plan.pieces[id]["nom"]
 	_piece = piece
+	if not choisies.is_empty():
+		pages = choisies
+		page = pages[0]
 
 
 func systeme() -> PackedStringArray:
@@ -95,7 +103,7 @@ func changer(sens: int) -> void:
 	if en_reglage:
 		_ajuster(Vector2(sens, 0))
 		return
-	page = posmod(page + sens, TITRES.size()) as Page
+	page = pages[posmod(pages.find(page) + sens, pages.size())]
 	_choix = ""
 	message = ""
 

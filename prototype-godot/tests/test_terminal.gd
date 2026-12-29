@@ -169,3 +169,21 @@ func test_le_terminal_montre_les_alertes() -> void:
 	_s.couper_reacteur()
 	_fuites.declencher("culture")
 	verifier_egal(_terminal.alertes(), PackedStringArray(["Fuite : Culture", "Réacteur arrêté"]), "la fuite puis le réacteur")
+
+
+func test_un_terminal_d_etage_n_a_que_les_messages_et_l_arrimage() -> void:
+	var etage: Terminal = Terminal.new(_s, _commandes, _ameliorations, _arrimage, _fuites, _journal, _plan, "colonne",
+		Terminal.PAGES_ETAGE)
+	verifier_egal(etage.titre(), "MESSAGES", "il s'ouvre sur les messages")
+	etage.changer(1)
+	verifier_egal(etage.titre(), "ARRIMAGE", "puis l'arrimage")
+	etage.changer(1)
+	verifier_egal(etage.titre(), "MESSAGES", "et retour")
+	etage.changer(-1)
+	verifier_egal(etage.titre(), "ARRIMAGE", "dans les deux sens")
+	verifier_egal(_terminal.page, Terminal.Page.MESSAGES, "celui du bureau ne suit pas")
+	_appeler()
+	verifier_egal(etage.a_signaler(Terminal.Page.ARRIMAGE), "!", "l'appel est signalé")
+	verifier(etage.valider(), "on accepte le vaisseau d'ici")
+	verifier_egal(_arrimage.etat, Arrimage.Etat.A_QUAI, "il s'arrime")
+	verifier_egal(_terminal.a_signaler(Terminal.Page.ARRIMAGE), "", "et le bureau le sait")

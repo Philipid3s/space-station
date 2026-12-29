@@ -97,6 +97,7 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
   - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, les quatre directions mènent à la pièce voisine à l'écran, valider coupe ou rétablit son courant, Échap en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
+- Aux niveaux 0 et 1, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
 - Le réacteur, les vannes et les disjoncteurs d'étage ne se commandent pas d'ici.
 
@@ -122,7 +123,7 @@ Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffr
 
 Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres dans « arrimage ».
 
-- Un vaisseau à la fois demande à s'arrimer. Un son s'entend partout, et le joueur répond au terminal du bureau. Sans réponse après 4 heures de la station, soit 2 min 30 réelles, il repart.
+- Un vaisseau à la fois demande à s'arrimer. Un son s'entend partout, et le joueur répond au terminal du bureau ou à celui d'un étage. Sans réponse après 4 heures de la station, soit 2 min 30 réelles, il repart.
 - Au contrôle, un écran donne le nom du vaisseau amarré, ses clients et l'heure de son départ. Avant l'accord du joueur, il montre celui qui attend, en rouge. Sans courant, il s'éteint.
 - Accepté, il s'arrime : la porte du sas porte son nom, et ses clients se présentent au portail (section suivante).
 - Il paie alors tout de suite la taxe affichée quand il a fait sa demande. La changer ensuite ne vaut que pour les vaisseaux suivants. Refusé, il ne paie rien et repart.

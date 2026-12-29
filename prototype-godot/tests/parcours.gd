@@ -43,6 +43,8 @@ func _initialize() -> void:
 		await _refaire_de_l_air()
 	if parties.is_empty() or "poste" in parties:
 		await _commander_du_local_technique()
+	if parties.is_empty() or "terminaux" in parties:
+		await _repondre_depuis_les_etages()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -521,6 +523,33 @@ func _commander_du_local_technique() -> void:
 	await _toucher("ui_cancel")
 	await _attendre(0.6)
 	_verifier(_joueur.terminal == null, "le joueur se relève")
+
+
+## Aux niveaux 0 et 1 : lire les messages, puis accepter un vaisseau et en refuser un autre sans monter au bureau.
+func _repondre_depuis_les_etages() -> void:
+	var arrimage: Arrimage = _station.arrimage
+	for numero: int in 2:
+		var poste: PosteVue = _station.get_node("colonne/Mur_terminal_%d/Terminal_etage" % numero)
+		_joueur.global_position = Vector3(-0.65, numero * 9.0 + 0.05, 3.4)
+		await _attendre(0.3)
+		await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(0, 0, 1.2)])
+		if arrimage.etat == Arrimage.Etat.A_QUAI:
+			arrimage.attente = 0.0
+			await _attendre(0.3)
+		arrimage.attente = 0.0
+		await _attendre(0.3)
+		_verifier(arrimage.etat == Arrimage.Etat.APPEL and _station.journal.non_lus > 0, "niveau %d : un vaisseau appelle" % numero)
+		await _s_asseoir(poste)
+		_verifier(_joueur.terminal == poste and _station.journal.non_lus == 0, "niveau %d : les messages sont lus" % numero)
+		await _toucher("droite")
+		if numero == 1:
+			await _toucher("reculer")
+		await _toucher("interagir")
+		_verifier(arrimage.etat == (Arrimage.Etat.A_QUAI if numero == 0 else Arrimage.Etat.LIBRE),
+			"niveau %d : le vaisseau a sa réponse" % numero)
+		await _toucher("ui_cancel")
+		await _attendre(0.6)
+		_verifier(_joueur.terminal == null, "niveau %d : le joueur repart" % numero)
 
 
 func _terminal() -> PosteVue:

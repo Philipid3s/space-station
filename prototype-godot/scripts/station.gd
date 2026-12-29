@@ -104,6 +104,9 @@ func _relier_poste(poste: PosteVue, piece: String) -> void:
 	match String(poste.name):
 		"Terminal":
 			_relier_terminal(poste, piece)
+		"Terminal_etage":
+			poste.relier(Terminal.new(simulation, commandes, ameliorations, arrimage, fuites, journal, plan, piece,
+				Terminal.PAGES_ETAGE), simulation, piece)
 		"Pupitre_drone":
 			poste.relier(PupitreDrone.new(hangar, simulation), simulation, piece)
 		"Regie":
@@ -176,7 +179,7 @@ func _relier_arrimage() -> void:
 	_appel.stream = Sons.appel()
 	arrimage.appel.connect(func() -> void:
 		_appel.play()
-		var message: String = "%s demande à s'arrimer, avec %d client%s. Répondez au terminal du bureau." % [
+		var message: String = "%s demande à s'arrimer, avec %d client%s. Répondez à un terminal." % [
 			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]
 		_voix.montrer(message)
 		journal.ajouter("%s demande à s'arrimer" % arrimage.vaisseau)
