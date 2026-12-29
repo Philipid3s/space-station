@@ -175,17 +175,18 @@ func _colonne() -> Node3D:
 
 
 ## Petit terminal dans le mur de l'anneau, face à l'ascenseur du personnel. Origine : au sol, contre le
-## mur, +Z vers l'anneau. On s'en sert debout.
+## mur, +Z vers l'anneau. On s'en sert debout. Deux fois moins large que celui du bureau, pour la même
+## image : les yeux s'en approchent d'autant.
 func _terminal_etage(r: Node3D, numero: int, pose: Transform3D) -> void:
 	var a: Atelier = _atelier
 	var mur: Node3D = _racine("Mur_terminal_%d" % numero)
 	mur.transform = pose
 	r.add_child(mur)
-	_poste(mur, "Terminal_etage", "Consulter le terminal", Vector3(0, 1.55, 0), Vector2(1.0, 0.79), EcranOs.new(),
-		Vector2i(1040, 800), Vector3(0, 0, 0.76))
-	a.boite(mur, "Tablette", Vector3(0.74, 0.04, 0.2), Vector3(0, 1.02, 0.1), "machine", false)
-	a.boite(mur, "Clavier", Vector3(0.5, 0.03, 0.13), Vector3(0, 1.055, 0.11), "sombre", false)
-	a.texte(mur, "Enseigne", "TERMINAL", _pose(0, 2.06, 0.01), 0.12, POCHOIR)
+	_poste(mur, "Terminal_etage", "Consulter le terminal", Vector3(0, 1.55, 0), Vector2(0.7, 0.56), EcranOs.new(),
+		Vector2i(1040, 800), Vector3(0, 0, 0.52))
+	a.boite(mur, "Tablette", Vector3(0.54, 0.04, 0.18), Vector3(0, 1.14, 0.09), "machine", false)
+	a.boite(mur, "Clavier", Vector3(0.38, 0.03, 0.12), Vector3(0, 1.175, 0.1), "sombre", false)
+	a.texte(mur, "Enseigne", "TERMINAL", _pose(0, 1.94, 0.01), 0.1, POCHOIR)
 
 
 ## Porte manuelle du puits de l'échelle. Origine : au sol, sur les gonds, +Z vers l'anneau.
