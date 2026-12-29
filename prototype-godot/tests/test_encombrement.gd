@@ -1,0 +1,75 @@
+extends CasTest
+## Cherche les meubles et les machines encastrés les uns dans les autres : deux corps solides de deux
+## ensembles différents ne doivent pas se traverser.
+
+## Jeu toléré, en mètres : des meubles posés côte à côte se touchent.
+const JEU: float = 0.02
+## Pièces d'un même meuble ou d'une même paroi, emboîtées exprès.
+const ASSEMBLAGES: Array[Array] = [["Comptoir", "Plateau"], ["Cloison", "Vitre"], ["Cloison", "Facade"]]
+
+
+func test_aucune_machine_n_est_encastree_dans_une_autre() -> void:
+	var relevees: int = 0
+	for module: String in Reglages.charger("res://data/modules.json")["modules"]:
+		var racine: Node3D = (load("res://scenes/modules/%s.tscn" % module) as PackedScene).instantiate()
+		var emprises: Array[Dictionary] = _relever(racine)
+		relevees += emprises.size()
+		for i: int in emprises.size():
+			for j: int in range(i + 1, emprises.size()):
+				var a: Dictionary = emprises[i]
+				var b: Dictionary = emprises[j]
+				if a["ensemble"] == b["ensemble"] or a["haut"] <= b["bas"] or b["haut"] <= a["bas"]:
+					continue
+				if ASSEMBLAGES.any(func(paire: Array) -> bool: return String(a["nom"]).begins_with(paire[0]) and String(b["nom"]).begins_with(paire[1])):
+					continue
+				var commun: float = 0.0
+				for morceau: PackedVector2Array in Geometry2D.intersect_polygons(a["contour"], b["contour"]):
+					commun += _surface(morceau)
+				verifier(commun < 0.0001, "%s : %s et %s, %.0f cm² en commun" % [module, a["nom"], b["nom"], commun * 10000.0])
+		racine.free()
+	verifier(relevees > 30, "les meubles sont relevés, ici %d" % relevees)
+
+
+## Corps solides posés au sol, vus de dessus. Les murs n'en font pas partie : les meubles s'y appuient.
+func _relever(racine: Node3D) -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for collision: CollisionShape3D in racine.find_children("*", "CollisionShape3D", true, false):
+		var corps: Node = collision.get_parent()
+		if not corps is StaticBody3D or corps is Interactif:
+			continue
+		var chemin: NodePath = racine.get_path_to(corps)
+		if ["Mur", "Sol", "Plafond", "Linteau"].any(func(debut: String) -> bool: return String(chemin.get_name(0)).begins_with(debut)):
+			continue
+		var place: Transform3D = Transform3D.IDENTITY
+		var noeud: Node = collision
+		while noeud != racine:
+			place = (noeud as Node3D).transform * place
+			noeud = noeud.get_parent()
+		var demi: Vector3
+		var plan: PackedVector2Array = []
+		if collision.shape is BoxShape3D:
+			demi = (collision.shape as BoxShape3D).size / 2.0
+			for coin: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				plan.append(_vers_plan(place, coin * (Vector2(demi.x, demi.z) - Vector2.ONE * JEU / 2.0)))
+		elif collision.shape is CylinderShape3D:
+			var cylindre: CylinderShape3D = collision.shape
+			demi = Vector3(0, cylindre.height / 2.0, 0)
+			for k: int in 24:
+				plan.append(_vers_plan(place, Vector2.from_angle(TAU * k / 24.0) * (cylindre.radius - JEU / 2.0)))
+		else:
+			continue
+		liste.append({"nom": String(chemin), "ensemble": chemin.get_name(0), "contour": plan,
+			"bas": place.origin.y - demi.y, "haut": place.origin.y + demi.y})
+	return liste
+
+
+func _vers_plan(place: Transform3D, point: Vector2) -> Vector2:
+	var monde: Vector3 = place * Vector3(point.x, 0, point.y)
+	return Vector2(monde.x, monde.z)
+
+
+func _surface(contour: PackedVector2Array) -> float:
+	var total: float = 0.0
+	for i: int in contour.size():
+		total += contour[i].cross(contour[(i + 1) % contour.size()])
+	return absf(total) / 2.0

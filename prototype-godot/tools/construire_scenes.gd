@@ -746,7 +746,7 @@ func _technique() -> Node3D:
 	_conduite_murale(r, "technique", [[4, 3.65], [4, 3.1]])
 	# Le tuyau longe le mur sous l'écran jusqu'à la cuve.
 	a.conduite(_arrivee(r, "technique", "Arrivee_cuve", 4, 3.1), [Vector3(0, 0.4, Z_CONDUITE), Vector3(-2.2, 0.4, Z_CONDUITE)])
-	var eau: Node3D = _appui(r, "technique", "Appui_filtration", 4, -0.65)
+	var eau: Node3D = _appui(r, "technique", "Appui_filtration", 4, -0.62)
 	a.boite(eau, "Filtration", Vector3(1.6, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
 	for x: float in [-0.5, 0.0, 0.5]:
 		a.cylindre(eau, "Filtre", 0.17, 0.75, Vector3(x, 1.27, 0.35), "bleu")
@@ -763,7 +763,7 @@ func _technique() -> Node3D:
 	a.son(filtration, "Moteur", Vector3(0, 0.5, 0.35), -16.0)
 	_enseigne(eau, "FILTRATION", _pose(0, 2.1, 0.06), "bleu_vif")
 	# La glace fond ici, et l'eau passe dans les filtres voisins.
-	var glace: Node3D = _appui(r, "technique", "Appui_fondoir", 4, -2.4)
+	var glace: Node3D = _appui(r, "technique", "Appui_fondoir", 4, -2.15)
 	a.boite(glace, "Fondoir", Vector3(1.3, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
 	a.conduite(glace, [Vector3(0.6, 0.4, 0.3), Vector3(1.2, 0.4, 0.3)])
 	var fondoir: FondoirVue = FondoirVue.new()
@@ -776,15 +776,15 @@ func _technique() -> Node3D:
 	a.boite(fondoir, "Tremie", Vector3(1.0, 0.6, 0.6), Vector3(0.13, 1.21, 0.35), "vitre", false)
 	_tableau_de_bord(fondoir, Vector3(1.3, 1.5, 0.74), 0.55, 0.71, Vector3(0.52, 0.55, 0.0))
 	_enseigne(glace, "FONDOIR", _pose(0, 2.1, 0.06), "bleu_vif")
-	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 3, 0.32)
-	a.boite(oxygene, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")
+	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 3, 0.22)
+	a.boite(oxygene, "Electrolyseur", Vector3(1.25, 1.7, 0.7), Vector3(0, 0.85, 0.35), "machine")
 	var electrolyseur: ElectrolyseurVue = ElectrolyseurVue.new()
 	electrolyseur.name = "Electrolyse"
 	oxygene.add_child(electrolyseur)
-	_tableau_de_bord(electrolyseur, Vector3(1.4, 1.7, 0.84), 1.25, 0.81, Vector3(0.55, 0.85, 0.0))
-	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 1.87, 0.72), "bleu_vif")
+	_tableau_de_bord(electrolyseur, Vector3(1.25, 1.7, 0.74), 1.25, 0.71, Vector3(0.55, 0.85, 0.0))
+	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 1.87, 0.62), "bleu_vif")
 	# L'eau monte du fondoir et redescend dans l'électrolyseur.
-	_conduite_murale(r, "technique", [[4, -2.95], [3, 0.72]])
+	_conduite_murale(r, "technique", [[4, -2.7], [3, 0.62]])
 	a.conduite(glace, [Vector3(-0.55, Y_CONDUITE, Z_CONDUITE), Vector3(-0.55, 0.8, Z_CONDUITE)])
 	a.conduite(oxygene, [Vector3(0.4, Y_CONDUITE, Z_CONDUITE), Vector3(0.4, 1.6, Z_CONDUITE)])
 	_oxygene(r, oxygene)
@@ -868,7 +868,7 @@ func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 	_vue(ecran, Vector2i(920, 720), courbes).disable_3d = true
 	_verre(ecran, Vector2(1.15, 0.9), {"lueur": VERT, "balayage": 240.0})
 
-	_conduite_murale(r, "technique", [[3, -0.08], [2, 1.4]], "inox")
+	_conduite_murale(r, "technique", [[3, -0.18], [2, 1.4]], "inox")
 	a.conduite(electrolyseur, [Vector3(-0.4, Y_CONDUITE, Z_CONDUITE), Vector3(-0.4, 1.6, Z_CONDUITE)], "inox")
 	a.conduite(fond, [Vector3(0, Y_CONDUITE, Z_CONDUITE), Vector3(0, Y_CONDUITE, 0.47), Vector3(0, 2.0, 0.47)], "inox")
 	a.conduite(r, [fond.transform * Vector3(0.38, 0.3, 0.47), mur.transform * Vector3(-0.58, 0.3, 0.35)], "inox")
