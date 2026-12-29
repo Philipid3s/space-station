@@ -162,9 +162,9 @@ func _relier_arrimage() -> void:
 		arrimage.vendu.connect(func(_plat: String) -> void: (armoire as ArmoireFroide).encaisser())
 
 
-## Les clients montent par l'ascenseur et se servent dans l'armoire froide.
+## Les clients montent par leur ascenseur et se servent dans l'armoire froide.
 func _clients_peuvent_monter() -> bool:
-	if not ($colonne/Ascenseur as AscenseurVue).logique.en_service:
+	if not ($colonne/Ascenseur_clients as AscenseurVue).logique.en_service:
 		return false
 	for id: String in plan.pieces:
 		if not get_node(id).find_children("*", "ArmoireFroide", true, false).is_empty():
@@ -217,7 +217,8 @@ func _physics_process(delta: float) -> void:
 	_sonner(delta)
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))
-	($colonne/Ascenseur as AscenseurVue).alimenter(simulation.est_alimente(PlanStation.COLONNE))
+	for ascenseur: AscenseurVue in [$colonne/Ascenseur_clients, $colonne/Ascenseur_personnel]:
+		ascenseur.alimenter(simulation.est_alimente(PlanStation.COLONNE))
 	for portail: PortailVue in _portails:
 		portail.alimenter(simulation.est_alimente(_portails[portail]))
 	_joueur.respirer(simulation.souffle, simulation.air_respirable())

@@ -20,7 +20,7 @@ func _initialize() -> void:
 	root.add_child(_station)
 	await _attendre(0.5)
 	_joueur = _station.get_node("Joueur")
-	_ascenseur = _station.get_node("colonne/Ascenseur")
+	_ascenseur = _station.get_node("colonne/Ascenseur_personnel")
 	# Aucune fuite au hasard pendant la visite : la partie « fuites » les déclenche elle-même.
 	_station.fuites.attente = INF
 	# « -- visite », « -- algues » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
@@ -54,17 +54,17 @@ func _visiter() -> void:
 	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -6.1), Vector2(4.2, -6.2), Vector2(4.2, -9.2), Vector2(-2, -9.3)])
 	await _aller_dans("cuisine", [Vector2(4.2, -9.2), Vector2(4.2, -6.2), Vector2(0, -6.1), Vector2(0, 0.8)])
 	await _aller_dans("culture", [Vector2(0, 0.8), Vector2(0, -4.0), Vector2(0, -7.4), Vector2(0, 0.8)])
-	await _aller([Vector3(-0.2, 9, 3.0)])
+	await _aller([Vector3(0, 9, 3.7)])
 	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(1.0, -4.5), Vector2(2.8, -4.6)])
 	await _aller_dans("technique", [Vector2(1.0, -4.5), Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _visiter_sanitaire()
 
 	# Descente en ascenseur jusqu'à la baie.
-	await _aller([Vector3(-2.8, 9, -1.8), Vector3(-0.6, 9, -2.2), Vector3(-0.6, 9, -0.2)])
+	await _aller([Vector3(-3.3, 9, 0), Vector3(-2.4, 9, 3.0), Vector3(-0.65, 9, 3.4), Vector3(-0.65, 9, 1.1)])
 	await _utiliser(_ascenseur.get_node("Cabine/Commande_0"))
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y) < 0.1, "l'ascenseur amène le joueur en bas")
-	await _aller([Vector3(-0.6, 0, -2.4)])
+	await _aller([Vector3(-0.65, 0, 3.4), Vector3(-2.4, 0, 3.0), Vector3(-3.3, 0, 0), Vector3(-1.8, 0, -3.4)])
 	await _passer_le_portail()
 	await _aller_dans("bras_a", [Vector2(0, 0.6), Vector2(0, -6), Vector2(0, -11.5)])
 	await _aller_dans("baie_a1", [Vector2(0, -2.0), Vector2(0.4, -4.6)])
@@ -82,34 +82,36 @@ func _visiter() -> void:
 	await _revenir_par_la_porte_du_personnel()
 
 	# Ascenseur coupé : la cabine ne répond plus, retour par l'échelle.
-	await _aller([Vector3(0.6, 0, -2.2)])
+	await _aller([Vector3(-1.8, 0, -3.4), Vector3(-3.3, 0, 0), Vector3(-2.4, 0, 3.0), Vector3(-1.4, 0, 3.5)])
 	await _utiliser(_ascenseur.get_node("Coupure_0"))
 	_verifier(not _ascenseur.logique.en_service, "la coupure arrête l'ascenseur")
-	await _aller([Vector3(-0.6, 0, -2.2), Vector3(-0.6, 0, -0.2)])
+	await _aller([Vector3(-0.65, 0, 3.4), Vector3(-0.65, 0, 1.1)])
 	_verifier(not (_ascenseur.get_node("Cabine/Commande_1") as Interactif).actif, "la commande est éteinte")
-	await _aller([Vector3(-0.6, 0, -2.2), Vector3(2.7, 0, -1.6), Vector3(2.7, 0, 1.6), Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+	await _aller([Vector3(-0.65, 0, 3.4)])
+	await _ouvrir_l_issue(0)
+	await _aller([Vector3(0.85, 0, 1.45)])
 	var echelle: Echelle = _station.get_node("colonne/Echelle_0")
 	await _utiliser(echelle.get_node("Prise"))
 	_verifier(_joueur.echelle == echelle, "le joueur prend l'échelle")
 	await _appuyer("avancer", 6.5)
 	_verifier(_joueur.echelle == null and _joueur.global_position.y > 8.9, "l'échelle ramène le joueur en haut")
-	await _aller([Vector3(1.1, 9, 2.4)])
+	await _ouvrir_l_issue(1, true)
+	await _aller([Vector3(0.85, 9, 3.4)])
 
 	# Marcher dans le puits : l'échelle rattrape le joueur, qui descend et repart à pied.
-	await _aller([Vector3(1.1, 9, 2.4)])
-	_regarder(Vector3(1.1, 10, -0.6))
+	_regarder(Vector3(0.85, 10, 0.45))
 	await _appuyer("avancer", 1.2)
 	_verifier(_joueur.echelle == echelle, "l'échelle rattrape le joueur dans le puits")
 	await _appuyer("reculer", 6.5)
 	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "l'échelle lâche le joueur en bas")
-	await _aller([Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+	await _aller([Vector3(0.85, 0, 3.3), Vector3(0.85, 0, 1.45)])
 
 	# Lâcher la touche juste avant le sol ne laisse pas accroché.
 	await _utiliser(echelle.get_node("Prise"))
 	await _appuyer("avancer", 1.0)
 	await _appuyer("reculer", 0.9)
 	_verifier(_joueur.echelle == null, "on quitte l'échelle en arrivant près du sol")
-	await _aller([Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+	await _aller([Vector3(0.85, 0, 3.3), Vector3(0.85, 0, 1.45)])
 
 	# La touche d'interaction fait descendre de l'échelle près du sol, pas au milieu.
 	await _utiliser(echelle.get_node("Prise"))
@@ -117,7 +119,7 @@ func _visiter() -> void:
 	await _interagir()
 	_verifier(_joueur.echelle == null, "la touche d'interaction quitte l'échelle près du sol")
 	await _attendre(0.5)
-	await _aller([Vector3(1.1, 0, 2.2), Vector3(1.1, 0, 0.4)])
+	await _aller([Vector3(0.85, 0, 3.3), Vector3(0.85, 0, 1.45)])
 	await _utiliser(echelle.get_node("Prise"))
 	await _appuyer("avancer", 2.4)
 	await _interagir()
@@ -126,28 +128,65 @@ func _visiter() -> void:
 	# En gardant la touche enfoncée en haut, on ne retombe pas dans le puits.
 	await _appuyer("avancer", 6.0)
 	_verifier(_joueur.echelle == null and _joueur.global_position.y > 8.9, "on reste sur le palier du haut")
-	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.6)])
+	await _aller([Vector3(0.85, 9, 3.4), Vector3(0.85, 9, 1.65)])
 	await _utiliser(echelle.get_node("Prise_haut"))
 	await _appuyer("reculer", 6.5)
 	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "l'échelle descend aussi")
 
 	# Remise en service et appel de la cabine depuis l'autre niveau.
-	await _aller([Vector3(1.1, 0, 2.2), Vector3(2.7, 0, 1.6), Vector3(2.7, 0, -1.6), Vector3(0.6, 0, -2.2)])
+	await _aller([Vector3(0.85, 0, 3.6)])
+	var issue: PorteManuelle = _station.get_node("colonne/Issue_0")
+	await _utiliser(issue.get_node("Battant/Barre_dedans"))
+	await _attendre(1.0)
+	_verifier(issue.est_fermee(), "l'issue de secours se referme à la main")
+	_regarder(Vector3(0.85, 1.5, 0))
+	await _appuyer("avancer", 1.0)
+	_verifier(_joueur.global_position.z > 2.4, "fermée, elle arrête le joueur")
+	await _aller([Vector3(-1.4, 0, 3.5)])
 	await _utiliser(_ascenseur.get_node("Coupure_0"))
 	_ascenseur.logique.appeler(1)
 	await _attendre(9.0)
 	_verifier(_ascenseur.logique.niveau == 1, "la cabine repart en haut à vide")
+	await _aller([Vector3(-0.3, 0, 3.5)])
 	await _utiliser(_ascenseur.get_node("Appel_0"))
 	var voyant: Voyant = _ascenseur.get_node("Appel_0/Voyant")
 	_verifier(voyant.material_override == voyant.orange, "le voyant d'appel passe à l'orange")
 	_verifier((_ascenseur.get_node("Etat_0") as Label3D).text == "ARRIVE", "le panneau annonce l'ascenseur")
 	await _attendre(9.0)
 	_verifier(_ascenseur.logique.niveau == 0, "le bouton d'appel fait venir la cabine")
-	await _aller([Vector3(-0.6, 0, -2.2), Vector3(-0.6, 0, -0.2)])
+	await _aller([Vector3(-0.65, 0, 3.4), Vector3(-0.65, 0, 1.1)])
 	await _utiliser(_ascenseur.get_node("Cabine/Commande_1"))
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y - 9.0) < 0.1, "l'ascenseur remonte le joueur")
-	await _aller([Vector3(-0.6, 9, -2.4)])
+	await _aller([Vector3(-0.65, 9, 3.4)])
+	await _prendre_l_ascenseur_des_clients()
+
+
+## Le grand ascenseur relie l'arrimage aux pièces communes, et ne monte pas chez le joueur.
+func _prendre_l_ascenseur_des_clients() -> void:
+	var grand: AscenseurVue = _station.get_node("colonne/Ascenseur_clients")
+	_verifier(grand.logique.niveau == 0 and not grand.has_node("Cabine/Commande_2"), "il attend à l'arrimage, sans bouton pour le niveau 2")
+	await _aller([Vector3(-2.4, 9, 3.0), Vector3(-3.3, 9, 0), Vector3(-1.2, 9, -3.6)])
+	await _utiliser(grand.get_node("Appel_1"))
+	await _attendre(9.0)
+	_verifier(grand.logique.niveau == 1 and _ascenseur.logique.niveau == 1, "chacun répond à son propre bouton")
+	await _aller([Vector3(0, 9, -3.4), Vector3(0, 9, -1.2)])
+	await _utiliser(grand.get_node("Cabine/Commande_0"))
+	await _attendre(9.0)
+	_verifier(absf(_joueur.global_position.y) < 0.1 and _ascenseur.logique.niveau == 1, "il descend sans déranger celui du personnel")
+	await _aller([Vector3(0, 0, -3.4)])
+
+
+## Pousse ou tire la barre de l'issue de secours de ce niveau, si elle est fermée.
+func _ouvrir_l_issue(niveau: int, dedans: bool = false) -> void:
+	var issue: PorteManuelle = _station.get_node("colonne/Issue_%d" % niveau)
+	if not dedans:
+		await _aller([Vector3(0.85, _joueur.global_position.y, 3.5)])
+	if issue.ouverte:
+		return
+	await _utiliser(issue.get_node("Battant/Barre_dedans" if dedans else "Battant/Barre_dehors"))
+	await _attendre(1.0)
+	_verifier(issue.est_ouverte(), "l'issue de secours du niveau %d s'ouvre à la main" % niveau)
 
 
 ## Le joueur s'autorise lui-même à passer, comme un visiteur dans l'autre sens.
@@ -179,16 +218,16 @@ func _revenir_par_la_porte_du_personnel() -> void:
 
 ## Niveau 2 : ascenseur, bureau, chambre, puis descente par l'échelle jusqu'en bas, palier par palier.
 func _visiter_etage() -> void:
-	_joueur.global_position = Vector3(-0.6, 9.05, -2.4)
+	_joueur.global_position = Vector3(-0.65, 9.05, 3.4)
 	await _attendre(0.3)
 	if _ascenseur.logique.niveau != 1:
 		_ascenseur.logique.appeler(1)
 		await _attendre(9.0)
-	await _aller([Vector3(-0.6, 9, -0.2)])
+	await _aller([Vector3(-0.65, 9, 1.1)])
 	await _utiliser(_ascenseur.get_node("Cabine/Commande_2"))
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y - 18.0) < 0.1, "l'ascenseur monte au niveau 2")
-	await _aller([Vector3(-0.6, 18, -2.4)])
+	await _aller([Vector3(-0.65, 18, 3.4), Vector3(-2.4, 18, 3.0), Vector3(-3.3, 18, 0), Vector3(-1.8, 18, -3.4)])
 	await _aller_dans("bureau", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.6, -4.0), Vector2(0, -3.6), Vector2(1.6, -4.0)])
 	await _commander_de_l_eau()
 	await _recevoir_un_vaisseau()
@@ -197,26 +236,30 @@ func _visiter_etage() -> void:
 
 	var haute: Echelle = _station.get_node("colonne/Echelle_1")
 	var basse: Echelle = _station.get_node("colonne/Echelle_0")
-	await _aller([Vector3(2.9, 18, -0.8), Vector3(2.7, 18, 1.6), Vector3(1.1, 18, 2.4), Vector3(1.1, 18, 0.6)])
+	await _aller([Vector3(3.3, 18, 0), Vector3(2.4, 18, 3.0)])
+	await _ouvrir_l_issue(2)
+	await _aller([Vector3(0.85, 18, 1.65)])
 	await _utiliser(haute.get_node("Prise_haut"))
 	await _appuyer("reculer", 5.4)
 	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y - 9.0) < 0.1, "l'échelle dépose au palier du niveau 1")
-	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.6)])
+	await _ouvrir_l_issue(1, true)
+	await _aller([Vector3(0.85, 9, 3.4), Vector3(0.85, 9, 1.65)])
 	await _utiliser(haute.get_node("Prise"))
 	_verifier(_joueur.echelle == haute, "du palier, on peut remonter")
 	await _appuyer("avancer", 6.5)
 	_verifier(_joueur.echelle == null and _joueur.global_position.y > 17.9, "jusqu'au niveau 2")
-	await _aller([Vector3(1.1, 18, 2.4)])
-	_regarder(Vector3(1.1, 19, -0.6))
+	await _aller([Vector3(0.85, 18, 3.4)])
+	_regarder(Vector3(0.85, 19, 0.45))
 	await _appuyer("avancer", 1.2)
 	_verifier(_joueur.echelle == haute, "le puits du niveau 2 rattrape le joueur")
 	await _appuyer("reculer", 5.4)
-	await _aller([Vector3(1.1, 9, 2.4), Vector3(1.1, 9, 0.6)])
+	await _aller([Vector3(0.85, 9, 3.4), Vector3(0.85, 9, 1.65)])
 	await _utiliser(basse.get_node("Prise_haut"))
 	_verifier(_joueur.echelle == basse, "du palier, on peut aussi descendre")
 	await _appuyer("reculer", 6.5)
 	_verifier(_joueur.echelle == null and absf(_joueur.global_position.y) < 0.1, "jusqu'en bas")
-	await _aller([Vector3(1.1, 0, 2.2)])
+	await _ouvrir_l_issue(0, true)
+	await _aller([Vector3(0.85, 0, 3.3)])
 
 
 ## S'assoit au terminal et y commande de l'eau, puis un recycleur.
@@ -444,7 +487,11 @@ func _couper_le_courant() -> void:
 	_verifier((_station.get_node("Voix") as VoixStation).dite.contains("générateur de secours"),
 		"la voix annonce le générateur de secours")
 	# Le joueur retrouve la sortie, puis le pupitre, à la lumière rouge.
-	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8), Vector2(0, -2.0)])
+	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller([Vector3(-0.8, 9, 3.6)])
+	await _ouvrir_l_issue(1)
+	await _aller([Vector3(-0.8, 9, 3.6)])
+	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0)])
 	await _aller([devant])
 	await _utiliser(commande)
 	await _attendre(12.0)
@@ -480,7 +527,7 @@ func _faire_une_portion() -> void:
 	_verifier(not (machine.get_node("Commande_pate") as Interactif).actif, "la machine attend des algues")
 
 	await _aller_dans("culture", [Vector2(0, -2.0), Vector2(0, 0.8)])
-	await _aller([Vector3(2.7, 9, 0.6), Vector3(2.4, 9, -2.4)])
+	await _aller([Vector3(3.3, 9, 0), Vector3(1.8, 9, -3.4)])
 	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -1.5)])
 	await _aller([machine.global_transform * Vector3(-0.1, 0, 1.95)])
 	await _utiliser(machine.get_node("Tremie"))
@@ -602,7 +649,7 @@ func _reparer_les_fuites() -> void:
 		_verifier(f.piece == id and f.soudure == 0.0, "%s : pas de soudure tant que l'eau coule" % id)
 
 		var y: float = vanne.global_position.y - 1.25
-		_joueur.global_position = Vector3(-0.85, y + 0.05, 2.4)
+		_joueur.global_position = Vector3(-2.8, y + 0.05, 1.0)
 		await _attendre(0.3)
 		await _utiliser(vanne)
 		_verifier(not f.coule(), "%s : la vanne arrête la fuite" % id)
@@ -639,7 +686,7 @@ func _essayer_les_coupures() -> void:
 		await _utiliser(levier)
 		await _attendre(1.0)
 		_verifier(pieces.all(s.est_alimente), "niveau %d : le tableau rallume l'étage" % n)
-		await _aller([Vector3(2.7, y, 1.6), Vector3(1.1, y, 2.4), Vector3(-0.85, y, 2.4)])
+		await _aller([Vector3(2.7, y, 2.6), Vector3(0, y, 3.6), Vector3(-2.7, y, 2.6), Vector3(-2.8, y, 1.0)])
 		var volant: Interactif = _station.get_node("colonne/Vanne_%d/Commande" % n)
 		await _utiliser(volant)
 		_verifier(not pieces.any(s.eau_arrive), "niveau %d : la vanne coupe l'eau de l'étage" % n)
@@ -697,7 +744,7 @@ func _bousculer() -> void:
 		"cuisine": Vector3(0, 0.05, -2), "culture": Vector3(0, 0.05, -4), "technique": Vector3(0, 0.05, -4),
 		"sanitaire": Vector3(0, 0.05, -2.5),
 		"controle": Vector3(0, 0.05, -5.5), "bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "hangar": Vector3(0, 0.05, -1.5), "bureau": Vector3(0, 0.05, -3.0), "chambre": Vector3(0, 0.05, -2.8),
-		"colonne": Vector3(0, 0.05, -2.5), "colonne au niveau 2": Vector3(0, 18.05, -2.5)}
+		"colonne": Vector3(0, 0.05, -3.6), "colonne au niveau 2": Vector3(0, 18.05, -3.6)}
 	for id: String in departs:
 		_joueur.echelle = null
 		_joueur.velocity = Vector3.ZERO

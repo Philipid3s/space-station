@@ -23,14 +23,14 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - Dès qu'une pièce ne peut pas être servie en entier, elle s'éteint, et toutes les suivantes aussi, même si le reste de courant suffirait à une petite. Une pièce secondaire ne tourne donc jamais à la place d'une pièce importante.
 - Une pièce coupée à la main ne demande plus rien. Son courant profite aux suivantes.
 - Chaque étage a un tableau électrique dans la colonne. Son disjoncteur général coupe d'un coup toutes les pièces de l'étage, y compris celles branchées derrière une autre. Quand on le remet, les pièces coupées une par une le restent.
-- La colonne traverse tous les étages : aucun tableau ne la coupe. Son éclairage et l'ascenseur restent donc en marche, et le joueur voit le tableau pour le remettre.
+- La colonne traverse tous les étages : aucun tableau ne la coupe. Son éclairage et les ascenseurs restent donc en marche, et le joueur voit le tableau pour le remettre.
 - Un étage coupé à son tableau reste dans le noir : le groupe électrogène ne démarre que si le réacteur s'arrête.
 - Une pièce branchée est reliée d'office au courant, à l'eau et à l'air : il n'y a pas de câble ni de tuyau à poser.
 
 ## Groupe électrogène
 
 - Il démarre 3 secondes après l'arrêt complet du réacteur. La station passe donc par un court noir total.
-- Il n'alimente que les lampes de secours rouges, dans toutes les pièces sans courant. Les machines et l'ascenseur restent arrêtés.
+- Il n'alimente que les lampes de secours rouges, dans toutes les pièces sans courant. Les machines et les ascenseurs restent arrêtés. L'issue de secours, vers l'échelle, s'ouvre à la main par sa barre et son panneau vert reste allumé.
 - Il s'arrête quand le réacteur suffit de nouveau à toute la station. Pendant le redémarrage, chaque pièce quitte le rouge dès qu'elle retrouve son courant.
 - Il ne consomme rien pour l'instant.
 - Si le réacteur tourne mais ne suffit pas, les pièces non servies restent dans le noir : le groupe ne démarre pas.
@@ -48,12 +48,14 @@ Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.
 - Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Améliorations, pour 80 puis 120 crédits.
 - Le joueur envoie un drone depuis l'écran du hangar (`scripts/pupitre_drone.gd`). Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace.
 - Chaque drone a deux modes. Manuel, il fait un voyage puis attend. Autonome, il repart tout seul dès qu'il est chargé à 100 % et que sa soute est vide.
+- Un drone autonome attend au hangar si la cuve d'eau ne peut pas recevoir un voyage de plus, en comptant la glace en réserve, dans les soutes et en route. À la main, le joueur peut toujours l'envoyer.
 - Il passe par un sas à deux portes : il descend du rack, entre dans le sas, la porte intérieure se ferme, l'air est retiré, puis la porte extérieure s'ouvre. Le retour se fait dans l'autre sens. La porte intérieure ne s'ouvre jamais sur le vide. Un départ dure environ 17 secondes réelles (« sas »).
 - Un seul drone passe à la fois, les autres attendent leur tour. Sans courant au hangar, le sas se bloque où il est, et un drone qui rentre attend dehors.
 - Sa batterie baisse pendant le vol, et il rentre avec 10 % (`charge_au_retour`).
 - Il se recharge ensuite 4 heures dans le rack, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
 - L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.
+- L'oxygène s'affiche en heures d'air, jamais en kilogrammes : ce qui reste, sur ce que la réserve peut contenir. « Dans l'eau » : les jours d'air que donnerait toute l'eau propre passée à l'électrolyseur.
 - Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
 - Il s'arrête seul quand la réserve d'oxygène est pleine. Après une coupure de courant, il faut le relancer.
 - Sans drone ni commande, l'eau finit par manquer, puis l'oxygène. Un voyage suffit à repartir.
@@ -114,7 +116,7 @@ Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres
 - Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Ils se servent seuls dans l'armoire froide, un plat toutes les demi-heures de la station, et paient en se servant.
 - Le joueur choisit le prix de chaque produit, de 1 à 10 crédits. Au prix normal ou en dessous, tous les clients achètent ; chaque crédit de plus en fait renoncer 15 %. Comme la taxe, un nouveau prix ne vaut que pour les vaisseaux qui appellent ensuite.
 - S'il manque un plat, ils l'attendent, jusqu'au départ du vaisseau, 5 heures après son arrivée. Remplir l'armoire à temps sauve la vente. Servis, ils repartent plus tôt.
-- Ils montent par l'ascenseur : s'il est coupé, ou si le réfectoire n'a plus de courant, ils ne prennent rien.
+- Ils montent par le grand ascenseur, qui ne va pas au niveau 2. Celui du personnel est indépendant. Si le leur est coupé, ou si le réfectoire n'a plus de courant, ils ne prennent rien.
 - Avec la taxe de départ et une armoire toujours pleine, la station gagne environ 85 crédits par jour. Une taxe trop basse ou trop haute rapporte moins.
 - Les clients ne se voient pas encore. Un serveur pourra plus tard remplir l'armoire d'avance et servir à table.
 

@@ -4,11 +4,11 @@ extends SceneTree
 
 ## Nom -> [pièce, position de l'œil, point regardé], dans le repère de la pièce.
 const VUES: Dictionary[String, Array] = {
-	"1-depart": ["colonne", Vector3(0, 10.62, -1.9), Vector3(0, 10.7, -8)],
-	"2-ascenseur": ["colonne", Vector3(0.6, 10.62, -3.6), Vector3(-0.2, 10.3, 0)],
-	"3-echelle": ["colonne", Vector3(1.5, 10.62, 3.4), Vector3(1.0, 9.6, -1)],
-	"3b-tableau": ["colonne", Vector3(3.0, 10.62, 0.3), Vector3(1.8, 10.55, 0)],
-	"3c-vanne": ["colonne", Vector3(-0.5, 10.62, 2.5), Vector3(-0.65, 10.25, 1.2)],
+	"1-depart": ["colonne", Vector3(0, 10.62, -3.0), Vector3(0, 10.7, -9)],
+	"2-ascenseur": ["colonne", Vector3(0.7, 1.62, -4.7), Vector3(-0.1, 1.4, 0)],
+	"3-echelle": ["colonne", Vector3(-0.1, 10.62, 4.7), Vector3(0.1, 10.4, 0)],
+	"3b-tableau": ["colonne", Vector3(2.8, 10.62, 0.3), Vector3(1.55, 10.55, 0)],
+	"3c-vanne": ["colonne", Vector3(-3.1, 10.62, 1.5), Vector3(-1.6, 10.25, 1.3)],
 	"4-cuisine": ["cuisine", Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 0.9, -8)],
 	"4a-machine": ["cuisine", Vector3(0.3, 1.62, -2.6), Vector3(-2.8, 1.25, -1.3)],
 	"4d-armoire": ["cuisine", Vector3(2.6, 1.62, -9.0), Vector3(3.9, 1.3, -11.4)],
@@ -24,7 +24,7 @@ const VUES: Dictionary[String, Array] = {
 	"6a-pupitre": ["technique", Vector3(-1.0, 1.55, -2.0), Vector3(-2.2, 1.3, -2.7)],
 	"6f-controle": ["controle", Vector3(0.9, 1.62, -0.6), Vector3(1.0, 1.3, -5)],
 	"6g-visiteurs": ["controle", Vector3(-0.6, 1.62, -7.2), Vector3(0.6, 1.4, -3)],
-	"6h-niveau2": ["colonne", Vector3(-2.6, 19.62, -2.4), Vector3(1.5, 19.4, -3.2)],
+	"6h-niveau2": ["colonne", Vector3(-3.0, 19.62, -3.6), Vector3(1.5, 19.4, -2.6)],
 	"6i-bureau": ["bureau", Vector3(0.3, 1.7, -1.4), Vector3(-0.1, 1.3, -6)],
 	"6j-ecrans": ["bureau", Vector3(0, 1.62, -4.3), Vector3(-0.6, 1.4, -6)],
 	"6k-chambre": ["chambre", Vector3(0.4, 1.62, -0.4), Vector3(-0.6, 0.9, -5)],

@@ -17,6 +17,11 @@ static func bip() -> AudioStreamWAV:
 	return _notes("bip", [780.0], 0.12)
 
 
+## Claquement sourd d'une serrure mécanique.
+static func verrou() -> AudioStreamWAV:
+	return _notes("verrou", [170.0, 90.0], 0.06)
+
+
 ## Un grognement grave : la machine s'arrête.
 static func arret() -> AudioStreamWAV:
 	return _notes("arret", [150.0, 95.0], 0.22)

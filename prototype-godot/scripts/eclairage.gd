@@ -1,8 +1,8 @@
 class_name Eclairage
 extends Node
 ## Allume et éteint tout ce qui brille dans une pièce : lampes, tubes, écrans et enseignes.
-## Les voyants des boutons, le pupitre du réacteur et les écrans « sur pile » restent visibles dans le
-## noir. Les lampes de secours dépendent du groupe électrogène.
+## Les voyants des boutons, le pupitre du réacteur, les écrans « sur pile » et les panneaux des issues de
+## secours restent visibles dans le noir. Les lampes de secours dépendent du groupe électrogène.
 
 var allume: bool = true
 
@@ -26,7 +26,7 @@ func _init(piece: Node, reglages: Dictionary) -> void:
 
 
 func _relever(noeud: Node) -> void:
-	if noeud is Interactif or noeud is PupitreReacteur or (noeud is EcranSuivi and (noeud as EcranSuivi).sur_pile):
+	if noeud is Interactif or noeud is PupitreReacteur or noeud is PorteManuelle or (noeud is EcranSuivi and (noeud as EcranSuivi).sur_pile):
 		return
 	if noeud is LampeSecours:
 		_secours.append(noeud)
