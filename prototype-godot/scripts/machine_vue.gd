@@ -3,7 +3,8 @@ extends Node3D
 ## Affiche la machine à pâte et à jus. Les règles sont dans MachinePate.
 ##
 ## Enfants attendus : Tremie, une Commande_<recette> par recette (avec Voyant) et Sortie (avec un
-## enfant par plat, à son nom), des Interactif ; Etat (Label3D) ; Son et Moteur (AudioStreamPlayer3D).
+## enfant par plat, à son nom), des Interactif ; Image (MeshInstance3D) et Vue (SubViewport) avec Ecran
+## (ImageMachine) ; Son et Moteur (AudioStreamPlayer3D).
 
 ## Recette -> [ce que fait le bouton, nom à l'écran].
 const RECETTES: Dictionary[String, Array] = {
@@ -11,18 +12,27 @@ const RECETTES: Dictionary[String, Array] = {
 	Mains.JUS: ["Presser un jus protéiné", "JUS"],
 }
 
+## Secondes entre deux images de l'écran.
+const PERIODE: float = 0.25
+
 var logique: MachinePate
 
 var _simulation: Simulation
 var _mains: Mains
 var _recolte: float = 0.0
 var _etat: MachinePate.Etat
+var _attente: float = 0.0
 
 @onready var _tremie: Interactif = $Tremie
 @onready var _sortie: Interactif = $Sortie
-@onready var _ecran: Label3D = $Etat
+@onready var _vue: SubViewport = $Vue
+@onready var _ecran: ImageMachine = $Vue/Ecran
 @onready var _son: AudioStreamPlayer3D = $Son
 @onready var _moteur: AudioStreamPlayer3D = $Moteur
+
+
+func _ready() -> void:
+	(($Image as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("image", _vue.get_texture())
 
 
 func relier(simulation: Simulation, piece: String, mains: Mains) -> void:
@@ -61,6 +71,7 @@ func _physics_process(delta: float) -> void:
 	if logique == null:
 		return
 	logique.avancer(delta)
+	_attente -= delta
 	_afficher()
 
 
@@ -83,7 +94,9 @@ func _afficher() -> void:
 		texte = "%s À PRENDRE" % RECETTES[logique.recette][1]
 	elif etat == MachinePate.Etat.SANS_COURANT:
 		texte = "PAS DE COURANT"
-	_ecran.text = "%s\nALGUES  %s" % [texte, algues]
+	if _attente <= 0.0:
+		_attente = PERIODE
+		_dessiner(texte)
 
 	for recette: String in RECETTES:
 		_afficher_commande(recette, etat, texte)
@@ -100,6 +113,17 @@ func _afficher() -> void:
 		_sortie.proposer("Prendre la portion de pâte" if logique.recette == Mains.PATE else "Prendre le verre de jus")
 	else:
 		_sortie.informer("C'est prêt, mais vous avez les mains pleines" if pret else "Plateau vide")
+
+
+func _dessiner(texte: String) -> void:
+	_ecran.etat = texte
+	_ecran.panne = _etat == MachinePate.Etat.SANS_COURANT
+	_ecran.avancement = logique.avancement if _etat == MachinePate.Etat.EN_COURS else -1.0
+	_ecran.algues = _simulation.reserves["algues"]
+	_ecran.algues_au_plus = _simulation.capacite("algues")
+	_ecran.manque = RECETTES.keys().all(func(recette: String) -> bool: return logique.manque(recette) == "algues")
+	_ecran.queue_redraw()
+	_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Le voyant d'un bouton : vert si on peut lancer la recette, orange si elle est en cours ou à prendre,

@@ -180,7 +180,7 @@ Vérifié par `test_air.gd`.
 - Le diffuseur d'air puise dans ce réservoir pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur l'arrête avec un levier. Voyant vert : il marche. Rouge fixe : il est arrêté. Rouge clignotant : il manque de courant ou d'oxygène.
 - Sans diffuseur, faute de courant ou de réserve, le taux baisse d'un point toutes les 4 heures de la station : alerte sous 19,5 %, soit 6 heures (moins de 4 minutes réelles), et air irrespirable sous 16 %, soit 20 heures (plus de 12 minutes réelles). Dans une vraie station, ce serait beaucoup plus lent.
 - De retour, le diffuseur remonte le taux peu à peu, de plus de 2 points par heure.
-- L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Il reste allumé sans courant.
+- L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Le même est sur le mur de gauche du bureau. Il reste allumé sans courant.
 - Sous 19,5 %, le joueur le ressent, de plus en plus fort jusqu'à 16 % : il marche moitié moins vite, sa tête se balance et sa vue se trouble. Réglages dans `data/prototype.json`, « vertige ».
 - Sous 16 %, l'air est irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
 - Si le taux remonte, le souffle remonte plus vite qu'il n'est descendu.

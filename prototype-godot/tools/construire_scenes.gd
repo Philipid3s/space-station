@@ -647,9 +647,12 @@ func _machine_a_pate(appui: Node3D) -> void:
 	a.boite(tremie, "Bac", Vector3(0.5, 0.4, 0.22), Vector3.ZERO, "inox", false)
 	a.boite(tremie, "Ouverture", Vector3(0.42, 0.02, 0.14), Vector3(0, 0.2, 0.01), "sombre", false)
 	a.texte(m, "Legende_tremie", "ALGUES", _pose(-0.45, 1.3, 1.12), 0.1, POCHOIR)
-	a.boite(m, "Vitre", Vector3(0.74, 0.3, 0.02), Vector3(0.36, 1.6, 0.905), "sombre", false)
-	var etat: Label3D = a.texte(m, "Etat", "", _pose(0.36, 1.6, 0.925), 0.065, VERT)
-	etat.shaded = false
+	var image: ImageMachine = ImageMachine.new()
+	image.name = "Ecran"
+	image.size = Vector2(396, 264)
+	_vue(m, Vector2i(396, 264), image).disable_3d = true
+	_verre(m, Vector2(0.6, 0.4), {"lueur": VERT, "balayage": 88.0})
+	_encastrer(m, Vector3(0.36, 1.61, 0.9), Vector2(0.7, 0.5), "jaune")
 	for recette: Array in [[Mains.PATE, "PÂTE", 0.1], [Mains.JUS, "JUS", 0.5]]:
 		var commande: Interactif = a.bouton(m, "Commande_" + recette[0], _pose(recette[2], 1.2, 0.94), "jaune")
 		a.voyant(commande, Vector3(0.16, 0, 0))
@@ -807,12 +810,7 @@ func _technique() -> Node3D:
 	image.size = Vector2(760, 600)
 	_vue(electrolyseur, Vector2i(760, 600), image).disable_3d = true
 	_verre(electrolyseur, Vector2(0.95, 0.75), {"lueur": VERT, "balayage": 200.0})
-	# L'écran est encastré dans la face avant de la machine.
-	var facade: Node3D = _racine("Facade")
-	facade.position = Vector3(0, 1.2, 0.7)
-	electrolyseur.add_child(facade)
-	_cadre(facade, Vector2(1.05, 0.85), "faience")
-	(electrolyseur.get_node("Image") as Node3D).position += facade.position
+	_encastrer(electrolyseur, Vector3(0, 1.2, 0.7), Vector2(1.05, 0.85), "faience")
 	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 1.87, 0.62), "faience")
 	# L'eau monte du fondoir et redescend dans l'électrolyseur.
 	_conduite_murale(r, "technique", [[3, -1.55], [2, 3.45]])
@@ -905,16 +903,7 @@ func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 		a.texte(diffuseur, "Legende", voyant[1], _pose(0.23, 0.72 + voyant[2], 0.625), 0.06, POCHOIR)
 	_sons_machine(diffuseur)
 	_enseigne(mur, "DIFFUSEUR D'AIR", _pose(0, 2.45, 0.06), "faience")
-	var ecran: EcranAir = EcranAir.new()
-	ecran.name = "Suivi_air"
-	ecran.position = Vector3(0, 1.7, 0)
-	mur.add_child(ecran)
-	_cadre(ecran, Vector2(1.25, 1.0), "faience")
-	var courbes: EcranCourbes = EcranCourbes.new()
-	courbes.name = "Ecran"
-	courbes.size = Vector2(920, 720)
-	_vue(ecran, Vector2i(920, 720), courbes).disable_3d = true
-	_verre(ecran, Vector2(1.15, 0.9), {"lueur": VERT, "balayage": 240.0})
+	_ecran_air(mur, Vector3(0, 1.7, 0), "faience")
 
 	# Une seule conduite au plafond, au-dessus du raccord du fond.
 	_conduite_murale(r, "technique", [[2, 2.65], [2, -1.22]], "inox")
@@ -1093,8 +1082,8 @@ func _lampe(parent: Node3D, nom: String, position: Vector3, force: float, portee
 
 
 ## Contrôle des visiteurs. Ils arrivent par le fond et attendent ; une cloison les sépare de la
-## station. Au milieu le portail, à droite le pupitre du joueur derrière une vitre, à gauche la porte
-## du personnel.
+## station. Au milieu le portail ; à droite une vitre pour voir qui se présente, puis le pupitre du
+## joueur ; à gauche la porte du personnel.
 func _controle() -> Node3D:
 	var r: Node3D = _module("controle")
 	var a: Atelier = _atelier
@@ -1103,10 +1092,10 @@ func _controle() -> Node3D:
 	# Cloison, de gauche à droite : [début, fin, bas, haut].
 	for bout: Array in [
 			[-3.9, -2.4, 0.0, h], [-2.4, -1.5, 2.1, h], [-1.5, -0.6, 0.0, h], [-0.6, 0.6, 2.1, h],
-			[0.6, 2.1, 0.0, h], [2.1, 3.3, 0.0, 1.0], [2.1, 3.3, 2.2, h], [3.3, 3.9, 0.0, h]]:
+			[0.6, 0.8, 0.0, h], [0.8, 2.0, 0.0, 1.0], [0.8, 2.0, 2.2, h], [2.0, 3.9, 0.0, h]]:
 		a.boite(r, "Cloison", Vector3(bout[1] - bout[0], bout[3] - bout[2], 0.12),
 			Vector3((bout[0] + bout[1]) / 2.0, (bout[2] + bout[3]) / 2.0, z), "mur")
-	a.boite(r, "Vitre", Vector3(1.2, 1.2, 0.03), Vector3(2.7, 1.6, z), "vitre")
+	a.boite(r, "Vitre", Vector3(1.2, 1.2, 0.03), Vector3(1.4, 1.6, z), "vitre")
 	for s: int in [-1, 1]:
 		a.boite(r, "Montant", Vector3(0.12, 2.14, 0.2), Vector3(s * 0.65, 1.07, z), "jaune", false)
 	a.boite(r, "Traverse", Vector3(1.42, 0.12, 0.2), Vector3(0, 2.2, z), "jaune", false)
@@ -1117,9 +1106,9 @@ func _controle() -> Node3D:
 	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z + 0.07), 0.16, POCHOIR)
 	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z - 0.07, 180), 0.16, POCHOIR)
 
-	# Pupitre du joueur : dans la cloison, la fiche de la personne qui se présente. La vitre est à côté.
+	# Pupitre du joueur : dans la cloison, la fiche de la personne qui se présente. La vitre est à sa gauche.
 	var garde: Node3D = _racine("Mur_portail")
-	garde.position = Vector3(1.4, 0, z + 0.06)
+	garde.position = Vector3(2.72, 0, z + 0.06)
 	r.add_child(garde)
 	a.boite(garde, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
 	a.boite(garde, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.3), "sombre", false)
@@ -1177,6 +1166,8 @@ func _bureau() -> Node3D:
 	# Petit écran qui choisit ce que montrent les quatre autres. Assis, on voit les cinq.
 	_poste(droite, "Regie", "Choisir les caméras", Vector3(-1.08, 1.4, 0), Vector2(0.72, 0.62), EcranPoste.new(),
 		Vector2i(600, 504), Vector3(0.75, 0.28, 1.15))
+	# Sur le mur de gauche, le même suivi de l'air qu'au local technique.
+	_ecran_air(_appui(r, "bureau", "Mur_air", 0, 0.9), Vector3(0, 1.6, 0), "machine")
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.
@@ -1262,6 +1253,30 @@ func _verre(ecran: Node3D, taille: Vector2, reglages: Dictionary) -> void:
 	image.material_override = matiere
 	image.position = Vector3(0, 0, Z_IMAGE)
 	ecran.add_child(image)
+
+
+## Encastre dans la face avant d'une machine l'écran qu'elle porte déjà, voir _verre. « taille » compte le
+## cadre.
+func _encastrer(machine: Node3D, centre: Vector3, taille: Vector2, mat: String) -> void:
+	var facade: Node3D = _racine("Facade")
+	facade.position = centre
+	machine.add_child(facade)
+	_cadre(facade, taille, mat)
+	(machine.get_node("Image") as Node3D).position += centre
+
+
+## Écran qui trace l'air de la station sur 24 heures, voir EcranAir.
+func _ecran_air(mur: Node3D, centre: Vector3, mat: String) -> void:
+	var ecran: EcranAir = EcranAir.new()
+	ecran.name = "Suivi_air"
+	ecran.position = centre
+	mur.add_child(ecran)
+	_cadre(ecran, Vector2(1.25, 1.0), mat)
+	var courbes: EcranCourbes = EcranCourbes.new()
+	courbes.name = "Ecran"
+	courbes.size = Vector2(920, 720)
+	_vue(ecran, Vector2i(920, 720), courbes).disable_3d = true
+	_verre(ecran, Vector2(1.15, 0.9), {"lueur": VERT, "balayage": 240.0})
 
 
 ## Petit écran de suivi avec une barre qui se remplit.

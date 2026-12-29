@@ -1,6 +1,6 @@
 class_name EcranAir
 extends Node3D
-## Écran mural qui trace l'air de la station. Il reste allumé sans courant, comme l'écran de l'eau.
+## Écran mural qui trace l'air de la station, au local technique et au bureau. Il reste allumé sans courant, comme l'écran de l'eau.
 ##
 ## Enfants attendus : Image (MeshInstance3D) et Vue (SubViewport) avec Ecran (EcranCourbes).
 

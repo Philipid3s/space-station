@@ -201,7 +201,7 @@ func _passer_le_portail() -> void:
 	var poste: PosteVue = _station.get_node("controle/Mur_portail/Pupitre_portail")
 	var pupitre: PupitreVisiteurs = poste.logique
 	var panneau: Label3D = _station.get_node("baie_a1/Texte_exterieur")
-	await _aller_dans("controle", [Vector2(0, 0.8), Vector2(0, -2.2), Vector2(1.4, -2.3)])
+	await _aller_dans("controle", [Vector2(0, 0.8), Vector2(0, -2.2), Vector2(2.6, -2.3)])
 	_verifier(not porte.ouverte and pupitre.visiteur() == null, "le portail est verrouillé, personne ne se présente")
 	arrimage.refuser()
 	arrimage.attente = 0.0
@@ -477,6 +477,8 @@ func _refaire_de_l_air() -> void:
 	_verifier(niveau.heures == floori(s.heures_d_air()) and niveau.bars > 0, "l'écran du réservoir donne les heures d'air")
 	var ecran: EcranAir = diffuseur.get_parent().get_node("Suivi_air")
 	_verifier(ecran.suivi.taux().size() > 3, "l'écran trace le taux")
+	var double: EcranAir = _station.get_node("bureau/Mur_air/Suivi_air")
+	_verifier(double.suivi.taux() == ecran.suivi.taux(), "et celui du bureau trace le même")
 	# Quand l'oxygène manque, le joueur ralentit et sa vue se trouble, puis il s'en remet.
 	var flou: ColorRect = _joueur.get_node("Interface/Flou")
 	_verifier(not flou.visible, "la vue est nette quand l'air est bon")
@@ -702,6 +704,8 @@ func _faire_une_portion() -> void:
 	_verifier(_joueur.mains.libres() and s.reserves["algues"] > 0.0, "il verse les algues dans la trémie")
 	await _utiliser(machine.get_node("Commande_pate"))
 	_verifier(machine.logique.etat() == MachinePate.Etat.EN_COURS, "la machine démarre")
+	await _attendre(0.4)
+	_verifier((machine.get_node("Vue/Ecran") as ImageMachine).avancement > 0.0, "son écran montre l'avancement")
 	await _attendre(12.5)
 	await _utiliser(machine.get_node("Sortie"))
 	_verifier(_joueur.mains.objet == Mains.PATE, "il prend la portion")
