@@ -6,8 +6,6 @@ extends Node3D
 ## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Ecran (EcranPoste), Commande
 ## (Interactif), Assise (Marker3D, la place des yeux) et Son (AudioStreamPlayer3D).
 
-const PERIODE: float = 0.25
-
 ## Ce que dit la commande, comme « S'asseoir au terminal ».
 @export var invitation: String = "S'asseoir"
 ## Vrai si l'écran marche encore quand sa pièce n'a plus de courant.
@@ -41,7 +39,7 @@ func relier(poste: Poste, simulation: Simulation, piece: String) -> void:
 	_afficher()
 
 
-## Signale une livraison par un son.
+## Attire l'attention du joueur par un son.
 func prevenir() -> void:
 	_jouer(Sons.pret())
 
@@ -88,7 +86,7 @@ func _process(delta: float) -> void:
 	_attente -= delta
 	if logique == null or _attente > 0.0:
 		return
-	_attente = PERIODE
+	_attente = _ecran.periode()
 	# Sans courant ou sans connaissance, le joueur quitte l'écran.
 	if _joueur != null and (not _allume() or _joueur.evanoui):
 		_lever()

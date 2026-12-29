@@ -69,7 +69,8 @@ func _quai() -> Array[Dictionary]:
 	return [
 		_ligne("Vaisseau amarré" if amarre else "Vaisseau en approche", _arrimage.vaisseau, false),
 		_ligne("Quai", "occupé" if amarre else "EN ATTENTE", not amarre),
-		_ligne("Clients", "%d" % _arrimage.clients, false),
+		_ligne("Au portail", "%d sur %d" % [_arrimage.visiteurs.size(), _arrimage.clients], not _arrimage.visiteurs.is_empty())
+			if amarre else _ligne("Clients", "%d" % _arrimage.clients, false),
 		_ligne("Départ" if amarre else "Repart sans réponse", "dans %d h" % ceili(_arrimage.attente), false)]
 
 

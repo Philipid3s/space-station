@@ -11,6 +11,8 @@ var ameliorations: Commandes
 var hangar: Hangar
 var journal: Journal = Journal.new()
 var arrimage: Arrimage
+## Écran du portail : la fiche de chaque visiteur.
+var visiteurs: PupitreVisiteurs
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
@@ -105,6 +107,21 @@ func _relier_poste(poste: PosteVue, piece: String) -> void:
 			poste.relier(PupitreDrone.new(hangar, simulation), simulation, piece)
 		"Regie":
 			_relier_cameras(poste, piece)
+		"Pupitre_portail":
+			_relier_visiteurs(poste, piece)
+
+
+## Les clients d'un vaisseau se présentent un par un à l'écran du portail.
+func _relier_visiteurs(poste: PosteVue, piece: String) -> void:
+	var portail: PortailVue = _portails.find_key(piece)
+	visiteurs = PupitreVisiteurs.new(arrimage, portail.logique, Reglages.charger("res://data/visiteurs.json")["verdict"],
+		Reglages.charger("res://data/prototype.json")["portail"]["duree_passage"])
+	poste.relier(visiteurs, simulation, piece)
+	arrimage.amarre.connect(func() -> void:
+		poste.prevenir()
+		var pluriel: String = "s" if arrimage.clients > 1 else ""
+		_voix.montrer("%s est à quai. %d visiteur%s au portail du contrôle." % [arrimage.vaisseau, arrimage.clients, pluriel])
+		journal.ajouter("%s à quai, %d visiteur%s au portail" % [arrimage.vaisseau, arrimage.clients, pluriel]))
 
 
 func _relier_terminal(terminal: PosteVue, piece: String) -> void:
@@ -172,6 +189,11 @@ func _relier_arrimage() -> void:
 			else "%s repart sans s'arrimer" % arrimage.vaisseau)
 		if accepte:
 			_voix.montrer("%s repart. Ventes au réfectoire : %d crédits." % [arrimage.vaisseau, int(arrimage.ventes)]))
+	# La porte extérieure du sas porte le nom du vaisseau à quai.
+	for texte: Node in find_children("Texte_exterieur", "Label3D", true, false):
+		var vide: String = (texte as Label3D).text
+		arrimage.amarre.connect(func() -> void: (texte as Label3D).text = "%s\nÀ QUAI" % arrimage.vaisseau.to_upper())
+		arrimage.parti.connect(func(_accepte: bool) -> void: (texte as Label3D).text = vide)
 	for armoire: Node in find_children("*", "ArmoireFroide", true, false):
 		arrimage.vendu.connect(func(_plat: String) -> void: (armoire as ArmoireFroide).encaisser())
 
@@ -227,6 +249,7 @@ func _physics_process(delta: float) -> void:
 	hangar.avancer(delta)
 	arrimage.acces = _clients_peuvent_monter()
 	arrimage.avancer(delta)
+	visiteurs.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
 	_sonner(delta)
 	for id: String in _eclairages:

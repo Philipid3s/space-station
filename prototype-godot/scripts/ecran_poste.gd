@@ -24,6 +24,11 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
+## Secondes entre deux images.
+func periode() -> float:
+	return 0.25
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), FOND)
 	if logique == null:

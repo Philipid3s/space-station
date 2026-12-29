@@ -1062,10 +1062,10 @@ func _controle() -> Node3D:
 	# Cloison, de gauche à droite : [début, fin, bas, haut].
 	for bout: Array in [
 			[-3.9, -2.4, 0.0, h], [-2.4, -1.5, 2.1, h], [-1.5, -0.6, 0.0, h], [-0.6, 0.6, 2.1, h],
-			[0.6, 1.0, 0.0, h], [1.0, 3.3, 0.0, 1.0], [1.0, 3.3, 2.2, h], [3.3, 3.9, 0.0, h]]:
+			[0.6, 2.1, 0.0, h], [2.1, 3.3, 0.0, 1.0], [2.1, 3.3, 2.2, h], [3.3, 3.9, 0.0, h]]:
 		a.boite(r, "Cloison", Vector3(bout[1] - bout[0], bout[3] - bout[2], 0.12),
 			Vector3((bout[0] + bout[1]) / 2.0, (bout[2] + bout[3]) / 2.0, z), "mur")
-	a.boite(r, "Vitre", Vector3(2.3, 1.2, 0.03), Vector3(2.15, 1.6, z), "vitre")
+	a.boite(r, "Vitre", Vector3(1.2, 1.2, 0.03), Vector3(2.7, 1.6, z), "vitre")
 	for s: int in [-1, 1]:
 		a.boite(r, "Montant", Vector3(0.12, 2.14, 0.2), Vector3(s * 0.65, 1.07, z), "jaune", false)
 	a.boite(r, "Traverse", Vector3(1.42, 0.12, 0.2), Vector3(0, 2.2, z), "jaune", false)
@@ -1076,18 +1076,18 @@ func _controle() -> Node3D:
 	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z + 0.07), 0.16, POCHOIR)
 	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z - 0.07, 180), 0.16, POCHOIR)
 
-	# Pupitre du joueur.
-	a.boite(r, "Pupitre", Vector3(1.9, 0.95, 0.55), Vector3(2.15, 0.475, -3.2), "machine")
-	a.boite(r, "Dosseret", Vector3(1.9, 0.36, 0.2), Vector3(2.15, 1.13, -3.375), "machine")
-	a.boite(r, "Ecran_pupitre", Vector3(0.8, 0.26, 0.02), Vector3(2.55, 1.13, -3.275), "sombre", false)
-	a.texte(r, "Legende", "AUTORISER", _pose(1.6, 0.86, -2.92), 0.07, POCHOIR)
+	# Pupitre du joueur : dans la cloison, la fiche de la personne qui se présente. La vitre est à côté.
+	var garde: Node3D = _racine("Mur_portail")
+	garde.position = Vector3(1.4, 0, z + 0.06)
+	r.add_child(garde)
+	a.boite(garde, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
+	a.boite(garde, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.3), "sombre", false)
+	_poste(garde, "Pupitre_portail", "Contrôler les visiteurs", Vector3(0, 1.5, 0), Vector2(1.24, 0.94),
+		EcranIdentite.new(), Vector2i(1040, 768), Vector3(0, 0, 0.75))
 	var portail: PortailVue = PortailVue.new()
 	portail.name = "Portail"
 	r.add_child(portail)
 	_porte(portail, "Porte", Vector3(0, 0, z), 1.2, "le portail")
-	a.bouton(portail, "Commande", _pose(1.6, 1.13, -3.24), "voyant_vert")
-	var etat: Label3D = a.texte(portail, "Etat", "", _pose(2.55, 1.13, -3.26), 0.075, VERT)
-	etat.shaded = false
 	var feu: Label3D = a.texte(portail, "Feu", "ATTENDEZ", _pose(0, 2.52, z - 0.07, 180), 0.24, Color(1.0, 0.25, 0.15))
 	feu.shaded = false
 

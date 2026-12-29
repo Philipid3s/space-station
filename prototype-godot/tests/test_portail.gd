@@ -53,3 +53,12 @@ func test_sans_courant_il_reste_verrouille() -> void:
 	verifier(not p.autoriser(), "autorisation refusée")
 	p.alimente = true
 	verifier(p.autoriser(), "il repart avec le courant")
+
+
+func test_un_visiteur_passe_puis_le_portail_se_verrouille() -> void:
+	var p: Portail = Portail.new(5.0)
+	p.autoriser(2.0)
+	_simuler(p, 1.5)
+	verifier(p.ouvert and p.passages == 0, "il est en train de passer")
+	_simuler(p, 0.6)
+	verifier(not p.ouvert and p.passages == 1, "verrouillé derrière lui")

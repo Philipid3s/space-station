@@ -191,19 +191,49 @@ func _ouvrir_l_issue(niveau: int, dedans: bool = false) -> void:
 	_verifier(issue.est_ouverte(), "l'issue de secours du niveau %d s'ouvre à la main" % niveau)
 
 
-## Le joueur s'autorise lui-même à passer, comme un visiteur dans l'autre sens.
+## Un vaisseau s'arrime : le joueur contrôle ses deux visiteurs, puis prend la porte du personnel.
 func _passer_le_portail() -> void:
+	var arrimage: Arrimage = _station.arrimage
 	var portail: PortailVue = _station.get_node("controle/Portail")
 	var porte: Porte = portail.get_node("Porte")
-	await _aller_dans("controle", [Vector2(0, 0.8), Vector2(0, -2.2), Vector2(1.6, -2.3)])
-	_verifier(not porte.ouverte, "le portail est verrouillé au départ")
-	await _utiliser(portail.get_node("Commande"))
+	var poste: PosteVue = _station.get_node("controle/Mur_portail/Pupitre_portail")
+	var pupitre: PupitreVisiteurs = poste.logique
+	var panneau: Label3D = _station.get_node("baie_a1/Texte_exterieur")
+	await _aller_dans("controle", [Vector2(0, 0.8), Vector2(0, -2.2), Vector2(1.4, -2.3)])
+	_verifier(not porte.ouverte and pupitre.visiteur() == null, "le portail est verrouillé, personne ne se présente")
+	arrimage.refuser()
+	arrimage.attente = 0.0
+	await _attendre(0.2)
+	arrimage.clients = 2
+	arrimage.accepter()
+	_verifier(panneau.text.contains("À QUAI"), "la porte du sas porte le nom du vaisseau")
+	await _s_asseoir(poste)
+	_verifier(_joueur.terminal == poste and pupitre.visiteur() == arrimage.visiteurs[0], "la fiche du premier visiteur s'affiche")
+	await _toucher("droite")
+	await _toucher("interagir")
+	_verifier(arrimage.visiteurs.size() == 1 and not pupitre.accorde and not portail.logique.ouvert, "refusé, il n'entre pas")
+	await _attendre(2.0)
+	_verifier(pupitre.visiteur() == arrimage.visiteurs[0], "la fiche du suivant la remplace")
+	await _toucher("interagir")
 	await _attendre(1.2)
-	_verifier(porte.est_ouverte(), "une autorisation ouvre le portail")
-	await _aller_dans("controle", [Vector2(0, -2.4), Vector2(0, -5.0)])
-	await _attendre(1.5)
+	_verifier(porte.est_ouverte() and arrimage.visiteurs.is_empty(), "autorisé, le portail s'ouvre pour lui")
+	await _attendre(4.0)
 	_verifier(porte.est_fermee() and portail.logique.passages == 1, "le portail se verrouille après une personne")
-	await _aller_dans("controle", [Vector2(0, -7.0)])
+	_verifier(pupitre.visiteur() == null, "l'écran attend le prochain")
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
+	arrimage.attente = 0.0
+	await _attendre(0.2)
+	_verifier(panneau.text == "AUCUN VAISSEAU", "le vaisseau parti, le sas l'indique")
+	var personnel: Porte = _station.get_node("controle/Porte_personnel")
+	await _aller_dans("controle", [Vector2(0, -2.0), Vector2(-1.7, -2.4)])
+	await _utiliser(personnel.get_node("Bouton_station"))
+	await _attendre(1.2)
+	await _aller_dans("controle", [Vector2(-1.95, -2.5), Vector2(-1.95, -4.6)])
+	await _utiliser(personnel.get_node("Bouton_visiteurs"))
+	await _attendre(1.2)
+	_verifier(personnel.est_fermee(), "la porte du personnel se referme derrière lui")
+	await _aller_dans("controle", [Vector2(0, -5.0), Vector2(0, -7.0)])
 
 
 func _revenir_par_la_porte_du_personnel() -> void:
@@ -334,6 +364,9 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(arrimage.etat == Arrimage.Etat.A_QUAI and s.reserves["argent"] == argent + 10.0, "il paie la taxe")
 	var quai: EcranMoniteur = _station.get_node("controle/Mur_arrimage/Moniteur")
 	_verifier(quai.contenu.lignes()[0]["valeur"] == arrimage.vaisseau and quai.allume(), "l'écran du contrôle donne son nom")
+	_verifier(arrimage.visiteurs.size() == arrimage.clients and arrimage.envies.is_empty(), "ses clients attendent au portail")
+	while arrimage.laisser_entrer():
+		pass
 	await _attendre(20.0)
 	_verifier(s.reserves["pate"] < 5.0 and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
 	_verifier(_station.journal.messages.any(func(m: Dictionary) -> bool: return String(m["texte"]).contains(arrimage.vaisseau)),
@@ -556,7 +589,8 @@ func _couper_le_courant() -> void:
 	_verifier(recyclage.logique.etat() == Filtration.Etat.SANS_COURANT, "la filtration s'arrête aussi")
 	var ecran: EcranMoniteur = _station.get_node("technique/Mur_electricite/Moniteur")
 	_verifier(ecran.contenu.lignes()[0]["valeur"] == "À L'ARRÊT", "l'écran du courant le montre")
-	_verifier(not (_station.get_node("controle/Portail/Commande") as Interactif).actif, "le portail reste verrouillé sans courant")
+	_verifier(not (_station.get_node("controle/Mur_portail/Pupitre_portail/Commande") as Interactif).actif,
+		"l'écran du portail s'éteint sans courant")
 	await _attendre(3.0)
 	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),
 		"le groupe électrogène allume toutes les lampes de secours, et rien d'autre")

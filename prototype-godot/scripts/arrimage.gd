@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Un vaisseau demande à s'arrimer.
 signal appel
+## Le vaisseau est à quai, ses clients se présentent au portail.
+signal amarre
 ## Un client s'est servi, et a payé.
 signal vendu(plat: String)
 ## Le vaisseau s'en va : accepté ou non, avec ce que ses clients ont dépensé au réfectoire.
@@ -23,9 +25,11 @@ var prix: Dictionary[String, float] = {}
 var prix_dus: Dictionary[String, float] = {}
 var vaisseau: String = ""
 var clients: int = 0
+## Clients qui attendent au portail, dans l'ordre. Le joueur les autorise ou les refuse un par un.
+var visiteurs: Array[Visiteur] = []
 ## Heures de la station avant la suite : prochain appel, fin de l'attente ou départ.
 var attente: float = 0.0
-## Plats que les clients à quai n'ont pas encore pris.
+## Plats que les clients entrés dans la station n'ont pas encore pris.
 var envies: Array[String] = []
 ## Crédits dépensés au réfectoire par le vaisseau présent, ou le dernier venu.
 var ventes: float = 0.0
@@ -35,13 +39,16 @@ var acces: bool = true
 var _regles: Dictionary
 var _simulation: Simulation
 var _hasard: RandomNumberGenerator
+var _identites: Dictionary
 var _avant_service: float = 0.0
 ## Heures passées depuis le dernier appel.
 var _depuis_appel: float = 0.0
 
 
-func _init(regles: Dictionary, simulation: Simulation, hasard: RandomNumberGenerator) -> void:
+func _init(regles: Dictionary, simulation: Simulation, hasard: RandomNumberGenerator,
+		identites: Dictionary = Reglages.charger("res://data/visiteurs.json")) -> void:
 	_regles = regles
+	_identites = identites
 	_simulation = simulation
 	_hasard = hasard
 	taxe = _regles["taxe"]["depart"]
@@ -90,7 +97,7 @@ func preneurs(tarif: Dictionary[String, float], plat: String) -> float:
 	return clampf(1.0 - surcout * float(_regles["prix_reglage"]["refus_par_credit"]), 0.0, 1.0)
 
 
-## Autorise le vaisseau : il paie la taxe et ses clients montent.
+## Autorise le vaisseau : il paie la taxe et ses clients se présentent au portail.
 func accepter() -> bool:
 	if etat != Etat.APPEL:
 		return false
@@ -99,10 +106,32 @@ func accepter() -> bool:
 	attente = _regles["duree_visite"]
 	_avant_service = _regles["delai_service"]
 	envies.clear()
+	visiteurs.clear()
 	for i: int in clients:
+		var visiteur: Visiteur = Visiteur.au_hasard(_identites, _hasard.randi())
 		for plat: String in prix_dus:
 			if _hasard.randf() <= preneurs(prix_dus, plat):
-				envies.append(plat)
+				visiteur.envies.append(plat)
+		visiteurs.append(visiteur)
+	amarre.emit()
+	return true
+
+
+## Laisse entrer la première personne au portail : elle ira se servir. Le vaisseau lui laisse le temps
+## d'une visite entière.
+func laisser_entrer() -> bool:
+	if visiteurs.is_empty():
+		return false
+	envies.append_array(visiteurs.pop_front().envies)
+	attente = _regles["duree_visite"]
+	return true
+
+
+## Renvoie la première personne au vaisseau : elle n'achètera rien.
+func refouler() -> bool:
+	if visiteurs.is_empty():
+		return false
+	visiteurs.pop_front()
 	return true
 
 
@@ -124,7 +153,7 @@ func avancer(delta: float) -> void:
 		if _avant_service <= 0.0:
 			_avant_service = _regles["delai_service"]
 			_servir()
-	if etat == Etat.A_QUAI and (attente <= 0.0 or envies.is_empty()):
+	if etat == Etat.A_QUAI and (attente <= 0.0 or (envies.is_empty() and visiteurs.is_empty())):
 		_partir(true)
 	elif etat == Etat.APPEL and attente <= 0.0:
 		_partir(false)
@@ -165,3 +194,4 @@ func _partir(accepte: bool) -> void:
 	attente = maxf(1.0, 24.0 / frequence() * _hasard.randf_range(0.7, 1.3) - _depuis_appel)
 	parti.emit(accepte)
 	envies.clear()
+	visiteurs.clear()

@@ -269,6 +269,7 @@ func _quai() -> Array[Dictionary]:
 		Arrimage.Etat.A_QUAI:
 			return [_ligne("Vaisseau", "%s à quai" % _arrimage.vaisseau),
 				_ligne("Clients", "%d" % _arrimage.clients),
+				_ligne("Attendent au portail", "%d" % _arrimage.visiteurs.size()),
 				_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
 				_ligne("Départ", "dans %d h" % ceili(_arrimage.attente))]
 	return [_ligne("Vaisseau", "aucune demande")]

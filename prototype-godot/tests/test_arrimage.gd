@@ -36,6 +36,14 @@ func _passer(secondes: float) -> void:
 		_arrimage.avancer(1.0 / 60.0)
 
 
+## Accepte le vaisseau et laisse entrer tous ses clients.
+func _accueillir(arrimage: Arrimage = _arrimage) -> bool:
+	var fait: bool = arrimage.accepter()
+	while arrimage.laisser_entrer():
+		pass
+	return fait
+
+
 func test_un_vaisseau_appelle_puis_repart_sans_reponse() -> void:
 	_arrimage.parti.connect(func(accepte: bool) -> void: _departs.append(accepte))
 	_passer(9.0)
@@ -75,7 +83,7 @@ func test_les_clients_se_servent_et_paient() -> void:
 	_s.ajouter("pate", 2.0)
 	_s.ajouter("jus", 1.0)
 	_passer(11.0)
-	verifier(_arrimage.accepter(), "accepté")
+	verifier(_accueillir(), "accepté")
 	verifier_egal(_s.reserves["argent"], 10.0, "la taxe est payée à l'arrimage")
 	_passer(6.0)
 	verifier_egal(_s.reserves["pate"], 1.0, "un plat à la fois")
@@ -89,12 +97,47 @@ func test_les_clients_se_servent_et_paient() -> void:
 	verifier_egal(_arrimage.etat, Arrimage.Etat.LIBRE, "servis, ils repartent")
 
 
+func test_personne_n_achete_avant_d_etre_autorise() -> void:
+	_s.ajouter("pate", 5.0)
+	_s.ajouter("jus", 5.0)
+	_passer(11.0)
+	_arrimage.accepter()
+	verifier_egal(_arrimage.visiteurs.size(), 2, "deux personnes au portail")
+	_passer(20.0)
+	verifier_egal(_s.reserves["argent"], 10.0, "au portail, elles n'achètent rien")
+	verifier(_arrimage.laisser_entrer(), "la première entre")
+	verifier(is_equal_approx(_arrimage.attente, 3.0), "le vaisseau lui laisse une visite entière")
+	verifier(_arrimage.refouler(), "la seconde est refusée")
+	verifier(not _arrimage.laisser_entrer() and not _arrimage.refouler(), "plus personne")
+	_passer(11.0)
+	verifier_egal(_arrimage.ventes, 9.0, "seule la première achète")
+	verifier_egal(_arrimage.etat, Arrimage.Etat.LIBRE, "puis le vaisseau repart")
+
+
+func test_si_tous_sont_refuses_le_vaisseau_repart() -> void:
+	_passer(11.0)
+	_arrimage.accepter()
+	while _arrimage.refouler():
+		pass
+	_passer(0.1)
+	verifier_egal(_arrimage.etat, Arrimage.Etat.LIBRE, "il repart")
+	verifier_egal(_s.reserves["argent"], 10.0, "la taxe reste payée")
+
+
+func test_sans_reponse_au_portail_ils_repartent() -> void:
+	_passer(11.0)
+	_arrimage.accepter()
+	_passer(31.0)
+	verifier_egal(_arrimage.etat, Arrimage.Etat.LIBRE, "ils n'attendent pas sans fin")
+	verifier(_arrimage.visiteurs.is_empty(), "plus personne au portail")
+
+
 func test_le_prix_est_fixe_a_la_demande() -> void:
 	_s.ajouter("pate", 5.0)
 	verifier(_arrimage.changer_prix("pate", -1.0), "le joueur baisse le prix")
 	_passer(11.0)
 	_arrimage.changer_prix("pate", 1.0)
-	_arrimage.accepter()
+	_accueillir()
 	_passer(6.0)
 	verifier_egal(_s.reserves["argent"], 13.0, "le client paie le prix de sa demande")
 
@@ -108,7 +151,7 @@ func test_un_prix_haut_fait_renoncer() -> void:
 	verifier_egal(_arrimage.prix["jus"], 14.0, "borné")
 	verifier_egal(_arrimage.preneurs(_arrimage.prix, "jus"), 0.0, "trop cher, personne n'en veut")
 	_passer(11.0)
-	_arrimage.accepter()
+	_accueillir()
 	verifier_egal(_arrimage.envies, ["pate", "pate"] as Array[String], "ils ne veulent que la pâte")
 
 
@@ -116,7 +159,7 @@ func test_sans_ascenseur_ou_sans_plat_ils_repartent_dehors() -> void:
 	_s.ajouter("pate", 5.0)
 	_arrimage.acces = false
 	_passer(11.0)
-	_arrimage.accepter()
+	_accueillir()
 	_passer(31.0)
 	verifier_egal(_arrimage.etat, Arrimage.Etat.LIBRE, "ils n'attendent pas sans fin")
 	verifier_egal(_s.reserves["argent"], 10.0, "seule la taxe est payée")
@@ -134,7 +177,8 @@ func test_la_taxe_change_le_nombre_de_vaisseaux() -> void:
 	verifier_egal(_arrimage.taxe, 0.0, "bornée en bas")
 
 
-## Avec les vrais réglages, un joueur qui accepte tout et garde l'armoire pleine gagne sa vie.
+## Avec les vrais réglages, un joueur qui accepte tout et garde l'armoire pleine gagne sa vie. Il lui faut
+## une heure et demie de la station, presque une minute, pour descendre du bureau au portail.
 func test_les_vrais_reglages_sont_rentables() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	var gains: Dictionary[float, float] = {}
@@ -149,6 +193,9 @@ func test_les_vrais_reglages_sont_rentables() -> void:
 			s.reserves["pate"] = 10.0
 			s.reserves["jus"] = 10.0
 			arrimage.accepter()
+			if arrimage.attente < float(reglages["arrimage"]["duree_visite"]) - 1.5:
+				while arrimage.laisser_entrer():
+					pass
 			arrimage.avancer(pas)
 		gains[taxe] = (s.reserves["argent"] - depart) / 60.0
 	verifier(gains[10.0] > 60.0 and gains[10.0] < 110.0, "60 à 110 crédits par jour, ici %.0f" % gains[10.0])
