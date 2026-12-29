@@ -57,8 +57,8 @@ func _visiter() -> void:
 	await _aller_dans("cuisine", [Vector2(4.2, -9.2), Vector2(4.2, -6.2), Vector2(0, -6.1), Vector2(0, 0.8)])
 	await _aller_dans("culture", [Vector2(0, 0.8), Vector2(0, -4.0), Vector2(0, -7.4), Vector2(0, 0.8)])
 	await _aller([Vector3(0, 9, 3.7)])
-	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(1.0, -4.5), Vector2(2.8, -4.6)])
-	await _aller_dans("technique", [Vector2(1.0, -4.5), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(0, -8.0), Vector2(-3.4, -10.6), Vector2(0, -8.0), Vector2(2.6, -7.8)])
+	await _aller_dans("technique", [Vector2(0, -7.0), Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _visiter_sanitaire()
 
 	# Descente en ascenseur jusqu'à la baie.

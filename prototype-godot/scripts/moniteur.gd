@@ -4,7 +4,7 @@ extends RefCounted
 ## L'image est dans EcranMoniteur.
 
 const ELECTRICITE: String = "ÉLECTRICITÉ"
-const EAU: String = "EAU ET AIR"
+const EAU: String = "EAU ET OXYGÈNE"
 
 var titre: String
 

@@ -34,6 +34,17 @@ func test_six_modules_tiennent_autour_d_un_niveau() -> void:
 	verifier_egal(_plan(pieces).erreurs, PackedStringArray(), "six éventails côte à côte")
 
 
+func test_l_eventail_droit_finit_par_des_murs_paralleles() -> void:
+	var points: PackedVector2Array = PlanStation.contour(_modules()["modules"]["technique"])
+	verifier_egal(points.size(), 6, "six côtés")
+	verifier(is_equal_approx(points[1].x, points[2].x) and is_equal_approx(points[3].x, points[4].x), "murs parallèles au fond")
+	verifier(points[1].x < points[0].x and points[4].x > points[5].x, "évasé près de l'entrée")
+	var pieces: Array = []
+	for k: int in 6:
+		pieces.append(_piece("m%d" % k, "technique" if k % 2 == 0 else "culture", "colonne", "haut_%d" % k))
+	verifier_egal(_plan(pieces).erreurs, PackedStringArray(), "il tient entre deux éventails")
+
+
 func test_un_chevauchement_est_refuse() -> void:
 	# Un éventail branché par son côté large déborde sur son voisin.
 	var plan: PlanStation = _plan([

@@ -75,6 +75,7 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 
 Règles dans `scripts/pupitre_technique.gd`, vérifiées par `test_pupitre_technique.gd`.
 
+- La pièce a trois zones marquées au sol : l'électricité à gauche, l'eau à droite, l'oxygène au fond.
 - De chaque côté, un écran étroit (`scripts/moniteur.gd`) ne montre que l'essentiel : l'électricité à gauche ; l'eau, l'oxygène et la fuite à droite. Ce qui inquiète passe en rouge.
 - Il regroupe les commandes techniques de la station en quatre pages : énergie (réacteur, disjoncteur de chaque niveau), machines (électrolyseur, diffuseur d'air, fondoir, filtration), eau (vanne de chaque niveau) et modules (courant de chaque pièce).
 - Le réacteur ne se commande qu'ici.

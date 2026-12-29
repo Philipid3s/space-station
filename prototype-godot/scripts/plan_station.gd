@@ -130,6 +130,14 @@ static func contour(definition: Dictionary) -> PackedVector2Array:
 				var a: float = lerpf(-angle, angle, k / 3.0)
 				points.append(centre + Vector2(0, -(recul + definition["profondeur"])).rotated(a))
 			points.append(Vector2(demi, 0))
+		"eventail_droit":
+			# S'ouvre comme un éventail sur « evasement » mètres, puis continue tout droit.
+			var bord: float = definition["largeur_entree"] / 2.0
+			var fin: float = definition["evasement"]
+			var large: float = bord + fin * tan(deg_to_rad(definition["demi_angle"]))
+			var fond: float = definition["profondeur"]
+			points = [Vector2(-bord, 0), Vector2(-large, -fin), Vector2(-large, -fond),
+				Vector2(large, -fond), Vector2(large, -fin), Vector2(bord, 0)]
 		"rectangle":
 			var l: float = definition["largeur"] / 2.0
 			var p: float = definition["longueur"]
