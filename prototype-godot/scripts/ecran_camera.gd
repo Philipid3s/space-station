@@ -32,7 +32,7 @@ func _ready() -> void:
 	var verre: ShaderMaterial = _image.material_override
 	verre.set_shader_parameter("image", _vue.get_texture())
 	var reglages: Dictionary = Reglages.charger("res://data/prototype.json")["cameras"]
-	for nom: String in ["periode", "chance", "duree", "force"]:
+	for nom: String in ["periode", "chance", "duree_min", "duree_max", "force"]:
 		verre.set_shader_parameter("bande_" + nom, float(reglages[nom]))
 	verre.set_shader_parameter("bande_phase", numero * 0.37)
 	_image.visible = false

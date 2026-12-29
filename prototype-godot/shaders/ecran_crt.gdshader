@@ -10,23 +10,38 @@ uniform float monochrome = 0.0;
 uniform vec3 lueur : source_color = vec3(0.3, 1.0, 0.5);
 
 // Ligne claire qui descend l'image de temps en temps. Tous les « bande_periode » secondes, elle passe ou
-// non selon « bande_chance », en « bande_duree » secondes. « bande_phase » décale les écrans entre eux.
+// non selon « bande_chance ». Chaque passage tire au sort son départ, sa force et sa durée, entre
+// « bande_duree_min » et « bande_duree_max » secondes. « bande_phase » décale les écrans entre eux.
 uniform float bande_force = 0.0;
-uniform float bande_periode = 10.0;
-uniform float bande_duree = 2.0;
+uniform float bande_periode = 12.0;
+uniform float bande_duree_min = 1.2;
+uniform float bande_duree_max = 5.0;
 uniform float bande_chance = 0.5;
 uniform float bande_phase = 0.0;
 
+float hasard(float graine) {
+	return fract(sin(graine * 12.9898 + bande_phase * 78.233) * 43758.5453);
+}
+
 float bande(float y) {
 	float temps = TIME / bande_periode + bande_phase;
-	float tirage = fract(sin(floor(temps) * 12.9898 + bande_phase * 78.233) * 43758.5453);
-	float avance = fract(temps) * bande_periode / bande_duree;
-	if (bande_force <= 0.0 || tirage > bande_chance || avance > 1.0) {
+	float tour = floor(temps);
+	if (bande_force <= 0.0 || hasard(tour) > bande_chance) {
 		return 0.0;
 	}
+	float duree = bande_duree_min * pow(bande_duree_max / bande_duree_min, hasard(tour + 0.31));
+	float depart = hasard(tour + 0.57) * max(bande_periode - duree, 0.0);
+	float avance = (fract(temps) * bande_periode - depart) / duree;
+	if (avance < 0.0 || avance > 1.0) {
+		return 0.0;
+	}
+	// Elle accélère et ralentit un peu en route.
+	float elan = hasard(tour + 0.83) * 6.2832;
+	avance += 0.07 * (sin(avance * 6.2832 + elan) - sin(elan));
 	// Une traînée la suit au-dessus.
 	float ecart = avance * 1.4 - y;
-	return bande_force * (ecart > 0.0 ? 0.45 * exp(-ecart * 9.0) + 0.55 * exp(-ecart * 90.0) : smoothstep(-0.008, 0.0, ecart));
+	float trace = ecart > 0.0 ? 0.45 * exp(-ecart * 9.0) + 0.55 * exp(-ecart * 90.0) : smoothstep(-0.008, 0.0, ecart);
+	return bande_force * mix(0.6, 1.0, hasard(tour + 0.71)) * trace;
 }
 
 vec3 lire(vec2 p) {

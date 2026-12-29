@@ -107,7 +107,7 @@ Règles dans `scripts/regie_cameras.gd`, vérifiées par `test_regie_cameras.gd`
 
 - Il y a une caméra dans chaque pièce, sauf dans la colonne, la chambre et le local sanitaire. Une caméra ajoutée dans un module apparaît toute seule dans la liste.
 - Quatre écrans du bureau les montrent. Un petit écran à côté choisit laquelle suit chaque écran.
-- Leur image est bleutée, alors que les écrans de texte sont verts. Une ligne claire la traverse de temps en temps, sur un écran ou un autre (« cameras » dans `data/prototype.json`).
+- Leur image est bleutée, alors que les écrans de texte sont verts. Une ligne claire la traverse de temps en temps, sur un écran ou un autre, jamais à la même vitesse (« cameras » dans `data/prototype.json`).
 - Une pièce sans courant ne se voit plus : son écran affiche « signal perdu ».
 
 ## Commandes
