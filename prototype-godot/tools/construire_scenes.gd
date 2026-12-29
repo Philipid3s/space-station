@@ -1309,7 +1309,7 @@ func _chambre() -> Node3D:
 	a.cylindre(fond, "Pied_lampe", 0.02, 0.3, Vector3(0.45, 0.925, 0.2), "sombre", false)
 	a.boite(fond, "Tube_lampe", Vector3(0.2, 0.08, 0.12), Vector3(0.45, 1.1, 0.22), "neon_chaud", false)
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
-	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 3, 0.0), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
+	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 3, -0.4), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
 	a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(0, 0.46, -4.1), "tuyau")
 	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
 	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)
