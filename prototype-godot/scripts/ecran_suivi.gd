@@ -69,8 +69,9 @@ func _afficher() -> void:
 				"%.1f kW" % maxf(0.0, _simulation.production - _simulation.demande()),
 				"MARCHE" if _simulation.secours_actif else "veille", "%d sur %d" % [eteintes, pieces.size()]])
 		"eau":
-			titres = ["EAU ET OXYGÈNE", "Eau propre", "Eau usée", "Fuite", "Livraison", "Oxygène", "Air restant"]
+			titres = ["EAU ET OXYGÈNE", "Eau propre", "Eau usée", "Recyclage", "Fuite", "Livraison", "Oxygène", "Air restant"]
 			valeurs.append_array([_niveau("eau_propre", "%d / %d %s"), _niveau("eau_usee", "%d / %d %s"),
+				"%d %%" % roundi(_simulation.niveau_machine("filtration")["rendement"] * 100.0),
 				"aucune" if _fuites.piece == "" else _noms[_fuites.piece], _livraison(),
 				_niveau("oxygene", "%.1f / %.1f %s"), "%d h" % floori(_simulation.heures_d_air())])
 		"modules":
@@ -92,8 +93,13 @@ func _afficher() -> void:
 		"commandes":
 			var eau: Dictionary = _commandes.fiche("eau")
 			titres = [_commandes.fournisseur().to_upper(), "Crédits",
-				"%s, %d L" % [eau["nom"], int(eau["quantite"])], "Livraison"]
-			valeurs.append_array(["%d cr" % floori(_simulation.reserves["argent"]), "%d cr" % int(eau["prix"]), _livraison()])
+				"%s, %d L" % [eau["nom"], int(eau["quantite"])], "Recycleur", "Livraison"]
+			valeurs.append_array(["%d cr" % floori(_simulation.reserves["argent"]), "%d cr" % int(eau["prix"]),
+				"au maximum", _livraison()])
+			var suivant: Dictionary = _simulation.niveau_machine("filtration", 1)
+			if not suivant.is_empty():
+				titres[3] = "Recycleur %d %%" % roundi(suivant["rendement"] * 100.0)
+				valeurs[3] = "%d cr" % int(suivant["prix"])
 		"cultures":
 			for bac: BacVue in bacs:
 				titres.append("Cuve %d" % (bac.numero + 1))

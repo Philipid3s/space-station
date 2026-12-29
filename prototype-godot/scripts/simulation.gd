@@ -15,12 +15,16 @@ var secours_actif: bool = false
 ## 1 : le joueur respire normalement, 0 : il perd connaissance.
 var souffle: float = 1.0
 
+## Machine -> rang de son niveau, 0 pour la première. Les niveaux sont dans les réglages de la machine.
+var niveaux_machines: Dictionary[String, int] = {"filtration": 0}
+
 ## Minutes réelles pour une journée de 24 heures dans la station.
 var minutes_par_journee: float = 0.0
 
 var _reglages: Dictionary
 var _sans_reacteur: float = 0.0
-## Identifiant de pièce -> {puissance, priorite, coupe, alimente}.
+## Identifiant de pièce -> {puissance, machine, priorite, coupe, alimente}. « machine » : ce que demande
+## en plus une machine en marche.
 var _modules: Dictionary[String, Dictionary] = {}
 ## Identifiants, du premier servi au dernier.
 var _ordre: Array[String] = []
@@ -42,7 +46,7 @@ func _init(reglages: Dictionary, modules: Dictionary, niveaux: Dictionary = {}) 
 	for id: String in modules:
 		var valeurs: Dictionary = reglages["modules"][modules[id]]
 		_modules[id] = {"puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
-			"coupe": false, "alimente": false}
+			"machine": 0.0, "coupe": false, "alimente": false}
 		_ordre.append(id)
 	# À priorité égale, l'ordre de pose départage.
 	var pose: Array[String] = _ordre.duplicate()
@@ -95,6 +99,20 @@ func capacite(ressource: String) -> float:
 ## Nom affiché et unité d'une ressource.
 func description(ressource: String) -> Dictionary:
 	return _reglages["reserves"][ressource]
+
+
+# --- Machines ---
+
+## Réglages du niveau actuel d'une machine, ou d'un niveau plus haut avec « plus ». Vide s'il n'existe pas.
+func niveau_machine(machine: String, plus: int = 0) -> Dictionary:
+	var liste: Array = _reglages[machine]["niveaux"]
+	var rang: int = niveaux_machines[machine] + plus
+	return liste[rang] if rang < liste.size() else {}
+
+
+func ameliorer(machine: String) -> void:
+	if not niveau_machine(machine, 1).is_empty():
+		niveaux_machines[machine] += 1
 
 
 # --- Courant ---
@@ -159,7 +177,7 @@ func demande() -> float:
 	var total: float = 0.0
 	for id: String in _ordre:
 		if not _est_coupee(id):
-			total += _modules[id]["puissance"]
+			total += _besoin(id)
 	return total
 
 
@@ -181,6 +199,17 @@ func _est_coupee(id: String) -> bool:
 	return _modules[id]["coupe"] or etage_coupe(_niveaux.get(id, ""))
 
 
+func _besoin(id: String) -> float:
+	return float(_modules[id]["puissance"]) + float(_modules[id]["machine"])
+
+
+## Courant demandé par la machine d'une pièce, en plus de la pièce elle-même, en kilowatts.
+func regler_machine(id: String, puissance: float) -> void:
+	if _modules[id]["machine"] != puissance:
+		_modules[id]["machine"] = puissance
+		_distribuer()
+
+
 func _puissance_reacteur() -> float:
 	return _reglages["reacteur"]["puissance"]
 
@@ -195,10 +224,10 @@ func _distribuer() -> void:
 		if _est_coupee(id):
 			module["alimente"] = false
 			continue
-		manque = manque or float(module["puissance"]) > reste + ARRONDI
+		manque = manque or _besoin(id) > reste + ARRONDI
 		module["alimente"] = not manque
 		if not manque:
-			reste -= module["puissance"]
+			reste -= _besoin(id)
 
 
 # --- Eau ---

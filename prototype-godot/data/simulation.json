@@ -60,17 +60,22 @@
 		}
 	},
 	"filtration": {
-		"_note": "Recycle l'eau usée en eau propre. Débit en litres par heure de la station. « rendement » : part de l'eau usée qui redevient propre. Elle démarre à partir de « litres_pour_demarrer » et tourne jusqu'à la dernière goutte.",
+		"_note": "Recycle l'eau usée en eau propre. Débit en litres par heure de la station. « niveaux » : les machines qu'on peut avoir, de la première à la meilleure ; « rendement » : part de l'eau usée qui redevient propre ; « puissance » : kilowatts demandés quand elle tourne ; « prix » : crédits pour passer à ce niveau. Elle démarre à partir de « litres_pour_demarrer » et tourne jusqu'à la dernière goutte.",
 		"litres_par_heure": 10.0,
-		"rendement": 0.98,
+		"niveaux": [
+			{ "rendement": 0.5, "puissance": 1.0, "prix": 0.0 },
+			{ "rendement": 0.65, "puissance": 2.0, "prix": 60.0 },
+			{ "rendement": 0.8, "puissance": 3.0, "prix": 120.0 }
+		],
 		"litres_pour_demarrer": 5.0
 	},
 	"commandes": {
-		"_note": "Passées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « fournisseur » : la compagnie qui approvisionne la station.",
+		"_note": "Passées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « fournisseur » : la compagnie qui approvisionne la station.",
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
-			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 }
+			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 },
+			"recycleur": { "nom": "Recycleur", "ameliore": "filtration" }
 		}
 	},
 	"arrimage": {

@@ -10,10 +10,12 @@ const REGLAGES: Dictionary = {
 	"respiration": {"oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
+	"filtration": {"niveaux": [{"prix": 0.0}, {"prix": 30.0}]},
 	"modules": {}}
 ## Une heure de la station dure ici 10 secondes.
 const REGLES: Dictionary = {"delai": 2.0,
-	"articles": {"eau": {"nom": "Eau", "reserve": "eau_propre", "quantite": 40.0, "prix": 60.0}}}
+	"articles": {"eau": {"nom": "Eau", "reserve": "eau_propre", "quantite": 40.0, "prix": 60.0},
+		"recycleur": {"nom": "Recycleur", "ameliore": "filtration"}}}
 
 var _s: Simulation = Simulation.new(REGLAGES, {})
 var _commandes: Commandes = Commandes.new(REGLES, _s)
@@ -52,10 +54,23 @@ func test_ce_qui_ne_tient_pas_attend_a_quai() -> void:
 	verifier_egal(_commandes.article, "", "livraison finie")
 
 
+func test_une_amelioration_se_pose_a_la_livraison() -> void:
+	verifier(_commandes.passer("recycleur"), "commandée")
+	verifier_egal(_s.reserves["argent"], 70.0, "au prix du niveau suivant")
+	verifier_egal(_s.niveaux_machines["filtration"], 0, "pas encore là")
+	_passer(21.0)
+	verifier_egal(_s.niveaux_machines["filtration"], 1, "posée")
+	verifier_egal(_commandes.manque("recycleur"), "maximum", "il n'y a pas mieux")
+	verifier_egal(_commandes.manque("eau"), "", "la livraison est finie")
+
+
 func test_les_vrais_reglages_permettent_une_commande_au_depart() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	verifier_egal(Commandes.new(reglages["commandes"], _s).fournisseur(), "Kessler-Moriyama", "un seul fournisseur")
 	for nom: String in reglages["commandes"]["articles"]:
 		var fiche: Dictionary = reglages["commandes"]["articles"][nom]
+		if fiche.has("ameliore"):
+			verifier(reglages[fiche["ameliore"]].has("niveaux"), "des niveaux pour : " + nom)
+			continue
 		verifier(reglages["reserves"].has(fiche["reserve"]), "une réserve pour : " + nom)
 		verifier(fiche["prix"] <= reglages["reserves"]["argent"]["depart"], "abordable au départ : " + nom)

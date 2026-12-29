@@ -31,21 +31,31 @@ func fiche(nom: String) -> Dictionary:
 	return _regles["articles"][nom]
 
 
-## Ce qui empêche de commander : « livraison », « argent », ou texte vide si c'est possible.
+## Prix d'un article. Pour une amélioration, celui du niveau suivant.
+func prix(nom: String) -> float:
+	if fiche(nom).has("ameliore"):
+		return _simulation.niveau_machine(fiche(nom)["ameliore"], 1).get("prix", 0.0)
+	return fiche(nom)["prix"]
+
+
+## Ce qui empêche de commander : « maximum » si la machine est déjà la meilleure, « livraison »,
+## « argent », ou texte vide si c'est possible.
 func manque(nom: String) -> String:
+	if fiche(nom).has("ameliore") and _simulation.niveau_machine(fiche(nom)["ameliore"], 1).is_empty():
+		return "maximum"
 	if article != "":
 		return "livraison"
-	return "argent" if _simulation.reserves["argent"] < float(fiche(nom)["prix"]) else ""
+	return "argent" if _simulation.reserves["argent"] < prix(nom) else ""
 
 
 ## Paie et lance la livraison. Renvoie faux si ce n'est pas possible.
 func passer(nom: String) -> bool:
 	if manque(nom) != "":
 		return false
-	_simulation.prelever("argent", fiche(nom)["prix"])
+	_simulation.prelever("argent", prix(nom))
 	article = nom
 	attente = _regles["delai"]
-	reste = fiche(nom)["quantite"]
+	reste = fiche(nom).get("quantite", 0.0)
 	return true
 
 
@@ -59,7 +69,11 @@ func avancer(delta: float) -> void:
 		return
 	if arrivee:
 		livree.emit(article)
-	reste -= _simulation.ajouter(fiche(article)["reserve"], reste)
+	# Une machine se pose dès son arrivée.
+	if fiche(article).has("ameliore"):
+		_simulation.ameliorer(fiche(article)["ameliore"])
+	else:
+		reste -= _simulation.ajouter(fiche(article)["reserve"], reste)
 	if reste <= Simulation.ARRONDI:
 		article = ""
 		reste = 0.0

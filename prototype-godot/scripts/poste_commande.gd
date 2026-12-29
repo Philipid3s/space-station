@@ -44,14 +44,23 @@ func _afficher() -> void:
 	if not _simulation.est_alimente(_piece):
 		_voyant.montrer(_voyant.rouge)
 		_commande.informer("Commandes : pas de courant")
+	elif manque == "maximum":
+		_voyant.montrer(_voyant.orange)
+		_commande.informer("%s : vous avez déjà le meilleur" % fiche["nom"])
 	elif manque == "livraison":
 		_voyant.montrer(_voyant.orange)
 		_commande.informer("Livraison de %s à quai : la cuve est pleine" % _commandes.fournisseur() if _commandes.attente <= 0.0
 			else "%s livre dans %d h" % [_commandes.fournisseur(), ceili(_commandes.attente)])
 	elif manque == "argent":
 		_voyant.montrer(_voyant.rouge)
-		_commande.informer("%s : pas assez de crédits, il en faut %d" % [fiche["nom"], int(fiche["prix"])])
+		_commande.informer("%s : pas assez de crédits, il en faut %d" % [fiche["nom"], int(_commandes.prix(article))])
 	else:
 		_voyant.montrer(_voyant.vert)
-		_commande.proposer("Commander %d L d'eau à %s pour %d crédits" % [
-			int(fiche["quantite"]), _commandes.fournisseur(), int(fiche["prix"])])
+		_commande.proposer("Commander %s à %s pour %d crédits" % [
+			_designation(fiche), _commandes.fournisseur(), int(_commandes.prix(article))])
+
+
+func _designation(fiche: Dictionary) -> String:
+	if fiche.has("ameliore"):
+		return "un recycleur à %d %%" % roundi(_simulation.niveau_machine(fiche["ameliore"], 1)["rendement"] * 100.0)
+	return "%d L d'eau" % int(fiche["quantite"])

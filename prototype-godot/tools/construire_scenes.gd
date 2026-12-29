@@ -957,14 +957,17 @@ func _bureau() -> Node3D:
 		_ecran(droite, "Camera_%d" % (k + 1), Vector3(0.12 + 0.88 * (k % 2), 1.68 - 0.6 * floori(k / 2.0), 0),
 			Vector2(0.85, 0.56), "camera", 0.055, k + 1)
 	_ecran(droite, "Commandes", Vector3(-0.9, 1.33, 0), Vector2(1.0, 0.75), "commandes", 0.06)
-	# Touche à plat sur la console, sous l'écran des commandes.
-	var poste: PosteCommande = PosteCommande.new()
-	poste.name = "Poste_eau"
-	poste.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(-0.9, 0.88, 0.53))
-	droite.add_child(poste)
-	a.voyant(a.bouton(poste, "Commande", Transform3D.IDENTITY, "bleu_vif"), Vector3(0.2, 0, 0.02))
-	a.texte(poste, "Legende", "EAU", _pose(-0.22, 0, -0.02), 0.09, POCHOIR)
-	a.son(poste, "Son", Vector3.ZERO, -6.0)
+	# Une touche par article, à plat sur la console, sous l'écran des commandes.
+	for article: Array in [["eau", -1.15, "EAU"], ["recycleur", -0.65, "RECYCLEUR"]]:
+		var poste: PosteCommande = PosteCommande.new()
+		poste.name = "Poste_" + String(article[0])
+		poste.article = article[0]
+		poste.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(article[1], 0.88, 0.53))
+		droite.add_child(poste)
+		var bouton: Interactif = a.bouton(poste, "Commande", Transform3D.IDENTITY, "bleu_vif")
+		a.voyant(bouton, Vector3(0.2, 0, 0.02))
+		a.texte(bouton, "Legende", article[2], _pose(0, -0.1, 0.045), 0.036, POCHOIR)
+		a.son(poste, "Son", Vector3.ZERO, -6.0)
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.

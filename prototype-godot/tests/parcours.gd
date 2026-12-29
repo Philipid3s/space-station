@@ -231,6 +231,11 @@ func _commander_de_l_eau() -> void:
 	var avant: float = s.reserves["eau_propre"]
 	await _attendre(1.5)
 	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
+	await _utiliser((poste.get_parent().get_node("Poste_recycleur/Commande")))
+	_verifier(_station.commandes.article == "recycleur", "un meilleur recycleur est commandé")
+	_station.commandes.attente = s.heures(1.0)
+	await _attendre(1.5)
+	_verifier(s.niveaux_machines["filtration"] == 1, "il remplace l'ancien à la livraison")
 
 
 ## Règle la taxe, autorise un vaisseau et vérifie que ses clients se servent en payant.

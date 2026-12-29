@@ -45,17 +45,19 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chiffres dans « filtration ».
 
-- La machine du local technique recycle l'eau usée en eau propre : 10 litres par heure de la station, avec 2 % de perte. Elle travaille seule.
+- La machine du local technique recycle l'eau usée en eau propre : 10 litres par heure de la station. Elle travaille seule.
+- Il y a trois niveaux de machine, qui rendent 50, 65 puis 80 % de l'eau usée. Le premier est là au départ, les suivants s'achètent au bureau, l'un après l'autre, pour 60 puis 120 crédits. La nouvelle machine se pose à la livraison.
+- En marche, elle demande 1, 2 ou 3 kW de plus selon son niveau. Le réacteur suffit au meilleur, avec toutes les pièces allumées.
 - Elle démarre quand il y a 5 litres d'eau usée, puis tourne jusqu'à la dernière goutte. Elle s'arrête sans courant ou quand la cuve d'eau propre est pleine ; l'eau usée attend.
 - Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
-- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec six bacs récoltés sans attendre, dix plats par jour et deux fuites par semaine, la cuve de départ tient environ 17 jours de la station, soit plus de 4 heures réelles, contre moins de 2 jours sans la machine. L'eau neuve vient des commandes, puis de la glace (étape 5).
+- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec cinq récoltes, six pâtes et six jus par jour, et deux fuites par semaine, la station perd environ 40, 31 ou 23 litres par jour selon le niveau : la cuve de départ tient 5, 6 ou 9 jours de la station. L'eau neuve vient des commandes, puis de la glace (étape 5).
 
 ## Commandes
 
 Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
 
 - Le joueur commande depuis son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
-- Un seul article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
+- Deux articles pour l'instant : 100 litres d'eau propre pour 40 crédits, et le niveau suivant de la machine de recyclage. D'autres s'ajoutent dans « articles ».
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
 
