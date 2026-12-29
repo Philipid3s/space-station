@@ -476,13 +476,12 @@ func _cuisine() -> Node3D:
 	_etagere(gauche, "Rangement_haut", -1.55, 1.2, [0.1, 0.6, 1.1, 1.6, 2.1], 0)
 	_etagere(gauche, "Rangement_bas", 0.55, 2.8, [0.1, 0.6, 1.1], 3)
 	_ecran_salle(gauche, Vector3(0.55, 2.05, 0))
-	_passe_plat(r, "Passe_pate", Mains.PATE, "la portion de pâte", Vector3(-2.0, 1.06, -7.85))
-	_passe_plat(r, "Passe_jus", Mains.JUS, "le verre de jus", Vector3(-0.5, 1.06, -7.85))
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
-	a.boite(droite, "Plan_de_travail", Vector3(3.0, 0.92, 0.7), Vector3(0, 0.46, 0.35), "inox")
+	_armoire_froide(droite, -0.75)
+	a.boite(droite, "Plan_de_travail", Vector3(1.44, 0.92, 0.7), Vector3(0.78, 0.46, 0.35), "inox")
 	for y: float in [1.45, 1.95]:
-		a.boite(droite, "Etagere", Vector3(3.0, 0.04, 0.35), Vector3(0, y, 0.175), "inox", false)
-		_provisions(droite, 0.0, 3.0, y + 0.02, 0.175, int(y * 10.0))
+		a.boite(droite, "Etagere", Vector3(1.44, 0.04, 0.35), Vector3(0.78, y, 0.175), "inox", false)
+		_provisions(droite, 0.78, 1.44, y + 0.02, 0.175, int(y * 10.0))
 	a.neon(r, Vector3(0, 2.9, -3.4), CHAUD, 1.3, 7.0, "neon_chaud", true)
 	a.neon(r, Vector3(-1.2, 2.9, -6.8), CHAUD, 1.4, 7.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -9.9), CHAUD, 1.0, 6.5, "neon_chaud")
@@ -577,7 +576,34 @@ func _machine_a_pate(appui: Node3D) -> void:
 	a.son(m, "Moteur", Vector3(0, 1.0, 1.0), -10.0)
 
 
-## Tapis du comptoir pour un plat. Huit au plus sont montrés ; le texte donne le vrai compte.
+## Armoire réfrigérée contre un mur, à l'ouverture du bar : les pâtes en bas, les jus en haut.
+func _armoire_froide(mur: Node3D, x: float) -> void:
+	var a: Atelier = _atelier
+	var f: ArmoireFroide = ArmoireFroide.new()
+	f.name = "Armoire_froide"
+	f.position = Vector3(x, 0, 0)
+	mur.add_child(f)
+	a.boite(f, "Socle", Vector3(1.46, 0.9, 0.75), Vector3(0, 0.45, 0.375), "inox")
+	a.boite(f, "Fond", Vector3(1.36, 1.06, 0.05), Vector3(0, 1.43, 0.025), "faience")
+	a.boite(f, "Bandeau", Vector3(1.36, 0.14, 0.72), Vector3(0, 2.03, 0.36), "machine")
+	for cote: float in [-0.705, 0.705]:
+		a.boite(f, "Cote", Vector3(0.05, 1.2, 0.75), Vector3(cote, 1.5, 0.375), "inox")
+	a.boite(f, "Planche", Vector3(1.36, 0.03, 0.62), Vector3(0, 1.42, 0.37), "inox", false)
+	a.boite(f, "Tube", Vector3(1.2, 0.03, 0.03), Vector3(0, 1.94, 0.62), "neon_blanc", false)
+	_lampe(f, "Lumiere", Vector3(0, 1.75, 0.68), 0.5, 2.6)
+	a.texte(f, "Texte", "PÂTES ET JUS", _pose(0, 2.03, 0.73), 0.09, POCHOIR)
+	_passe_plat(f, "Passe_pate", Mains.PATE, "la portion de pâte", Vector3(0, 0.9, 0.4))
+	_passe_plat(f, "Passe_jus", Mains.JUS, "le verre de jus", Vector3(0, 1.435, 0.4))
+	for porte: Array in [["Porte_gauche", -1.0], ["Porte_droite", 1.0]]:
+		var battant: Node3D = _racine(porte[0])
+		battant.position = Vector3(porte[1] * 0.73, 1.43, 0.77)
+		f.add_child(battant)
+		a.boite(battant, "Vitre", Vector3(0.71, 1.04, 0.015), Vector3(porte[1] * -0.36, 0, 0), "vitre", false)
+		a.boite(battant, "Poignee", Vector3(0.03, 0.4, 0.04), Vector3(porte[1] * -0.66, 0, 0.03), "sombre", false)
+	a.zone(f, "Devant", Vector3(1.6, 2.0, 1.3), Vector3(0, 1.0, 1.4))
+
+
+## Étage de l'armoire froide pour un plat. Huit au plus sont montrés ; le texte donne le vrai compte.
 func _passe_plat(r: Node3D, nom: String, plat: String, designation: String, position: Vector3) -> void:
 	var a: Atelier = _atelier
 	var p: PassePlat = PassePlat.new()

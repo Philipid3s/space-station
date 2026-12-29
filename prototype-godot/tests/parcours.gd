@@ -245,12 +245,14 @@ func _couper_le_courant() -> void:
 	_ascenseur._basculer_service()
 
 
-## Étape 3 de bout en bout : récolter, porter, verser, lancer la machine et servir au comptoir.
+## Étape 3 de bout en bout : récolter, porter, verser, lancer la machine et ranger au froid.
 func _faire_une_portion() -> void:
 	var s: Simulation = _station.simulation
 	var bac: BacVue = _station.get_node("culture/Bac_0")
 	var machine: MachineVue = _station.get_node("cuisine/Appui_entree/Machine_a_pate")
-	var passe: Interactif = _station.get_node("cuisine/Passe_pate/Commande")
+	var passe: Interactif = _station.get_node("cuisine/Appui_droite/Armoire_froide/Passe_pate/Commande")
+	var armoire: ArmoireFroide = _station.get_node("cuisine/Appui_droite/Armoire_froide")
+	var devant: Vector3 = armoire.global_transform * Vector3(0, 0, 1.75)
 	_joueur.echelle = null
 	_joueur.global_position = _station.plan.poses["culture"] * Vector3(0, 0.05, -1.0)
 	await _attendre(0.3)
@@ -271,26 +273,31 @@ func _faire_une_portion() -> void:
 	await _attendre(12.5)
 	await _utiliser(machine.get_node("Sortie"))
 	_verifier(_joueur.mains.objet == Mains.PATE, "il prend la portion")
-	await _aller_dans("cuisine", [Vector2(-2.0, -6.35)])
+	_verifier(not armoire.est_ouverte(), "l'armoire froide est fermée")
+	await _aller_dans("cuisine", [Vector2(0, -6.1), Vector2(4.2, -6.2), Vector2(4.2, -9.0)])
+	await _aller([devant])
+	await _attendre(0.5)
+	_verifier(armoire.est_ouverte(), "elle s'ouvre devant le joueur")
 	await _utiliser(passe)
-	_verifier(_joueur.mains.libres() and s.reserves["pate"] == 1.0, "il la pose sur le comptoir")
+	_verifier(_joueur.mains.libres() and s.reserves["pate"] == 1.0, "il la range dans l'armoire")
 	await _utiliser(passe)
 	_verifier(_joueur.mains.objet == Mains.PATE and s.reserves["pate"] == 0.0, "il peut la reprendre")
 	await _utiliser(passe)
 
 	# Avec le reste des algues, un verre de jus.
+	await _aller_dans("cuisine", [Vector2(4.2, -9.0), Vector2(4.2, -6.2), Vector2(0, -6.1)])
 	await _aller([machine.global_transform * Vector3(0.3, 0, 1.95)])
 	await _utiliser(machine.get_node("Commande_jus"))
 	await _attendre(6.5)
 	await _utiliser(machine.get_node("Sortie"))
 	_verifier(_joueur.mains.objet == Mains.JUS, "il prend un verre de jus")
-	await _aller_dans("cuisine", [Vector2(-2.0, -6.35)])
+	await _aller_dans("cuisine", [Vector2(0, -6.1), Vector2(4.2, -6.2), Vector2(4.2, -9.0)])
+	await _aller([devant])
 	_regarder(passe.global_position)
 	await _attendre(0.1)
-	_verifier(_joueur.cible == null, "le tapis des pâtes refuse le jus")
-	await _aller_dans("cuisine", [Vector2(-0.5, -6.35)])
-	await _utiliser(_station.get_node("cuisine/Passe_jus/Commande"))
-	_verifier(_joueur.mains.libres() and s.reserves["jus"] == 1.0, "il pose le jus sur le comptoir")
+	_verifier(_joueur.cible == null, "l'étage des pâtes refuse le jus")
+	await _utiliser(_station.get_node("cuisine/Appui_droite/Armoire_froide/Passe_jus/Commande"))
+	_verifier(_joueur.mains.libres() and s.reserves["jus"] == 1.0, "il range le jus dans l'armoire")
 
 	# Fermer la vanne de l'étage arrête la culture.
 	var jeune: BacAlgues = (_station.get_node("culture/Bac_5") as BacVue).logique

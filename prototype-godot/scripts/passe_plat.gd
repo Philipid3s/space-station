@@ -1,6 +1,6 @@
 class_name PassePlat
 extends Node3D
-## Tapis du comptoir où l'on pose les pâtes ou les jus. Ils forment une réserve de la station.
+## Étage de l'armoire froide où l'on range les pâtes ou les jus. Ils forment une réserve de la station.
 ##
 ## Enfants attendus : Commande (Interactif) et Portions (un enfant par portion visible).
 
@@ -42,8 +42,8 @@ func _afficher() -> void:
 		(_portions.get_child(i) as Node3D).visible = i < stock
 	if _mains.objet == plat:
 		var plein: bool = stock >= roundi(_simulation.capacite(plat))
-		_commande.proposer(("Jeter %s (comptoir plein)" if plein else "Poser %s sur le comptoir") % designation)
+		_commande.proposer(("Jeter %s (armoire pleine)" if plein else "Ranger %s dans l'armoire") % designation)
 	elif _mains.libres() and stock > 0:
-		_commande.proposer("Reprendre %s (%d sur le comptoir)" % [designation, stock])
+		_commande.proposer("Prendre %s (%d dans l'armoire)" % [designation, stock])
 	else:
-		_commande.informer("%s sur le comptoir : %d" % [_simulation.description(plat)["nom"], stock])
+		_commande.informer("%s dans l'armoire : %d" % [_simulation.description(plat)["nom"], stock])

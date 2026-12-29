@@ -11,6 +11,7 @@ const VUES: Dictionary[String, Array] = {
 	"3c-vanne": ["colonne", Vector3(-0.5, 10.62, 2.5), Vector3(-0.65, 10.25, 1.2)],
 	"4-cuisine": ["cuisine", Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 0.9, -8)],
 	"4a-machine": ["cuisine", Vector3(0.3, 1.62, -2.6), Vector3(-2.8, 1.25, -1.3)],
+	"4d-armoire": ["cuisine", Vector3(2.6, 1.62, -9.0), Vector3(3.9, 1.3, -11.4)],
 	"4c-fond": ["cuisine", Vector3(-1.2, 1.62, -5.6), Vector3(-2.2, 1.5, -10.6)],
 	"4b-bar": ["cuisine", Vector3(3.9, 1.62, -9.4), Vector3(-2.5, 0.9, -5)],
 	"5-culture": ["culture", Vector3(0, 1.62, -0.5), Vector3(0, 1.2, -8)],
