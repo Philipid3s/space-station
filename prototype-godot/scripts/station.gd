@@ -17,8 +17,6 @@ var _eclairages: Dictionary[String, Eclairage] = {}
 var _portails: Dictionary[PortailVue, String] = {}
 var _noms: Dictionary[String, String] = {}
 var _reglages: Dictionary
-## Caméras de sécurité posées dans la station.
-var _cameras: int = 0
 ## Secondes avant de répéter l'alarme.
 var _avant_alarme: float = 0.0
 
@@ -72,8 +70,8 @@ func _ready() -> void:
 		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
-			if noeud is TerminalVue:
-				_relier_terminal(noeud as TerminalVue, id)
+			if noeud is PosteVue:
+				_relier_poste(noeud as PosteVue, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
 					or noeud is FondoirVue or noeud is ElectrolyseurVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
@@ -82,11 +80,21 @@ func _ready() -> void:
 			for bac: Node in get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false):
 				if floori(float((bac as BacVue).numero) / EcranSuivi.CUVES_PAR_ECRAN) == (ecran as EcranSuivi).numero - 1:
 					(ecran as EcranSuivi).bacs.append(bac as BacVue)
-	_relier_cameras()
 
 
-func _relier_terminal(terminal: TerminalVue, piece: String) -> void:
-	terminal.relier(Terminal.new(simulation, commandes, ameliorations, drone, arrimage, fuites, journal, _noms, piece),
+## Chaque écran où l'on s'assoit reçoit son contenu, selon son nom dans la scène.
+func _relier_poste(poste: PosteVue, piece: String) -> void:
+	match String(poste.name):
+		"Terminal":
+			_relier_terminal(poste, piece)
+		"Pupitre_drone":
+			poste.relier(PupitreDrone.new(drone, simulation), simulation, piece)
+		"Regie":
+			_relier_cameras(poste, piece)
+
+
+func _relier_terminal(terminal: PosteVue, piece: String) -> void:
+	terminal.relier(Terminal.new(simulation, commandes, ameliorations, arrimage, fuites, journal, plan, piece),
 		simulation, piece)
 	for vendeur: Commandes in [commandes, ameliorations]:
 		vendeur.livree.connect(func(article: String) -> void:
@@ -94,16 +102,28 @@ func _relier_terminal(terminal: TerminalVue, piece: String) -> void:
 			journal.ajouter("Livré : " + vendeur.designation(article)))
 
 
-## Chaque écran de surveillance du bureau montre une caméra, dans l'ordre des pièces.
-func _relier_cameras() -> void:
-	var ecrans: Array[Node] = find_children("*", "EcranCamera", true, false)
+## La régie choisit quelle caméra de la station suit chaque écran de surveillance de sa pièce.
+func _relier_cameras(poste: PosteVue, piece: String) -> void:
+	var cameras: Array[CameraSecurite] = []
+	var filmees: Array[String] = []
+	var noms: PackedStringArray = []
 	for id: String in plan.pieces:
 		for camera: Node in get_node(id).find_children("*", "CameraSecurite", true, false):
-			for ecran: Node in ecrans:
-				if (ecran as EcranCamera).numero == _cameras + 1:
-					(ecran as EcranCamera).relier(simulation, camera as CameraSecurite, id, _noms[id],
-						get_path_to(ecran).get_name(0), _joueur)
-			_cameras += 1
+			cameras.append(camera as CameraSecurite)
+			filmees.append(id)
+			noms.append(_noms[id])
+	var ecrans: Array[Node] = get_node(piece).find_children("*", "EcranCamera", true, false)
+	var regie: RegieCameras = RegieCameras.new(noms, ecrans.size())
+	var montrer: Callable = func(ecran: int) -> void:
+		var rang: int = regie.choix[ecran]
+		for vue: Node in ecrans:
+			if (vue as EcranCamera).numero == ecran + 1:
+				(vue as EcranCamera).montrer(cameras[rang], filmees[rang], noms[rang])
+	regie.change.connect(montrer)
+	for i: int in ecrans.size():
+		(ecrans[i] as EcranCamera).relier(simulation, piece, _joueur)
+		montrer.call(i)
+	poste.relier(regie, simulation, piece)
 
 
 ## Le drone se pose dans la pièce où se trouve son berceau.

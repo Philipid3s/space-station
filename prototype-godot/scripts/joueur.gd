@@ -12,7 +12,7 @@ const PIED_A_TERRE: float = 0.3
 var echelle: Echelle = null
 var cible: Interactif = null
 ## Terminal où le joueur est assis : ses touches y vont, et il ne marche plus.
-var terminal: TerminalVue = null
+var terminal: PosteVue = null
 ## Ce que le joueur porte : un seul objet à la fois.
 var mains: Mains = Mains.new()
 ## Vrai quand le joueur a perdu connaissance, faute d'air.
@@ -75,7 +75,7 @@ func tourner(lacet: float, tangage: float) -> void:
 	_camera.rotation.x = clampf(_camera.rotation.x + tangage, -REGARD_MAX, REGARD_MAX)
 
 
-func s_asseoir(nouveau: TerminalVue) -> void:
+func s_asseoir(nouveau: PosteVue) -> void:
 	terminal = nouveau
 	cible = null
 	velocity = Vector3.ZERO

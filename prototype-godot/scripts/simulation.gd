@@ -211,6 +211,11 @@ func _besoin(id: String) -> float:
 	return total
 
 
+## Courant que prend une pièce en ce moment, machines comprises, en kilowatts.
+func puissance(id: String) -> float:
+	return _besoin(id) if est_alimente(id) else 0.0
+
+
 ## Courant demandé par une machine d'une pièce, en plus de la pièce elle-même, en kilowatts.
 func regler_machine(id: String, machine: String, puissance: float) -> void:
 	if _modules[id]["machines"].get(machine, 0.0) != puissance:

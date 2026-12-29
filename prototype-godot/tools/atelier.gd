@@ -4,6 +4,8 @@ extends RefCounted
 ## Toutes les pièces reçoivent leur collision. Unité : le mètre.
 
 const JOUEUR: int = 4
+## Couleur du texte des écrans : elle choisit aussi leur police.
+const VERT_ECRAN: Color = Color(0.45, 1.0, 0.45)
 
 var gabarit: Dictionary
 var _matieres: Dictionary[String, Material] = {}
@@ -298,6 +300,12 @@ func texte(parent: Node3D, nom: String, contenu: String, pose: Transform3D, tail
 	label.font_size = 64
 	label.outline_size = 0
 	label.pixel_size = taille / 64.0
+	if couleur == VERT_ECRAN:
+		# Les écrans ont une police en carrés, haute de 11 points.
+		label.font = load("res://assets/polices/ecran.fnt")
+		label.font_size = 66
+		label.line_spacing = 20.0
+		label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	label.modulate = couleur
 	label.shaded = true
 	label.transform = pose

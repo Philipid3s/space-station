@@ -1,7 +1,7 @@
 class_name EcranSuivi
 extends Node3D
 ## Écran du bureau ou du local technique : affiche un sujet de la station, en lecture seule.
-## On agit sur la station au terminal du bureau (TerminalVue).
+## On agit sur la station au terminal du bureau (Terminal).
 ##
 ## Enfants attendus : Titres et Valeurs (Label3D) ; Jauge et Jauge_rouge (Node3D), l'origine à gauche,
 ## pour courant, eau_propre et oxygene.

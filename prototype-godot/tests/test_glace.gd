@@ -3,7 +3,7 @@ extends CasTest
 
 var _reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 var _s: Simulation = Simulation.new(_reglages, PlanStation.types_livres())
-var _drone: Drone = Drone.new(_reglages["drone"], _s, "baie_a1")
+var _drone: Drone = Drone.new(_reglages["drone"], _s, "hangar")
 var _fondoir: Fondoir = Fondoir.new(_reglages["fondoir"], _s, "technique")
 var _electrolyseur: Electrolyseur = Electrolyseur.new(_reglages["electrolyseur"], _s, "technique")
 var _prets: Array[bool] = []
@@ -38,11 +38,11 @@ func test_le_drone_attend_du_courant_et_de_la_place() -> void:
 	_s.couper_module("technique")
 	_drone.envoyer()
 	_s.ajouter("glace", 480.0)
-	_s.couper_module("baie_a1")
+	_s.couper_module("hangar")
 	_passer(20.0)
 	verifier_egal(_drone.etat(), Drone.Etat.SANS_COURANT, "pas de recharge sans courant")
 	verifier(is_equal_approx(_drone.soute, 40.0), "le reste attend dans la soute")
-	_s.retablir_module("baie_a1")
+	_s.retablir_module("hangar")
 	_passer(5.0)
 	verifier_egal(_drone.etat(), Drone.Etat.SOUTE_PLEINE, "il attend de la place")
 	_s.prelever("glace", 100.0)
@@ -147,3 +147,11 @@ func _vivre(pas: float) -> void:
 	_drone.avancer(pas)
 	_fondoir.avancer(pas)
 	_electrolyseur.avancer(pas)
+
+
+func test_l_ecran_du_hangar_envoie_le_drone() -> void:
+	var pupitre: PupitreDrone = PupitreDrone.new(_drone, _s)
+	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer", "une seule action")
+	verifier(pupitre.valider(), "parti")
+	verifier_egal(_drone.etat(), Drone.Etat.EN_VOL, "en vol")
+	verifier(not pupitre.valider() and pupitre.message.contains("en vol"), "un seul voyage à la fois, et l'écran dit pourquoi")

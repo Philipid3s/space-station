@@ -1,14 +1,17 @@
-class_name TerminalVue
+class_name PosteVue
 extends Node3D
-## Terminal du bureau, le seul écran sur lequel on agit : le joueur s'y assoit, et ses touches pilotent
-## l'écran au lieu de le faire marcher. Ce que l'écran propose est décidé par Terminal.
+## Écran devant lequel le joueur s'assoit : ses touches pilotent l'écran au lieu de le faire marcher.
+## Ce que l'écran propose est décidé par un Poste.
 ##
-## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Os (EcranOs), Commande (Interactif),
-## Assise (Marker3D, la place des yeux) et Son (AudioStreamPlayer3D).
+## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Ecran (EcranPoste), Commande
+## (Interactif), Assise (Marker3D, la place des yeux) et Son (AudioStreamPlayer3D).
 
 const PERIODE: float = 0.25
 
-var logique: Terminal
+## Ce que dit la commande, comme « S'asseoir au terminal ».
+@export var invitation: String = "S'asseoir"
+
+var logique: Poste
 
 var _simulation: Simulation
 var _piece: String
@@ -19,7 +22,7 @@ var _attente: float = 0.0
 @onready var _commande: Interactif = $Commande
 @onready var _son: AudioStreamPlayer3D = $Son
 @onready var _vue: SubViewport = $Vue
-@onready var _os: EcranOs = $Vue/Os
+@onready var _ecran: EcranPoste = $Vue/Ecran
 @onready var _verre: ShaderMaterial = ($Image as MeshInstance3D).material_override
 
 
@@ -27,9 +30,9 @@ func _ready() -> void:
 	_verre.set_shader_parameter("image", _vue.get_texture())
 
 
-func relier(terminal: Terminal, simulation: Simulation, piece: String) -> void:
-	logique = terminal
-	_os.logique = terminal
+func relier(poste: Poste, simulation: Simulation, piece: String) -> void:
+	logique = poste
+	_ecran.logique = poste
 	_simulation = simulation
 	_piece = piece
 	_commande.utilise.connect(_asseoir)
@@ -58,9 +61,7 @@ func _lever() -> void:
 ## Reçoit les touches du joueur assis.
 func recevoir(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("ui_cancel"):
-		# Pendant un réglage, Échap ne quitte que le réglage.
-		if logique.en_reglage:
-			logique.valider()
+		if logique.revenir():
 			_afficher()
 		else:
 			_lever()
@@ -70,9 +71,9 @@ func recevoir(evenement: InputEvent) -> void:
 	elif evenement.is_action_pressed("reculer"):
 		logique.choisir(1)
 	elif evenement.is_action_pressed("gauche"):
-		logique.changer_page(-1)
+		logique.changer(-1)
 	elif evenement.is_action_pressed("droite"):
-		logique.changer_page(1)
+		logique.changer(1)
 	elif evenement.is_action_pressed("interagir") or evenement.is_action_pressed("ui_accept"):
 		if logique.rang() >= 0:
 			_jouer(Sons.pret() if logique.valider() else Sons.arret())
@@ -95,24 +96,30 @@ func _process(delta: float) -> void:
 func _afficher() -> void:
 	var allume: bool = _simulation.est_alimente(_piece)
 	if allume:
-		_commande.proposer("S'asseoir au terminal")
+		_commande.proposer(invitation)
 	else:
-		_commande.informer("Terminal : pas de courant")
+		_commande.informer("Écran : pas de courant")
 	_verre.set_shader_parameter("allume", 1.0 if allume else 0.0)
-	if _joueur != null and logique.page == Terminal.Page.MESSAGES:
-		logique.journal.lire()
-	_os.assis = _joueur != null
-	_os.aide = _aide()
-	_os.queue_redraw()
+	var terminal: Terminal = logique as Terminal
+	if _joueur != null and terminal != null and terminal.page == Terminal.Page.MESSAGES:
+		terminal.journal.lire()
+	_ecran.assis = _joueur != null
+	_ecran.aide = _aide()
+	_ecran.queue_redraw()
 	_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _aide() -> String:
-	var cotes: String = "%s %s" % [Joueur.touche("gauche"), Joueur.touche("droite")]
-	if logique.en_reglage:
-		return "%s baisser, monter   %s enregistrer" % [cotes, Joueur.touche("interagir")]
-	return "%s programme   %s %s ligne   %s valider   Échap quitter" % [cotes,
-		Joueur.touche("avancer"), Joueur.touche("reculer"), Joueur.touche("interagir")]
+	var gestes: Dictionary[String, String] = logique.gestes()
+	var touches: Dictionary[String, String] = {
+		"cotes": "%s %s" % [Joueur.touche("gauche"), Joueur.touche("droite")],
+		"lignes": "%s %s" % [Joueur.touche("avancer"), Joueur.touche("reculer")],
+		"valider": Joueur.touche("interagir"), "echap": "Échap"}
+	var liste: PackedStringArray = []
+	for geste: String in gestes:
+		if gestes[geste] != "":
+			liste.append("%s %s" % [touches[geste], gestes[geste]])
+	return "   ".join(liste)
 
 
 func _jouer(son: AudioStreamWAV) -> void:

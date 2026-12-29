@@ -222,7 +222,7 @@ func _visiter_etage() -> void:
 ## S'assoit au terminal et y commande de l'eau, puis un recycleur.
 func _commander_de_l_eau() -> void:
 	var s: Simulation = _station.simulation
-	var terminal: TerminalVue = _terminal()
+	var terminal: PosteVue = _terminal()
 	await _aller([(terminal.get_parent() as Node3D).global_transform * Vector3(0.8, 0, 1.3)])
 	var place: Vector3 = _joueur.global_position
 	await _s_asseoir()
@@ -242,10 +242,14 @@ func _commander_de_l_eau() -> void:
 	_station.ameliorations.attente = s.heures(1.0)
 	await _attendre(1.5)
 	_verifier(s.niveaux_machines["filtration"] == 1, "il remplace l'ancien à la livraison")
-	await _valider_au_terminal(Terminal.Page.MODULES, "module:culture")
+	await _valider_au_terminal(Terminal.Page.MODULES, "plan")
+	await _aller_au_module("culture")
+	await _toucher("interagir")
 	_verifier(not s.est_alimente("culture"), "le terminal coupe un module")
 	await _toucher("interagir")
 	_verifier(s.est_alimente("culture"), "et le rétablit")
+	await _toucher("ui_cancel")
+	_verifier(_joueur.terminal != null, "Échap sort d'abord du plan")
 	await _toucher("ui_cancel")
 	await _attendre(0.6)
 	_verifier(_joueur.terminal == null and not (_station.get_node("Menu") as Menu).visible, "Échap quitte le terminal, sans ouvrir le menu")
@@ -286,6 +290,10 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(_station.journal.messages.any(func(m: Dictionary) -> bool: return String(m["texte"]).contains(arrimage.vaisseau)),
 		"sa demande est dans les messages")
 	_surveiller()
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
+	await _choisir_une_camera()
+	await _s_asseoir()
 	s.couper_module("bureau")
 	await _attendre(1.0)
 	_verifier(_joueur.terminal == null, "sans courant, le terminal rend la main")
@@ -306,16 +314,37 @@ func _surveiller() -> void:
 	_station.simulation.retablir_module("culture")
 
 
-## Envoie le drone du terminal, attend sa glace, puis lance l'électrolyseur au local technique.
+## Assis à la régie, choisit une autre caméra pour le premier écran.
+func _choisir_une_camera() -> void:
+	var regie: PosteVue = _station.get_node("bureau").find_child("Regie", true, false)
+	await _s_asseoir(regie)
+	_verifier(_joueur.terminal == regie, "le joueur s'assoit à la régie")
+	var choix: Array[int] = (regie.logique as RegieCameras).choix
+	var avant: int = choix[0]
+	await _toucher("droite")
+	await _attendre(0.5)
+	_verifier(choix[0] != avant, "la touche droite change la caméra du premier écran")
+	var ecrans: Array[Node] = _station.get_node("bureau").find_children("*", "EcranCamera", true, false)
+	_verifier(ecrans.all(func(e: Node) -> bool: return (e as EcranCamera).en_direct()), "les quatre écrans ont une image")
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
+	_verifier(_joueur.terminal == null, "et se relève")
+
+
+## Envoie le drone depuis le hangar, attend sa glace, puis lance l'électrolyseur au local technique.
 func _refaire_de_l_air() -> void:
 	var s: Simulation = _station.simulation
 	_station.arrimage.attente = INF
-	_joueur.global_position = (_terminal().get_parent() as Node3D).global_transform * Vector3(0.8, 0.05, 1.3)
+	_joueur.global_position = _station.plan.poses["colonne"] * Vector3(0, 0.05, 2.4)
 	await _attendre(0.3)
-	await _s_asseoir()
-	await _valider_au_terminal(Terminal.Page.DRONES, "envoyer")
+	await _aller_dans("hangar", [Vector2(0, 0.8), Vector2(0, -1.2)])
+	_verifier(_station.get_node("hangar").find_children("*", "CameraSecurite", true, false).size() == 1, "le hangar est filmé")
+	var pupitre: PosteVue = _station.get_node("hangar").find_child("Pupitre_drone", true, false)
+	await _aller([(pupitre.get_parent() as Node3D).global_transform * Vector3(0.5, 0, 1.3)])
+	await _s_asseoir(pupitre)
+	await _toucher("interagir")
 	await _attendre(0.2)
-	var appareil: Node3D = _station.get_node("baie_a1/Berceau/Appareil")
+	var appareil: Node3D = _station.get_node("hangar/Berceau/Appareil")
 	_verifier(_station.drone.etat() == Drone.Etat.EN_VOL and not appareil.visible, "le drone quitte son berceau")
 	_station.drone.attente = s.heures(1.0)
 	var eau: float = s.reserves["eau_propre"]
@@ -338,13 +367,32 @@ func _refaire_de_l_air() -> void:
 	_verifier(machine.logique.etat() == Electrolyseur.Etat.ARRETE and s.est_alimente("sanitaire"), "arrêté, il le rend")
 
 
-func _terminal() -> TerminalVue:
+func _terminal() -> PosteVue:
 	return _station.get_node("bureau").find_child("Terminal", true, false)
 
 
-func _s_asseoir() -> void:
-	await _utiliser(_terminal().get_node("Commande"))
+## Au terminal du bureau, sauf si un autre écran est donné.
+func _s_asseoir(poste: PosteVue = _terminal()) -> void:
+	await _utiliser(poste.get_node("Commande"))
 	await _attendre(0.5)
+
+
+## Se déplace dans le plan par le chemin le plus court.
+func _aller_au_module(id: String) -> void:
+	var logique: Terminal = _terminal().logique
+	var directions: Dictionary[String, Vector2] = {"avancer": Vector2.UP, "reculer": Vector2.DOWN, "gauche": Vector2.LEFT,
+		"droite": Vector2.RIGHT}
+	var chemins: Dictionary[String, Array] = {logique.module: []}
+	var file: Array[String] = [logique.module]
+	for piece: String in file:
+		for touche: String in directions:
+			var suivante: String = logique.carte.voisin(piece, directions[touche])
+			if suivante not in chemins:
+				chemins[suivante] = chemins[piece] + [touche]
+				file.append(suivante)
+	for touche: String in chemins.get(id, []):
+		await _toucher(touche)
+	_verifier(logique.module == id, "le plan mène à « %s »" % id)
 
 
 ## Va à la page puis à la ligne voulues avec les touches, et valide.

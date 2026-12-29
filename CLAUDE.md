@@ -66,6 +66,7 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 - Après l'ajout d'une classe (`class_name`) ou d'un modèle : `"$G" --headless --path . --import`, avant les tests.
 - Photographier chaque pièce : `sh tools/captures.sh <dossier>` (hors écran, sans prendre la souris), puis regarder `planche.png`, `planche-secours.png` (réacteur coupé) et `9-ensemble.png`.
 - Changer ce que dit la voix de la station : `data/annonces.json`, puis pousser les fichiers sur la branche `voix` ; GitHub refait les sons (`.github/workflows/voix.yml`), à récupérer avec `gh run download` dans `assets/voix/`. Ne pas lancer `tools/voix.py` sur ce PC : Windows bloque Piper.
+- Changer la police des écrans : dessins dans `tools/police.py`, à lancer avec `python tools/police.py`, puis `--import`. Sa taille doit rester un multiple de 11.
 - Changer les règles chiffrées des ressources, du courant et de l'air : `data/simulation.json`, expliqué dans `tests/simulation.md`.
 - Changer la disposition : `data/station.json` (rien à reconstruire). Changer les dimensions : `data/modules.json`, puis reconstruire les scènes.
 

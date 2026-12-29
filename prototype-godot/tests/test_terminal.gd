@@ -1,17 +1,16 @@
 extends CasTest
 ## Le terminal du bureau, avec les vrais réglages. Les règles sont expliquées dans simulation.md.
 
-const NOMS: Dictionary[String, String] = {"b": "Bureau", "c": "Culture", "t": "Local technique"}
-
-var _s: Simulation = Simulation.new(_reglages(), {"b": "bureau", "c": "culture", "t": "technique"},
-	{"b": "haut", "c": "haut", "t": "bas"})
+var _plan: PlanStation = PlanStation.new(Reglages.charger("res://data/modules.json"), Reglages.charger("res://data/station.json"))
+var _s: Simulation = Simulation.new(_reglages(), {"colonne": "colonne", "bureau": "bureau", "culture": "culture", "technique": "technique"},
+	{"colonne": "bas", "bureau": "sommet", "culture": "haut", "technique": "haut"})
 var _commandes: Commandes = Commandes.new(_reglages()["commandes"], _s)
 var _ameliorations: Commandes = Commandes.new(_reglages()["ameliorations"], _s)
-var _drone: Drone = Drone.new(_reglages()["drone"], _s, "t")
 var _arrimage: Arrimage = Arrimage.new(_reglages()["arrimage"], _s, RandomNumberGenerator.new())
-var _fuites: Fuites = Fuites.new(_reglages()["fuites"], _s, {"c": 1}, RandomNumberGenerator.new())
+var _fuites: Fuites = Fuites.new(_reglages()["fuites"], _s, {"culture": 1}, RandomNumberGenerator.new())
 var _journal: Journal = Journal.new()
-var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _drone, _arrimage, _fuites, _journal, NOMS, "b")
+var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _arrimage, _fuites, _journal,
+	_plan, "bureau")
 
 
 func _reglages() -> Dictionary:
@@ -20,7 +19,7 @@ func _reglages() -> Dictionary:
 
 func _choisir(page: Terminal.Page, action: String) -> void:
 	while _terminal.page != page:
-		_terminal.changer_page(1)
+		_terminal.changer(1)
 	for i: int in _terminal.lignes().size():
 		if _action() != action:
 			_terminal.choisir(1)
@@ -39,9 +38,9 @@ func _appeler() -> void:
 func test_les_pages_tournent() -> void:
 	verifier_egal(_terminal.rang(), -1, "les messages ne font qu'informer")
 	verifier(not _terminal.valider(), "rien à valider")
-	_terminal.changer_page(-1)
+	_terminal.changer(-1)
 	verifier_egal(_terminal.page, Terminal.Page.MODULES, "avant la première, la dernière")
-	_terminal.changer_page(1)
+	_terminal.changer(1)
 	verifier_egal(_terminal.page, Terminal.Page.MESSAGES, "et retour")
 
 
@@ -52,22 +51,36 @@ func test_aucune_valeur_n_est_vide() -> void:
 		for page: String in Terminal.TITRES:
 			for ligne: Dictionary in _terminal.lignes():
 				verifier(String(ligne["valeur"]).strip_edges() != "", "%s, %s" % [page, ligne["titre"]])
-			_terminal.changer_page(1)
+			_terminal.changer(1)
 
 
 func test_on_coupe_et_retablit_un_module() -> void:
-	_choisir(Terminal.Page.MODULES, "module:c")
+	_choisir(Terminal.Page.MODULES, "plan")
+	verifier(_terminal.valider() and _terminal.en_reglage, "on entre dans le plan")
+	_terminal.module = "culture"
 	verifier(_terminal.valider(), "coupé")
-	verifier(not _s.est_alimente("c"), "la culture est éteinte")
-	verifier(_terminal.valider() and _s.est_alimente("c"), "puis rétablie")
-	_choisir(Terminal.Page.MODULES, "module:b")
-	verifier(not _terminal.valider() and _s.est_alimente("b"), "le terminal ne se coupe pas lui-même")
+	verifier(not _s.est_alimente("culture"), "la culture est éteinte")
+	verifier(_terminal.valider() and _s.est_alimente("culture"), "puis rétablie")
+	_terminal.module = "bureau"
+	verifier(not _terminal.valider() and _s.est_alimente("bureau"), "le terminal ne se coupe pas lui-même")
 	verifier(_terminal.message != "", "et dit pourquoi")
+	verifier(_terminal.revenir() and not _terminal.en_reglage, "Échap sort du plan")
+	verifier(not _terminal.revenir(), "puis de l'écran")
+
+
+func test_on_va_partout_dans_le_plan() -> void:
+	var vus: Array[String] = [PlanStation.COLONNE]
+	for id: String in vus:
+		for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			var suivant: String = _terminal.carte.voisin(id, direction)
+			if suivant not in vus:
+				vus.append(suivant)
+	verifier_egal(vus.size(), _plan.pieces.size(), "les quatre directions mènent à toutes les pièces")
 
 
 func _actions(page: Terminal.Page) -> Array:
 	while _terminal.page != page:
-		_terminal.changer_page(1)
+		_terminal.changer(1)
 	return _terminal.lignes().map(func(l: Dictionary) -> String: return l["action"]).filter(
 		func(action: String) -> bool: return action != "")
 
@@ -105,24 +118,17 @@ func test_on_repond_a_un_vaisseau() -> void:
 	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "plus rien à autoriser")
 
 
-func test_on_envoie_le_drone() -> void:
-	_choisir(Terminal.Page.DRONES, "envoyer")
-	verifier(_terminal.valider(), "parti")
-	verifier_egal(_drone.etat(), Drone.Etat.EN_VOL, "en vol")
-	verifier(not _terminal.valider() and _terminal.message.contains("en vol"), "un seul voyage à la fois, et le terminal dit pourquoi")
-
-
 func test_on_regle_la_taxe() -> void:
 	_choisir(Terminal.Page.ADMINISTRATION, "regler:taxe")
 	_terminal.valider()
 	verifier(_terminal.en_reglage, "la valeur se règle")
-	_terminal.changer_page(1)
+	_terminal.changer(1)
 	verifier_egal(_arrimage.taxe, 15.0, "la droite monte la taxe")
 	verifier_egal(_terminal.page, Terminal.Page.ADMINISTRATION, "sans changer de page")
 	_terminal.choisir(1)
 	verifier_egal(_arrimage.taxe, 10.0, "le bas la baisse")
 	for i: int in 9:
-		_terminal.changer_page(1)
+		_terminal.changer(1)
 	verifier_egal(_arrimage.taxe, float(_reglages()["arrimage"]["taxe"]["maximum"]), "jusqu'au maximum")
 	verifier_egal(_terminal.message, "Pas plus loin", "le terminal le dit")
 	_terminal.valider()
@@ -132,7 +138,7 @@ func test_on_regle_la_taxe() -> void:
 func test_on_regle_les_prix() -> void:
 	_choisir(Terminal.Page.ADMINISTRATION, "regler:jus")
 	_terminal.valider()
-	_terminal.changer_page(1)
+	_terminal.changer(1)
 	verifier_egal(_arrimage.prix["jus"], 6.0, "le jus augmente")
 	verifier_egal(_arrimage.prix["pate"], 4.0, "pas la pâte")
 	_terminal.quitter()
@@ -141,5 +147,5 @@ func test_on_regle_les_prix() -> void:
 
 func test_le_terminal_montre_les_alertes() -> void:
 	_s.couper_reacteur()
-	_fuites.declencher("c")
+	_fuites.declencher("culture")
 	verifier_egal(_terminal.alertes(), PackedStringArray(["Fuite : Culture", "Réacteur arrêté"]), "la fuite puis le réacteur")

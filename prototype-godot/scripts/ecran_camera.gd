@@ -31,16 +31,20 @@ func _ready() -> void:
 	_image.visible = false
 
 
-func relier(simulation: Simulation, camera: CameraSecurite, filmee: String, designation: String,
-		piece: String, joueur: Joueur) -> void:
+func relier(simulation: Simulation, piece: String, joueur: Joueur) -> void:
 	_simulation = simulation
-	_camera = camera
-	_filmee = filmee
-	_designation = designation
 	_piece = piece
 	_joueur = joueur
 	# Les écrans se relaient, pour ne pas dessiner toutes les images au même moment.
 	_attente = PERIODE * numero / 4.0
+
+
+## Suit une autre caméra, choisie à la régie (RegieCameras).
+func montrer(camera: CameraSecurite, filmee: String, designation: String) -> void:
+	_camera = camera
+	_filmee = filmee
+	_designation = designation
+	_attente = 0.0
 
 
 ## Vrai si l'écran montre l'image de la caméra.
@@ -54,7 +58,7 @@ func _process(delta: float) -> void:
 		return
 	_attente = PERIODE
 	_image.visible = en_direct()
-	_nom.text = "CAM %d  %s%s" % [numero, _designation.to_upper(), "" if en_direct() else "\nSIGNAL PERDU"]
+	_nom.text = "%d  %s%s" % [numero, _designation.to_upper(), "" if en_direct() else "\nSIGNAL PERDU"]
 	if en_direct() and _joueur.global_position.distance_to(global_position) < PORTEE:
 		_oeil.global_transform = _camera.global_transform
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

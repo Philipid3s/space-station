@@ -45,8 +45,8 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.gd`, vérifiées par `test_glace.gd`, chiffres dans « drone », « fondoir » et « electrolyseur ».
 
-- Le joueur envoie le drone depuis la page Drones du terminal. Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace. Il ne repart pas seul.
-- Il se recharge ensuite 4 heures dans la baie d'arrimage, si elle a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
+- Le joueur envoie le drone depuis l'écran du hangar à drones, au niveau 0 (`scripts/pupitre_drone.gd`). Ce module d'entrée de gamme n'abrite qu'un drone. Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace. Il ne repart pas seul.
+- Il se recharge ensuite 4 heures dans son hangar, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
 - L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.
 - Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
@@ -66,21 +66,28 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 
 ## Terminal du bureau
 
-Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`.
+Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que tous les écrans où l'on s'assoit ont en commun est dans `scripts/poste.gd`.
 
-- C'est le seul écran sur lequel on agit. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules, arrimage, alertes et quatre caméras.
-- Sept pages, une par sujet :
+- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules, arrimage, alertes et quatre caméras.
+- Six pages, une par sujet :
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
   - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
-  - Drones : envoyer le drone chercher de la glace.
   - Commandes : les ressources.
   - Améliorations : les machines. Une livraison d'eau n'empêche pas une amélioration.
   - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
-  - Modules : couper ou rétablir leur courant.
+  - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, les quatre directions mènent à la pièce voisine à l'écran, valider coupe ou rétablit son courant, Échap en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
 - Le réacteur, les vannes et les disjoncteurs d'étage restent des commandes sur place.
+
+## Caméras de sécurité
+
+Règles dans `scripts/regie_cameras.gd`, vérifiées par `test_regie_cameras.gd`.
+
+- Il y a une caméra dans chaque pièce, sauf dans la colonne, la chambre et le local sanitaire. Une caméra ajoutée dans un module apparaît toute seule dans la liste.
+- Quatre écrans du bureau les montrent. Un petit écran à côté choisit laquelle suit chaque écran.
+- Une pièce sans courant ne se voit plus : son écran affiche « signal perdu ».
 
 ## Commandes
 

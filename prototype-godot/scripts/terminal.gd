@@ -1,12 +1,11 @@
 class_name Terminal
-extends RefCounted
+extends Poste
 ## Contenu du terminal du bureau, sans affichage : ses pages, la ligne choisie et ce que chaque ligne
-## fait. Expliqué dans tests/simulation.md. L'image est dans EcranOs, le clavier dans TerminalVue.
+## fait. Expliqué dans tests/simulation.md. L'image est dans EcranOs, le clavier dans PosteVue.
 
-enum Page { MESSAGES, ARRIMAGE, DRONES, COMMANDES, AMELIORATIONS, ADMINISTRATION, MODULES }
+enum Page { MESSAGES, ARRIMAGE, COMMANDES, AMELIORATIONS, ADMINISTRATION, MODULES }
 
-const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "DRONES", "COMMANDES", "AMÉLIORATIONS", "ADMINISTRATION",
-	"MODULES"]
+const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "AMÉLIORATIONS", "ADMINISTRATION", "MODULES"]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable",
@@ -15,36 +14,58 @@ const ALERTES: Dictionary[String, String] = {
 const PANNES: Array[String] = ["COUPÉ", "ÉTEINT"]
 
 var page: Page = Page.MESSAGES
-## Réponse de la station à la dernière action.
-var message: String = ""
-## Vrai pendant qu'on règle la valeur de la ligne choisie : les touches de déplacement la changent.
+## Vrai pendant qu'on règle un tarif ou qu'on se déplace dans le plan : les touches de déplacement
+## servent à cela, et Échap en sort.
 var en_reglage: bool = false
 var journal: Journal
+var carte: CarteStation
+## Pièce choisie dans le plan.
+var module: String = PlanStation.COLONNE
 
 var _simulation: Simulation
 var _commandes: Commandes
 var _ameliorations: Commandes
-var _drone: Drone
+var _plan: PlanStation
 var _arrimage: Arrimage
 var _fuites: Fuites
-var _noms: Dictionary[String, String]
+var _noms: Dictionary[String, String] = {}
 ## Pièce du terminal. Il ne peut pas couper son propre courant : rien ne permettrait de le rétablir.
 var _piece: String
-## Action de la ligne choisie. Elle suit la ligne quand la liste change.
-var _choix: String = ""
 
 
-func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commandes, drone: Drone,
-		arrimage: Arrimage, fuites: Fuites, notes: Journal, noms: Dictionary[String, String], piece: String) -> void:
+func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commandes, arrimage: Arrimage,
+		fuites: Fuites, notes: Journal, plan: PlanStation, piece: String) -> void:
 	_simulation = simulation
 	_commandes = commandes
 	_ameliorations = ameliorations
-	_drone = drone
 	_arrimage = arrimage
 	_fuites = fuites
 	journal = notes
-	_noms = noms
+	_plan = plan
+	carte = CarteStation.new(plan)
+	for id: String in plan.pieces:
+		_noms[id] = plan.pieces[id]["nom"]
 	_piece = piece
+
+
+func systeme() -> PackedStringArray:
+	return ["KM-OS 2.1", "%d cr  %s" % [credits(), journal.date()]]
+
+
+func titre() -> String:
+	return TITRES[page]
+
+
+func gestes() -> Dictionary[String, String]:
+	if en_reglage and page == Page.MODULES:
+		return {"cotes": "gauche, droite", "lignes": "haut, bas", "valider": "couper, rétablir", "echap": "sortir"}
+	if en_reglage:
+		return {"cotes": "baisser, monter", "lignes": "", "valider": "enregistrer", "echap": ""}
+	return {"cotes": "programme", "lignes": "ligne", "valider": "valider", "echap": "quitter"}
+
+
+func reglable() -> bool:
+	return en_reglage
 
 
 ## Lignes de la page : « titre », « valeur », et « action », vide si la ligne ne fait qu'informer.
@@ -52,8 +73,6 @@ func lignes() -> Array[Dictionary]:
 	match page:
 		Page.ARRIMAGE:
 			return _quai()
-		Page.DRONES:
-			return _vols()
 		Page.COMMANDES:
 			return _articles(_commandes, "Livraison", "commander:")
 		Page.AMELIORATIONS:
@@ -65,47 +84,24 @@ func lignes() -> Array[Dictionary]:
 	return _messages()
 
 
-## Rang de la ligne choisie, ou -1 si la page ne propose rien.
-func rang() -> int:
-	var liste: Array[Dictionary] = lignes()
-	var premier: int = -1
-	for i: int in liste.size():
-		if liste[i]["action"] == "":
-			continue
-		if liste[i]["action"] == _choix:
-			return i
-		if premier < 0:
-			premier = i
-	if premier >= 0:
-		_choix = liste[premier]["action"]
-	return premier
-
-
-## Passe à la page suivante (1) ou précédente (-1). Pendant un réglage, monte ou baisse la valeur.
-func changer_page(sens: int) -> void:
+## Passe à la page suivante (1) ou précédente (-1). Pendant un réglage, monte ou baisse la valeur ; dans
+## le plan, va à la pièce de droite ou de gauche.
+func changer(sens: int) -> void:
 	if en_reglage:
-		_ajuster(sens)
+		_ajuster(Vector2(sens, 0))
 		return
 	page = posmod(page + sens, TITRES.size()) as Page
 	_choix = ""
 	message = ""
 
 
-## Passe à l'action suivante (1) ou précédente (-1). Pendant un réglage, vers le haut monte la valeur.
+## Passe à la ligne suivante (1) ou précédente (-1). Pendant un réglage, vers le haut monte la valeur ;
+## dans le plan, va à la pièce du dessous ou du dessus.
 func choisir(sens: int) -> void:
 	if en_reglage:
-		_ajuster(-sens)
-		return
-	var actuel: int = rang()
-	if actuel < 0:
-		return
-	var liste: Array[Dictionary] = lignes()
-	for pas: int in liste.size():
-		actuel = posmod(actuel + sens, liste.size())
-		if liste[actuel]["action"] != "":
-			_choix = liste[actuel]["action"]
-			message = ""
-			return
+		_ajuster(Vector2(0, sens))
+	else:
+		super(sens)
 
 
 ## Fait ce que dit la ligne choisie. Renvoie faux si ce n'est pas possible ; « message » dit pourquoi.
@@ -121,9 +117,9 @@ func valider() -> bool:
 			return _repondre(_arrimage.accepter(), "%s autorisé, %d crédits reçus" % [_arrimage.vaisseau, taxe])
 		"refuser":
 			return _repondre(_arrimage.refuser(), "%s refusé" % _arrimage.vaisseau)
-		"envoyer":
-			return _repondre(_drone.envoyer(), "Drone parti, retour dans %d h" % int(_drone.duree_vol()),
-				"Impossible : %s" % DroneVue.texte(_drone))
+		"plan":
+			en_reglage = true
+			return _repondre(true, "Déplacez-vous de module en module")
 		"regler":
 			en_reglage = not en_reglage
 			return _repondre(true, "Changez la valeur, puis validez" if en_reglage
@@ -135,10 +131,22 @@ func valider() -> bool:
 	return false
 
 
+## Échap finit d'abord le réglage, ou sort du plan.
+func revenir() -> bool:
+	if not en_reglage:
+		return false
+	if page == Page.MODULES:
+		en_reglage = false
+		message = ""
+	else:
+		valider()
+	return true
+
+
 ## Le joueur quitte l'écran : la valeur en cours de réglage est gardée.
 func quitter() -> void:
+	super()
 	en_reglage = false
-	message = ""
 
 
 func credits() -> int:
@@ -156,6 +164,19 @@ func a_signaler(autre: Page) -> String:
 	return "!" if autre == Page.ARRIMAGE and _arrimage.etat == Arrimage.Etat.APPEL else ""
 
 
+func module_allume(id: String) -> bool:
+	return _simulation.est_alimente(id)
+
+
+func piece_qui_fuit() -> String:
+	return _fuites.piece
+
+
+## Numéro peint sur une pièce, ou texte vide.
+func numero(id: String) -> String:
+	return _plan.pieces[id].get("numero", "")
+
+
 ## Ce qui ne va pas dans la station, en toutes lettres.
 static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String]) -> PackedStringArray:
 	var liste: PackedStringArray = []
@@ -166,18 +187,19 @@ static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dicti
 	return liste
 
 
-func _repondre(fait: bool, reussite: String, refus: String = "") -> bool:
-	message = reussite if fait else refus
-	return fait
-
-
 func _acheter(vendeur: Commandes, article: String) -> bool:
 	var prix: int = int(vendeur.prix(article))
 	var refus: String = _refus(vendeur, article)
 	return _repondre(vendeur.passer(article), "Payé, %d crédits" % prix, refus)
 
 
-func _ajuster(sens: int) -> void:
+## « direction » : x vers la droite, y vers le bas.
+func _ajuster(direction: Vector2) -> void:
+	if page == Page.MODULES:
+		module = carte.voisin(module, direction)
+		message = ""
+		return
+	var sens: float = direction.x - direction.y
 	var cible: String = _choix.get_slice(":", 1)
 	var fait: bool = _arrimage.peut_changer_taxe(sens)
 	if cible == "taxe":
@@ -198,10 +220,6 @@ func _basculer(id: String) -> bool:
 	return _repondre(true, "%s : courant coupé" % _noms[id])
 
 
-static func _ligne(titre: String, valeur: String, action: String = "") -> Dictionary:
-	return {"titre": titre, "valeur": valeur, "action": action}
-
-
 func _messages() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	for note: Dictionary in journal.messages:
@@ -211,14 +229,16 @@ func _messages() -> Array[Dictionary]:
 	return liste
 
 
+## Fiche de la pièce choisie dans le plan.
 func _modules() -> Array[Dictionary]:
-	var liste: Array[Dictionary] = []
-	for id: String in _simulation.pieces():
-		var etat: String = "ok" if _simulation.est_alimente(id) else "ÉTEINT"
-		if _simulation.module_coupe(id):
-			etat = "COUPÉ"
-		liste.append(_ligne(_noms[id], etat, "module:" + id))
-	return liste
+	var coupee: bool = _simulation.module_coupe(module)
+	var etat: String = "ok" if _simulation.est_alimente(module) else "ÉTEINT"
+	var etage: String = "tous" if module == PlanStation.COLONNE else "%d" % _plan.numero_niveau(module)
+	return [_ligne("Module", _noms[module]), _ligne("Étage", etage),
+		_ligne("État", "COUPÉ" if coupee else etat),
+		_ligne("Courant", "%.0f kW" % _simulation.puissance(module)),
+		_ligne("Naviguer", "plan", "plan") if not en_reglage
+			else _ligne("Rétablir" if coupee else "Couper", "courant", "module:" + module)]
 
 
 ## Page d'arrimage : on n'y fait qu'autoriser ou refuser.
@@ -237,13 +257,6 @@ func _quai() -> Array[Dictionary]:
 				_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
 				_ligne("Départ", "dans %d h" % ceili(_arrimage.attente))]
 	return [_ligne("Vaisseau", "aucune demande")]
-
-
-func _vols() -> Array[Dictionary]:
-	return [_ligne("Drone", DroneVue.texte(_drone)),
-		_ligne("Glace en réserve", "%d sur %d kg" % [floori(_simulation.reserves["glace"]), int(_simulation.capacite("glace"))]),
-		_ligne("Glace par voyage", "%d kg" % int(_drone.cargaison())),
-		_ligne("Envoyer vers les anneaux", "aller-retour %d h" % int(_drone.duree_vol()), "envoyer")]
 
 
 ## Ce que la station fait payer : la taxe, et le prix de chaque produit.

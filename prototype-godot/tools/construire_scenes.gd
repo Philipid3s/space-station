@@ -4,7 +4,7 @@ extends SceneTree
 
 const BLANC: Color = Color(0.80, 0.92, 1.0)
 const CHAUD: Color = Color(1.0, 0.70, 0.38)
-const VERT: Color = Color(0.45, 1.0, 0.45)
+const VERT: Color = Atelier.VERT_ECRAN
 const POCHOIR: Color = Color(0.72, 0.70, 0.60)
 
 # Puits de la colonne, vus de dessus (x, z). L'ascenseur s'ouvre vers -Z, l'échelle vers +Z.
@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_enregistrer(_chambre(), "res://scenes/modules/chambre.tscn")
 	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
 	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
+	_enregistrer(_hangar(), "res://scenes/modules/hangar.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
 	_enregistrer(_station(), "res://scenes/station.tscn")
 	quit(1 if _echecs > 0 else 0)
@@ -957,6 +958,7 @@ func _controle() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -5.7), BLANC, 1.3, 7.0, "neon_blanc", true)
 	a.secours(r, Vector3(-0.8, 3.0, -2.6), 5.0)
 	a.secours(r, Vector3(1.4, 3.0, -4.9))
+	_camera_securite(r)
 	return r
 
 
@@ -971,16 +973,20 @@ func _bureau() -> Node3D:
 		a.boite(appui, "Console", Vector3(2.9, 0.85, 0.7), Vector3(0, 0.425, 0.35), "machine")
 		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
 	# Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
-	_terminal(fond, Vector3(0, 1.5, 0), Vector2(1.4, 1.1))
+	_poste(fond, "Terminal", "S'asseoir au terminal", Vector3(0, 1.5, 0), Vector2(1.4, 1.1), EcranOs.new(),
+		Vector2i(1040, 800), Vector3(0, 0, 1.05))
 	_jauge(fond, "Courant", Vector3(-1.07, 1.78, 0), "courant")
 	_jauge(fond, "Eau_propre", Vector3(-1.07, 1.22, 0), "eau_propre")
 	_jauge(fond, "Oxygene", Vector3(1.07, 1.78, 0), "oxygene")
 	_ecran(fond, "Alertes", Vector3(1.07, 1.22, 0), Vector2(0.68, 0.5), "alertes", 0.055)
 	_ecran(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources", 0.049)
-	_ecran(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules", 0.045)
+	_ecran(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules", 0.041)
 	_ecran(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage", 0.055)
 	for k: int in 4:
-		_ecran_camera(droite, k + 1, Vector3(-0.65 + 1.3 * (k % 2), 2.0 - 0.8 * floori(k / 2.0), 0))
+		_ecran_camera(droite, k + 1, Vector3(-0.17 + 1.05 * (k % 2), 2.05 - 0.7 * floori(k / 2.0), 0))
+	# Petit écran qui choisit ce que montrent les quatre autres. Assis, on voit les cinq.
+	_poste(droite, "Regie", "Choisir les caméras", Vector3(-1.08, 1.4, 0), Vector2(0.72, 0.62), EcranPoste.new(),
+		Vector2i(600, 504), Vector3(0.75, 0.28, 1.15))
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.
@@ -992,27 +998,31 @@ func _bureau() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 0.7, 6.0, "neon_chaud", true)
 	_lampe(r, "Lueur_ecrans", Vector3(0, 1.7, -5.0), 0.45, 4.0, VERT)
 	a.secours(r, Vector3(0, 3.0, -3.4))
+	_camera_securite(r)
 	return r
 
 
 ## Terminal du bureau, encastré comme les autres écrans. Le joueur s'y assoit : ses yeux vont à « Assise ».
-func _terminal(mur: Node3D, centre: Vector3, taille: Vector2) -> void:
+func _poste(mur: Node3D, nom: String, invitation: String, centre: Vector3, taille: Vector2, ecran: EcranPoste,
+		points: Vector2i, yeux: Vector3) -> void:
 	var a: Atelier = _atelier
-	var t: TerminalVue = TerminalVue.new()
-	t.name = "Terminal"
+	var t: PosteVue = PosteVue.new()
+	t.name = nom
+	t.invitation = invitation
 	t.position = centre
 	mur.add_child(t)
 	_cadre(t, taille, "jaune")
-	var os: EcranOs = EcranOs.new()
-	os.name = "Os"
-	_vue(t, Vector2i(EcranOs.TAILLE), os).disable_3d = true
-	_verre(t, taille - Vector2(0.1, 0.1), {"lueur": VERT, "balayage": 200.0})
+	ecran.name = "Ecran"
+	ecran.size = points
+	_vue(t, points, ecran).disable_3d = true
+	# Une ligne de balayage par carré de la police.
+	_verre(t, taille - Vector2(0.1, 0.1), {"lueur": VERT, "balayage": points.y / 3.0})
 	var zone: BoxShape3D = BoxShape3D.new()
 	zone.size = Vector3(taille.x, taille.y, 0.1)
 	a.commande(t, "Commande", _pose(0, 0, 0.05), zone)
 	var assise: Marker3D = Marker3D.new()
 	assise.name = "Assise"
-	assise.position = Vector3(0, 0, 1.05)
+	assise.position = yeux
 	t.add_child(assise)
 	a.son(t, "Son", Vector3(0, 0, 0.1), -10.0)
 
@@ -1081,7 +1091,7 @@ func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
 	e.numero = numero
 	e.position = centre
 	parent.add_child(e)
-	_cadre(e, Vector2(1.2, 0.75), "machine")
+	_cadre(e, Vector2(1.0, 0.66), "machine")
 	# Une caméra éclaircit l'image, et ne montre ni brouillard ni halo.
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -1095,8 +1105,8 @@ func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
 	oeil.fov = 70.0
 	oeil.far = 40.0
 	_vue(e, Vector2i(440, 260), oeil)
-	_verre(e, Vector2(1.1, 0.65), {"lueur": Color(0.75, 1.0, 0.85), "balayage": 90.0, "monochrome": 0.85})
-	var nom: Label3D = _atelier.texte(e, "Nom", "", _pose(-0.5, 0.27, Z_IMAGE + 0.004), 0.05, VERT)
+	_verre(e, Vector2(0.9, 0.56), {"lueur": Color(0.75, 1.0, 0.85), "balayage": 90.0, "monochrome": 0.85})
+	var nom: Label3D = _atelier.texte(e, "Nom", "", _pose(-0.41, 0.23, Z_IMAGE + 0.004), 0.05, VERT)
 	nom.shaded = false
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	nom.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -1162,6 +1172,7 @@ func _bras() -> Node3D:
 		a.boite(r, "Marquage", Vector3(2.6, 0.006, 0.18), Vector3(0, 0.004, z), "jaune", false)
 	for z: float in [-4.0, -8.0]:
 		a.secours(r, Vector3(0, 3.0, z), 5.0)
+	_camera_securite(r)
 	return r
 
 
@@ -1176,6 +1187,7 @@ func _baie() -> Node3D:
 		a.boite(r, "Facade", Vector3(0.75, h, 0.12), Vector3(s * 1.245, h / 2, z_sas), "mur")
 		a.boite(r, "Montant", Vector3(0.14, 2.24, 0.2), Vector3(s * 0.92, 1.12, z_sas), "jaune", false)
 		a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine")
+		a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(s * 2.9, 0.45, -7.9), "tuyau")
 	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
 	var porte: Porte = Porte.new()
 	porte.name = "Porte_sas"
@@ -1190,8 +1202,6 @@ func _baie() -> Node3D:
 	a.bouton(porte, "Bouton_sas", _pose(1.25, 1.2, -0.1, 180), "voyant_vert")
 	_conduite_murale(r, "baie", [[3, 1.22], [0, 0.6]])
 	a.radiateur(_arrivee(r, "baie", "Arrivee_radiateur", 0, 0.6, [Vector3(0.4, 0.24, 0.1)]), 0.7)
-	a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(2.9, 0.45, -7.9), "tuyau")
-	_berceau(r, Vector3(-2.8, 0, -7.9))
 	# Porte extérieure, fermée tant qu'aucun vaisseau n'est amarré (étape 6).
 	a.boite(r, "Porte_exterieure", Vector3(1.9, 2.3, 0.1), Vector3(0, 1.15, -8.8), "inox")
 	a.boite(r, "Bande_exterieure", Vector3(1.9, 0.16, 0.02), Vector3(0, 1.0, -8.74), "jaune", false)
@@ -1349,7 +1359,35 @@ func _environnement() -> WorldEnvironment:
 	return monde
 
 
-## Drone de récolte sur son berceau, devant sa trappe, voir DroneVue.
+## Module d'entrée de gamme : un seul drone sur son berceau, sa trappe, et l'écran qui le gère.
+func _hangar() -> Node3D:
+	var r: Node3D = _module("hangar")
+	var a: Atelier = _atelier
+	_berceau(r, Vector3(0, 0, -3.7))
+	var fond: Node3D = _appui(r, "hangar", "Appui_trappe", 2, 0.0)
+	a.boite(fond, "Trappe", Vector3(2.0, 2.0, 0.06), Vector3(0, 1.2, 0.03), "inox", false)
+	for y: float in [0.16, 2.24]:
+		a.boite(fond, "Bande_trappe", Vector3(2.1, 0.1, 0.09), Vector3(0, y, 0.055), "jaune", false)
+	_enseigne(fond, "TRAPPE DE LANCEMENT", _pose(0, 2.55, 0.03), "jaune")
+	var mur: Node3D = _appui(r, "hangar", "Appui_pupitre", 4, 0.3)
+	a.boite(mur, "Console", Vector3(1.6, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine")
+	a.boite(mur, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.46), "sombre", false)
+	_poste(mur, "Pupitre_drone", "S'asseoir à l'écran des drones", Vector3(0, 1.5, 0), Vector2(1.2, 0.95),
+		EcranPoste.new(), Vector2i(880, 680), Vector3(0, 0, 0.95))
+	var gauche: Node3D = _appui(r, "hangar", "Appui_outils", 0, 0.6)
+	a.boite(gauche, "Etabli", Vector3(1.8, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine")
+	a.boite(gauche, "Caisse_outils", Vector3(0.5, 0.25, 0.3), Vector3(-0.4, 0.975, 0.3), "couverture", false)
+	a.cylindre(gauche, "Propulseur_rechange", 0.12, 0.5, Vector3(0.45, 1.1, 0.3), "inox", false)
+	_conduite_murale(r, "hangar", [[0, -2.5], [0, -2.0]])
+	a.radiateur(_arrivee(r, "hangar", "Arrivee_radiateur", 0, -2.0, [Vector3(0.4, 0.24, 0.1)]), 0.7)
+	a.neon(r, Vector3(0, 2.9, -1.6), CHAUD, 0.8, 6.0, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -4.2), BLANC, 0.7, 5.0, "neon_blanc")
+	a.secours(r, Vector3(0, 3.0, -2.8))
+	_camera_securite(r)
+	return r
+
+
+## Drone de récolte sur son berceau, voir DroneVue.
 func _berceau(r: Node3D, position: Vector3) -> void:
 	var a: Atelier = _atelier
 	var d: DroneVue = DroneVue.new()
@@ -1358,9 +1396,6 @@ func _berceau(r: Node3D, position: Vector3) -> void:
 	r.add_child(d)
 	a.boite(d, "Socle", Vector3(1.4, 0.3, 1.4), Vector3(0, 0.15, 0), "machine")
 	a.boite(d, "Bande_socle", Vector3(1.42, 0.08, 1.42), Vector3(0, 0.24, 0), "jaune", false)
-	a.boite(d, "Trappe", Vector3(1.5, 1.3, 0.06), Vector3(0, 1.0, -0.9), "inox", false)
-	a.boite(d, "Vitre", Vector3(1.5, 0.42, 0.03), Vector3(0, 2.05, -0.92), "sombre", false)
-	a.texte(d, "Etat", "", _pose(0, 2.05, -0.9), 0.12, VERT).shaded = false
 	var drone: Node3D = _racine("Appareil")
 	d.add_child(drone)
 	a.boite(drone, "Coque", Vector3(0.6, 0.34, 0.9), Vector3(0, 0.72, 0), "jaune", false)
