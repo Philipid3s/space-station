@@ -98,6 +98,37 @@ func test_a_priorite_egale_la_premiere_piece_posee_est_servie() -> void:
 	verifier_egal(_allumes(s), "vg-", "deux pièces de 5 kW pour 10 kW")
 
 
+func _a_etages() -> Simulation:
+	return Simulation.new(REGLAGES, PIECES, {"g": "haut", "p": "haut"})
+
+
+func test_le_tableau_coupe_toutes_les_pieces_de_son_etage() -> void:
+	var s: Simulation = _a_etages()
+	verifier_egal(s.pieces_de_l_etage("haut"), ["g", "p"] as Array[String], "pièces de l'étage")
+	s.couper_etage("bas")
+	verifier_egal(_allumes(s), "vgp", "un autre étage ne change rien")
+	s.couper_etage("haut")
+	verifier(s.etage_coupe("haut"), "étage coupé")
+	verifier_egal(_allumes(s), "v--", "la pièce sans étage reste allumée")
+	verifier_egal(s.demande(), 2.0, "l'étage ne demande plus rien")
+	_simuler(s, 5.0)
+	verifier(not s.secours_actif, "le groupe électrogène reste en veille")
+	s.couper_module("p")
+	s.retablir_etage("haut")
+	verifier_egal(_allumes(s), "vg-", "une pièce coupée seule le reste")
+
+
+func test_la_vanne_ferme_l_eau_de_son_etage() -> void:
+	var s: Simulation = _a_etages()
+	verifier(s.vanne_ouverte("haut") and s.eau_arrive("g"), "ouverte au départ")
+	s.fermer_vanne("haut")
+	verifier(not s.eau_arrive("g") and not s.eau_arrive("p"), "plus d'eau dans l'étage")
+	verifier(s.vanne_ouverte("bas") and s.eau_arrive("v"), "le reste garde son eau")
+	verifier_egal(_allumes(s), "vgp", "le courant n'est pas touché")
+	s.ouvrir_vanne("haut")
+	verifier(s.eau_arrive("g"), "l'eau revient")
+
+
 func test_le_groupe_electrogene_demarre_apres_un_noir_complet() -> void:
 	var s: Simulation = _neuve()
 	_simuler(s, 5.0)

@@ -19,6 +19,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("inox", Color(0.55, 0.56, 0.55), 0.85, 0.35, 0.8)
 	_metal("sombre", Color(0.09, 0.09, 0.09), 0.4, 0.6, 0.8)
 	_metal("jaune", Color(0.75, 0.52, 0.06), 0.1, 0.7, 0.8)
+	_metal("bleu", Color(0.10, 0.26, 0.42), 0.2, 0.6, 1.0)
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("matelas", Color(0.45, 0.43, 0.36), 0.0, 0.9, 1.2)
 	_metal("couverture", Color(0.34, 0.13, 0.09), 0.0, 0.95, 1.6)
@@ -297,6 +298,30 @@ func texte(parent: Node3D, nom: String, contenu: String, pose: Transform3D, tail
 	label.transform = pose
 	parent.add_child(label, true)
 	return label
+
+
+## Anneau vertical, face à +Z, sans collision.
+func anneau(parent: Node3D, nom: String, interieur: float, exterieur: float, mat: String) -> Node3D:
+	var forme: TorusMesh = TorusMesh.new()
+	forme.inner_radius = interieur
+	forme.outer_radius = exterieur
+	forme.rings = 32
+	forme.ring_segments = 12
+	var image: Node3D = _piece(parent, nom, forme, null, Vector3.ZERO, mat)
+	image.rotation.x = PI / 2.0
+	return image
+
+
+## Zone utilisable sans forme visible, à habiller avec d'autres pièces.
+func commande(parent: Node3D, nom: String, pose: Transform3D, taille: Vector3) -> Interactif:
+	var corps: Interactif = Interactif.new()
+	corps.name = nom
+	corps.transform = pose
+	parent.add_child(corps)
+	var forme: BoxShape3D = BoxShape3D.new()
+	forme.size = taille
+	_ajouter_collision(corps, forme)
+	return corps
 
 
 ## Bouton mural. Sa face utile regarde +Z dans le repère donné.

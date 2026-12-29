@@ -138,10 +138,74 @@ func _colonne() -> Node3D:
 			a.cylindre(r, "Tuyau", 0.06, h, Vector3(x, y + h / 2, 1.28), "tuyau", false)
 		a.texte(r, "Niveau", "NIVEAU %d" % niveaux.find(y), _pose(-1.71, y + 1.7, 0, -90), 0.3, POCHOIR)
 		a.texte(r, "Echelle_texte", "ÉCHELLE", _pose(X_ECHELLE, y + 2.4, 1.21), 0.16, POCHOIR)
+	for n: int in niveaux.size():
+		var niveau: String = def["niveaux"].keys()[n]
+		# Le tableau est sur la paroi de l'échelle, loin de l'eau ; la vanne est sur un tuyau derrière l'ascenseur.
+		_tableau(r, niveau, n, _pose(1.8, niveaux[n], 0, 90))
+		_vanne(r, niveau, n, _pose(-0.85, niveaux[n], 1.28))
 	for y: float in niveaux:
 		a.secours(r, Vector3(1.7, y + h, -2.7))
 		a.secours(r, Vector3(-0.9, y + h, 2.7))
 	return r
+
+
+## Tableau électrique d'un étage. Origine : au sol, contre la paroi, +Z vers la pièce.
+func _tableau(r: Node3D, niveau: String, numero: int, pose: Transform3D) -> void:
+	var a: Atelier = _atelier
+	var t: TableauElectrique = TableauElectrique.new()
+	t.name = "Tableau_%d" % numero
+	t.niveau = niveau
+	t.numero = numero
+	t.transform = pose
+	r.add_child(t)
+	a.boite(t, "Caisson", Vector3(0.74, 1.1, 0.16), Vector3(0, 1.5, 0.08), "machine")
+	a.boite(t, "Vitre", Vector3(0.64, 0.56, 0.02), Vector3(0, 1.72, 0.165), "sombre", false)
+	a.boite(t, "Bande", Vector3(0.76, 0.07, 0.17), Vector3(0, 1.0, 0.09), "jaune", false)
+	for x: float in [-0.2, 0.2]:
+		a.cylindre(t, "Gaine", 0.035, 0.96, Vector3(x, 2.53, 0.07), "sombre", false)
+	for cote: Array in [["Titres", -1.0, HORIZONTAL_ALIGNMENT_LEFT], ["Valeurs", 1.0, HORIZONTAL_ALIGNMENT_RIGHT]]:
+		var label: Label3D = a.texte(t, cote[0], "", _pose(cote[1] * 0.29, 1.97, 0.18), 0.045, VERT)
+		label.shaded = false
+		label.horizontal_alignment = cote[2]
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	a.texte(t, "Legende", "DISJONCTEUR", _pose(0.13, 1.33, 0.17), 0.05, POCHOIR)
+	a.texte(t, "Legende_etage", "GÉNÉRAL", _pose(0.13, 1.2, 0.17), 0.05, POCHOIR)
+	var commande: Interactif = a.commande(t, "Commande", _pose(-0.2, 1.24, 0.16), Vector3(0.3, 0.34, 0.24))
+	a.boite(commande, "Socle", Vector3(0.14, 0.26, 0.04), Vector3(0, 0, 0.02), "sombre", false)
+	var levier: Node3D = _racine("Levier")
+	levier.position = Vector3(0, 0, 0.03)
+	commande.add_child(levier)
+	a.boite(levier, "Bras", Vector3(0.035, 0.035, 0.12), Vector3(0, 0, 0.06), "inox", false)
+	a.boite(levier, "Poignee", Vector3(0.1, 0.045, 0.045), Vector3(0, 0, 0.13), "jaune", false)
+	a.boite(commande, "Voyant_marche", Vector3(0.04, 0.04, 0.03), Vector3(0.11, 0.06, 0.01), "voyant_vert", false)
+	a.boite(commande, "Voyant_arret", Vector3(0.04, 0.04, 0.03), Vector3(0.11, -0.06, 0.01), "voyant_rouge", false)
+
+
+## Vanne générale d'eau d'un étage, montée sur un tuyau vertical. Origine : au sol, dans l'axe du
+## tuyau, +Z vers la pièce.
+func _vanne(r: Node3D, niveau: String, numero: int, pose: Transform3D) -> void:
+	var a: Atelier = _atelier
+	var v: VanneEau = VanneEau.new()
+	v.name = "Vanne_%d" % numero
+	v.niveau = niveau
+	v.numero = numero
+	v.transform = pose
+	r.add_child(v)
+	a.cylindre(v, "Corps", 0.09, 0.24, Vector3(0, 1.25, 0), "bleu", false)
+	for s: int in [-1, 1]:
+		a.cylindre(v, "Bride", 0.12, 0.035, Vector3(0, 1.25 + s * 0.135, 0), "inox", false)
+	var commande: Interactif = a.commande(v, "Commande", _pose(0, 1.25, 0.2), Vector3(0.4, 0.4, 0.2))
+	a.boite(commande, "Tige", Vector3(0.04, 0.04, 0.16), Vector3(0, 0, -0.05), "inox", false)
+	var volant: Node3D = _racine("Volant")
+	volant.position = Vector3(0, 0, 0.03)
+	commande.add_child(volant)
+	a.anneau(volant, "Jante", 0.135, 0.17, "bleu")
+	a.boite(volant, "Rayon", Vector3(0.29, 0.03, 0.02), Vector3.ZERO, "bleu", false)
+	a.boite(volant, "Rayon", Vector3(0.03, 0.29, 0.024), Vector3.ZERO, "bleu", false)
+	a.boite(v, "Plaque", Vector3(0.5, 0.36, 0.02), Vector3(0.47, 1.25, -0.07), "sombre", false)
+	a.texte(v, "Legende", "EAU", _pose(0.47, 1.35, -0.055), 0.12, POCHOIR)
+	a.texte(v, "Legende_etage", "NIVEAU %d" % numero, _pose(0.47, 1.24, -0.055), 0.06, POCHOIR)
+	a.texte(v, "Etat", "OUVERTE", _pose(0.47, 1.14, -0.055), 0.07, VERT)
 
 
 ## Façade d'un puits, percée d'une ouverture à chaque niveau.

@@ -22,6 +22,9 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - Le courant est distribué par ordre de priorité, 1 en premier. À priorité égale, la première pièce posée passe devant.
 - Dès qu'une pièce ne peut pas être servie en entier, elle s'éteint, et toutes les suivantes aussi, même si le reste de courant suffirait à une petite. Une pièce secondaire ne tourne donc jamais à la place d'une pièce importante.
 - Une pièce coupée à la main ne demande plus rien. Son courant profite aux suivantes.
+- Chaque étage a un tableau électrique dans la colonne. Son disjoncteur général coupe d'un coup toutes les pièces de l'étage, y compris celles branchées derrière une autre. Quand on le remet, les pièces coupées une par une le restent.
+- La colonne traverse tous les étages : aucun tableau ne la coupe. Son éclairage et l'ascenseur restent donc en marche, et le joueur voit le tableau pour le remettre.
+- Un étage coupé à son tableau reste dans le noir : le groupe électrogène ne démarre que si le réacteur s'arrête.
 - Une pièce branchée est reliée d'office au courant, à l'eau et à l'air : il n'y a pas de câble ni de tuyau à poser.
 
 ## Groupe électrogène
@@ -31,6 +34,12 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - Il s'arrête quand le réacteur suffit de nouveau à toute la station. Pendant le redémarrage, chaque pièce quitte le rouge dès qu'elle retrouve son courant.
 - Il ne consomme rien pour l'instant.
 - Si le réacteur tourne mais ne suffit pas, les pièces non servies restent dans le noir : le groupe ne démarre pas.
+
+## Eau
+
+- Chaque étage a une vanne générale dans la colonne, ouverte au départ. Fermée, l'eau n'arrive plus dans aucune pièce de l'étage.
+- Aucune machine ne consomme encore d'eau : pour l'instant, fermer une vanne ne change donc rien d'autre.
+- Prévu avec l'usure (étape 7) : une fuite dans une pièce s'arrête quand on ferme la vanne de son étage, et il faut la fermer avant de souder.
 
 ## Air
 

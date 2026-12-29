@@ -7,6 +7,8 @@ const VUES: Dictionary[String, Array] = {
 	"1-depart": ["colonne", Vector3(0, 10.62, -1.9), Vector3(0, 10.7, -8)],
 	"2-ascenseur": ["colonne", Vector3(0.6, 10.62, -3.6), Vector3(-0.2, 10.3, 0)],
 	"3-echelle": ["colonne", Vector3(1.5, 10.62, 3.4), Vector3(1.0, 9.6, -1)],
+	"3b-tableau": ["colonne", Vector3(3.0, 10.62, 0.3), Vector3(1.8, 10.55, 0)],
+	"3c-vanne": ["colonne", Vector3(-0.5, 10.62, 2.5), Vector3(-0.65, 10.25, 1.2)],
 	"4-cuisine": ["cuisine", Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 0.9, -8)],
 	"4b-bar": ["cuisine", Vector3(3.9, 1.62, -9.4), Vector3(-2.5, 0.9, -5)],
 	"5-culture": ["culture", Vector3(0, 1.62, -0.5), Vector3(0, 1.2, -8)],

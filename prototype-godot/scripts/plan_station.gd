@@ -21,6 +21,8 @@ var pieces: Dictionary[String, Dictionary] = {}
 var poses: Dictionary[String, Transform3D] = {}
 ## « pièce/raccord » -> identifiant de la pièce branchée dessus.
 var branchements: Dictionary[String, String] = {}
+## Identifiant de pièce -> niveau de la colonne dont elle dépend. La colonne, sur tous les niveaux, n'y est pas.
+var niveaux: Dictionary[String, String] = {}
 var erreurs: PackedStringArray = []
 
 
@@ -83,6 +85,7 @@ func brancher(piece: Dictionary) -> String:
 	poses[id] = pose
 	branchements[_cle(hote, raccord)] = id
 	branchements[_cle(id, orientation)] = hote
+	niveaux[id] = raccord.get_slice("_", 0) if hote == COLONNE else niveaux[hote]
 	return ""
 
 

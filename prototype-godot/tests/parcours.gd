@@ -19,12 +19,14 @@ func _initialize() -> void:
 	await _attendre(0.5)
 	_joueur = _station.get_node("Joueur")
 	_ascenseur = _station.get_node("colonne/Ascenseur")
-	# « -- visite » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
+	# « -- visite », « -- coupures » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
 	var parties: PackedStringArray = OS.get_cmdline_user_args()
 	if parties.is_empty() or "visite" in parties:
 		await _visiter()
 	if parties.is_empty() or "courant" in parties:
 		await _couper_le_courant()
+	if parties.is_empty() or "coupures" in parties:
+		await _essayer_les_coupures()
 	if parties.is_empty() or "etage" in parties:
 		await _visiter_etage()
 	if parties.is_empty() or "murs" in parties:
@@ -228,6 +230,36 @@ func _couper_le_courant() -> void:
 	_ascenseur.alimenter(true)
 	_verifier(not _ascenseur.logique.en_service, "la coupure à la main survit à une panne")
 	_ascenseur._basculer_service()
+
+
+## À chaque niveau : le tableau électrique éteint puis rallume l'étage, la vanne ferme puis rouvre l'eau.
+func _essayer_les_coupures() -> void:
+	var s: Simulation = _station.simulation
+	var niveaux: Dictionary = _station.plan.pieces[PlanStation.COLONNE]["niveaux"]
+	for n: int in niveaux.size():
+		var niveau: String = niveaux.keys()[n]
+		var y: float = niveaux[niveau]
+		var pieces: Array[String] = s.pieces_de_l_etage(niveau)
+		var ailleurs: Array[String] = s.pieces().filter(func(id: String) -> bool: return id not in pieces)
+		_joueur.global_position = Vector3(2.7, y + 0.05, -1.6)
+		await _attendre(0.3)
+		await _aller([Vector3(2.7, y, 0)])
+		var levier: Interactif = _station.get_node("colonne/Tableau_%d/Commande" % n)
+		await _utiliser(levier)
+		await _attendre(1.0)
+		_verifier(not pieces.any(s.est_alimente), "niveau %d : le tableau éteint l'étage" % n)
+		_verifier(ailleurs.all(s.est_alimente), "niveau %d : le reste de la station garde son courant" % n)
+		await _utiliser(levier)
+		await _attendre(1.0)
+		_verifier(pieces.all(s.est_alimente), "niveau %d : le tableau rallume l'étage" % n)
+		await _aller([Vector3(2.7, y, 1.6), Vector3(1.1, y, 2.4), Vector3(-0.85, y, 2.4)])
+		var volant: Interactif = _station.get_node("colonne/Vanne_%d/Commande" % n)
+		await _utiliser(volant)
+		_verifier(not pieces.any(s.eau_arrive), "niveau %d : la vanne coupe l'eau de l'étage" % n)
+		_verifier(ailleurs.all(s.eau_arrive), "niveau %d : l'eau arrive encore ailleurs" % n)
+		await _attendre(2.0)
+		await _utiliser(volant)
+		_verifier(pieces.all(s.eau_arrive), "niveau %d : la vanne rend l'eau" % n)
 
 
 func _lampes_allumees() -> int:

@@ -1,6 +1,6 @@
 # Suivi des sources
 
-Dernière lecture des sources en ligne : 28 décembre 2026.
+Dernière lecture des sources en ligne : 29 décembre 2026.
 
 | Source | Repère de version |
 | --- | --- |

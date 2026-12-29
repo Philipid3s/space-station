@@ -34,7 +34,7 @@ func _ready() -> void:
 		for portail: Node in module.find_children("*", "PortailVue", true, false):
 			_portails[portail as PortailVue] = id
 		_equiper_raccords(id)
-	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees)
+	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees, plan.niveaux)
 	for pupitre: Node in find_children("*", "PupitreReacteur", true, false):
 		(pupitre as PupitreReacteur).relier(simulation)
 	var noms: Dictionary[String, String] = {}
@@ -42,6 +42,10 @@ func _ready() -> void:
 		noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		(ecran as EcranSuivi).relier(simulation, noms)
+	for tableau: Node in find_children("*", "TableauElectrique", true, false):
+		(tableau as TableauElectrique).relier(simulation, noms)
+	for vanne: Node in find_children("*", "VanneEau", true, false):
+		(vanne as VanneEau).relier(simulation)
 
 
 func _physics_process(delta: float) -> void:

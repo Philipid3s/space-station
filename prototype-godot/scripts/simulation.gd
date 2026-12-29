@@ -21,11 +21,18 @@ var _sans_reacteur: float = 0.0
 var _modules: Dictionary[String, Dictionary] = {}
 ## Identifiants, du premier servi au dernier.
 var _ordre: Array[String] = []
+## Identifiant de pièce -> niveau. Une pièce absente, comme la colonne, ne dépend d'aucun étage.
+var _niveaux: Dictionary = {}
+## Niveaux dont le disjoncteur général est coupé.
+var _etages_coupes: Array[String] = []
+## Niveaux dont la vanne d'eau est fermée.
+var _vannes_fermees: Array[String] = []
 
 
-## « modules » associe chaque pièce posée à son type de module.
-func _init(reglages: Dictionary, modules: Dictionary) -> void:
+## « modules » associe chaque pièce posée à son type de module, « niveaux » à son étage.
+func _init(reglages: Dictionary, modules: Dictionary, niveaux: Dictionary = {}) -> void:
 	_reglages = reglages
+	_niveaux = niveaux
 	for nom: String in reglages["reserves"]:
 		reserves[nom] = reglages["reserves"][nom]["depart"]
 	for id: String in modules:
@@ -102,6 +109,28 @@ func retablir_module(id: String) -> void:
 	_distribuer()
 
 
+## Coupe le disjoncteur général d'un étage : aucune de ses pièces ne demande plus de courant.
+func couper_etage(niveau: String) -> void:
+	if not etage_coupe(niveau):
+		_etages_coupes.append(niveau)
+	_distribuer()
+
+
+## Les pièces coupées une par une le restent.
+func retablir_etage(niveau: String) -> void:
+	_etages_coupes.erase(niveau)
+	_distribuer()
+
+
+func etage_coupe(niveau: String) -> bool:
+	return niveau in _etages_coupes
+
+
+## Identifiants des pièces d'un étage, de la première servie à la dernière.
+func pieces_de_l_etage(niveau: String) -> Array[String]:
+	return _ordre.filter(func(id: String) -> bool: return _niveaux.get(id, "") == niveau)
+
+
 ## Identifiants des pièces, de la première servie à la dernière.
 func pieces() -> Array[String]:
 	return _ordre
@@ -120,7 +149,7 @@ func est_en_secours(id: String) -> bool:
 func demande() -> float:
 	var total: float = 0.0
 	for id: String in _ordre:
-		if not _modules[id]["coupe"]:
+		if not _est_coupee(id):
 			total += _modules[id]["puissance"]
 	return total
 
@@ -138,6 +167,11 @@ func _surveiller_secours(delta: float) -> void:
 			secours_actif = false
 
 
+## Vrai si la pièce est coupée à la main, seule ou avec tout son étage.
+func _est_coupee(id: String) -> bool:
+	return _modules[id]["coupe"] or etage_coupe(_niveaux.get(id, ""))
+
+
 func _puissance_reacteur() -> float:
 	return _reglages["reacteur"]["puissance"]
 
@@ -149,13 +183,33 @@ func _distribuer() -> void:
 	var manque: bool = false
 	for id: String in _ordre:
 		var module: Dictionary = _modules[id]
-		if module["coupe"]:
+		if _est_coupee(id):
 			module["alimente"] = false
 			continue
 		manque = manque or float(module["puissance"]) > reste + ARRONDI
 		module["alimente"] = not manque
 		if not manque:
 			reste -= module["puissance"]
+
+
+# --- Eau ---
+
+func fermer_vanne(niveau: String) -> void:
+	if vanne_ouverte(niveau):
+		_vannes_fermees.append(niveau)
+
+
+func ouvrir_vanne(niveau: String) -> void:
+	_vannes_fermees.erase(niveau)
+
+
+func vanne_ouverte(niveau: String) -> bool:
+	return niveau not in _vannes_fermees
+
+
+## Vrai si l'eau arrive jusqu'à la pièce, c'est-à-dire si la vanne de son étage est ouverte.
+func eau_arrive(id: String) -> bool:
+	return vanne_ouverte(_niveaux.get(id, ""))
 
 
 # --- Air ---
