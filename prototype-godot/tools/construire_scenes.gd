@@ -647,23 +647,48 @@ func _tabouret(parent: Node3D, position: Vector3, hauteur: float) -> void:
 	_atelier.cylindre(parent, "Tabouret", 0.19, 0.08, position + Vector3(0, hauteur, 0), "tuyau")
 
 
+## Une allée au milieu. À gauche le courant : pupitre, réacteur, générateur de secours. À droite l'eau
+## et l'oxygène, dans l'ordre où l'eau passe : cuve, filtration, électrolyseur.
 func _technique() -> Node3D:
 	var r: Node3D = _module("technique")
 	var a: Atelier = _atelier
-	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-3.4, 1.2, -5.4), "machine")
-	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-3.4, 1.4, -5.4), "neon_chaud", false)
-	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(-2.5, 1.1, -3.1), "inox")
-	_arrivee_libre(r, "Arrivee_cuve", Vector3(-2.4, 0, -2.36), 1.0, Vector3(-2.5, 0.4, -3.1))
-	a.conduite(r, [Vector3(-2.4 + Z_CONDUITE, Y_CONDUITE, -2.36), Vector3(-1.6, Y_CONDUITE, -0.1)])
-	var gauche: Node3D = _appui(r, "technique", "Appui_gauche", 1, 1.0)
-	a.boite(gauche, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")
-	a.boite(gauche, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(0.2, 1.3, 0.81), "ecran", false)
-	for y: float in [2.45, 2.65]:
-		a.boite(r, "Tuyau", Vector3(0.1, 0.1, 5.0), Vector3(-1.8, y, -5.0), "tuyau", false)
+	_marquer_zone(r, -1.0, "jaune", "ÉLECTRICITÉ")
+	_marquer_zone(r, 1.0, "bleu_vif", "EAU ET OXYGÈNE")
+	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-3.1, 1.2, -4.95), "machine")
+	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-3.1, 1.4, -4.95), "neon_chaud", false)
+	_enseigne(r, "RÉACTEUR", _pose(-2.45, 2.6, -3.75, 35), "jaune")
+	# Le courant part du réacteur vers la colonne, par un chemin de câbles au plafond.
+	a.boite(r, "Cable", Vector3(0.1, 0.45, 0.1), Vector3(-3.1, 2.62, -4.95), "sombre", false)
+	a.boite(r, "Cable", Vector3(1.1, 0.08, 0.1), Vector3(-2.5, 2.89, -4.95), "sombre", false)
+	a.boite(r, "Chemin_cables", Vector3(0.3, 0.06, 4.9), Vector3(-1.8, 2.89, -2.65), "machine", false)
+	var secours: Node3D = _appui(r, "technique", "Appui_secours", 1, 0.85)
+	# Il allume les lampes de secours quand le réacteur s'arrête.
+	a.boite(secours, "Groupe_electrogene", Vector3(1.4, 0.95, 0.7), Vector3(0, 0.475, 0.35), "machine")
+	a.boite(secours, "Bande_groupe", Vector3(1.42, 0.1, 0.36), Vector3(0, 0.75, 0.53), "jaune", false)
+	a.cylindre(secours, "Echappement", 0.06, 2.1, Vector3(-0.5, 1.95, 0.2), "tuyau", false)
+	_enseigne(secours, "GÉNÉRATEUR DE SECOURS", _pose(0, 1.75, 0.29), "jaune")
+	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(2.45, 1.1, -2.4), "inox")
+	_enseigne(r, "CUVE D'EAU", _pose(2.2, 2.5, -2.05, -37), "bleu_vif")
+	_conduite_murale(r, "technique", [[4, 3.65], [4, 2.35]])
+	_arrivee(r, "technique", "Arrivee_cuve", 4, 2.35, [Vector3(-0.87, 0.4, 0.68)])
+	var eau: Node3D = _appui(r, "technique", "Appui_filtration", 4, -0.65)
+	a.boite(eau, "Filtration", Vector3(1.6, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
+	for x: float in [-0.5, 0.0, 0.5]:
+		a.cylindre(eau, "Filtre", 0.17, 0.75, Vector3(x, 1.27, 0.35), "bleu")
+	a.conduite(eau, [Vector3(2.0, 0.4, 0.3), Vector3(0.8, 0.4, 0.3)])
+	a.texte(eau, "Etat", "HORS SERVICE", _pose(0, 0.55, 0.71), 0.13, POCHOIR)
+	_enseigne(eau, "FILTRATION", _pose(0, 2.1, 0.06), "bleu_vif")
+	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 3, 0.3)
+	a.boite(oxygene, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")
+	a.boite(oxygene, "Cadran", Vector3(0.5, 0.3, 0.04), Vector3(0, 1.3, 0.81), "sombre", false)
+	a.texte(oxygene, "Etat", "HORS SERVICE", _pose(0, 0.9, 0.81), 0.13, POCHOIR)
+	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 2.1, 0.06), "bleu_vif")
+	# Lumière froide du côté de l'eau, chaude du côté du courant.
+	a.neon(r, Vector3(3.0, 2.9, -5.0), BLANC, 0.6, 4.5, "neon_blanc")
 	# Pupitre du réacteur, tourné vers l'allée.
 	var pupitre: PupitreReacteur = PupitreReacteur.new()
 	pupitre.name = "Pupitre"
-	pupitre.transform = _pose(-1.95, 0, -4.9, 90)
+	pupitre.transform = _pose(-2.2, 0, -2.7, 60)
 	r.add_child(pupitre)
 	a.boite(pupitre, "Caisson", Vector3(0.8, 1.75, 0.35), Vector3(0, 0.875, 0), "machine")
 	a.boite(pupitre, "Vitre", Vector3(0.64, 0.42, 0.02), Vector3(0, 1.48, 0.175), "sombre", false)
@@ -676,17 +701,30 @@ func _technique() -> Node3D:
 	valeurs.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	a.bouton(pupitre, "Commande", _pose(0, 1.08, 0.2), "voyant_rouge")
 	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.86, 0.18), 0.07, POCHOIR)
-	# Le côté droit reste libre pour la filtration de l'eau (étape 5).
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
-	# Groupe électrogène : il allume les lampes de secours quand le réacteur s'arrête.
-	var droite: Node3D = _appui(r, "technique", "Appui_droite", 3, -0.5)
-	a.boite(droite, "Groupe_electrogene", Vector3(1.2, 0.95, 0.7), Vector3(0, 0.475, 0.35), "machine")
-	a.boite(droite, "Bande_groupe", Vector3(1.22, 0.1, 0.36), Vector3(0, 0.75, 0.53), "jaune", false)
-	a.cylindre(droite, "Echappement", 0.06, 2.1, Vector3(0.4, 1.95, 0.2), "tuyau", false)
-	a.texte(droite, "Texte_groupe", "SECOURS", _pose(0, 0.45, 0.71), 0.16, POCHOIR)
 	a.secours(r, Vector3(0, 3.0, -4.0))
 	return r
+
+
+## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de
+## l'entrée. « cote » : -1 à gauche, 1 à droite.
+func _marquer_zone(r: Node3D, cote: float, mat: String, nom: String) -> void:
+	_atelier.boite(r, "Bande_allee", Vector3(0.1, 0.012, 6.2), Vector3(cote * 1.35, 0.006, -4.5), mat, false)
+	_atelier.boite(r, "Bande_avant", Vector3(1.3, 0.012, 0.1), Vector3(cote * 2.05, 0.006, -1.45), mat, false)
+	var plat: Transform3D = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(cote * 1.4, 0.013, -1.15))
+	_atelier.texte(r, "Zone", nom, plat, 0.2, POCHOIR)
+
+
+## Panneau qui porte le nom d'un appareil, avec la couleur de sa zone.
+func _enseigne(parent: Node3D, nom: String, pose: Transform3D, mat: String) -> void:
+	var e: Node3D = _racine("Enseigne")
+	e.transform = pose
+	parent.add_child(e, true)
+	var largeur: float = 0.3 + nom.length() * 0.085
+	_atelier.boite(e, "Panneau", Vector3(largeur, 0.24, 0.03), Vector3.ZERO, "sombre", false)
+	_atelier.boite(e, "Bande", Vector3(largeur, 0.05, 0.04), Vector3(0, -0.145, 0), mat, false)
+	_atelier.texte(e, "Texte", nom, _pose(0, 0, 0.02), 0.13, POCHOIR).shaded = false
 
 
 ## Lavabo et miroir au fond, douche à gauche, toilettes fermées à droite.

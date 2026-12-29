@@ -215,8 +215,9 @@ func _visiter_etage() -> void:
 func _couper_le_courant() -> void:
 	_joueur.global_position = _station.plan.poses["technique"] * Vector3(0, 0.05, -2.0)
 	await _attendre(0.3)
-	await _aller_dans("technique", [Vector2(-0.6, -4.9)])
 	var commande: Interactif = _station.get_node("technique/Pupitre/Commande")
+	var devant: Vector3 = (_station.get_node("technique/Pupitre") as Node3D).global_transform * Vector3(0, 0, 1.35)
+	await _aller([devant])
 	_verifier(_lampes_allumees() > 20, "la station est éclairée au départ")
 	await _utiliser(commande)
 	_verifier(_lampes_allumees() > 0, "le réacteur ralentit avant de s'arrêter")
@@ -231,7 +232,8 @@ func _couper_le_courant() -> void:
 	_verifier((_station.get_node("Voix") as VoixStation).dite.contains("générateur de secours"),
 		"la voix annonce le générateur de secours")
 	# Le joueur retrouve la sortie, puis le pupitre, à la lumière rouge.
-	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-0.6, -4.9)])
+	await _aller_dans("technique", [Vector2(0, -2.0), Vector2(0, 0.8), Vector2(0, -2.0)])
+	await _aller([devant])
 	await _utiliser(commande)
 	await _attendre(12.0)
 	_verifier(_lampes_allumees() > 20, "relancer le réacteur rallume la station")

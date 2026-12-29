@@ -21,7 +21,7 @@ const VUES: Dictionary[String, Array] = {
 	"6c-lavabo": ["sanitaire", Vector3(0.5, 1.62, -3.3), Vector3(0, 1.35, -4.8)],
 	"6d-douche": ["sanitaire", Vector3(-1.0, 1.62, -2.6), Vector3(-3.4, 1.2, -3.6)],
 	"6e-toilettes": ["sanitaire", Vector3(2.08, 1.8, -2.95), Vector3(3.35, 0.5, -3.5)],
-	"6a-pupitre": ["technique", Vector3(-0.7, 1.55, -4.7), Vector3(-1.95, 1.3, -4.9)],
+	"6a-pupitre": ["technique", Vector3(-1.0, 1.55, -2.0), Vector3(-2.2, 1.3, -2.7)],
 	"6f-controle": ["controle", Vector3(0.9, 1.62, -0.6), Vector3(1.0, 1.3, -5)],
 	"6g-visiteurs": ["controle", Vector3(-0.6, 1.62, -7.2), Vector3(0.6, 1.4, -3)],
 	"6h-niveau2": ["colonne", Vector3(-2.6, 19.62, -2.4), Vector3(1.5, 19.4, -3.2)],

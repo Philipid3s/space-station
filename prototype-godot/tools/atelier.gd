@@ -20,6 +20,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("sombre", Color(0.09, 0.09, 0.09), 0.4, 0.6, 0.8)
 	_metal("jaune", Color(0.75, 0.52, 0.06), 0.1, 0.7, 0.8)
 	_metal("bleu", Color(0.10, 0.26, 0.42), 0.2, 0.6, 1.0)
+	_metal("bleu_vif", Color(0.10, 0.42, 0.85), 0.1, 0.7, 0.8)
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("matelas", Color(0.45, 0.43, 0.36), 0.0, 0.9, 1.2)
 	_metal("pate", Color(0.36, 0.42, 0.16), 0.0, 0.7, 4.0)
