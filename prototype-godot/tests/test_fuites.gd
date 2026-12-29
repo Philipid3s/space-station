@@ -16,10 +16,13 @@ var _s: Simulation = Simulation.new(REGLAGES, {"a": "salle", "b": "salle", "c": 
 var _fuites: Fuites = _neuves(["a", "b", "c"], 1)
 
 
-func _neuves(pieces: Array[String], graine: int) -> Fuites:
+func _neuves(pieces: Array[String], graine: int, raccords: int = 1) -> Fuites:
+	var points: Dictionary[String, int] = {}
+	for piece: String in pieces:
+		points[piece] = raccords
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.seed = graine
-	return Fuites.new(REGLES, _s, pieces, hasard)
+	return Fuites.new(REGLES, _s, points, hasard)
 
 
 func _passer(secondes: float) -> void:
@@ -86,6 +89,17 @@ func test_pas_deux_fois_de_suite_au_meme_endroit() -> void:
 		_s.ouvrir_vanne("haut")
 		_passer(31.0)
 		verifier(_fuites.piece in ["a", "b"], "ailleurs que dans c")
+
+
+func test_tous_les_raccords_d_une_piece_peuvent_fuir() -> void:
+	var vus: Dictionary[int, bool] = {}
+	for graine: int in 40:
+		_s.ajouter("eau_propre", 80.0)
+		_fuites = _neuves(["a"], graine, 3)
+		_passer(9.0)
+		vus[_fuites.point] = true
+	vus.sort()
+	verifier_egal(vus.keys(), [0, 1, 2], "les trois raccords, et aucun autre")
 
 
 func test_les_vrais_reglages_laissent_le_temps_de_reagir() -> void:

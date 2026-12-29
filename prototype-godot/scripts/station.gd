@@ -59,15 +59,19 @@ func _ready() -> void:
 
 
 func _relier_fuites() -> void:
-	var points: Dictionary[String, PointFuite] = {}
+	var points: Dictionary[String, Array] = {}
+	var nombres: Dictionary[String, int] = {}
 	for id: String in plan.pieces:
-		for point: Node in get_node(id).find_children("*", "PointFuite", true, false):
-			points[id] = point
+		var trouves: Array[Node] = get_node(id).find_children("*", "PointFuite", true, false)
+		if not trouves.is_empty():
+			points[id] = trouves
+			nombres[id] = trouves.size()
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
-	fuites = Fuites.new(Reglages.charger("res://data/simulation.json")["fuites"], simulation, points.keys(), hasard)
+	fuites = Fuites.new(Reglages.charger("res://data/simulation.json")["fuites"], simulation, nombres, hasard)
 	for id: String in points:
-		points[id].relier(fuites, id, plan.numero_niveau(id), _joueur.mains)
+		for rang: int in points[id].size():
+			(points[id][rang] as PointFuite).relier(fuites, id, rang, plan.numero_niveau(id), _joueur.mains)
 	_alarme.stream = Sons.alarme()
 
 

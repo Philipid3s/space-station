@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Pièce qui fuit, ou texte vide.
 var piece: String = ""
+## Numéro du raccord qui fuit dans cette pièce.
+var point: int = 0
 ## Avancement de la soudure, de 0 à 1.
 var soudure: float = 0.0
 ## Secondes réelles avant la prochaine fuite.
@@ -12,16 +14,16 @@ var attente: float = 0.0
 
 var _regles: Dictionary
 var _simulation: Simulation
-var _pieces: Array[String]
+var _points: Dictionary[String, int]
 var _hasard: RandomNumberGenerator
 var _derniere: String = ""
 
 
-## « pieces » : celles qui ont un point de fuite.
-func _init(regles: Dictionary, simulation: Simulation, pieces: Array[String], hasard: RandomNumberGenerator) -> void:
+## « points » : pièce -> nombre de raccords qui peuvent y fuir.
+func _init(regles: Dictionary, simulation: Simulation, points: Dictionary[String, int], hasard: RandomNumberGenerator) -> void:
 	_regles = regles
 	_simulation = simulation
-	_pieces = pieces
+	_points = points
 	_hasard = hasard
 	attente = _hasard.randf_range(_regles["premiere_min"], _regles["premiere_max"])
 
@@ -36,17 +38,22 @@ func avancer(delta: float) -> void:
 
 
 ## Une fuite n'arrive que là où l'eau arrive, et pas deux fois de suite dans la même pièce si une
-## autre est possible.
+## autre est possible. La pièce est tirée avant le raccord : en avoir beaucoup n'attire pas les fuites.
 func _choisir() -> void:
-	var possibles: Array[String] = _pieces.filter(_simulation.eau_arrive)
+	var possibles: Array[String] = []
+	for candidate: String in _points:
+		if _simulation.eau_arrive(candidate):
+			possibles.append(candidate)
 	if possibles.size() > 1:
 		possibles.erase(_derniere)
 	if not possibles.is_empty():
-		declencher(possibles[_hasard.randi_range(0, possibles.size() - 1)])
+		var choisie: String = possibles[_hasard.randi_range(0, possibles.size() - 1)]
+		declencher(choisie, _hasard.randi_range(0, _points[choisie] - 1))
 
 
-func declencher(nouvelle: String) -> void:
+func declencher(nouvelle: String, raccord: int = 0) -> void:
 	piece = nouvelle
+	point = raccord
 	_derniere = nouvelle
 	soudure = 0.0
 

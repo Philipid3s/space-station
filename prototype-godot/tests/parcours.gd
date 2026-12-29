@@ -297,21 +297,42 @@ func _faire_une_portion() -> void:
 
 
 ## Une fuite dans chaque pièce : l'eau se perd, la vanne de l'étage l'arrête, puis le joueur soude.
+## Les autres raccords d'une même pièce sont seulement soudés, vanne déjà fermée.
 func _reparer_les_fuites() -> void:
 	var s: Simulation = _station.simulation
 	var f: Fuites = _station.fuites
 	var points: Array[Node] = _station.find_children("*", "PointFuite", true, false)
-	_verifier(points.size() == _station.plan.pieces.size() - 1, "chaque pièce a un point de fuite")
-	for point: Node3D in points:
+	var servies: Dictionary[String, bool] = {}
+	for point: Node in points:
+		servies[_station.get_path_to(point).get_name(0)] = true
+	_verifier(servies.size() == _station.plan.pieces.size() - 1, "chaque pièce a un point de fuite")
+	for type: String in ["MachineVue", "BacVue"]:
+		for appareil: Node3D in _station.find_children("*", type, true, false):
+			_verifier(points.any(func(p: Node3D) -> bool:
+				return p.global_position.distance_to(appareil.global_position) < 1.3), "%s a son arrivée d'eau" % appareil.name)
+	for cabine: String in ["Douche", "Toilettes"]:
+		_verifier(not _station.get_node("sanitaire/" + cabine).find_children("*", "PointFuite", true, false).is_empty(),
+			"%s : une fuite est possible" % cabine)
+	for point: PointFuite in points:
 		var id: String = _station.get_path_to(point).get_name(0)
 		var niveau: String = _station.plan.niveaux[id]
 		var vanne: Interactif = _station.get_node("colonne/Vanne_%d/Commande" % _station.plan.numero_niveau(id))
 		var raccord: Interactif = point.get_node("Commande")
 		_joueur.echelle = null
+		f.declencher(id, point.numero)
+		if point.numero > 0:
+			_joueur.global_position = point.global_transform * Vector3(0, 0.05, 1.0)
+			await _attendre(0.3)
+			s.fermer_vanne(niveau)
+			_regarder(raccord.global_position)
+			await _appuyer("interagir", 4.5)
+			_verifier(f.piece == "", "%s, raccord %d : la soudure répare la fuite" % [id, point.numero])
+			s.ouvrir_vanne(niveau)
+			f.attente = INF
+			continue
 		_joueur.global_position = point.global_transform * Vector3(0, 0.05, 1.7)
 		await _attendre(0.3)
 		await _aller([point.global_transform * Vector3(0, 0, 1.2)])
-		f.declencher(id)
 		var avant: float = s.reserves["eau_propre"]
 		await _attendre(1.0)
 		_verifier(s.reserves["eau_propre"] < avant - 0.5, "%s : la fuite vide la réserve" % id)

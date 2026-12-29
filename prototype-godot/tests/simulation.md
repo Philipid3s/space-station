@@ -46,6 +46,7 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dans « fuites ».
 
 - De temps en temps, un raccord lâche dans une pièce au hasard. La première fuite arrive entre 2 min 30 et 4 minutes après le début, puis il se passe 6 à 10 minutes entre une réparation et la fuite suivante : deux ou trois par journée.
+- Les raccords sont sur les tuyaux qui mènent l'eau à ce qui s'en sert : la machine à pâte, chaque bac d'algues, la cuve, le lavabo, la douche, les WC, les radiateurs, et l'entrée du réfectoire et du local sanitaire. Le bras d'arrimage et le contrôle ont le leur sur la conduite qui les traverse. La pièce est tirée au hasard d'abord, puis le raccord.
 - Il n'y a qu'une fuite à la fois, et jamais deux de suite dans la même pièce si une autre est possible.
 - Elle vide la réserve d'eau propre : 45 litres par heure de la station, soit la réserve de départ en moins de 5 minutes réelles.
 - Fermer la vanne de l'étage arrête l'eau, mais aussi les bacs et la machine à pâte de cet étage. Les tuyaux d'une pièce sans eau ne lâchent pas.

@@ -8,6 +8,9 @@ extends Node3D
 ## Secondes pour que la flaque atteigne sa taille, puis pour qu'elle sèche.
 const DUREE_FLAQUE: float = 20.0
 
+## Rang de ce raccord dans sa pièce.
+var numero: int = 0
+
 var _fuites: Fuites
 var _mains: Mains
 var _piece: String
@@ -21,17 +24,22 @@ var _soude: bool = false
 @onready var _son: AudioStreamPlayer3D = $Son
 
 
-func relier(fuites: Fuites, piece: String, numero_niveau: int, mains: Mains) -> void:
+func relier(fuites: Fuites, piece: String, rang: int, numero_niveau: int, mains: Mains) -> void:
 	_fuites = fuites
 	_piece = piece
+	numero = rang
 	_numero_niveau = numero_niveau
 	_mains = mains
 	_commande.maintenu.connect(_souder)
 	_afficher(0.0)
 
 
+func _fuit() -> bool:
+	return _fuites.piece == _piece and _fuites.point == numero
+
+
 func _souder(delta: float) -> void:
-	if _fuites.piece == _piece and _mains.libres():
+	if _fuit() and _mains.libres():
 		_soude = _fuites.souder(delta)
 
 
@@ -41,7 +49,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _afficher(delta: float) -> void:
-	var ici: bool = _fuites.piece == _piece
+	var ici: bool = _fuit()
 	var coule: bool = ici and _fuites.coule()
 	_jet.emitting = coule
 	_flaque_part = move_toward(_flaque_part, 1.0 if coule else 0.0, delta / DUREE_FLAQUE)

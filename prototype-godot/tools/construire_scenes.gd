@@ -14,10 +14,9 @@ const TROU_ASCENSEUR: Rect2 = Rect2(-1.65, -1.08, 2.09, 2.23)
 const TROU_ECHELLE_PLAFOND: Rect2 = Rect2(0.46, -1.15, 1.29, 2.3)
 ## En haut, l'échelle garde un palier devant l'ouverture.
 const TROU_ECHELLE_SOL: Rect2 = Rect2(0.46, -1.15, 1.29, 1.15)
-## Raccord qui peut fuir dans chaque module : [côté du contour, distance au milieu du mur], voir _appui.
-const POINTS_FUITE: Dictionary[String, Array] = {
-	"culture": [0, -3.0], "cuisine": [0, -4.9], "technique": [4, 2.5], "sanitaire": [0, -1.3],
-	"controle": [0, -2.2], "bureau": [4, 1.5], "chambre": [0, -1.2], "bras": [0, -3.0], "baie": [0, 0.6]}
+## Hauteur des conduites d'eau sous le plafond, et distance de leur axe au mur.
+const Y_CONDUITE: float = 2.85
+const Z_CONDUITE: float = 0.08
 const X_ASCENSEUR: float = -0.6
 const X_ECHELLE: float = 1.1
 
@@ -331,9 +330,6 @@ func _echelle(r: Node3D, n: int, niveaux: Array) -> void:
 func _module(nom: String) -> Node3D:
 	var r: Node3D = _racine(nom.capitalize())
 	_atelier.coque(r, _modules["modules"][nom])
-	if POINTS_FUITE.has(nom):
-		var place: Array = POINTS_FUITE[nom]
-		_atelier.point_fuite(_appui(r, nom, "Appui_fuite", place[0], place[1]))
 	return r
 
 
@@ -353,6 +349,52 @@ func _appui(r: Node3D, module: String, nom: String, cote: int, decalage: float) 
 	return appui
 
 
+# L'eau entre dans chaque pièce par la colonne, court sous le plafond, puis descend par un tuyau à
+# raccord vers ce qui s'en sert. Tout nouvel appareil à eau reçoit le sien.
+
+## Conduite sous le plafond, le long des murs. « etapes » : [côté, distance au milieu du mur], voir _appui.
+## Deux étapes de suite sont sur le même mur ou sur deux murs voisins.
+func _conduite_murale(r: Node3D, module: String, etapes: Array) -> void:
+	var points: Array[Vector3] = []
+	var repere: Transform3D
+	for i: int in etapes.size():
+		var appui: Node3D = _appui(r, module, "Provisoire", etapes[i][0], 0.0)
+		var nouveau: Transform3D = appui.transform
+		r.remove_child(appui)
+		appui.free()
+		var place: Vector3 = nouveau * Vector3(etapes[i][1], Y_CONDUITE, Z_CONDUITE)
+		if i > 0 and etapes[i][0] != etapes[i - 1][0]:
+			var coin: Vector2 = Geometry2D.line_intersects_line(
+				Vector2(points[-1].x, points[-1].z), Vector2(repere.basis.x.x, repere.basis.x.z),
+				Vector2(place.x, place.z), Vector2(nouveau.basis.x.x, nouveau.basis.x.z))
+			points.append(Vector3(coin.x, Y_CONDUITE, coin.y))
+		points.append(place)
+		repere = nouveau
+	_atelier.conduite(r, points)
+
+
+## Tuyau à raccord contre un mur, voir _appui. « appareil » : où il s'y branche, dans le même repère.
+func _arrivee(r: Node3D, module: String, nom: String, cote: int, decalage: float, appareil: Array[Vector3] = []) -> Node3D:
+	var appui: Node3D = _appui(r, module, nom, cote, decalage)
+	_atelier.point_fuite(appui)
+	_brancher(appui, appareil)
+	return appui
+
+
+## Tuyau à raccord au milieu d'une pièce, tourné vers +X (sens 1) ou -X (sens -1).
+func _arrivee_libre(r: Node3D, nom: String, position: Vector3, sens: float, appareil: Vector3) -> void:
+	var appui: Node3D = _racine(nom)
+	appui.transform = _pose(position.x, 0, position.z, sens * 90.0)
+	r.add_child(appui)
+	_atelier.point_fuite(appui)
+	_brancher(appui, [appui.transform.affine_inverse() * appareil])
+
+
+func _brancher(appui: Node3D, appareil: Array[Vector3]) -> void:
+	for bout: Vector3 in appareil:
+		_atelier.conduite(appui, [Vector3(0, bout.y, Z_CONDUITE), bout])
+
+
 func _culture() -> Node3D:
 	var r: Node3D = _module("culture")
 	var a: Atelier = _atelier
@@ -368,6 +410,19 @@ func _culture() -> Node3D:
 		lueur.light_energy = 0.45
 		lueur.omni_range = 2.8
 		r.add_child(lueur, true)
+	# Une conduite par rangée, et une arrivée derrière chaque bac, tournée vers l'allée.
+	for s: float in [-1.0, 1.0]:
+		var rangee: Vector3 = Vector3(s * 0.7, 0, -1.8).normalized()
+		var conduite: Array[Vector3] = []
+		for k: int in places.size():
+			if signf(places[k].x) != s:
+				continue
+			var bac: Vector3 = Vector3(places[k].x, 0, places[k].y)
+			var pied: Vector3 = bac + rangee * 0.78 - Vector3(s * 0.2, 0, 0)
+			_arrivee_libre(r, "Arrivee_bac_%d" % k, pied, -s, bac + Vector3(0, 0.3, 0))
+			conduite.append(pied + Vector3(-s * Z_CONDUITE, Y_CONDUITE, 0))
+		conduite.push_front(conduite[0] + rangee * ((conduite[0].z + 0.1) / -rangee.z))
+		a.conduite(r, conduite)
 	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
 	a.secours(r, Vector3(0, 3.0, -4.1))
@@ -413,6 +468,10 @@ func _cuisine() -> Node3D:
 		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.7)
 	_machine_a_pate(gauche)
+	# L'eau arrive à l'entrée, longe le mur de gauche et descend à droite de la machine.
+	_conduite_murale(r, "cuisine", [[0, -5.65], [1, 1.85]])
+	_arrivee(r, "cuisine", "Arrivee_entree", 0, -4.9)
+	_arrivee(r, "cuisine", "Arrivee_machine", 1, 1.85, [Vector3(-0.4, 0.4, 0.08)])
 	_passe_plat(r, "Passe_pate", Mains.PATE, "la portion de pâte", Vector3(-2.0, 1.06, -7.85))
 	_passe_plat(r, "Passe_jus", Mains.JUS, "le verre de jus", Vector3(-0.5, 1.06, -7.85))
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
@@ -500,6 +559,8 @@ func _technique() -> Node3D:
 	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-3.4, 1.2, -5.4), "machine")
 	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-3.4, 1.4, -5.4), "neon_chaud", false)
 	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(-2.5, 1.1, -3.1), "inox")
+	_arrivee_libre(r, "Arrivee_cuve", Vector3(-2.4, 0, -2.36), 1.0, Vector3(-2.5, 0.4, -3.1))
+	a.conduite(r, [Vector3(-2.4 + Z_CONDUITE, Y_CONDUITE, -2.36), Vector3(-1.6, Y_CONDUITE, -0.1)])
 	var gauche: Node3D = _appui(r, "technique", "Appui_gauche", 1, 1.0)
 	a.boite(gauche, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")
 	a.boite(gauche, "Cadran", Vector3(0.4, 0.3, 0.04), Vector3(0.2, 1.3, 0.81), "ecran", false)
@@ -552,6 +613,11 @@ func _sanitaire() -> Node3D:
 	a.boite(r, "Tube_miroir", Vector3(0.6, 0.06, 0.07), Vector3(0, 2.22, z + 0.05), "neon_blanc", false)
 	_lampe(r, "Lampe_miroir", Vector3(0, 2.1, z + 0.45), 0.7, 3.0)
 	a.boite(r, "Tuyau_plafond", Vector3(5.0, 0.1, 0.1), Vector3(0, 2.72, z + 0.7), "tuyau", false)
+	# L'eau vient de l'entrée par le tuyau du plafond, puis descend à côté du lavabo.
+	a.conduite(r, [Vector3(1.4, 2.72, -0.1), Vector3(1.4, 2.72, z + 0.7)])
+	_arrivee(r, "sanitaire", "Arrivee_lavabo", 2, 0.55, [Vector3(-0.55, 0.55, 0.14), Vector3(0, 2.72, 0.7)])
+	_conduite_murale(r, "sanitaire", [[0, -2.15], [0, -1.3]])
+	_arrivee(r, "sanitaire", "Arrivee_entree", 0, -1.3)
 	a.neon(r, Vector3(0, 2.9, -1.9), BLANC, 0.9, 6.0, "neon_blanc", true)
 
 	_douche(_cabine(r, "Douche", "gauche"), 1.0)
@@ -589,6 +655,15 @@ func _cabine(r: Node3D, nom: String, cote: String) -> Node3D:
 	return c
 
 
+## Tuyau à raccord dans une cabine, contre le mur latéral. « x » : distance à la cloison d'entrée.
+func _arrivee_cabine(c: Node3D, x: float, flaque: Vector3, rayon: float, appareil: Array[Vector3] = []) -> void:
+	var appui: Node3D = _racine("Arrivee")
+	appui.position = Vector3(x, 0, _modules["gabarit"]["mur"])
+	c.add_child(appui)
+	_atelier.point_fuite(appui, flaque, rayon)
+	_brancher(appui, appareil)
+
+
 func _douche(c: Node3D, sens: float) -> void:
 	var a: Atelier = _atelier
 	a.boite(c, "Receveur", Vector3(0.85, 0.03, 1.35), Vector3(sens * 1.35, 0.015, 0.86), "faience", false)
@@ -597,6 +672,8 @@ func _douche(c: Node3D, sens: float) -> void:
 	a.boite(c, "Bras", Vector3(0.03, 0.03, 0.36), Vector3(sens * 1.35, 2.18, 0.37), "inox", false)
 	a.cylindre(c, "Pomme", 0.11, 0.04, Vector3(sens * 1.35, 2.15, 0.55), "inox", false)
 	a.boite(c, "Mitigeur", Vector3(0.24, 0.07, 0.08), Vector3(sens * 1.35, 1.05, 0.2), "inox", false)
+	# À côté de la colonne de douche ; l'eau tombe dans le receveur.
+	_arrivee_cabine(c, sens * 1.0, Vector3(sens * 0.35, 0.036, 0.71), 0.42, [Vector3(sens * 0.35, 1.05, 0.05)])
 	_lampe(c, "Lampe", Vector3(sens * 1.0, 2.3, 0.8), 0.45, 2.2)
 
 
@@ -605,7 +682,8 @@ func _toilettes(c: Node3D, sens: float) -> void:
 	a.boite(c, "Cuvette", Vector3(0.38, 0.42, 0.5), Vector3(sens * 1.35, 0.21, 0.56), "faience")
 	a.boite(c, "Lunette", Vector3(0.4, 0.03, 0.46), Vector3(sens * 1.35, 0.435, 0.6), "sombre", false)
 	a.boite(c, "Reservoir", Vector3(0.42, 0.4, 0.17), Vector3(sens * 1.35, 0.75, 0.235), "faience")
-	a.cylindre(c, "Conduite", 0.03, 1.4, Vector3(sens * 1.35, 1.65, 0.2), "tuyau", false)
+	# Le tuyau qui remplit le réservoir : c'est lui qui peut fuir.
+	_arrivee_cabine(c, sens * 1.35, Vector3(-sens * 0.35, 0.006, 0.75), 0.6)
 	a.boite(c, "Tube", Vector3(0.5, 0.05, 0.07), Vector3(sens * 0.7, 2.2, 0.185), "neon_blanc", false)
 	_lampe(c, "Lampe", Vector3(sens * 0.8, 2.1, 0.7), 0.5, 2.2)
 
@@ -677,6 +755,10 @@ func _controle() -> Node3D:
 	var feu: Label3D = a.texte(portail, "Feu", "ATTENDEZ", _pose(0, 2.52, z - 0.07, 180), 0.24, Color(1.0, 0.25, 0.15))
 	feu.shaded = false
 
+	# L'eau traverse la pièce vers le bras d'arrimage.
+	_conduite_murale(r, "controle", [[0, -3.65], [1, 0.0], [2, -1.22]])
+	_arrivee(r, "controle", "Arrivee_passage", 0, -2.2)
+
 	# Bancs des visiteurs, le long des murs.
 	for cote: Array in [["Appui_gauche", 0, 1.9], ["Appui_droite", 4, -1.9]]:
 		var appui: Node3D = _appui(r, "controle", cote[0], cote[1], cote[2])
@@ -707,6 +789,8 @@ func _bureau() -> Node3D:
 	for k: int in 4:
 		_ecran(droite, "Camera_%d" % (k + 1), Vector3(-0.45 + 0.9 * (k % 2), 1.68 - 0.6 * floori(k / 2.0), 0),
 			Vector2(0.85, 0.56), "camera", 0.055, k + 1)
+	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
+	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.
 	a.cylindre(r, "Pied_fauteuil", 0.06, 0.45, Vector3(0, 0.225, -4.7), "sombre", false)
 	a.boite(r, "Assise", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.5, -4.7), "couverture")
@@ -748,6 +832,8 @@ func _chambre() -> Node3D:
 	a.boite(gauche, "Couverture", Vector3(1.3, 0.05, 0.93), Vector3(-0.3, 0.52, 0.475), "couverture", false)
 	a.boite(gauche, "Oreiller", Vector3(0.35, 0.1, 0.6), Vector3(0.75, 0.56, 0.475), "faience", false)
 	a.boite(gauche, "Etagere", Vector3(1.4, 0.04, 0.25), Vector3(0.2, 1.55, 0.125), "inox", false)
+	_conduite_murale(r, "chambre", [[0, -2.4], [0, -1.2]])
+	a.radiateur(_arrivee(r, "chambre", "Arrivee_radiateur", 0, -1.2, [Vector3(0.4, 0.24, 0.1)]), 0.7)
 	var droite: Node3D = _appui(r, "chambre", "Appui_droite", 4, -1.1)
 	for k: int in 3:
 		a.boite(droite, "Casier", Vector3(0.58, 1.95, 0.5), Vector3(-0.6 + k * 0.6, 0.975, 0.25), "machine")
@@ -774,6 +860,7 @@ func _bras() -> Node3D:
 			"neon_blanc" if z != -6.0 else "neon_chaud", z == -6.0)
 	for x: float in [-1.22, 1.22]:
 		a.boite(r, "Conduite", Vector3(0.12, 0.12, 11.6), Vector3(x, 2.75, -6), "tuyau", false)
+	_arrivee(r, "bras", "Arrivee_passage", 0, -3.0)
 	for z: float in [-0.6, -11.4]:
 		a.boite(r, "Marquage", Vector3(2.6, 0.006, 0.18), Vector3(0, 0.004, z), "jaune", false)
 	for z: float in [-4.0, -8.0]:
@@ -805,6 +892,8 @@ func _baie() -> Node3D:
 	a.zone(porte, "Seuil", Vector3(1.7, 2.0, 0.5), Vector3(0, 1.1, 0))
 	a.bouton(porte, "Bouton_salle", _pose(1.25, 1.2, 0.1), "voyant_vert")
 	a.bouton(porte, "Bouton_sas", _pose(1.25, 1.2, -0.1, 180), "voyant_vert")
+	_conduite_murale(r, "baie", [[3, 1.22], [0, 0.6]])
+	a.radiateur(_arrivee(r, "baie", "Arrivee_radiateur", 0, 0.6, [Vector3(0.4, 0.24, 0.1)]), 0.7)
 	# Porte extérieure, fermée tant qu'aucun vaisseau n'est amarré (étape 6).
 	a.boite(r, "Porte_exterieure", Vector3(1.9, 2.3, 0.1), Vector3(0, 1.15, -8.8), "inox")
 	a.boite(r, "Bande_exterieure", Vector3(1.9, 0.16, 0.02), Vector3(0, 1.0, -8.74), "jaune", false)

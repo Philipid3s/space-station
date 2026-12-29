@@ -350,9 +350,34 @@ func son(parent: Node3D, nom: String, position: Vector3, volume: float) -> void:
 	parent.add_child(lecteur)
 
 
+## Conduite d'eau qui suit ces points, avec un coude à chacun. Sans collision.
+func conduite(parent: Node3D, points: Array[Vector3]) -> void:
+	for i: int in points.size():
+		var coude: SphereMesh = SphereMesh.new()
+		coude.radius = 0.06
+		coude.height = 0.12
+		coude.radial_segments = 12
+		coude.rings = 6
+		_piece(parent, "Coude", coude, null, points[i], "tuyau")
+		if i == 0:
+			continue
+		var bas: Vector3 = points[i - 1] if points[i - 1].y <= points[i].y else points[i]
+		var haut: Vector3 = points[i] if points[i - 1].y <= points[i].y else points[i - 1]
+		var troncon: Node3D = cylindre(parent, "Conduite", 0.05, bas.distance_to(haut), (bas + haut) / 2.0, "tuyau", false)
+		troncon.quaternion = Quaternion(Vector3.UP, bas.direction_to(haut))
+
+
+## Radiateur à eau, plaqué contre le mur du repère « appui », centré à cette distance.
+func radiateur(appui: Node3D, x: float) -> void:
+	for k: int in 6:
+		boite(appui, "Ailette", Vector3(0.09, 0.6, 0.12), Vector3(x - 0.3 + k * 0.12, 0.48, 0.1), "machine", false)
+	for y: float in [0.24, 0.72]:
+		boite(appui, "Barre", Vector3(0.74, 0.05, 0.06), Vector3(x, y, 0.1), "tuyau", false)
+
+
 ## Tuyau vertical plaqué contre un mur, avec un raccord qui peut fuir. « appui » : repère au sol
-## contre le mur, +Z vers la pièce.
-func point_fuite(appui: Node3D) -> void:
+## contre le mur, +Z vers la pièce. « flaque » : son centre, dans ce repère.
+func point_fuite(appui: Node3D, centre_flaque: Vector3 = Vector3(0, 0.006, 0.8), rayon_flaque: float = 0.75) -> void:
 	var p: PointFuite = PointFuite.new()
 	p.name = "Point_fuite"
 	appui.add_child(p)
@@ -381,10 +406,10 @@ func point_fuite(appui: Node3D) -> void:
 	p.add_child(jet)
 	var flaque: Node3D = Node3D.new()
 	flaque.name = "Flaque"
-	flaque.position = Vector3(0, 0.006, 0.8)
+	flaque.position = centre_flaque
 	flaque.visible = false
 	p.add_child(flaque)
-	cylindre(flaque, "Eau", 0.75, 0.008, Vector3.ZERO, "eau", false)
+	cylindre(flaque, "Eau", rayon_flaque, 0.008, Vector3.ZERO, "eau", false)
 	son(p, "Son", Vector3(0, 1.2, 0.2), 0.0)
 
 
