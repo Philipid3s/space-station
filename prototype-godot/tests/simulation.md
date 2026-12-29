@@ -39,7 +39,16 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 - Chaque étage a une vanne générale dans la colonne, ouverte au départ. Fermée, l'eau n'arrive plus dans aucune pièce de l'étage.
 - Les bacs d'algues et la machine à pâte s'en servent. Sans eau, les bacs arrêtent de pousser et la machine refuse de démarrer. Une réserve d'eau propre vide a le même effet qu'une vanne fermée.
-- Rien ne remplit encore la réserve : la glace arrive à l'étape 5.
+- Une part de l'eau utilisée revient en eau usée (`eau_rendue`) : 98 % de ce que boivent les bacs, 90 % de l'eau de la machine à pâte, et 60 % de ce que perd une fuite, repris par les siphons du sol. Le reste est perdu, comme ce qui déborde de la réserve d'eau usée.
+
+## Filtration
+
+Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chiffres dans « filtration ».
+
+- La machine du local technique recycle l'eau usée en eau propre : 10 litres par heure de la station, avec 2 % de perte. Elle travaille seule.
+- Elle démarre quand il y a 5 litres d'eau usée, puis tourne jusqu'à la dernière goutte. Elle s'arrête sans courant ou quand la cuve d'eau propre est pleine ; l'eau usée attend.
+- Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
+- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec six bacs récoltés sans attendre, dix plats par jour et deux fuites par semaine, la cuve de départ tient environ 17 jours de la station, soit plus de 4 heures réelles, contre moins de 2 jours sans la machine. L'eau neuve viendra de la glace (étape 5).
 
 ## Fuites
 
@@ -48,7 +57,7 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 - Un raccord lâche dans une pièce au hasard, une à deux fois par semaine : les journées doivent rester calmes. La première fuite arrive entre le deuxième et le quatrième jour, puis il se passe 3,5 à 7 jours entre une réparation et la fuite suivante. Pour essayer sans attendre, lancer le jeu avec `-- fuite` : la première arrive au bout de 30 secondes.
 - Les raccords sont sur les tuyaux qui mènent l'eau à ce qui s'en sert : la machine à pâte, chaque bac d'algues, la cuve, le lavabo, la douche, les WC, les radiateurs, et l'entrée du réfectoire et du local sanitaire. Le bras d'arrimage et le contrôle ont le leur sur la conduite qui les traverse. La pièce est tirée au hasard d'abord, puis le raccord.
 - Il n'y a qu'une fuite à la fois, et jamais deux de suite dans la même pièce si une autre est possible.
-- Elle vide la réserve d'eau propre : 30 litres par heure de la station, soit la réserve de départ en un peu plus de 4 minutes réelles.
+- Elle vide la réserve d'eau propre : 30 litres par heure de la station, soit la réserve de départ en un peu plus de 4 minutes réelles. Les siphons en récupèrent une partie, que la filtration rend peu à peu.
 - Fermer la vanne de l'étage arrête l'eau, mais aussi les bacs et la machine à pâte de cet étage. Les tuyaux d'une pièce sans eau ne lâchent pas.
 - La soudure n'est possible que si l'eau ne coule plus. Elle demande 4 secondes, mains libres, et garde son avancement si le joueur s'interrompt.
 - Rouvrir la vanne avant la fin fait couler la fuite de nouveau. Réparée, rien ne rouvre la vanne à la place du joueur.

@@ -215,6 +215,13 @@ func _visiter_etage() -> void:
 func _couper_le_courant() -> void:
 	_joueur.global_position = _station.plan.poses["technique"] * Vector3(0, 0.05, -2.0)
 	await _attendre(0.3)
+	var s: Simulation = _station.simulation
+	var recyclage: FiltrationVue = _station.get_node("technique").find_child("Recyclage", true, false)
+	s.ajouter("eau_usee", 50.0)
+	var propre: float = s.reserves["eau_propre"]
+	await _attendre(5.0)
+	_verifier(recyclage.logique.etat() == Filtration.Etat.EN_MARCHE and s.reserves["eau_propre"] > propre,
+		"la filtration rend de l'eau propre")
 	var commande: Interactif = _station.get_node("technique/Pupitre/Commande")
 	var devant: Vector3 = (_station.get_node("technique/Pupitre") as Node3D).global_transform * Vector3(0, 0, 1.35)
 	await _aller([devant])
@@ -224,6 +231,7 @@ func _couper_le_courant() -> void:
 	await _attendre(8.0)
 	_verifier(_lampes_allumees() == 0, "couper le réacteur plonge la station dans le noir")
 	_verifier(not _ascenseur.logique.en_service, "l'ascenseur s'arrête sans courant")
+	_verifier(recyclage.logique.etat() == Filtration.Etat.SANS_COURANT, "la filtration s'arrête aussi")
 	_verifier(not (_station.get_node("controle/Portail/Commande") as Interactif).actif, "le portail reste verrouillé sans courant")
 	await _attendre(3.0)
 	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),

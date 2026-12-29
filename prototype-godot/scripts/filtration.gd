@@ -1,0 +1,44 @@
+class_name Filtration
+extends RefCounted
+## Règles de la machine qui recycle l'eau usée, sans affichage. Expliquées dans tests/simulation.md,
+## chiffrées dans data/simulation.json.
+
+enum Etat { ATTENTE, EN_MARCHE, CUVE_PLEINE, SANS_COURANT }
+
+var _regles: Dictionary
+var _simulation: Simulation
+var _piece: String
+var _lancee: bool = false
+
+
+func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
+	_regles = regles
+	_simulation = simulation
+	_piece = piece
+
+
+func etat() -> Etat:
+	if not _simulation.est_alimente(_piece):
+		return Etat.SANS_COURANT
+	if not _lancee:
+		return Etat.ATTENTE
+	return Etat.EN_MARCHE if _place() > Simulation.ARRONDI else Etat.CUVE_PLEINE
+
+
+## Fait passer le temps, en secondes réelles. La machine attend d'avoir assez d'eau usée pour démarrer,
+## puis tourne jusqu'à la dernière goutte : elle ne s'allume pas et ne s'éteint pas sans arrêt.
+func avancer(delta: float) -> void:
+	if etat() == Etat.SANS_COURANT:
+		return
+	var usee: float = _simulation.reserves["eau_usee"]
+	_lancee = usee > Simulation.ARRONDI if _lancee else usee >= float(_regles["litres_pour_demarrer"])
+	if not _lancee:
+		return
+	var rendement: float = _regles["rendement"]
+	var voulu: float = minf(_simulation.heures(delta) * float(_regles["litres_par_heure"]), _place() / rendement)
+	_simulation.ajouter("eau_propre", _simulation.prelever("eau_usee", voulu) * rendement)
+
+
+## Litres qui tiennent encore dans la cuve d'eau propre.
+func _place() -> float:
+	return _simulation.capacite("eau_propre") - _simulation.reserves["eau_propre"]

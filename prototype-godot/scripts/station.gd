@@ -58,7 +58,7 @@ func _ready() -> void:
 		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
-			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat:
+			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
 
 

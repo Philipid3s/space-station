@@ -34,7 +34,7 @@ func avancer(delta: float) -> void:
 		if attente <= 0.0:
 			_choisir()
 	elif coule():
-		_simulation.prelever("eau_propre", _simulation.heures(delta) * float(_regles["litres_par_heure"]))
+		_simulation.utiliser_eau(_simulation.heures(delta) * float(_regles["litres_par_heure"]), _regles["eau_rendue"])
 
 
 ## Une fuite n'arrive que là où l'eau arrive, et pas deux fois de suite dans la même pièce si une

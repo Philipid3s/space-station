@@ -676,7 +676,16 @@ func _technique() -> Node3D:
 	for x: float in [-0.5, 0.0, 0.5]:
 		a.cylindre(eau, "Filtre", 0.17, 0.75, Vector3(x, 1.27, 0.35), "bleu")
 	a.conduite(eau, [Vector3(2.0, 0.4, 0.3), Vector3(0.8, 0.4, 0.3)])
-	a.texte(eau, "Etat", "HORS SERVICE", _pose(0, 0.55, 0.71), 0.13, POCHOIR)
+	var filtration: FiltrationVue = FiltrationVue.new()
+	filtration.name = "Recyclage"
+	eau.add_child(filtration)
+	a.boite(filtration, "Vitre", Vector3(1.0, 0.3, 0.02), Vector3(-0.1, 0.62, 0.71), "sombre", false)
+	a.texte(filtration, "Etat", "", _pose(-0.1, 0.62, 0.725), 0.09, VERT).shaded = false
+	var zone: BoxShape3D = BoxShape3D.new()
+	zone.size = Vector3(1.6, 1.7, 0.74)
+	a.voyant(a.commande(filtration, "Commande", _pose(0, 0.85, 0.35), zone), Vector3(0.6, -0.23, 0.36))
+	a.son(filtration, "Son", Vector3(0, 1.0, 0.35), -6.0)
+	a.son(filtration, "Moteur", Vector3(0, 0.5, 0.35), -16.0)
 	_enseigne(eau, "FILTRATION", _pose(0, 2.1, 0.06), "bleu_vif")
 	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 3, 0.3)
 	a.boite(oxygene, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")

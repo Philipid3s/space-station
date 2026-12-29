@@ -33,28 +33,37 @@
 		"delai_demarrage": 3.0
 	},
 	"fuites": {
-		"_note": "Délais en heures de la station : une à deux fuites par semaine de 168 heures. Débit en litres par heure de la station, soudure en secondes réelles.",
+		"_note": "Délais en heures de la station : une à deux fuites par semaine de 168 heures. Débit en litres par heure de la station, soudure en secondes réelles. « eau_rendue » : part de l'eau perdue que les siphons du sol récupèrent.",
 		"premiere_min": 24.0,
 		"premiere_max": 72.0,
 		"attente_min": 84.0,
 		"attente_max": 168.0,
 		"litres_par_heure": 30.0,
+		"eau_rendue": 0.6,
 		"duree_soudure": 4.0
 	},
 	"culture": {
-		"_note": "Un bac d'algues. Durée en heures de la station, eau en litres, oxygène et récolte en kilogrammes. « pousse_depart » : avancement de chaque bac au début, 1 pour mûr.",
+		"_note": "Un bac d'algues. Durée en heures de la station, eau en litres, oxygène et récolte en kilogrammes. « eau_rendue » : part de l'eau bue qui revient en eau usée. « pousse_depart » : avancement de chaque bac au début, 1 pour mûr.",
 		"duree_pousse": 6.0,
 		"eau_par_heure": 0.6,
+		"eau_rendue": 0.98,
 		"oxygene_par_heure": 0.004,
 		"recolte": 2.0,
 		"pousse_depart": [1.0, 0.7, 0.4, 0.85, 0.55, 0.2]
 	},
 	"machine_a_pate": {
-		"_note": "Pour une portion ou un verre : algues en kilogrammes, eau en litres, durée en secondes réelles. Chaque recette porte le nom de la réserve qu'elle remplit.",
+		"_note": "Pour une portion ou un verre : algues en kilogrammes, eau en litres, durée en secondes réelles. Chaque recette porte le nom de la réserve qu'elle remplit. « eau_rendue » : part de l'eau, de rinçage surtout, qui revient en eau usée.",
+		"eau_rendue": 0.9,
 		"recettes": {
 			"pate": { "algues": 1.0, "eau": 1.5, "duree": 12.0 },
 			"jus": { "algues": 0.5, "eau": 4.0, "duree": 6.0 }
 		}
+	},
+	"filtration": {
+		"_note": "Recycle l'eau usée en eau propre. Débit en litres par heure de la station. « rendement » : part de l'eau usée qui redevient propre. Elle démarre à partir de « litres_pour_demarrer » et tourne jusqu'à la dernière goutte.",
+		"litres_par_heure": 10.0,
+		"rendement": 0.98,
+		"litres_pour_demarrer": 5.0
 	},
 	"modules": {
 		"_note": "Priorité 1 : servi en premier, éteint en dernier.",

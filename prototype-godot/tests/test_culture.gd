@@ -5,14 +5,15 @@ const REGLAGES: Dictionary = {
 	"temps": {"minutes_par_journee": 4.0},
 	"reserves": {
 		"eau_propre": {"depart": 50.0, "capacite": 80.0},
+		"eau_usee": {"depart": 0.0, "capacite": 20.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0},
 		"algues": {"depart": 0.0, "capacite": 5.0}},
 	"respiration": {"oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {"salle": {"puissance": 2.0, "priorite": 1}}}
-const BAC: Dictionary = {"duree_pousse": 2.0, "eau_par_heure": 3.0, "oxygene_par_heure": 0.5, "recolte": 2.0}
-const MACHINE: Dictionary = {"recettes": {
+const BAC: Dictionary = {"duree_pousse": 2.0, "eau_par_heure": 3.0, "eau_rendue": 0.5, "oxygene_par_heure": 0.5, "recolte": 2.0}
+const MACHINE: Dictionary = {"eau_rendue": 0.5, "recettes": {
 	"pate": {"algues": 1.0, "eau": 1.5, "duree": 4.0},
 	"jus": {"algues": 0.5, "eau": 4.0, "duree": 2.0}}}
 
@@ -38,6 +39,7 @@ func test_un_bac_pousse_boit_et_rejette_de_l_oxygene() -> void:
 	_passer(15.0)
 	verifier_egal(_bac.etat(), BacAlgues.Etat.MUR, "mûr")
 	verifier(_proche(_s.reserves["eau_propre"], 44.0), "6 L bus, et plus rien une fois mûr")
+	verifier(_proche(_s.reserves["eau_usee"], 3.0), "la moitié revient en eau usée")
 	verifier(_proche(_s.reserves["oxygene"], 3.0), "1 kg d'oxygène rejeté")
 	verifier(_bac.recolter() and _bac.pousse == 0.0, "la récolte vide le bac")
 	verifier(not _bac.recolter(), "une seule récolte")

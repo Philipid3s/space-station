@@ -221,6 +221,13 @@ func eau_arrive(id: String) -> bool:
 	return vanne_ouverte(_niveaux.get(id, "")) and reserves["eau_propre"] > 0.0
 
 
+## Prend de l'eau propre, dont une part, de 0 à 1, revient en eau usée. Renvoie ce qui a été pris.
+func utiliser_eau(quantite: float, part_rendue: float) -> float:
+	var pris: float = prelever("eau_propre", quantite)
+	ajouter("eau_usee", pris * part_rendue)
+	return pris
+
+
 # --- Air ---
 
 func air_respirable() -> bool:

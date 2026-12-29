@@ -36,7 +36,7 @@ func avancer(delta: float) -> void:
 	var duree: float = _regles["duree_pousse"]
 	var heures: float = minf(_simulation.heures(delta), (1.0 - pousse) * duree)
 	var besoin: float = heures * float(_regles["eau_par_heure"])
-	var part: float = _simulation.prelever("eau_propre", besoin) / besoin
+	var part: float = _simulation.utiliser_eau(besoin, _regles["eau_rendue"]) / besoin
 	pousse += part * heures / duree
 	# Évite de rester bloqué juste sous 1 à cause des arrondis.
 	if pousse > 1.0 - Simulation.ARRONDI:

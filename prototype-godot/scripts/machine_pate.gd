@@ -11,6 +11,7 @@ var avancement: float = 0.0
 var recette: String = ""
 
 var _recettes: Dictionary
+var _eau_rendue: float
 var _simulation: Simulation
 var _piece: String
 var _pret: bool = false
@@ -18,6 +19,7 @@ var _pret: bool = false
 
 func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
 	_recettes = regles["recettes"]
+	_eau_rendue = regles["eau_rendue"]
 	_simulation = simulation
 	_piece = piece
 
@@ -50,7 +52,7 @@ func lancer(nom: String) -> bool:
 	if etat() != Etat.LIBRE or manque(nom) != "":
 		return false
 	_simulation.prelever("algues", _recettes[nom]["algues"])
-	_simulation.prelever("eau_propre", _recettes[nom]["eau"])
+	_simulation.utiliser_eau(_recettes[nom]["eau"], _eau_rendue)
 	recette = nom
 	avancement = 0.0
 	return true

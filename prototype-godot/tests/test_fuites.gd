@@ -3,14 +3,15 @@ extends CasTest
 
 const REGLAGES: Dictionary = {
 	"temps": {"minutes_par_journee": 4.0},
-	"reserves": {"eau_propre": {"depart": 50.0, "capacite": 80.0}, "oxygene": {"depart": 2.0, "capacite": 5.0}},
+	"reserves": {"eau_propre": {"depart": 50.0, "capacite": 80.0}, "eau_usee": {"depart": 0.0, "capacite": 20.0},
+		"oxygene": {"depart": 2.0, "capacite": 5.0}},
 	"respiration": {"oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {"salle": {"puissance": 1.0, "priorite": 1}}}
 ## Une heure de la station dure ici 10 secondes.
 const REGLES: Dictionary = {"premiere_min": 0.5, "premiere_max": 0.8, "attente_min": 2.0, "attente_max": 3.0,
-	"litres_par_heure": 20.0, "duree_soudure": 4.0}
+	"litres_par_heure": 20.0, "eau_rendue": 0.5, "duree_soudure": 4.0}
 
 var _s: Simulation = Simulation.new(REGLAGES, {"a": "salle", "b": "salle", "c": "salle"},
 	{"a": "bas", "b": "haut", "c": "haut"})
