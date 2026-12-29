@@ -20,6 +20,10 @@ Julien note ses idées au fil de l'eau avec Claude, en dehors de Claude Code. Av
 3. Résume à Julien les nouveautés en quelques lignes, ou dis qu'il n'y en a pas.
 4. Channel : si un outil permet de le lire, lis-le aussi. Sinon, demande à Julien s'il y a mis une idée absente des documents. Ne dis jamais que tu l'as lu si ce n'est pas le cas.
 5. Si une source est inaccessible, dis-le et continue avec la copie locale.
+6. Vérifie que les outils sont à jour, demandé par Julien le 29 décembre 2026 : `python prototype-godot/tools/versions.py` (Godot, MCP, Blender, GitHub CLI, Git, Node.js, Python, et le robot GitHub de la voix). Annonce seulement ce qui est en retard.
+   - Versions fixées dans le dépôt (`.mcp.json`, `.github/workflows/voix.yml`) : lis les notes de version, mets à jour, puis teste avant de commiter.
+   - Programmes installés sur le PC : donne le nom, la source et la taille du téléchargement, et attends l'accord de Julien.
+   - Une nouvelle version de Godot se teste avec tous les tests et la visite, sans jeter l'ancienne.
 
 Ces sources se lisent seulement : ne les modifie que si Julien le demande. Une nouvelle idée n'est pas un ordre de la développer : Julien choisit celles à lancer.
 
