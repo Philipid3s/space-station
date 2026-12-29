@@ -18,21 +18,24 @@ glow_intensity = 0.5
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.02
 
-[node name="Station" type="Node3D" unique_id=1167284115]
+[node name="Station" type="Node3D" unique_id=1722369300]
 script = ExtResource("1_7hcop")
 
-[node name="Environnement" type="WorldEnvironment" parent="." unique_id=2030510340]
+[node name="Environnement" type="WorldEnvironment" parent="." unique_id=110247520]
 environment = SubResource("Environment_7jr8c")
 
-[node name="Alarme" type="AudioStreamPlayer" parent="." unique_id=271967942]
+[node name="Alarme" type="AudioStreamPlayer" parent="." unique_id=129690340]
 volume_db = -8.0
 
-[node name="Voix" type="AudioStreamPlayer" parent="." unique_id=273595636]
+[node name="Appel" type="AudioStreamPlayer" parent="." unique_id=572699921]
+volume_db = -14.0
+
+[node name="Voix" type="AudioStreamPlayer" parent="." unique_id=479745590]
 script = ExtResource("2_fmmug")
 
-[node name="Bandeau" type="CanvasLayer" parent="Voix" unique_id=536488171]
+[node name="Bandeau" type="CanvasLayer" parent="Voix" unique_id=1996754937]
 
-[node name="Texte" type="Label" parent="Voix/Bandeau" unique_id=1813473901]
+[node name="Texte" type="Label" parent="Voix/Bandeau" unique_id=816530017]
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 70.0
@@ -40,56 +43,56 @@ theme_override_font_sizes/font_size = 34
 theme_override_colors/font_color = Color(1, 0.45, 0.25, 1)
 horizontal_alignment = 1
 
-[node name="Menu" type="CanvasLayer" parent="." unique_id=1127622109]
+[node name="Menu" type="CanvasLayer" parent="." unique_id=78893052]
 process_mode = 3
 layer = 10
 visible = false
 script = ExtResource("3_g6ujh")
 
-[node name="Fond" type="ColorRect" parent="Menu" unique_id=1576070709]
+[node name="Fond" type="ColorRect" parent="Menu" unique_id=2035139590]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.03, 0.03, 0.8)
 
-[node name="Centre" type="CenterContainer" parent="Menu" unique_id=1082509433]
+[node name="Centre" type="CenterContainer" parent="Menu" unique_id=654906413]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Liste" type="VBoxContainer" parent="Menu/Centre" unique_id=1604896119]
+[node name="Liste" type="VBoxContainer" parent="Menu/Centre" unique_id=13384606]
 custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Titre" type="Label" parent="Menu/Centre/Liste" unique_id=1543394242]
+[node name="Titre" type="Label" parent="Menu/Centre/Liste" unique_id=409067137]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 theme_override_colors/font_color = Color(0.45, 1, 0.45, 1)
 text = "PAUSE"
 horizontal_alignment = 1
 
-[node name="Journee" type="Label" parent="Menu/Centre/Liste" unique_id=556259640]
+[node name="Journee" type="Label" parent="Menu/Centre/Liste" unique_id=1309796404]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0.45, 1, 0.45, 1)
 horizontal_alignment = 1
 
-[node name="Duree" type="HSlider" parent="Menu/Centre/Liste" unique_id=612394811]
+[node name="Duree" type="HSlider" parent="Menu/Centre/Liste" unique_id=990564164]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
-[node name="Reprendre" type="Button" parent="Menu/Centre/Liste" unique_id=986659044]
+[node name="Reprendre" type="Button" parent="Menu/Centre/Liste" unique_id=1621945451]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Reprendre"
 
-[node name="Quitter" type="Button" parent="Menu/Centre/Liste" unique_id=46261497]
+[node name="Quitter" type="Button" parent="Menu/Centre/Liste" unique_id=791548818]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Quitter le jeu"
 
-[node name="Joueur" type="CharacterBody3D" parent="." unique_id=877833979 instance=ExtResource("4_h3w3f")]
+[node name="Joueur" type="CharacterBody3D" parent="." unique_id=1692832163 instance=ExtResource("4_h3w3f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.05, -1.9)
 collision_layer = 4
 floor_snap_length = 0.3

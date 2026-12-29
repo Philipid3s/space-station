@@ -30,6 +30,16 @@ static func alarme() -> AudioStreamWAV:
 	return _notes("alarme", [740.0, 520.0, 740.0, 520.0], 0.25)
 
 
+## Trois notes claires, deux fois : un vaisseau appelle.
+static func appel() -> AudioStreamWAV:
+	return _notes("appel", [880.0, 1100.0, 1320.0, 880.0, 1100.0, 1320.0], 0.16)
+
+
+## Tintement : un client a payé.
+static func caisse() -> AudioStreamWAV:
+	return _notes("caisse", [1320.0, 1760.0], 0.08)
+
+
 ## Sifflement de l'eau qui s'échappe, en boucle.
 static func jet() -> AudioStreamWAV:
 	return _souffle("jet", 1.0, 0.35)

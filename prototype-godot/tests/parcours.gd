@@ -186,6 +186,7 @@ func _visiter_etage() -> void:
 	await _aller([Vector3(-0.6, 18, -2.4)])
 	await _aller_dans("bureau", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.6, -4.0), Vector2(0, -3.6), Vector2(1.6, -4.0)])
 	await _commander_de_l_eau()
+	await _recevoir_un_vaisseau()
 	await _aller_dans("bureau", [Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller_dans("chambre", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.2, -2.8), Vector2(0.9, -3.4), Vector2(0, -2.0), Vector2(0, 0.8)])
 
@@ -227,6 +228,29 @@ func _commander_de_l_eau() -> void:
 	var avant: float = s.reserves["eau_propre"]
 	await _attendre(1.5)
 	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
+
+
+## Règle la taxe, autorise un vaisseau et vérifie que ses clients se servent en payant.
+func _recevoir_un_vaisseau() -> void:
+	var s: Simulation = _station.simulation
+	var arrimage: Arrimage = _station.arrimage
+	var poste: Node3D = _station.get_node("bureau").find_child("Poste_arrimage", true, false)
+	await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(0.9, 0, 1.35)])
+	await _utiliser(poste.get_node("Plus"))
+	_verifier(arrimage.taxe == 15.0, "le joueur monte la taxe")
+	await _utiliser(poste.get_node("Moins"))
+	_verifier(arrimage.taxe == 10.0, "puis la baisse")
+	if arrimage.etat == Arrimage.Etat.LIBRE:
+		arrimage.attente = 0.0
+		await _attendre(0.2)
+	_verifier(arrimage.etat == Arrimage.Etat.APPEL, "un vaisseau appelle")
+	s.ajouter("pate", 5.0)
+	s.ajouter("jus", 5.0)
+	var argent: float = s.reserves["argent"]
+	await _utiliser(poste.get_node("Accepter"))
+	_verifier(arrimage.etat == Arrimage.Etat.A_QUAI and s.reserves["argent"] == argent + 10.0, "il paie la taxe")
+	await _attendre(20.0)
+	_verifier(s.reserves["pate"] < 5.0 and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.

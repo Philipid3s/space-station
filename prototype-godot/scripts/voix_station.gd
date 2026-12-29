@@ -73,6 +73,12 @@ func _physics_process(delta: float) -> void:
 	_enchainer()
 
 
+## Affiche un message sans le dire. Une annonce le remplace.
+func montrer(message: String) -> void:
+	_texte.text = message
+	_affichage = _regles["affichage"]
+
+
 func _enchainer() -> void:
 	if not _suite.is_empty():
 		stream = load(DOSSIER % _suite.pop_front())

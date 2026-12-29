@@ -16,6 +16,7 @@ const ALERTES: Dictionary[String, String] = {
 var _simulation: Simulation
 var _fuites: Fuites
 var _commandes: Commandes
+var _arrimage: Arrimage
 var _noms: Dictionary[String, String] = {}
 var _attente: float = 0.0
 
@@ -25,7 +26,8 @@ var _attente: float = 0.0
 
 ## « noms » : identifiant de pièce -> nom affiché.
 func relier(simulation: Simulation, noms: Dictionary[String, String], fuites: Fuites,
-		commandes: Commandes) -> void:
+		commandes: Commandes, arrimage: Arrimage) -> void:
+	_arrimage = arrimage
 	_commandes = commandes
 	_simulation = simulation
 	_fuites = fuites
@@ -60,7 +62,15 @@ func _afficher() -> void:
 		"alertes":
 			titres.append_array(_alertes())
 		"arrimage":
-			titres.append("Aucun appel")
+			titres.append_array(["Taxe", "Vaisseau", "Clients", "Ventes", "Attente" if _arrimage.etat == Arrimage.Etat.APPEL else "Départ"])
+			valeurs.append("%d cr" % int(_arrimage.taxe))
+			if _arrimage.etat == Arrimage.Etat.LIBRE:
+				titres[-1] = ""
+				valeurs.append_array(["aucun", "-", "%d cr" % int(_arrimage.ventes)])
+				titres[4] = "Dernières ventes"
+			else:
+				valeurs.append_array([_arrimage.vaisseau, "%d" % _arrimage.clients, "%d cr" % int(_arrimage.ventes),
+					"%d h" % ceili(_arrimage.attente)])
 		"commandes":
 			var eau: Dictionary = _commandes.fiche("eau")
 			titres = [_commandes.fournisseur().to_upper(), "Crédits",

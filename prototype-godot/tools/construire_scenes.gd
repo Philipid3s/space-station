@@ -605,6 +605,7 @@ func _armoire_froide(mur: Node3D, x: float) -> void:
 		a.boite(battant, "Vitre", Vector3(0.71, 1.04, 0.015), Vector3(porte[1] * -0.36, 0, 0), "vitre", false)
 		a.boite(battant, "Poignee", Vector3(0.03, 0.4, 0.04), Vector3(porte[1] * -0.66, 0, 0.03), "sombre", false)
 	a.commande(f, "Commande", _pose(0, 1.43, 0.8), _bloc(Vector3(1.46, 1.1, 0.06))).libelle = "Ouvrir l'armoire froide"
+	a.son(f, "Son", Vector3(0, 1.4, 0.8), -6.0)
 	# Plus large que la portée du joueur, pour ne pas se refermer pendant qu'il s'en sert.
 	a.zone(f, "Devant", Vector3(4.0, 2.0, 2.6), Vector3(0, 1.0, 2.05))
 
@@ -928,7 +929,17 @@ func _bureau() -> Node3D:
 	_ecran(gauche, "Reacteur", Vector3(0.75, 1.23, 0), Vector2(0.95, 0.7), "reacteur", 0.055)
 	_ecran(fond, "Modules", Vector3(0, 1.48, 0), Vector2(1.2, 1.2), "modules", 0.06)
 	_ecran(fond, "Alertes", Vector3(-1.05, 1.18, 0), Vector2(0.8, 0.6), "alertes", 0.055)
-	_ecran(fond, "Arrimage", Vector3(1.05, 1.18, 0), Vector2(0.8, 0.6), "arrimage", 0.055)
+	_ecran(fond, "Arrimage", Vector3(1.03, 1.24, 0), Vector2(0.84, 0.72), "arrimage", 0.05)
+	# Touches à plat sur la console, sous l'écran d'arrimage.
+	var quai: PosteArrimage = PosteArrimage.new()
+	quai.name = "Poste_arrimage"
+	quai.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0.95, 0.88, 0.53))
+	fond.add_child(quai)
+	for touche: Array in [["Accepter", -0.37, "voyant_vert", "OUI"], ["Refuser", -0.12, "voyant_rouge", "NON"],
+			["Moins", 0.13, "jaune", "TAXE -"], ["Plus", 0.38, "jaune", "TAXE +"]]:
+		var bouton: Interactif = a.bouton(quai, touche[0], _pose(touche[1], 0, 0), touche[2])
+		a.texte(bouton, "Legende", touche[3], _pose(0, -0.1, 0.045), 0.045, POCHOIR)
+	a.voyant(quai, Vector3(-0.56, 0, 0))
 	for k: int in 4:
 		_ecran(droite, "Camera_%d" % (k + 1), Vector3(0.12 + 0.88 * (k % 2), 1.68 - 0.6 * floori(k / 2.0), 0),
 			Vector2(0.85, 0.56), "camera", 0.055, k + 1)
@@ -947,7 +958,7 @@ func _bureau() -> Node3D:
 	a.cylindre(r, "Pied_fauteuil", 0.06, 0.45, Vector3(0, 0.225, -4.7), "sombre", false)
 	a.boite(r, "Assise", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.5, -4.7), "couverture")
 	a.boite(r, "Dossier", Vector3(0.55, 0.65, 0.09), Vector3(0, 0.88, -4.42), "couverture")
-	a.cylindre(fond, "Gobelet", 0.04, 0.1, Vector3(0.62, 0.9, 0.58), "faience", false)
+	a.cylindre(fond, "Gobelet", 0.04, 0.1, Vector3(-0.42, 0.9, 0.6), "faience", false)
 	a.boite(fond, "Papiers", Vector3(0.22, 0.02, 0.3), Vector3(-0.65, 0.86, 0.52), "faience", false)
 	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 0.7, 6.0, "neon_chaud", true)
 	_lampe(r, "Lueur_ecrans", Vector3(0, 1.7, -5.0), 0.45, 4.0, VERT)
@@ -1172,6 +1183,10 @@ func _station() -> Node3D:
 	alarme.name = "Alarme"
 	alarme.volume_db = -8.0
 	s.add_child(alarme)
+	var appel: AudioStreamPlayer = AudioStreamPlayer.new()
+	appel.name = "Appel"
+	appel.volume_db = -14.0
+	s.add_child(appel)
 	var voix: VoixStation = VoixStation.new()
 	voix.name = "Voix"
 	s.add_child(voix)

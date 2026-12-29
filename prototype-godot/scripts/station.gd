@@ -6,6 +6,7 @@ var plan: PlanStation
 var simulation: Simulation
 var fuites: Fuites
 var commandes: Commandes
+var arrimage: Arrimage
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
@@ -16,6 +17,7 @@ var _avant_alarme: float = 0.0
 
 @onready var _joueur: Joueur = $Joueur
 @onready var _alarme: AudioStreamPlayer = $Alarme
+@onready var _appel: AudioStreamPlayer = $Appel
 @onready var _voix: VoixStation = $Voix
 @onready var _reglages_alarme: Dictionary = Reglages.charger("res://data/prototype.json")["alarme"]
 @onready var _environnement: Environment = ($Environnement as WorldEnvironment).environment
@@ -47,11 +49,12 @@ func _ready() -> void:
 		(pupitre as PupitreReacteur).relier(simulation)
 	_relier_fuites()
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
+	_relier_arrimage()
 	var noms: Dictionary[String, String] = {}
 	for id: String in plan.pieces:
 		noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, noms, fuites, commandes)
+		(ecran as EcranSuivi).relier(simulation, noms, fuites, commandes, arrimage)
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
 		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
@@ -62,8 +65,36 @@ func _ready() -> void:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
 			if noeud is PosteCommande:
 				(noeud as PosteCommande).relier(commandes, simulation, id)
+			if noeud is PosteArrimage:
+				(noeud as PosteArrimage).relier(arrimage, simulation, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
+
+
+func _relier_arrimage() -> void:
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.randomize()
+	arrimage = Arrimage.new(Reglages.charger("res://data/simulation.json")["arrimage"], simulation, hasard)
+	_appel.stream = Sons.appel()
+	arrimage.appel.connect(func() -> void:
+		_appel.play()
+		_voix.montrer("%s demande à s'arrimer, avec %d client%s. Répondez au bureau." % [
+			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]))
+	arrimage.parti.connect(func(accepte: bool) -> void:
+		if accepte:
+			_voix.montrer("%s repart. Ventes au réfectoire : %d crédits." % [arrimage.vaisseau, int(arrimage.ventes)]))
+	for armoire: Node in find_children("*", "ArmoireFroide", true, false):
+		arrimage.vendu.connect(func(_plat: String) -> void: (armoire as ArmoireFroide).encaisser())
+
+
+## Les clients montent par l'ascenseur et se servent dans l'armoire froide.
+func _clients_peuvent_monter() -> bool:
+	if not ($colonne/Ascenseur as AscenseurVue).logique.en_service:
+		return false
+	for id: String in plan.pieces:
+		if not get_node(id).find_children("*", "ArmoireFroide", true, false).is_empty():
+			return simulation.est_alimente(id)
+	return false
 
 
 func _relier_fuites() -> void:
@@ -103,6 +134,8 @@ func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
 	fuites.avancer(delta)
 	commandes.avancer(delta)
+	arrimage.acces = _clients_peuvent_monter()
+	arrimage.avancer(delta)
 	_sonner(delta)
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))

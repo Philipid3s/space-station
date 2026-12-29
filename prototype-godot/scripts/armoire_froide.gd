@@ -3,7 +3,7 @@ extends Node3D
 ## Armoire réfrigérée : le joueur ouvre ses portes vitrées avec la touche d'interaction. Elles se
 ## referment seules quand il s'éloigne.
 ##
-## Enfants attendus : Commande (Interactif, devant les portes), Devant (Area3D), Porte_gauche et Porte_droite, qui tournent autour de leur bord.
+## Enfants attendus : Commande (Interactif, devant les portes), Son (AudioStreamPlayer3D), Devant (Area3D), Porte_gauche et Porte_droite, qui tournent autour de leur bord.
 
 var _duree: float
 var _angle: float
@@ -12,6 +12,7 @@ var _ouverture: float = 0.0
 var _demandee: bool = false
 
 @onready var _commande: Interactif = $Commande
+@onready var _son: AudioStreamPlayer3D = $Son
 @onready var _devant: Area3D = $Devant
 @onready var _gauche: Node3D = $Porte_gauche
 @onready var _droite: Node3D = $Porte_droite
@@ -36,6 +37,12 @@ func _physics_process(delta: float) -> void:
 	_ouverture = move_toward(_ouverture, 1.0 if _demandee else 0.0, delta / _duree)
 	_gauche.rotation.y = -_ouverture * _angle
 	_droite.rotation.y = _ouverture * _angle
+
+
+## Un client s'est servi et a payé.
+func encaisser() -> void:
+	_son.stream = Sons.caisse()
+	_son.play()
 
 
 func est_ouverte() -> bool:

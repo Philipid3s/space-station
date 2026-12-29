@@ -58,7 +58,19 @@ Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffr
 - Un seul article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
-- Rien ne rapporte encore de crédits : les 100 crédits de départ paient deux livraisons. Les clients arrivent à l'étape 6.
+
+## Vaisseaux et ventes
+
+Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres dans « arrimage ».
+
+- Un vaisseau à la fois demande à s'arrimer. Un son s'entend partout, et le joueur répond au bureau. Sans réponse après 4 heures de la station, soit 2 min 30 réelles, il repart.
+- Accepté, il paie la taxe tout de suite. Refusé, il ne paie rien et repart.
+- Le joueur règle la taxe au bureau, de 0 à 30 crédits. Elle change le nombre de vaisseaux : quatre par jour sans taxe, un de moins tous les 10 crédits.
+- Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Ils se servent seuls dans l'armoire froide, un plat toutes les demi-heures de la station, et paient en se servant.
+- S'il manque un plat, ils l'attendent, jusqu'au départ du vaisseau, 5 heures après son arrivée. Remplir l'armoire à temps sauve la vente. Servis, ils repartent plus tôt.
+- Ils montent par l'ascenseur : s'il est coupé, ou si le réfectoire n'a plus de courant, ils ne prennent rien.
+- Avec la taxe de départ et une armoire toujours pleine, la station gagne environ 85 crédits par jour. Une taxe trop basse ou trop haute rapporte moins.
+- Les clients ne se voient pas encore. Un serveur pourra plus tard remplir l'armoire d'avance et servir à table.
 
 ## Fuites
 
