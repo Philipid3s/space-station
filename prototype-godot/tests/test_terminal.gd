@@ -6,9 +6,11 @@ const NOMS: Dictionary[String, String] = {"b": "Bureau", "c": "Culture", "t": "L
 var _s: Simulation = Simulation.new(_reglages(), {"b": "bureau", "c": "culture", "t": "technique"},
 	{"b": "haut", "c": "haut", "t": "bas"})
 var _commandes: Commandes = Commandes.new(_reglages()["commandes"], _s)
+var _ameliorations: Commandes = Commandes.new(_reglages()["ameliorations"], _s)
 var _arrimage: Arrimage = Arrimage.new(_reglages()["arrimage"], _s, RandomNumberGenerator.new())
 var _fuites: Fuites = Fuites.new(_reglages()["fuites"], _s, {"c": 1}, RandomNumberGenerator.new())
-var _terminal: Terminal = Terminal.new(_s, _commandes, _arrimage, _fuites, NOMS, "b")
+var _journal: Journal = Journal.new()
+var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _arrimage, _fuites, _journal, NOMS, "b")
 
 
 func _reglages() -> Dictionary:
@@ -34,12 +36,12 @@ func _appeler() -> void:
 
 
 func test_les_pages_tournent() -> void:
-	verifier_egal(_terminal.rang(), -1, "la page de la station ne fait qu'informer")
+	verifier_egal(_terminal.rang(), -1, "les messages ne font qu'informer")
 	verifier(not _terminal.valider(), "rien à valider")
 	_terminal.changer_page(-1)
-	verifier_egal(_terminal.page, Terminal.Page.COMMANDES, "avant la première, la dernière")
+	verifier_egal(_terminal.page, Terminal.Page.MODULES, "avant la première, la dernière")
 	_terminal.changer_page(1)
-	verifier_egal(_terminal.page, Terminal.Page.STATION, "et retour")
+	verifier_egal(_terminal.page, Terminal.Page.MESSAGES, "et retour")
 
 
 func test_aucune_valeur_n_est_vide() -> void:
@@ -62,37 +64,74 @@ func test_on_coupe_et_retablit_un_module() -> void:
 	verifier(_terminal.message != "", "et dit pourquoi")
 
 
-func test_on_commande() -> void:
-	_s.reserves["argent"] = 50.0
+func _actions(page: Terminal.Page) -> Array:
+	while _terminal.page != page:
+		_terminal.changer_page(1)
+	return _terminal.lignes().map(func(l: Dictionary) -> String: return l["action"]).filter(
+		func(action: String) -> bool: return action != "")
+
+
+func test_chaque_page_a_son_role() -> void:
+	verifier_egal(_actions(Terminal.Page.COMMANDES), ["commander:eau"], "les ressources")
+	verifier_egal(_actions(Terminal.Page.AMELIORATIONS), ["ameliorer:recycleur"], "les machines, à part")
+	verifier_egal(_actions(Terminal.Page.ADMINISTRATION), ["regler:taxe", "regler:pate", "regler:jus"], "la taxe et les prix")
+	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "sans vaisseau, rien à décider")
+	_appeler()
+	verifier_egal(_actions(Terminal.Page.ARRIMAGE), ["accepter", "refuser"], "oui ou non, rien d'autre")
+
+
+func test_on_commande_et_on_ameliore_en_meme_temps() -> void:
+	_s.reserves["argent"] = 100.0
 	_choisir(Terminal.Page.COMMANDES, "commander:eau")
 	verifier(_terminal.valider(), "payée")
-	verifier_egal(_s.reserves["argent"], 10.0, "40 crédits")
+	verifier_egal(_s.reserves["argent"], 60.0, "40 crédits")
 	verifier(not _terminal.valider(), "une seule livraison à la fois")
 	verifier(_terminal.message.contains("livraison"), "raison donnée")
+	_choisir(Terminal.Page.AMELIORATIONS, "ameliorer:recycleur")
+	verifier(_terminal.valider(), "une livraison d'eau ne bloque pas une amélioration")
+	verifier_egal(_s.reserves["argent"], 15.0, "45 crédits")
+	verifier_egal(_ameliorations.article, "recycleur", "en route")
 
 
 func test_on_repond_a_un_vaisseau() -> void:
-	_choisir(Terminal.Page.ARRIMAGE, "monter")
+	verifier_egal(_terminal.a_signaler(Terminal.Page.ARRIMAGE), "", "personne")
 	_appeler()
-	verifier_egal(_action(), "monter", "un appel ne change pas la ligne choisie")
+	verifier_egal(_terminal.a_signaler(Terminal.Page.ARRIMAGE), "!", "la page appelle le joueur")
 	var argent: float = _s.reserves["argent"]
 	_choisir(Terminal.Page.ARRIMAGE, "accepter")
 	verifier(_terminal.valider(), "autorisé")
 	verifier_egal(_s.reserves["argent"], argent + _arrimage.taxe_due, "la taxe est payée")
-	verifier(_terminal.lignes().all(func(l: Dictionary) -> bool: return l["action"] != "accepter"), "plus rien à autoriser")
+	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "plus rien à autoriser")
 
 
-func test_la_taxe_s_arrete_au_maximum() -> void:
-	_choisir(Terminal.Page.ARRIMAGE, "monter")
-	while _terminal.valider():
-		pass
-	verifier_egal(_arrimage.taxe, float(_reglages()["arrimage"]["taxe"]["maximum"]), "au maximum")
-	verifier(_terminal.message != "", "le terminal le dit")
+func test_on_regle_la_taxe() -> void:
+	_choisir(Terminal.Page.ADMINISTRATION, "regler:taxe")
+	_terminal.valider()
+	verifier(_terminal.en_reglage, "la valeur se règle")
+	_terminal.changer_page(1)
+	verifier_egal(_arrimage.taxe, 15.0, "la droite monte la taxe")
+	verifier_egal(_terminal.page, Terminal.Page.ADMINISTRATION, "sans changer de page")
+	_terminal.choisir(1)
+	verifier_egal(_arrimage.taxe, 10.0, "le bas la baisse")
+	for i: int in 9:
+		_terminal.changer_page(1)
+	verifier_egal(_arrimage.taxe, float(_reglages()["arrimage"]["taxe"]["maximum"]), "jusqu'au maximum")
+	verifier_egal(_terminal.message, "Pas plus loin", "le terminal le dit")
+	_terminal.valider()
+	verifier(not _terminal.en_reglage, "enregistré")
 
 
-func test_la_station_montre_ses_alertes() -> void:
+func test_on_regle_les_prix() -> void:
+	_choisir(Terminal.Page.ADMINISTRATION, "regler:jus")
+	_terminal.valider()
+	_terminal.changer_page(1)
+	verifier_egal(_arrimage.prix["jus"], 6.0, "le jus augmente")
+	verifier_egal(_arrimage.prix["pate"], 4.0, "pas la pâte")
+	_terminal.quitter()
+	verifier(not _terminal.en_reglage and _arrimage.prix["jus"] == 6.0, "se lever garde la valeur")
+
+
+func test_le_terminal_montre_les_alertes() -> void:
 	_s.couper_reacteur()
 	_fuites.declencher("c")
-	var alertes: Array = _terminal.lignes().filter(func(l: Dictionary) -> bool: return l["titre"] == "ALERTE")
-	verifier_egal(alertes.map(func(l: Dictionary) -> String: return l["valeur"]), ["Fuite : Culture", "Réacteur arrêté"],
-		"la fuite puis le réacteur")
+	verifier_egal(_terminal.alertes(), PackedStringArray(["Fuite : Culture", "Réacteur arrêté"]), "la fuite puis le réacteur")

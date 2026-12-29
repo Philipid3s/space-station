@@ -6,12 +6,18 @@ var plan: PlanStation
 var simulation: Simulation
 var fuites: Fuites
 var commandes: Commandes
+## Machines à améliorer : mêmes règles que les commandes, mais à part.
+var ameliorations: Commandes
+var journal: Journal = Journal.new()
 var arrimage: Arrimage
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
 var _portails: Dictionary[PortailVue, String] = {}
+var _noms: Dictionary[String, String] = {}
 var _reglages: Dictionary
+## Caméras de sécurité posées dans la station.
+var _cameras: int = 0
 ## Secondes avant de répéter l'alarme.
 var _avant_alarme: float = 0.0
 
@@ -49,23 +55,23 @@ func _ready() -> void:
 		(pupitre as PupitreReacteur).relier(simulation)
 	_relier_fuites()
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
+	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
+	journal.ajouter("%s : bienvenue à bord." % commandes.fournisseur())
 	_relier_arrimage()
-	var noms: Dictionary[String, String] = {}
 	for id: String in plan.pieces:
-		noms[id] = plan.pieces[id]["nom"]
+		_noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, noms, fuites, commandes, arrimage)
+		(ecran as EcranSuivi).relier(simulation, _noms, fuites, commandes, arrimage)
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
 		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
-		(tableau as TableauElectrique).relier(simulation, noms)
+		(tableau as TableauElectrique).relier(simulation, _noms)
 	for vanne: Node in find_children("*", "VanneEau", true, false):
 		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
 			if noeud is TerminalVue:
-				(noeud as TerminalVue).relier(Terminal.new(simulation, commandes, arrimage, fuites, noms, id),
-					simulation, arrimage, commandes, id)
+				_relier_terminal(noeud as TerminalVue, id)
 			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
@@ -73,6 +79,28 @@ func _ready() -> void:
 			for bac: Node in get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false):
 				if floori(float((bac as BacVue).numero) / EcranSuivi.CUVES_PAR_ECRAN) == (ecran as EcranSuivi).numero - 1:
 					(ecran as EcranSuivi).bacs.append(bac as BacVue)
+	_relier_cameras()
+
+
+func _relier_terminal(terminal: TerminalVue, piece: String) -> void:
+	terminal.relier(Terminal.new(simulation, commandes, ameliorations, arrimage, fuites, journal, _noms, piece),
+		simulation, piece)
+	for vendeur: Commandes in [commandes, ameliorations]:
+		vendeur.livree.connect(func(article: String) -> void:
+			terminal.prevenir()
+			journal.ajouter("Livré : " + vendeur.designation(article)))
+
+
+## Chaque écran de surveillance du bureau montre une caméra, dans l'ordre des pièces.
+func _relier_cameras() -> void:
+	var ecrans: Array[Node] = find_children("*", "EcranCamera", true, false)
+	for id: String in plan.pieces:
+		for camera: Node in get_node(id).find_children("*", "CameraSecurite", true, false):
+			for ecran: Node in ecrans:
+				if (ecran as EcranCamera).numero == _cameras + 1:
+					(ecran as EcranCamera).relier(simulation, camera as CameraSecurite, id, _noms[id],
+						get_path_to(ecran).get_name(0), _joueur)
+			_cameras += 1
 
 
 func _relier_arrimage() -> void:
@@ -85,12 +113,15 @@ func _relier_arrimage() -> void:
 		var message: String = "%s demande à s'arrimer, avec %d client%s. Répondez au terminal du bureau." % [
 			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]
 		_voix.montrer(message)
+		journal.ajouter("%s demande à s'arrimer" % arrimage.vaisseau)
 		# La voix parle une fois le carillon fini.
 		await get_tree().create_timer(_appel.stream.get_length(), false).timeout
 		if arrimage.etat == Arrimage.Etat.APPEL:
 			_voix.annoncer("vaisseau", message))
 	arrimage.parti.connect(func(accepte: bool) -> void:
 		_voix.annuler("vaisseau")
+		journal.ajouter(("%s repart, ventes : %d cr" % [arrimage.vaisseau, int(arrimage.ventes)]) if accepte
+			else "%s repart sans s'arrimer" % arrimage.vaisseau)
 		if accepte:
 			_voix.montrer("%s repart. Ventes au réfectoire : %d crédits." % [arrimage.vaisseau, int(arrimage.ventes)]))
 	for armoire: Node in find_children("*", "ArmoireFroide", true, false):
@@ -144,8 +175,10 @@ func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
 	fuites.avancer(delta)
 	commandes.avancer(delta)
+	ameliorations.avancer(delta)
 	arrimage.acces = _clients_peuvent_monter()
 	arrimage.avancer(delta)
+	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
 	_sonner(delta)
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))

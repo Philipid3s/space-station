@@ -56,9 +56,15 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`.
 
-- Toute la gestion se fait là. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre.
-- Quatre pages : l'état de la station et ses alertes, les modules à couper ou rétablir, l'arrimage, les commandes.
-- La ligne choisie suit son action : si un vaisseau appelle pendant que le joueur règle la taxe, il ne valide pas autre chose par erreur.
+- C'est le seul écran sur lequel on agit. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules, arrimage, alertes et quatre caméras.
+- Six pages, une par sujet :
+  - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
+  - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
+  - Commandes : les ressources.
+  - Améliorations : les machines. Une livraison d'eau n'empêche pas une amélioration.
+  - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
+  - Modules : couper ou rétablir leur courant.
+- La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
 - Le réacteur, les vannes et les disjoncteurs d'étage restent des commandes sur place.
@@ -68,7 +74,8 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`.
 Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
 
 - Le joueur commande au terminal de son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
-- Deux articles pour l'instant : 100 litres d'eau propre pour 40 crédits, et le niveau suivant de la machine de recyclage. D'autres s'ajoutent dans « articles ».
+- Un article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
+- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant de la machine de recyclage, posé 12 heures plus tard.
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
 
@@ -80,6 +87,7 @@ Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres
 - Accepté, il paie tout de suite la taxe affichée quand il a fait sa demande. La changer ensuite ne vaut que pour les vaisseaux suivants. Refusé, il ne paie rien et repart.
 - Le joueur règle la taxe au terminal, de 0 à 30 crédits. Elle change le nombre de vaisseaux : quatre par jour sans taxe, un de moins tous les 10 crédits.
 - Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Ils se servent seuls dans l'armoire froide, un plat toutes les demi-heures de la station, et paient en se servant.
+- Le joueur choisit le prix de chaque produit, de 1 à 10 crédits. Au prix normal ou en dessous, tous les clients achètent ; chaque crédit de plus en fait renoncer 15 %. Comme la taxe, un nouveau prix ne vaut que pour les vaisseaux qui appellent ensuite.
 - S'il manque un plat, ils l'attendent, jusqu'au départ du vaisseau, 5 heures après son arrivée. Remplir l'armoire à temps sauve la vente. Servis, ils repartent plus tôt.
 - Ils montent par l'ascenseur : s'il est coupé, ou si le réfectoire n'a plus de courant, ils ne prennent rien.
 - Avec la taxe de départ et une armoire toujours pleine, la station gagne environ 85 crédits par jour. Une taxe trop basse ou trop haute rapporte moins.

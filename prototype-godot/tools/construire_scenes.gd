@@ -436,6 +436,7 @@ func _culture() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
 	a.secours(r, Vector3(0, 3.0, -4.1))
+	_camera_securite(r)
 	return r
 
 
@@ -499,6 +500,7 @@ func _cuisine() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -9.9), CHAUD, 1.0, 6.5, "neon_chaud")
 	a.secours(r, Vector3(0.5, 3.0, -5.0), 7.0)
 	a.secours(r, Vector3(0.5, 3.0, -9.0), 6.0)
+	_camera_securite(r)
 	return r
 
 
@@ -723,6 +725,7 @@ func _technique() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	a.secours(r, Vector3(0, 3.0, -4.0))
+	_camera_securite(r)
 	return r
 
 
@@ -932,15 +935,17 @@ func _bureau() -> Node3D:
 	for appui: Node3D in [gauche, fond, droite]:
 		a.boite(appui, "Console", Vector3(2.9, 0.85, 0.7), Vector3(0, 0.425, 0.35), "machine")
 		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
-	_ecran(gauche, "Ressources", Vector3(-0.5, 1.33, 0), Vector2(1.35, 0.9), "ressources", 0.062)
-	_ecran(gauche, "Reacteur", Vector3(0.75, 1.23, 0), Vector2(0.95, 0.7), "reacteur", 0.055)
-	_terminal(fond, Vector3(0, 1.48, 0), Vector2(1.2, 1.2))
-	_ecran(fond, "Alertes", Vector3(-1.05, 1.18, 0), Vector2(0.8, 0.6), "alertes", 0.055)
-	_ecran(fond, "Arrimage", Vector3(1.03, 1.24, 0), Vector2(0.84, 0.72), "arrimage", 0.05)
+	# Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
+	_terminal(fond, Vector3(0, 1.5, 0), Vector2(1.4, 1.1))
+	_jauge(fond, "Courant", Vector3(-1.07, 1.78, 0), "courant")
+	_jauge(fond, "Eau_propre", Vector3(-1.07, 1.22, 0), "eau_propre")
+	_jauge(fond, "Oxygene", Vector3(1.07, 1.78, 0), "oxygene")
+	_ecran(fond, "Alertes", Vector3(1.07, 1.22, 0), Vector2(0.68, 0.5), "alertes", 0.055)
+	_ecran(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources", 0.055)
+	_ecran(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules", 0.045)
+	_ecran(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage", 0.055)
 	for k: int in 4:
-		_ecran(droite, "Camera_%d" % (k + 1), Vector3(0.12 + 0.88 * (k % 2), 1.68 - 0.6 * floori(k / 2.0), 0),
-			Vector2(0.85, 0.56), "camera", 0.055, k + 1)
-	_ecran(droite, "Commandes", Vector3(-0.9, 1.33, 0), Vector2(1.0, 0.75), "commandes", 0.06)
+		_ecran_camera(droite, k + 1, Vector3(-0.65 + 1.3 * (k % 2), 2.0 - 0.8 * floori(k / 2.0), 0))
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.
@@ -963,21 +968,16 @@ func _terminal(mur: Node3D, centre: Vector3, taille: Vector2) -> void:
 	t.position = centre
 	mur.add_child(t)
 	_cadre(t, taille, "jaune")
-	var bord: float = taille.x / 2.0 - 0.1
-	var haut: float = taille.y / 2.0 - 0.09
-	for ligne: Array in [["Pages", -bord, haut, 0.036], ["Curseur", -bord, haut - 0.1, 0.045],
-			["Titres", -bord + 0.05, haut - 0.1, 0.045], ["Valeurs", bord, haut - 0.1, 0.045],
-			["Message", -bord, 0.17 - haut, 0.038], ["Aide", -bord, 0.08 - haut, 0.03]]:
-		var label: Label3D = a.texte(t, ligne[0], ">" if ligne[0] == "Curseur" else "", _pose(ligne[1], ligne[2], Z_IMAGE), ligne[3], VERT)
-		label.shaded = false
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if ligne[0] == "Valeurs" else HORIZONTAL_ALIGNMENT_LEFT
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var os: EcranOs = EcranOs.new()
+	os.name = "Os"
+	_vue(t, Vector2i(EcranOs.TAILLE), os).disable_3d = true
+	_verre(t, taille - Vector2(0.1, 0.1), {"lueur": VERT, "balayage": 200.0})
 	var zone: BoxShape3D = BoxShape3D.new()
 	zone.size = Vector3(taille.x, taille.y, 0.1)
 	a.commande(t, "Commande", _pose(0, 0, 0.05), zone)
 	var assise: Marker3D = Marker3D.new()
 	assise.name = "Assise"
-	assise.position = Vector3(0, 0, 0.98)
+	assise.position = Vector3(0, 0, 1.05)
 	t.add_child(assise)
 	a.son(t, "Son", Vector3(0, 0, 0.1), -10.0)
 
@@ -1000,6 +1000,80 @@ func _ecran(parent: Node3D, nom: String, centre: Vector3, taille: Vector2, sujet
 		label.horizontal_alignment = cote[2]
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	return e
+
+
+## Image d'un écran, hors de la scène, avec ce qu'elle montre.
+func _vue(ecran: Node3D, taille: Vector2i, contenu: Node) -> SubViewport:
+	var vue: SubViewport = SubViewport.new()
+	vue.name = "Vue"
+	vue.size = taille
+	vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	ecran.add_child(vue)
+	vue.add_child(contenu)
+	return vue
+
+
+## Verre bombé d'un écran, qui montre sa « Vue ». Les réglages sont ceux de shaders/ecran_crt.gdshader.
+func _verre(ecran: Node3D, taille: Vector2, reglages: Dictionary) -> void:
+	var matiere: ShaderMaterial = ShaderMaterial.new()
+	matiere.shader = load("res://shaders/ecran_crt.gdshader")
+	for nom: String in reglages:
+		matiere.set_shader_parameter(nom, reglages[nom])
+	var image: MeshInstance3D = MeshInstance3D.new()
+	image.name = "Image"
+	var forme: QuadMesh = QuadMesh.new()
+	forme.size = taille
+	image.mesh = forme
+	image.material_override = matiere
+	image.position = Vector3(0, 0, Z_IMAGE)
+	ecran.add_child(image)
+
+
+## Petit écran de suivi avec une barre qui se remplit.
+func _jauge(parent: Node3D, nom: String, centre: Vector3, sujet: String) -> void:
+	var e: EcranSuivi = _ecran(parent, nom, centre, Vector2(0.68, 0.5), sujet, 0.055)
+	for barre: Array in [["Jauge", "voyant_vert", 0.0], ["Jauge_rouge", "voyant_rouge", 0.004]]:
+		var origine: Node3D = _racine(barre[0])
+		origine.position = Vector3(-0.24, -0.12, Z_IMAGE + barre[2])
+		e.add_child(origine)
+		_atelier.boite(origine, "Barre", Vector3(0.48, 0.08, 0.002), Vector3(0.24, 0, 0), barre[1], false)
+
+
+## Écran de surveillance : l'image en direct d'une caméra de la station.
+func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
+	var e: EcranCamera = EcranCamera.new()
+	e.name = "Camera_%d" % numero
+	e.numero = numero
+	e.position = centre
+	parent.add_child(e)
+	_cadre(e, Vector2(1.2, 0.75), "machine")
+	# Une caméra éclaircit l'image, et ne montre ni brouillard ni halo.
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.WHITE
+	env.ambient_light_energy = 0.45
+	var oeil: Camera3D = Camera3D.new()
+	oeil.name = "Oeil"
+	oeil.environment = env
+	oeil.fov = 70.0
+	oeil.far = 40.0
+	_vue(e, Vector2i(440, 260), oeil)
+	_verre(e, Vector2(1.1, 0.65), {"lueur": Color(0.75, 1.0, 0.85), "balayage": 90.0, "monochrome": 0.85})
+	var nom: Label3D = _atelier.texte(e, "Nom", "", _pose(-0.5, 0.27, Z_IMAGE + 0.004), 0.05, VERT)
+	nom.shaded = false
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	nom.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+
+## Caméra de sécurité au-dessus de l'entrée d'un module, tournée vers le fond.
+func _camera_securite(r: Node3D) -> void:
+	var camera: CameraSecurite = CameraSecurite.new()
+	camera.name = "Camera_securite"
+	camera.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-22.0)), Vector3(0, 2.8, -0.55))
+	r.add_child(camera)
+	_atelier.boite(camera, "Boitier", Vector3(0.12, 0.1, 0.22), Vector3(0, 0, 0.16), "sombre", false)
 
 
 ## Vitre et cadre d'un écran encastré.
@@ -1093,6 +1167,7 @@ func _baie() -> Node3D:
 	a.neon(r, Vector3(0, 2.9, -7.4), Color(1.0, 0.4, 0.25), 0.9, 3.5, "neon_chaud")
 	a.secours(r, Vector3(1.6, 3.0, -3.6))
 	a.secours(r, Vector3(0.9, 3.0, -7.4), 4.0)
+	_camera_securite(r)
 	return r
 
 
@@ -1188,22 +1263,7 @@ func _menu() -> Menu:
 func _station() -> Node3D:
 	var s: Station = Station.new()
 	s.name = "Station"
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color.BLACK
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.65, 0.7)
-	env.ambient_light_energy = 0.12
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.ssao_enabled = true
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.02
-	var monde: WorldEnvironment = WorldEnvironment.new()
-	monde.name = "Environnement"
-	monde.environment = env
-	s.add_child(monde)
+	s.add_child(_environnement())
 	var alarme: AudioStreamPlayer = AudioStreamPlayer.new()
 	alarme.name = "Alarme"
 	alarme.volume_db = -8.0
@@ -1232,3 +1292,22 @@ func _station() -> Node3D:
 	joueur.position = Vector3(0, float(_modules["colonne"]["niveaux"]["haut"]) + 0.05, -1.9)
 	s.add_child(joueur)
 	return s
+
+
+func _environnement() -> WorldEnvironment:
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.65, 0.7)
+	env.ambient_light_energy = 0.12
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ssao_enabled = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.02
+	var monde: WorldEnvironment = WorldEnvironment.new()
+	monde.name = "Environnement"
+	monde.environment = env
+	return monde

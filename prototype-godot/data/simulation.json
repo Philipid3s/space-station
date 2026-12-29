@@ -70,16 +70,23 @@
 		"litres_pour_demarrer": 5.0
 	},
 	"commandes": {
-		"_note": "Passées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « fournisseur » : la compagnie qui approvisionne la station.",
+		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « fournisseur » : la compagnie qui approvisionne la station.",
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
-			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 },
+			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 }
+		}
+	},
+	"ameliorations": {
+		"_note": "Machines améliorées depuis le bureau, à part des commandes. Délai d'installation en heures de la station. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau.",
+		"fournisseur": "Kessler-Moriyama",
+		"delai": 12.0,
+		"articles": {
 			"recycleur": { "nom": "Recycleur", "ameliore": "filtration" }
 		}
 	},
 	"arrimage": {
-		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix ». « delai_service » : temps entre deux clients à l'armoire.",
+		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix », au prix normal. « prix_reglage » : bornes du prix que le joueur choisit, et part des clients qui renoncent pour chaque crédit au-dessus du prix normal. « delai_service » : temps entre deux clients à l'armoire.",
 		"taxe": { "depart": 10.0, "pas": 5.0, "minimum": 0.0, "maximum": 30.0 },
 		"vaisseaux_par_jour": 4.0,
 		"vaisseaux_perdus_par_credit": 0.1,
@@ -90,6 +97,7 @@
 		"clients_min": 1,
 		"clients_max": 3,
 		"prix": { "pate": 4.0, "jus": 5.0 },
+		"prix_reglage": { "pas": 1.0, "minimum": 1.0, "maximum": 10.0, "refus_par_credit": 0.15 },
 		"noms": ["Kalypso", "Brise-Lame", "Orphée", "Vieux Jules", "Corvus", "Tamarin", "Luciole", "Sirocco", "Mistral", "Anémone"]
 	},
 	"modules": {

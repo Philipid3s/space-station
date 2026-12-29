@@ -1,22 +1,28 @@
 class_name Terminal
 extends RefCounted
 ## Contenu du terminal du bureau, sans affichage : ses pages, la ligne choisie et ce que chaque ligne
-## fait. Expliqué dans tests/simulation.md. L'écran et le clavier sont dans TerminalVue.
+## fait. Expliqué dans tests/simulation.md. L'image est dans EcranOs, le clavier dans TerminalVue.
 
-enum Page { STATION, MODULES, ARRIMAGE, COMMANDES }
+enum Page { MESSAGES, ARRIMAGE, COMMANDES, AMELIORATIONS, ADMINISTRATION, MODULES }
 
-const TITRES: Array[String] = ["STATION", "MODULES", "ARRIMAGE", "COMMANDES"]
+const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "AMÉLIORATIONS", "ADMINISTRATION", "MODULES"]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable",
 	"oxygene": "Oxygène bas", "eau": "Eau basse"}
+## États d'un module sans courant.
+const PANNES: Array[String] = ["COUPÉ", "ÉTEINT"]
 
-var page: Page = Page.STATION
+var page: Page = Page.MESSAGES
 ## Réponse de la station à la dernière action.
 var message: String = ""
+## Vrai pendant qu'on règle la valeur de la ligne choisie : les touches de déplacement la changent.
+var en_reglage: bool = false
+var journal: Journal
 
 var _simulation: Simulation
 var _commandes: Commandes
+var _ameliorations: Commandes
 var _arrimage: Arrimage
 var _fuites: Fuites
 var _noms: Dictionary[String, String]
@@ -26,27 +32,32 @@ var _piece: String
 var _choix: String = ""
 
 
-func _init(simulation: Simulation, commandes: Commandes, arrimage: Arrimage, fuites: Fuites,
-		noms: Dictionary[String, String], piece: String) -> void:
+func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commandes, arrimage: Arrimage,
+		fuites: Fuites, notes: Journal, noms: Dictionary[String, String], piece: String) -> void:
 	_simulation = simulation
 	_commandes = commandes
+	_ameliorations = ameliorations
 	_arrimage = arrimage
 	_fuites = fuites
+	journal = notes
 	_noms = noms
 	_piece = piece
 
 
 ## Lignes de la page : « titre », « valeur », et « action », vide si la ligne ne fait qu'informer.
-## Une valeur n'est jamais vide : Label3D avale les lignes blanches, et les suivantes se décaleraient.
 func lignes() -> Array[Dictionary]:
 	match page:
-		Page.MODULES:
-			return _modules()
 		Page.ARRIMAGE:
 			return _quai()
 		Page.COMMANDES:
-			return _articles()
-	return _resume()
+			return _articles(_commandes, "Livraison", "commander:")
+		Page.AMELIORATIONS:
+			return _articles(_ameliorations, "Installation", "ameliorer:")
+		Page.ADMINISTRATION:
+			return _reglages()
+		Page.MODULES:
+			return _modules()
+	return _messages()
 
 
 ## Rang de la ligne choisie, ou -1 si la page ne propose rien.
@@ -65,15 +76,21 @@ func rang() -> int:
 	return premier
 
 
-## Passe à la page suivante (1) ou précédente (-1).
+## Passe à la page suivante (1) ou précédente (-1). Pendant un réglage, monte ou baisse la valeur.
 func changer_page(sens: int) -> void:
+	if en_reglage:
+		_ajuster(sens)
+		return
 	page = posmod(page + sens, TITRES.size()) as Page
 	_choix = ""
 	message = ""
 
 
-## Passe à l'action suivante (1) ou précédente (-1).
+## Passe à l'action suivante (1) ou précédente (-1). Pendant un réglage, vers le haut monte la valeur.
 func choisir(sens: int) -> void:
+	if en_reglage:
+		_ajuster(-sens)
+		return
 	var actuel: int = rang()
 	if actuel < 0:
 		return
@@ -99,22 +116,67 @@ func valider() -> bool:
 			return _repondre(_arrimage.accepter(), "%s autorisé, %d crédits reçus" % [_arrimage.vaisseau, taxe])
 		"refuser":
 			return _repondre(_arrimage.refuser(), "%s refusé" % _arrimage.vaisseau)
-		"monter", "baisser":
-			var sens: float = 1.0 if _choix == "monter" else -1.0
-			var possible: bool = _arrimage.peut_changer_taxe(sens)
-			_arrimage.changer_taxe(sens)
-			return _repondre(possible, "Taxe des prochains vaisseaux : %d crédits" % int(_arrimage.taxe),
-				"La taxe ne peut pas aller plus loin")
+		"regler":
+			en_reglage = not en_reglage
+			return _repondre(true, "Changez la valeur, puis validez" if en_reglage
+				else "Enregistré, pour les prochains vaisseaux")
 		"commander":
-			var prix: int = int(_commandes.prix(cible))
-			var refus: String = _refus(cible)
-			return _repondre(_commandes.passer(cible), "Commande payée, %d crédits" % prix, refus)
+			return _acheter(_commandes, cible)
+		"ameliorer":
+			return _acheter(_ameliorations, cible)
 	return false
+
+
+## Le joueur quitte l'écran : la valeur en cours de réglage est gardée.
+func quitter() -> void:
+	en_reglage = false
+	message = ""
+
+
+func credits() -> int:
+	return floori(_simulation.reserves["argent"])
+
+
+func alertes() -> PackedStringArray:
+	return alertes_en_cours(_simulation, _fuites, _noms)
+
+
+## Ce qui attend le joueur dans une page : un nombre de messages, « ! », ou texte vide.
+func a_signaler(autre: Page) -> String:
+	if autre == Page.MESSAGES and journal.non_lus > 0:
+		return str(mini(journal.non_lus, 9))
+	return "!" if autre == Page.ARRIMAGE and _arrimage.etat == Arrimage.Etat.APPEL else ""
+
+
+## Ce qui ne va pas dans la station, en toutes lettres.
+static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String]) -> PackedStringArray:
+	var liste: PackedStringArray = []
+	if fuites.piece != "":
+		liste.append("Fuite : " + noms[fuites.piece])
+	for alerte: String in Annonces.alertes(simulation):
+		liste.append(ALERTES[alerte])
+	return liste
 
 
 func _repondre(fait: bool, reussite: String, refus: String = "") -> bool:
 	message = reussite if fait else refus
 	return fait
+
+
+func _acheter(vendeur: Commandes, article: String) -> bool:
+	var prix: int = int(vendeur.prix(article))
+	var refus: String = _refus(vendeur, article)
+	return _repondre(vendeur.passer(article), "Payé, %d crédits" % prix, refus)
+
+
+func _ajuster(sens: int) -> void:
+	var cible: String = _choix.get_slice(":", 1)
+	var fait: bool = _arrimage.peut_changer_taxe(sens)
+	if cible == "taxe":
+		_arrimage.changer_taxe(sens)
+	else:
+		fait = _arrimage.changer_prix(cible, sens)
+	_repondre(fait, "Changez la valeur, puis validez", "Pas plus loin")
 
 
 func _basculer(id: String) -> bool:
@@ -132,32 +194,12 @@ static func _ligne(titre: String, valeur: String, action: String = "") -> Dictio
 	return {"titre": titre, "valeur": valeur, "action": action}
 
 
-func _resume() -> Array[Dictionary]:
-	var pieces: Array[String] = _simulation.pieces()
-	var eteintes: int = pieces.filter(func(id: String) -> bool: return not _simulation.est_alimente(id)).size()
-	var liste: Array[Dictionary] = [
-		_ligne("Crédits", "%d" % floori(_simulation.reserves["argent"])),
-		_ligne("Courant", "%.0f / %.0f kW" % [_simulation.demande(), _simulation.production]),
-		_ligne("Modules éteints", "%d sur %d" % [eteintes, pieces.size()]),
-		_ligne("Eau propre", "%d L" % floori(_simulation.reserves["eau_propre"])),
-		_ligne("Air restant", "%d h" % floori(_simulation.heures_d_air())),
-		_ligne("Vaisseau", _etat_quai()),
-		_ligne("Livraison", _livraison())]
-	var alertes: PackedStringArray = alertes_en_cours(_simulation, _fuites, _noms)
-	for alerte: String in alertes:
-		liste.append(_ligne("ALERTE", alerte))
-	if alertes.is_empty():
-		liste.append(_ligne("Alertes", "aucune"))
-	return liste
-
-
-## Ce qui ne va pas dans la station, en toutes lettres.
-static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String]) -> PackedStringArray:
-	var liste: PackedStringArray = []
-	if fuites.piece != "":
-		liste.append("Fuite : " + noms[fuites.piece])
-	for alerte: String in Annonces.alertes(simulation):
-		liste.append(ALERTES[alerte])
+func _messages() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for note: Dictionary in journal.messages:
+		liste.append(_ligne(note["texte"], note["date"]))
+	if liste.is_empty():
+		liste.append(_ligne("Aucun message", "-"))
 	return liste
 
 
@@ -171,56 +213,58 @@ func _modules() -> Array[Dictionary]:
 	return liste
 
 
-func _etat_quai() -> String:
+## Page d'arrimage : on n'y fait qu'autoriser ou refuser.
+func _quai() -> Array[Dictionary]:
 	match _arrimage.etat:
 		Arrimage.Etat.APPEL:
-			return "%s appelle" % _arrimage.vaisseau
+			return [_ligne("Vaisseau", "%s appelle" % _arrimage.vaisseau),
+				_ligne("Clients", "%d" % _arrimage.clients),
+				_ligne("Taxe à payer", "%d cr" % int(_arrimage.taxe_due)),
+				_ligne("Repart sans réponse", "dans %d h" % ceili(_arrimage.attente)),
+				_ligne("Autoriser l'arrimage", "OUI", "accepter"),
+				_ligne("Refuser l'arrimage", "NON", "refuser")]
 		Arrimage.Etat.A_QUAI:
-			return "%s à quai" % _arrimage.vaisseau
-	return "aucun"
+			return [_ligne("Vaisseau", "%s à quai" % _arrimage.vaisseau),
+				_ligne("Clients", "%d" % _arrimage.clients),
+				_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
+				_ligne("Départ", "dans %d h" % ceili(_arrimage.attente))]
+	return [_ligne("Vaisseau", "aucune demande")]
 
 
-func _quai() -> Array[Dictionary]:
-	var liste: Array[Dictionary] = [_ligne("Vaisseau", _etat_quai())]
-	if _arrimage.etat == Arrimage.Etat.APPEL:
-		liste.append(_ligne("Clients", "%d" % _arrimage.clients))
-		liste.append(_ligne("Repart sans réponse", "dans %d h" % ceili(_arrimage.attente)))
-		liste.append(_ligne("Autoriser", "taxe %d cr" % int(_arrimage.taxe_due), "accepter"))
-		liste.append(_ligne("Refuser", "sans taxe", "refuser"))
-	else:
-		if _arrimage.etat == Arrimage.Etat.A_QUAI:
-			liste.append(_ligne("Clients", "%d" % _arrimage.clients))
-			liste.append(_ligne("Départ", "dans %d h" % ceili(_arrimage.attente)))
-		liste.append(_ligne("Ventes", "%d cr" % int(_arrimage.ventes)))
-	liste.append(_ligne("Taxe des prochains", "%d cr" % int(_arrimage.taxe)))
-	liste.append(_ligne("Monter la taxe", "+ %d cr" % int(_arrimage.pas_de_taxe()), "monter"))
-	liste.append(_ligne("Baisser la taxe", "- %d cr" % int(_arrimage.pas_de_taxe()), "baisser"))
-	return liste
-
-
-func _livraison() -> String:
-	if _commandes.article == "":
-		return "aucune"
-	return "dans %d h" % ceili(_commandes.attente) if _commandes.attente > 0.0 else "à quai"
-
-
-func _articles() -> Array[Dictionary]:
+## Ce que la station fait payer : la taxe, et le prix de chaque produit.
+func _reglages() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = [
-		_ligne("Fournisseur", _commandes.fournisseur()),
-		_ligne("Crédits", "%d" % floori(_simulation.reserves["argent"])),
-		_ligne("Livraison", _livraison())]
-	for nom: String in _commandes.articles():
-		var prix: String = "au maximum" if _commandes.manque(nom) == "maximum" else "%d cr" % int(_commandes.prix(nom))
-		liste.append(_ligne(_commandes.designation(nom), prix, "commander:" + nom))
+		_ligne("Taxe d'arrimage", "%d cr" % int(_arrimage.taxe), "regler:taxe"),
+		_ligne("   Vaisseaux attendus", "%s par jour" % ("%.1f" % _arrimage.frequence()).replace(".", ","))]
+	for plat: String in _arrimage.prix:
+		liste.append(_ligne("Prix : %s" % _simulation.description(plat)["nom"], "%d cr" % int(_arrimage.prix[plat]), "regler:" + plat))
+		liste.append(_ligne("   Clients qui en achètent", "%d %%" % roundi(_arrimage.preneurs(_arrimage.prix, plat) * 100.0)))
 	return liste
 
 
-func _refus(article: String) -> String:
-	match _commandes.manque(article):
+func _articles(vendeur: Commandes, attendue: String, action: String) -> Array[Dictionary]:
+	var arrivee: String = "aucune"
+	if vendeur.article != "":
+		arrivee = "dans %d h" % ceili(vendeur.attente) if vendeur.attente > 0.0 else "à quai"
+	var liste: Array[Dictionary] = [
+		_ligne("Fournisseur", vendeur.fournisseur()),
+		_ligne(attendue + " en cours", arrivee)]
+	for nom: String in vendeur.articles():
+		var machine: String = vendeur.fiche(nom).get("ameliore", "")
+		if machine != "":
+			liste.append(_ligne("%s, en place" % vendeur.fiche(nom)["nom"],
+				"%d %%" % roundi(_simulation.niveau_machine(machine)["rendement"] * 100.0)))
+		var prix: String = "au maximum" if vendeur.manque(nom) == "maximum" else "%d cr" % int(vendeur.prix(nom))
+		liste.append(_ligne(vendeur.designation(nom), prix, action + nom))
+	return liste
+
+
+func _refus(vendeur: Commandes, article: String) -> String:
+	match vendeur.manque(article):
 		"maximum":
 			return "Vous avez déjà le meilleur"
 		"livraison":
 			return "Une livraison est déjà en cours"
 		"argent":
-			return "Pas assez de crédits, il en faut %d" % int(_commandes.prix(article))
+			return "Pas assez de crédits, il en faut %d" % int(vendeur.prix(article))
 	return ""

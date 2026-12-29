@@ -17,7 +17,8 @@ const REGLES: Dictionary = {
 	"taxe": {"depart": 10.0, "pas": 5.0, "minimum": 0.0, "maximum": 20.0},
 	"vaisseaux_par_jour": 4.0, "vaisseaux_perdus_par_credit": 0.1, "premier_appel": 1.0,
 	"attente_reponse": 2.0, "duree_visite": 3.0, "delai_service": 0.5, "clients_min": 2, "clients_max": 2,
-	"prix": {"pate": 4.0, "jus": 5.0}, "noms": ["Un", "Deux"]}
+	"prix": {"pate": 4.0, "jus": 5.0}, "noms": ["Un", "Deux"],
+	"prix_reglage": {"pas": 1.0, "minimum": 1.0, "maximum": 14.0, "refus_par_credit": 0.15}}
 
 var _s: Simulation = Simulation.new(REGLAGES, {})
 var _arrimage: Arrimage = Arrimage.new(REGLES, _s, _hasard())
@@ -86,6 +87,29 @@ func test_les_clients_se_servent_et_paient() -> void:
 	_passer(6.0)
 	verifier_egal(_arrimage.ventes, 18.0, "rempli à temps, il se vend")
 	verifier_egal(_arrimage.etat, Arrimage.Etat.LIBRE, "servis, ils repartent")
+
+
+func test_le_prix_est_fixe_a_la_demande() -> void:
+	_s.ajouter("pate", 5.0)
+	verifier(_arrimage.changer_prix("pate", -1.0), "le joueur baisse le prix")
+	_passer(11.0)
+	_arrimage.changer_prix("pate", 1.0)
+	_arrimage.accepter()
+	_passer(6.0)
+	verifier_egal(_s.reserves["argent"], 13.0, "le client paie le prix de sa demande")
+
+
+func test_un_prix_haut_fait_renoncer() -> void:
+	verifier_egal(_arrimage.preneurs(_arrimage.prix, "jus"), 1.0, "tous achètent au prix normal")
+	_arrimage.changer_prix("jus", 1.0)
+	verifier(is_equal_approx(_arrimage.preneurs(_arrimage.prix, "jus"), 0.85), "un peu moins un crédit plus haut")
+	while _arrimage.changer_prix("jus", 1.0):
+		pass
+	verifier_egal(_arrimage.prix["jus"], 14.0, "borné")
+	verifier_egal(_arrimage.preneurs(_arrimage.prix, "jus"), 0.0, "trop cher, personne n'en veut")
+	_passer(11.0)
+	_arrimage.accepter()
+	verifier_egal(_arrimage.envies, ["pate", "pate"] as Array[String], "ils ne veulent que la pâte")
 
 
 func test_sans_ascenseur_ou_sans_plat_ils_repartent_dehors() -> void:

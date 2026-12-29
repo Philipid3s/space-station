@@ -235,9 +235,9 @@ func _commander_de_l_eau() -> void:
 	var avant: float = s.reserves["eau_propre"]
 	await _attendre(1.5)
 	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
-	await _valider_au_terminal(Terminal.Page.COMMANDES, "commander:recycleur")
-	_verifier(_station.commandes.article == "recycleur", "un meilleur recycleur est commandé")
-	_station.commandes.attente = s.heures(1.0)
+	await _valider_au_terminal(Terminal.Page.AMELIORATIONS, "ameliorer:recycleur")
+	_verifier(_station.ameliorations.article == "recycleur", "un meilleur recycleur est commandé")
+	_station.ameliorations.attente = s.heures(1.0)
 	await _attendre(1.5)
 	_verifier(s.niveaux_machines["filtration"] == 1, "il remplace l'ancien à la livraison")
 	await _valider_au_terminal(Terminal.Page.MODULES, "module:culture")
@@ -257,18 +257,23 @@ func _recevoir_un_vaisseau() -> void:
 	var s: Simulation = _station.simulation
 	var arrimage: Arrimage = _station.arrimage
 	await _s_asseoir()
-	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "monter")
+	await _valider_au_terminal(Terminal.Page.ADMINISTRATION, "regler:taxe")
+	await _toucher("droite")
 	_verifier(arrimage.taxe == 15.0, "le joueur monte la taxe")
-	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "baisser")
+	await _toucher("gauche")
 	_verifier(arrimage.taxe == 10.0, "puis la baisse")
+	await _toucher("ui_cancel")
+	_verifier(_joueur.terminal != null and not _terminal().logique.en_reglage, "Échap finit le réglage sans quitter l'écran")
 	if arrimage.etat == Arrimage.Etat.LIBRE:
 		arrimage.attente = 0.0
 		await _attendre(0.2)
 	_verifier(arrimage.etat == Arrimage.Etat.APPEL, "un vaisseau appelle")
 	await _attendre(3.0)
 	_verifier((_station.get_node("Voix") as VoixStation).dite.begins_with("Vaisseau en approche"), "la voix l'annonce")
-	await _valider_au_terminal(Terminal.Page.ARRIMAGE, "monter")
+	await _valider_au_terminal(Terminal.Page.ADMINISTRATION, "regler:taxe")
+	await _toucher("droite")
 	_verifier(arrimage.taxe == 15.0 and arrimage.taxe_due == 10.0, "la taxe montée après l'appel ne le concerne pas")
+	await _toucher("interagir")
 	s.ajouter("pate", 5.0)
 	s.ajouter("jus", 5.0)
 	var argent: float = s.reserves["argent"]
@@ -276,6 +281,9 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(arrimage.etat == Arrimage.Etat.A_QUAI and s.reserves["argent"] == argent + 10.0, "il paie la taxe")
 	await _attendre(20.0)
 	_verifier(s.reserves["pate"] < 5.0 and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
+	_verifier(_station.journal.messages.any(func(m: Dictionary) -> bool: return String(m["texte"]).contains(arrimage.vaisseau)),
+		"sa demande est dans les messages")
+	_surveiller()
 	s.couper_module("bureau")
 	await _attendre(1.0)
 	_verifier(_joueur.terminal == null, "sans courant, le terminal rend la main")
@@ -283,6 +291,17 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(_joueur.cible == null, "et on ne peut plus s'y asseoir")
 	s.retablir_module("bureau")
 	await _attendre(0.5)
+
+
+## Les quatre écrans de surveillance suivent chacun une pièce, et perdent l'image sans courant.
+func _surveiller() -> void:
+	var ecrans: Array[Node] = _station.get_node("bureau").find_children("*", "EcranCamera", true, false)
+	_verifier(ecrans.size() == 4 and ecrans.all(func(e: Node) -> bool: return (e as EcranCamera).en_direct()),
+		"les quatre caméras montrent leur pièce")
+	_station.simulation.couper_module("culture")
+	_verifier(ecrans.filter(func(e: Node) -> bool: return not (e as EcranCamera).en_direct()).size() == 1,
+		"une pièce sans courant ne se voit plus")
+	_station.simulation.retablir_module("culture")
 
 
 func _terminal() -> TerminalVue:
@@ -447,6 +466,8 @@ func _regler_la_journee() -> void:
 ## Une fuite dans chaque pièce : l'eau se perd, la vanne de l'étage l'arrête, puis le joueur soude.
 ## Les autres raccords d'une même pièce sont seulement soudés, vanne déjà fermée.
 func _reparer_les_fuites() -> void:
+	# Les vaisseaux appellent au hasard : leur annonce remplacerait celle qu'on vérifie.
+	_station.arrimage.attente = INF
 	var s: Simulation = _station.simulation
 	var f: Fuites = _station.fuites
 	var points: Array[Node] = _station.find_children("*", "PointFuite", true, false)

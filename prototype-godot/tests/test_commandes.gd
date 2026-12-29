@@ -67,10 +67,9 @@ func test_une_amelioration_se_pose_a_la_livraison() -> void:
 func test_les_vrais_reglages_permettent_une_commande_au_depart() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	verifier_egal(Commandes.new(reglages["commandes"], _s).fournisseur(), "Kessler-Moriyama", "un seul fournisseur")
+	for nom: String in reglages["ameliorations"]["articles"]:
+		verifier(reglages[reglages["ameliorations"]["articles"][nom]["ameliore"]].has("niveaux"), "des niveaux pour : " + nom)
 	for nom: String in reglages["commandes"]["articles"]:
 		var fiche: Dictionary = reglages["commandes"]["articles"][nom]
-		if fiche.has("ameliore"):
-			verifier(reglages[fiche["ameliore"]].has("niveaux"), "des niveaux pour : " + nom)
-			continue
 		verifier(reglages["reserves"].has(fiche["reserve"]), "une réserve pour : " + nom)
 		verifier(fiche["prix"] <= reglages["reserves"]["argent"]["depart"], "abordable au départ : " + nom)

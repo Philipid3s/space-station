@@ -17,6 +17,10 @@ var etat: Etat = Etat.LIBRE
 var taxe: float = 0.0
 ## Taxe du vaisseau présent : celle affichée quand il a appelé. Elle ne change plus ensuite.
 var taxe_due: float = 0.0
+## Prix de vente choisis par le joueur, pour les prochains vaisseaux.
+var prix: Dictionary[String, float] = {}
+## Prix que paient les clients du vaisseau présent : ceux du moment où il a appelé.
+var prix_dus: Dictionary[String, float] = {}
 var vaisseau: String = ""
 var clients: int = 0
 ## Heures de la station avant la suite : prochain appel, fin de l'attente ou départ.
@@ -42,16 +46,14 @@ func _init(regles: Dictionary, simulation: Simulation, hasard: RandomNumberGener
 	_hasard = hasard
 	taxe = _regles["taxe"]["depart"]
 	attente = _regles["premier_appel"]
+	for plat: String in _regles["prix"]:
+		prix[plat] = _regles["prix"][plat]
+	prix_dus = prix.duplicate()
 
 
 ## Vaisseaux par jour avec cette taxe : plus elle est haute, moins il en vient.
 func frequence() -> float:
 	return maxf(0.0, float(_regles["vaisseaux_par_jour"]) - taxe * float(_regles["vaisseaux_perdus_par_credit"]))
-
-
-## Crédits d'un cran de taxe.
-func pas_de_taxe() -> float:
-	return _regles["taxe"]["pas"]
 
 
 func peut_changer_taxe(sens: float) -> bool:
@@ -70,6 +72,24 @@ func changer_taxe(sens: float) -> void:
 			attente *= avant / frequence()
 
 
+## Monte (1) ou baisse (-1) le prix d'un plat d'un cran, pour les prochains vaisseaux. Faux si c'est
+## déjà la limite.
+func changer_prix(plat: String, sens: float) -> bool:
+	var bornes: Dictionary = _regles["prix_reglage"]
+	var voulu: float = prix[plat] + sens * float(bornes["pas"])
+	if voulu < float(bornes["minimum"]) or voulu > float(bornes["maximum"]):
+		return false
+	prix[plat] = voulu
+	return true
+
+
+## Part des clients, de 0 à 1, qui achètent ce plat avec ces prix : tous au prix normal, puis de moins
+## en moins.
+func preneurs(tarif: Dictionary[String, float], plat: String) -> float:
+	var surcout: float = maxf(0.0, tarif[plat] - float(_regles["prix"][plat]))
+	return clampf(1.0 - surcout * float(_regles["prix_reglage"]["refus_par_credit"]), 0.0, 1.0)
+
+
 ## Autorise le vaisseau : il paie la taxe et ses clients montent.
 func accepter() -> bool:
 	if etat != Etat.APPEL:
@@ -80,7 +100,9 @@ func accepter() -> bool:
 	_avant_service = _regles["delai_service"]
 	envies.clear()
 	for i: int in clients:
-		envies.append_array(_regles["prix"].keys())
+		for plat: String in prix_dus:
+			if _hasard.randf() <= preneurs(prix_dus, plat):
+				envies.append(plat)
 	return true
 
 
@@ -117,8 +139,8 @@ func _servir() -> void:
 	for plat: String in envies:
 		if _simulation.reserves[plat] >= 1.0:
 			_simulation.prelever(plat, 1.0)
-			_simulation.ajouter("argent", _regles["prix"][plat])
-			ventes += float(_regles["prix"][plat])
+			_simulation.ajouter("argent", prix_dus[plat])
+			ventes += prix_dus[plat]
 			envies.erase(plat)
 			vendu.emit(plat)
 			return
@@ -127,6 +149,7 @@ func _servir() -> void:
 func _appeler() -> void:
 	etat = Etat.APPEL
 	taxe_due = taxe
+	prix_dus = prix.duplicate()
 	attente = _regles["attente_reponse"]
 	_depuis_appel = 0.0
 	ventes = 0.0
