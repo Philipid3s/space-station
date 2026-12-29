@@ -28,6 +28,15 @@ func test_les_sequences_s_enchainent_dans_l_ordre() -> void:
 			_chaine.avancer(0.2)
 
 
+## La station est autour de VX-967, dans le système Halden 3, pas chez nous.
+func test_rien_ne_situe_la_station_dans_le_systeme_solaire() -> void:
+	verifier_egal(_chaine.lieu()["geante"], "VX-967", "la géante gazeuse")
+	var interdits: RegEx = RegEx.create_from_string("(?i)\\b(saturne|jupiter|neptune|uranus|pluton|mars|v[ée]nus|titan|callisto|ganym[èe]de|triton|encelade|phobos|luna|la lune|c[ée]r[èe]s|vesta|pallas|hygie)\\b")
+	for fichier: String in ["programmes", "visiteurs", "annonces"]:
+		var trouve: RegExMatch = interdits.search(FileAccess.get_file_as_string("res://data/%s.json" % fichier))
+		verifier(trouve == null, "%s.json cite %s" % [fichier, trouve.get_string() if trouve != null else ""])
+
+
 func test_tout_passe_avant_de_se_repeter() -> void:
 	var titres: Array[String] = []
 	for i: int in _programmes["journal"].size():

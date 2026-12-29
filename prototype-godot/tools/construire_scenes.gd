@@ -27,6 +27,8 @@ const Y_CONDUITE: float = 2.85
 const Z_CONDUITE: float = 0.08
 ## Image d'un écran encastré, juste devant sa vitre.
 const Z_IMAGE: float = 0.014
+## Finesse des écrans CRT du bureau, la même que celle du terminal.
+const POINTS_PAR_METRE: float = 800.0
 
 var _atelier: Atelier
 var _modules: Dictionary
@@ -172,7 +174,7 @@ func _colonne() -> Node3D:
 		var alertes: Node3D = _racine("Mur_alertes_%d" % n)
 		alertes.transform = _pose(1.5, y, def["apotheme"] - _modules["gabarit"]["mur"], 180)
 		r.add_child(alertes)
-		_ecran_alertes(alertes, 1.6)
+		_petites_alertes(alertes)
 		# Mes quartiers ont déjà le terminal du bureau.
 		if n < niveaux.size() - 1:
 			_terminal_etage(r, n, _pose(-1.85, y, def["apotheme"] - _modules["gabarit"]["mur"], 180))
@@ -196,21 +198,27 @@ func _terminal_etage(r: Node3D, numero: int, pose: Transform3D) -> void:
 	a.texte(mur, "Enseigne", "TERMINAL", _pose(0, 1.94, 0.01), 0.1, POCHOIR)
 
 
-## Petit écran de toutes les alertes, deux fois moins large qu'un terminal d'étage. Sur pile : il sert
-## surtout quand le courant manque. Origine de « mur » : au sol.
-func _ecran_alertes(mur: Node3D, y: float) -> void:
+## Écran de toutes les alertes. Sur pile : il sert surtout quand le courant manque. « taille » compte le
+## cadre, large de « bord ».
+func _ecran_alertes(mur: Node3D, nom: String, centre: Vector3, taille: Vector2, bord: float, points_par_metre: float) -> void:
 	var e: EcranMoniteur = EcranMoniteur.new()
-	e.name = "Moniteur"
+	e.name = nom
 	e.sujet = Moniteur.ALERTES
 	e.sur_pile = true
-	e.position = Vector3(0, y, 0)
+	e.position = centre
 	mur.add_child(e)
-	_cadre(e, Vector2(0.35, 0.5), "machine", 0.03)
+	_cadre(e, taille, "machine", bord)
+	var verre: Vector2 = taille - Vector2.ONE * 2.0 * bord
 	var image: ImageAlertes = ImageAlertes.new()
 	image.name = "Ecran"
-	image.size = Vector2(360, 546)
-	_vue(e, Vector2i(360, 546), image).disable_3d = true
-	_verre(e, Vector2(0.29, 0.44), {"lueur": VERT, "balayage": 182.0})
+	image.size = (verre * points_par_metre).round()
+	_vue(e, Vector2i(image.size), image).disable_3d = true
+	_verre(e, verre, {"lueur": VERT, "balayage": roundf(image.size.y / 3.0)})
+
+
+## Le petit, deux fois moins large qu'un terminal d'étage : on le lit de près. Origine de « mur » : au sol.
+func _petites_alertes(mur: Node3D) -> void:
+	_ecran_alertes(mur, "Moniteur", Vector3(0, 1.6, 0), Vector2(0.35, 0.5), 0.03, 1241.0)
 
 
 ## Porte manuelle du puits de l'échelle. Origine : au sol, sur les gonds, +Z vers l'anneau.
@@ -1191,13 +1199,13 @@ func _bureau() -> Node3D:
 	# Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
 	_poste(fond, "Terminal", "S'asseoir au terminal", Vector3(0, 1.5, 0), Vector2(1.4, 1.1), EcranOs.new(),
 		Vector2i(1040, 800), Vector3(0, 0, 1.05))
-	_jauge(fond, "Courant", Vector3(-1.07, 1.78, 0), "courant")
-	_jauge(fond, "Eau_propre", Vector3(-1.07, 1.22, 0), "eau_propre")
-	_jauge(fond, "Oxygene", Vector3(1.07, 1.78, 0), "oxygene")
-	_ecran(fond, "Alertes", Vector3(1.07, 1.22, 0), Vector2(0.68, 0.5), "alertes", 0.055)
-	_ecran(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources", 0.049)
-	_ecran(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules", 0.041)
-	_ecran(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage", 0.055)
+	_ecran_suivi(fond, "Courant", Vector3(-1.07, 1.78, 0), Vector2(0.68, 0.5), "courant")
+	_ecran_suivi(fond, "Eau_propre", Vector3(-1.07, 1.22, 0), Vector2(0.68, 0.5), "eau_propre")
+	_ecran_suivi(fond, "Oxygene", Vector3(1.07, 1.78, 0), Vector2(0.68, 0.5), "oxygene")
+	_ecran_alertes(fond, "Alertes", Vector3(1.07, 1.22, 0), Vector2(0.68, 0.5), 0.05, POINTS_PAR_METRE)
+	_ecran_suivi(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources")
+	_ecran_suivi(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules")
+	_ecran_suivi(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage")
 	for k: int in 4:
 		_ecran_camera(droite, k + 1, Vector3(-0.17 + 1.05 * (k % 2), 2.05 - 0.7 * floori(k / 2.0), 0))
 	# Petit écran qui choisit ce que montrent les quatre autres. Assis, on voit les cinq.
@@ -1246,23 +1254,21 @@ func _poste(mur: Node3D, nom: String, invitation: String, centre: Vector3, taill
 	return t
 
 
-## Écran encastré dans un mur : la vitre au ras du mur, un cadre fin autour. « parent » est un appui de
-## mur, voir _appui ; « taille » compte le cadre, « mat » est sa matière. Le contenu vient d'EcranSuivi.
-func _ecran(parent: Node3D, nom: String, centre: Vector3, taille: Vector2, sujet: String, corps: float,
-		mat: String = "machine") -> EcranSuivi:
+## Écran de suivi du bureau, encastré dans un mur. « parent » est un appui de mur, voir _appui ; « taille »
+## compte le cadre. Le contenu vient de Suivi.
+func _ecran_suivi(parent: Node3D, nom: String, centre: Vector3, taille: Vector2, sujet: String) -> void:
 	var e: EcranSuivi = EcranSuivi.new()
 	e.name = nom
 	e.position = centre
 	e.sujet = sujet
 	parent.add_child(e)
-	_cadre(e, taille, mat)
-	for cote: Array in [["Titres", -1.0, HORIZONTAL_ALIGNMENT_LEFT], ["Valeurs", 1.0, HORIZONTAL_ALIGNMENT_RIGHT]]:
-		var label: Label3D = _atelier.texte(e, cote[0], "",
-			_pose(cote[1] * (taille.x / 2.0 - 0.1), taille.y / 2.0 - 0.09, Z_IMAGE), corps, VERT)
-		label.shaded = false
-		label.horizontal_alignment = cote[2]
-		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	return e
+	_cadre(e, taille, "machine")
+	var verre: Vector2 = taille - Vector2(0.1, 0.1)
+	var image: ImageSuivi = ImageSuivi.new()
+	image.name = "Ecran"
+	image.size = (verre * POINTS_PAR_METRE).round()
+	_vue(e, Vector2i(image.size), image).disable_3d = true
+	_verre(e, verre, {"lueur": VERT, "balayage": roundf(image.size.y / 3.0)})
 
 
 ## Image d'un écran, hors de la scène, avec ce qu'elle montre.
@@ -1314,16 +1320,6 @@ func _ecran_air(mur: Node3D, centre: Vector3, mat: String) -> void:
 	courbes.size = Vector2(920, 720)
 	_vue(ecran, Vector2i(920, 720), courbes).disable_3d = true
 	_verre(ecran, Vector2(1.15, 0.9), {"lueur": VERT, "balayage": 240.0})
-
-
-## Petit écran de suivi avec une barre qui se remplit.
-func _jauge(parent: Node3D, nom: String, centre: Vector3, sujet: String) -> void:
-	var e: EcranSuivi = _ecran(parent, nom, centre, Vector2(0.68, 0.5), sujet, 0.055)
-	for barre: Array in [["Jauge", "voyant_vert", 0.0], ["Jauge_rouge", "voyant_rouge", 0.004]]:
-		var origine: Node3D = _racine(barre[0])
-		origine.position = Vector3(-0.24, -0.12, Z_IMAGE + barre[2])
-		e.add_child(origine)
-		_atelier.boite(origine, "Barre", Vector3(0.48, 0.08, 0.002), Vector3(0.24, 0, 0), barre[1], false)
 
 
 ## Écran de surveillance : l'image en direct d'une caméra de la station.
@@ -1397,7 +1393,7 @@ func _chambre() -> Node3D:
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
 	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 4, 1.1), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
 	# Demandé par Julien : sur le mur de la porte, à sa droite vue de l'intérieur.
-	_ecran_alertes(_appui(r, "chambre", "Mur_alertes", 5, 1.5), 1.6)
+	_petites_alertes(_appui(r, "chambre", "Mur_alertes", 5, 1.5))
 	a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(0, 0.46, -4.1), "tuyau")
 	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
 	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)

@@ -63,7 +63,7 @@ func _ready() -> void:
 	for id: String in plan.pieces:
 		_noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, _noms, fuites, arrimage)
+		(ecran as EcranSuivi).relier(simulation, _noms, arrimage)
 	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
 		(ecran as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, get_path_to(ecran).get_name(0))
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()

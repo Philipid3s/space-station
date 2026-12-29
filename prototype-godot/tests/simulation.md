@@ -83,12 +83,12 @@ Règles dans `scripts/pupitre_technique.gd`, vérifiées par `test_pupitre_techn
 - Il reste allumé sans courant, sur pile : le joueur peut relancer le réacteur ou le local technique d'ici.
 - Le fondoir et la filtration ne s'arrêtent qu'au poste. Sinon, ils travaillent seuls.
 
-## Petits écrans d'alertes
+## Écrans d'alertes
 
 Règles dans `Moniteur` (`scripts/moniteur.gd`), vérifiées par `test_pupitre_technique.gd`.
 
-- Il y en a un à chaque niveau de la colonne, face à l'ascenseur du personnel, et un dans la chambre. Ils restent allumés sans courant.
-- En rouge, les dangers : ceux de l'écran des alertes du bureau, et le manque de courant quand le réacteur tourne. La barre du titre clignote.
+- Il y en a un à chaque niveau de la colonne, face à l'ascenseur du personnel, et un dans la chambre. L'écran des alertes du bureau montre la même liste, en plus large. Ils restent allumés sans courant.
+- En rouge, les dangers : fuite, réacteur, générateur de secours, air, réserves d'oxygène et d'eau, et manque de courant quand le réacteur tourne. La barre du titre clignote.
 - En vert, ce qui attend le joueur : une demande d'arrimage, et les stocks de pâte et d'algues sous leur seuil (« alertes » dans `data/simulation.json`).
 - La voix n'annonce pas les stocks bas.
 
@@ -96,7 +96,7 @@ Règles dans `Moniteur` (`scripts/moniteur.gd`), vérifiées par `test_pupitre_t
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que tous les écrans où l'on s'assoit ont en commun est dans `scripts/poste.gd`.
 
-- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules, arrimage, alertes et quatre caméras.
+- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules et arrimage (`scripts/suivi.gd`, vérifié par `test_suivi.gd`), alertes et quatre caméras.
 - Six pages, une par sujet :
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
   - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
@@ -156,11 +156,17 @@ Règles dans `scripts/pupitre_visiteurs.gd` et `scripts/portail.gd`, vérifiées
 - Sans courant au contrôle, l'écran s'éteint et le portail reste verrouillé.
 - Le joueur passe par la porte du personnel, à côté.
 
+## Où se trouve la station
+
+Décidé par Julien le 29 décembre 2026. La station est au bord des anneaux de glace de **VX-967**, une géante gazeuse du système **Halden 3**, loin du système solaire. Les noms affichés sont dans `data/programmes.json` (« lieu ») ; `test_chaine.gd` refuse les noms de notre système solaire dans les textes.
+
+Lunes et avant-postes de Halden 3, d'où viennent les visiteurs (`data/visiteurs.json`) : Skarn, Calder, Varga, Ostrel, Morne, Lysk, Tessier, Port-Halden, Mine 14, Dernier Quai, Corvane et Noroît. La Terre existe, mais elle est très loin.
+
 ## Canal K-M
 
 Règles dans `scripts/chaine.gd`, vérifiées par `test_chaine.gd`. Textes et durées dans `data/programmes.json`.
 
-- Le grand écran du réfectoire et celui de la chambre, face au lit, passent en boucle la chaîne du conglomérat, un peu plus de deux minutes et demie : indicatif, informations de la station, journal présenté, propagande, publicités, consignes de sécurité, météo des anneaux, client du jour, classement des stations, horoscope, marchés et ciné-club. Dans chaque genre, tout passe avant de se répéter.
+- Le grand écran du réfectoire et celui de la chambre, face au lit, passent en boucle la chaîne du conglomérat, un peu plus de deux minutes et demie : indicatif, informations de la station, journal présenté, propagande, publicités, consignes de sécurité, météo des anneaux avec la place de la station, client du jour, classement des stations, horoscope, marchés et ciné-club. Dans chaque genre, tout passe avant de se répéter.
 - Une partie est vraie : le menu avec les prix et les portions qui restent, le vaisseau à quai et son départ, le taux d'oxygène, ce que le dernier vaisseau a dépensé, et le nombre de personnes admises et refusées au portail. Ces nouvelles reviennent dans le bandeau qui défile, entre deux dépêches.
 - Le client du jour est la dernière personne admise au portail. Tant qu'il n'y en a pas, la chaîne diffuse un avis de recherche inventé, sans effet au portail.
 - Le classement range la station parmi six autres selon ses crédits. Les autres ne bougent pas : c'est un repère, pas un concurrent.

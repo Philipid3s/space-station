@@ -1,106 +1,36 @@
 class_name EcranSuivi
 extends Node3D
-## Écran du bureau : affiche un sujet de la station, en lecture seule.
+## Écran du bureau : affiche un sujet de la station, en lecture seule. Il reste allumé sans courant.
 ## On agit sur la station au terminal du bureau (Terminal).
 ##
-## Enfants attendus : Titres et Valeurs (Label3D) ; Jauge et Jauge_rouge (Node3D), l'origine à gauche,
-## pour courant, eau_propre et oxygene.
+## Enfants attendus : Image (MeshInstance3D) et Vue (SubViewport) avec Ecran (ImageSuivi).
 
 const PERIODE: float = 0.5
 
-## ressources, modules, alertes, arrimage, ou une jauge : courant, eau_propre, oxygene.
+## Un des sujets de Suivi.
 @export var sujet: String = "ressources"
 
-var _simulation: Simulation
-var _fuites: Fuites
-var _arrimage: Arrimage
-var _noms: Dictionary[String, String] = {}
-var _attente: float = 0.0
-## Part remplie de la jauge, de 0 à 1.
-var _part: float = 0.0
+var contenu: Suivi
 
-@onready var _titres: Label3D = $Titres
-@onready var _valeurs: Label3D = $Valeurs
+var _attente: float = 0.0
+
+@onready var _vue: SubViewport = $Vue
+@onready var _ecran: ImageSuivi = $Vue/Ecran
+
+
+func _ready() -> void:
+	(($Image as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("image", _vue.get_texture())
 
 
 ## « noms » : identifiant de pièce -> nom affiché.
-func relier(simulation: Simulation, noms: Dictionary[String, String], fuites: Fuites,
-		arrimage: Arrimage) -> void:
-	_arrimage = arrimage
-	_simulation = simulation
-	_fuites = fuites
-	_noms = noms
-	_afficher()
+func relier(simulation: Simulation, noms: Dictionary[String, String], arrimage: Arrimage) -> void:
+	contenu = Suivi.new(sujet, simulation, noms, arrimage)
+	_ecran.contenu = contenu
 
 
 func _process(delta: float) -> void:
 	_attente -= delta
-	if _simulation != null and _attente <= 0.0:
+	if contenu != null and _attente <= 0.0:
 		_attente = PERIODE
-		_afficher()
-
-
-func _afficher() -> void:
-	var titres: PackedStringArray = [sujet.to_upper()]
-	var valeurs: PackedStringArray = [""]
-	match sujet:
-		"ressources":
-			for nom: String in _simulation.reserves:
-				titres.append(_simulation.description(nom)["nom"])
-				valeurs.append("%.1f %s" % [_simulation.reserves[nom], _simulation.description(nom)["unite"]])
-		"modules":
-			for id: String in _simulation.pieces():
-				titres.append(_noms[id])
-				valeurs.append("ok" if _simulation.est_alimente(id) else "ÉTEINT")
-		"alertes":
-			titres.append_array(_alertes())
-		"arrimage":
-			titres.append_array(["Taxe", "Vaisseau", "Clients", "Ventes", "Attente" if _arrimage.etat == Arrimage.Etat.APPEL else "Départ"])
-			valeurs.append("%d cr" % int(_arrimage.taxe))
-			if _arrimage.etat == Arrimage.Etat.LIBRE:
-				titres[-1] = ""
-				valeurs.append_array(["aucun", "-", "%d cr" % int(_arrimage.ventes)])
-				titres[4] = "Dernières ventes"
-			else:
-				titres.insert(3, "Taxe due")
-				valeurs.append_array([_arrimage.vaisseau, "%d cr" % int(_arrimage.taxe_due), "%d" % _arrimage.clients, "%d cr" % int(_arrimage.ventes),
-					"%d h" % ceili(_arrimage.attente)])
-		"courant":
-			var demande: float = _simulation.demande()
-			titres = ["COURANT", "%.0f sur %.0f kW" % [demande, _simulation.production]]
-			_jauger(demande / maxf(_simulation.production, 1.0), demande > _simulation.production)
-			valeurs = ["%d %%" % roundi(_part * 100.0)]
-		"eau_propre", "oxygene":
-			titres = [String(_simulation.description(sujet)["nom"]).to_upper(),
-				_niveau(sujet, "%d sur %d %s") if sujet == "eau_propre" else "%d h d'air" % floori(_simulation.heures_d_air())]
-			var part: float = _simulation.reserves[sujet] / _simulation.capacite(sujet)
-			_jauger(part, part < Annonces.RESERVE_BASSE)
-			valeurs = ["%d %%" % roundi(_part * 100.0)]
-	_titres.text = "\n".join(titres)
-	_valeurs.text = "\n".join(valeurs)
-
-
-## Remplit la barre de l'écran, en rouge si c'est inquiétant.
-func _jauger(part: float, grave: bool) -> void:
-	_part = clampf(part, 0.0, 1.0)
-	for nom: String in ["Jauge", "Jauge_rouge"]:
-		var barre: Node3D = get_node(nom)
-		barre.visible = grave == (nom == "Jauge_rouge") and _part > 0.0
-		barre.scale.x = maxf(_part, 0.001)
-
-
-## Quantité en réserve, capacité et unité.
-func _niveau(ressource: String, format: String) -> String:
-	return format % [_simulation.reserves[ressource], _simulation.capacite(ressource),
-		_simulation.description(ressource)["unite"]]
-
-
-func _alertes() -> PackedStringArray:
-	var liste: PackedStringArray = []
-	if _fuites.piece != "":
-		liste.append_array(["Fuite d'eau :", _noms[_fuites.piece]])
-	for alerte: String in Annonces.alertes(_simulation):
-		liste.append(Terminal.ALERTES[alerte])
-	if liste.is_empty():
-		liste.append("Aucune")
-	return liste
+		_ecran.queue_redraw()
+		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

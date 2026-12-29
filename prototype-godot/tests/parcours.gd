@@ -479,6 +479,10 @@ func _refaire_de_l_air() -> void:
 	_verifier(niveau.valeur == "%d h" % floori(s.heures_d_air()) and niveau.bars > 0, "l'écran du réservoir donne les heures d'air")
 	var ecran: EcranAir = diffuseur.get_parent().get_node("Suivi_air")
 	_verifier(ecran.suivi.taux().size() > 3, "l'écran trace le taux")
+	var petit: EcranMoniteur = _station.get_node("colonne/Mur_alertes_0/Moniteur")
+	var alertes: EcranMoniteur = _station.get_node("bureau/Appui_fond/Alertes")
+	_verifier(alertes.contenu.lignes() == petit.contenu.lignes() and not petit.contenu.lignes().is_empty(),
+		"le bureau montre les mêmes alertes que les petits écrans")
 	var double: EcranAir = _station.get_node("bureau/Mur_air/Suivi_air")
 	_verifier(double.suivi.taux() == ecran.suivi.taux(), "et celui du bureau trace le même")
 	# Quand l'oxygène manque, le joueur ralentit et sa vue se trouble, puis il s'en remet.

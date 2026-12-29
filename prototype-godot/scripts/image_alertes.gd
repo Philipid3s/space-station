@@ -1,8 +1,9 @@
 class_name ImageAlertes
 extends ImageMoniteur
-## Image du petit écran d'alertes : une ligne par alerte, en rouge ce qui est grave. Ne fait que dessiner.
+## Image d'un écran d'alertes : une ligne par alerte, en rouge ce qui est grave. Ne fait que dessiner.
 
 const PAS: float = 42.0
+const PAS_PETIT: float = 32.0
 const BARRE_TITRE: float = 50.0
 
 
@@ -22,20 +23,43 @@ func _draw() -> void:
 	_ecrire(Vector2(cadre.position.x, cadre.position.y + 37), contenu.titre, EcranPoste.GRAND, EcranPoste.FOND, cadre.size.x)
 	if lignes.is_empty():
 		_ecrire(Vector2(cadre.position.x, size.y / 2.0), "Aucune", EcranPoste.GRAND, EcranPoste.SOMBRE, cadre.size.x)
-	var y: float = cadre.position.y + BARRE_TITRE + 40.0
+	var haut: float = cadre.position.y + BARRE_TITRE
+	var place: float = cadre.end.y - haut - 8.0
+	var rangees: Array[Array] = _ranger(lignes, cadre.size.x, EcranPoste.GRAND)
+	if rangees.size() * PAS <= place:
+		for i: int in rangees.size():
+			_ecrire(Vector2(cadre.position.x, haut + 40.0 + i * PAS), rangees[i][0], EcranPoste.GRAND, rangees[i][1], cadre.size.x)
+		return
+	# Trop d'alertes : en petit, sur deux colonnes si l'écran est large. Une alerte n'est jamais à cheval.
+	var largeur: float = cadre.size.x / (2.0 if size.x > size.y else 1.0)
+	var par_colonne: int = floori(place / PAS_PETIT)
+	var colonne: int = 0
+	var rang: int = 0
 	for ligne: Dictionary in lignes:
-		for morceau: String in _couper(ligne["titre"], cadre.size.x - 16.0):
-			_ecrire(Vector2(cadre.position.x, y), morceau, EcranPoste.GRAND,
-				EcranPoste.ROUGE if ligne["grave"] else EcranPoste.CLAIR, cadre.size.x)
-			y += PAS
+		var morceaux: Array[Array] = _ranger([ligne], largeur, EcranPoste.PETIT)
+		if rang + morceaux.size() > par_colonne:
+			colonne += 1
+			rang = 0
+		for morceau: Array in morceaux:
+			_ecrire(Vector2(cadre.position.x + largeur * colonne, haut + 32.0 + rang * PAS_PETIT), morceau[0], EcranPoste.PETIT, morceau[1], largeur)
+			rang += 1
+
+
+## Rangées de texte, chacune avec sa couleur. Une alerte trop longue en prend deux.
+static func _ranger(lignes: Array[Dictionary], largeur: float, corps: int) -> Array[Array]:
+	var rangees: Array[Array] = []
+	for ligne: Dictionary in lignes:
+		for morceau: String in _couper(ligne["titre"], largeur - 16.0, corps):
+			rangees.append([morceau, EcranPoste.ROUGE if ligne["grave"] else EcranPoste.CLAIR])
+	return rangees
 
 
 ## Passe à la ligne entre deux mots plutôt que de réduire le texte.
-static func _couper(texte: String, largeur: float) -> PackedStringArray:
+static func _couper(texte: String, largeur: float, corps: int) -> PackedStringArray:
 	var morceaux: PackedStringArray = [""]
 	for mot: String in texte.split(" "):
 		var suite: String = (morceaux[-1] + " " + mot).strip_edges()
-		if morceaux[-1] != "" and EcranPoste.POLICE.get_string_size(suite, HORIZONTAL_ALIGNMENT_LEFT, -1, EcranPoste.GRAND).x > largeur:
+		if morceaux[-1] != "" and EcranPoste.POLICE.get_string_size(suite, HORIZONTAL_ALIGNMENT_LEFT, -1, corps).x > largeur:
 			morceaux.append(mot)
 		else:
 			morceaux[-1] = suite

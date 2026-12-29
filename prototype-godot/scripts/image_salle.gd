@@ -276,7 +276,8 @@ func _rayonner(centre: Vector2, temps: float) -> void:
 			draw_colored_polygon(morceau, Color(SOMBRE, 0.22))
 
 
-## Saturne et ses anneaux, avec ce qui y circule, et la force du danger dans chaque zone.
+## La géante gazeuse et ses anneaux, avec la station au bord, ce qui y circule, et la force du danger
+## dans chaque zone.
 func _meteo(temps: float) -> void:
 	var centre: Vector2 = Vector2(250, 330)
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -302,6 +303,11 @@ func _meteo(temps: float) -> void:
 				var demi: float = sqrt(96.0 * 96.0 - y * y)
 				draw_line(centre + Vector2(-demi, y), centre + Vector2(demi * (0.2 + 0.05 * (k % 3)), y), VIF, 8.0)
 			draw_arc(centre, 96.0, 0.0, TAU, 48, CLAIR, 3.0)
+	var station: Vector2 = _orbite(centre, 230.0, 2.6)
+	draw_rect(Rect2(station - Vector2(9, 9), Vector2(18, 18)), CLAIR, fmod(temps, 1.0) < 0.6, -1.0 if fmod(temps, 1.0) < 0.6 else 3.0)
+	_ecrire(station + Vector2(-18, 44), "Vous êtes ici", PETIT, CLAIR)
+	_ecrire(Vector2(50, 520), chaine.lieu()["geante"], MOYEN, CLAIR)
+	_ecrire(Vector2(50, 556), chaine.lieu()["systeme"], PETIT, SOMBRE)
 	for i: int in 3:
 		var y: float = 146.0 + i * 150.0
 		var zone: Dictionary = chaine.contenu[i]

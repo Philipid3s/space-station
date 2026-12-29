@@ -53,6 +53,11 @@ func duree() -> float:
 	return _regles["durees"][genre]
 
 
+## Où se trouve la station : « geante », la planète dont elle longe les anneaux, et « systeme ».
+func lieu() -> Dictionary:
+	return _regles["lieu"]
+
+
 func date() -> String:
 	return _journal.date()
 
