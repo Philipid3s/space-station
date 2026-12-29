@@ -63,7 +63,8 @@ func _afficher() -> void:
 			titres.append("Aucun appel")
 		"commandes":
 			var eau: Dictionary = _commandes.fiche("eau")
-			titres.append_array(["Crédits", "%s, %d L" % [eau["nom"], int(eau["quantite"])], "Livraison"])
+			titres = [_commandes.fournisseur().to_upper(), "Crédits",
+				"%s, %d L" % [eau["nom"], int(eau["quantite"])], "Livraison"]
 			valeurs.append_array(["%d cr" % floori(_simulation.reserves["argent"]), "%d cr" % int(eau["prix"]), _livraison()])
 		"camera":
 			titres = ["CAMÉRA %d" % numero, "Signal absent"]

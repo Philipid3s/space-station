@@ -46,11 +46,12 @@ func _afficher() -> void:
 		_commande.informer("Commandes : pas de courant")
 	elif manque == "livraison":
 		_voyant.montrer(_voyant.orange)
-		_commande.informer("Livraison à quai : la cuve est pleine" if _commandes.attente <= 0.0
-			else "Livraison dans %d h" % ceili(_commandes.attente))
+		_commande.informer("Livraison de %s à quai : la cuve est pleine" % _commandes.fournisseur() if _commandes.attente <= 0.0
+			else "%s livre dans %d h" % [_commandes.fournisseur(), ceili(_commandes.attente)])
 	elif manque == "argent":
 		_voyant.montrer(_voyant.rouge)
 		_commande.informer("%s : pas assez de crédits, il en faut %d" % [fiche["nom"], int(fiche["prix"])])
 	else:
 		_voyant.montrer(_voyant.vert)
-		_commande.proposer("Commander %d L d'eau pour %d crédits" % [int(fiche["quantite"]), int(fiche["prix"])])
+		_commande.proposer("Commander %d L d'eau à %s pour %d crédits" % [
+			int(fiche["quantite"]), _commandes.fournisseur(), int(fiche["prix"])])

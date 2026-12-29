@@ -54,7 +54,7 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 
 Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
 
-- Le joueur commande depuis son bureau. Il paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
+- Le joueur commande depuis son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
 - Un seul article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.

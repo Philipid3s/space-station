@@ -21,6 +21,11 @@ func _init(regles: Dictionary, simulation: Simulation) -> void:
 	_simulation = simulation
 
 
+## La compagnie qui livre tout ce que la station commande.
+func fournisseur() -> String:
+	return _regles["fournisseur"]
+
+
 ## Nom, quantité, prix et réserve d'un article.
 func fiche(nom: String) -> Dictionary:
 	return _regles["articles"][nom]

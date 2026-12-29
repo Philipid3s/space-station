@@ -54,6 +54,7 @@ func test_ce_qui_ne_tient_pas_attend_a_quai() -> void:
 
 func test_les_vrais_reglages_permettent_une_commande_au_depart() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
+	verifier_egal(Commandes.new(reglages["commandes"], _s).fournisseur(), "Kessler-Moriyama", "un seul fournisseur")
 	for nom: String in reglages["commandes"]["articles"]:
 		var fiche: Dictionary = reglages["commandes"]["articles"][nom]
 		verifier(reglages["reserves"].has(fiche["reserve"]), "une réserve pour : " + nom)
