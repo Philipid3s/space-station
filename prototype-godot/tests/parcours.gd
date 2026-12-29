@@ -438,6 +438,8 @@ func _refaire_de_l_air() -> void:
 	var lente: float = await _vitesse_de_marche()
 	_verifier(lente > 0.5 and lente < normale * 0.65, "sans assez d'oxygène, il marche lentement (%.1f, %.1f)" % [normale, lente])
 	_verifier(flou.visible and _joueur.vertige > 0.8, "et sa vue se trouble")
+	await _attendre(12.0)
+	_verifier((_station.get_node("Voix") as VoixStation).dite.contains("Taux d'oxygène"), "la voix annonce le taux trop bas")
 	diffuseur.logique.actif = true
 	s.taux_oxygene = s.taux_normal()
 	await _attendre(0.2)

@@ -188,7 +188,7 @@ Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiff
 
 Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes et durées dans `data/annonces.json`.
 
-- Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, passage sur le générateur de secours quand ses lampes s'allument, air irrespirable, réserve d'oxygène ou d'eau basse. Le taux d'oxygène en baisse s'affiche sans être dit.
+- Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, passage sur le générateur de secours quand ses lampes s'allument, air irrespirable, taux d'oxygène sous 19,5 % (redit chaque minute), réserve d'oxygène ou d'eau basse. Le taux d'oxygène en baisse s'affiche sans être dit.
 - Elle parle juste après l'alarme. Une fuite qui coule et l'air irrespirable sont répétés toutes les 20 secondes ; les autres alertes sont dites une seule fois.
 - Quand le joueur a fini de souder, elle annonce une fois la fin de l'alerte, après les alertes plus urgentes.
 - Deux annonces ne se chevauchent jamais : la plus urgente passe d'abord, dans l'ordre du fichier.

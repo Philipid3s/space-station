@@ -22,7 +22,6 @@ var _affichage: float = 0.0
 ## Événement -> texte à afficher à la place de ce que dit la voix.
 var _messages: Dictionary[String, String] = {}
 var _fuite_connue: bool = false
-var _muettes_connues: Array[String] = []
 
 @onready var _texte: Label = $Bandeau/Texte
 
@@ -57,14 +56,6 @@ func _physics_process(delta: float) -> void:
 	_affichage -= delta
 	_texte.visible = _affichage > 0.0
 	var en_cours: Array[String] = Annonces.alertes(_simulation)
-	for muette: String in _regles["muettes"]:
-		if muette not in en_cours:
-			_muettes_connues.erase(muette)
-			continue
-		en_cours.erase(muette)
-		if muette not in _muettes_connues:
-			_muettes_connues.append(muette)
-			montrer(_regles["muettes"][muette])
 	if _fuites.coule():
 		en_cours.append("fuite_%d" % _plan.numero_niveau(_fuites.piece))
 	# Une réparation pas encore annoncée ne se dit plus si une autre fuite commence.
