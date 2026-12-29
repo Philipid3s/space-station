@@ -382,6 +382,8 @@ func _reparer_les_fuites() -> void:
 		_verifier(f.piece == id and f.soudure > 0.3, "%s : relâcher la touche arrête la soudure" % id)
 		await _appuyer("interagir", 2.5)
 		_verifier(f.piece == "", "%s : la soudure répare la fuite" % id)
+		await _attendre(10.0)
+		_verifier(voix.dite.contains("Fuite réparée"), "%s : la voix annonce la réparation" % id)
 		s.ouvrir_vanne(niveau)
 		f.attente = INF
 

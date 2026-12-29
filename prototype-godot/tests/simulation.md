@@ -90,6 +90,7 @@ Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes e
 
 - Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, passage sur le générateur de secours quand ses lampes s'allument, air irrespirable, réserve d'oxygène ou d'eau basse.
 - Elle parle juste après l'alarme. Une fuite qui coule et l'air irrespirable sont répétés toutes les 20 secondes ; les autres alertes sont dites une seule fois.
+- Quand le joueur a fini de souder, elle annonce une fois la fin de l'alerte, après les alertes plus urgentes.
 - Deux annonces ne se chevauchent jamais : la plus urgente passe d'abord, dans l'ordre du fichier.
 - Les phrases sont des fichiers son livrés avec le jeu (`assets/voix/`) : le joueur n'a rien à installer. Elles sont fabriquées par `tools/voix.py`, sur GitHub, à partir des textes. L'eau restante est arrondie à 5 % vers le bas. Le texte s'affiche en même temps en haut de l'écran.
 - Elle donne l'étage, jamais la pièce : la trouver reste le travail du joueur.

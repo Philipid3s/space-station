@@ -19,6 +19,7 @@ var _plan: PlanStation
 ## Fichiers qui restent à lire pour finir l'annonce.
 var _suite: Array[String] = []
 var _affichage: float = 0.0
+var _fuite_connue: bool = false
 
 @onready var _texte: Label = $Bandeau/Texte
 
@@ -55,6 +56,12 @@ func _physics_process(delta: float) -> void:
 	var en_cours: Array[String] = Annonces.alertes(_simulation)
 	if _fuites.coule():
 		en_cours.append("fuite_%d" % _plan.numero_niveau(_fuites.piece))
+	# Une réparation pas encore annoncée ne se dit plus si une autre fuite commence.
+	if _fuites.piece != "":
+		_annonces.signaler("")
+	elif _fuite_connue:
+		_annonces.signaler("reparee")
+	_fuite_connue = _fuites.piece != ""
 	var alerte: String = _annonces.avancer(delta, en_cours)
 	if alerte == "":
 		return

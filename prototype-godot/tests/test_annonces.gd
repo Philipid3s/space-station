@@ -33,6 +33,19 @@ func test_les_annonces_ne_se_chevauchent_pas() -> void:
 	verifier_egal(_ecouter(5.0, ["reacteur", "fuite_0", "air"]), ["reacteur"], "puis la dernière")
 
 
+func test_un_evenement_est_dit_une_fois_apres_les_alertes() -> void:
+	_annonces.signaler("reparee")
+	verifier_egal(_ecouter(0.2, []), ["reparee"], "dit tout de suite quand la voix est libre")
+	verifier_egal(_ecouter(30.0, []), [], "une seule fois")
+	_ecouter(2.0, ["air"])
+	_annonces.signaler("reparee")
+	verifier_egal(_ecouter(3.0, ["air"]), [], "il laisse finir l'alerte")
+	verifier_egal(_ecouter(3.0, ["air"]), ["reparee"], "puis il est dit")
+	_annonces.signaler("reparee")
+	_annonces.signaler("")
+	verifier_egal(_ecouter(10.0, []), [], "annulé, il ne se dit plus")
+
+
 func test_une_reserve_basse_n_est_dite_qu_une_fois() -> void:
 	verifier_egal(_ecouter(120.0, ["eau"]), ["eau"], "une seule fois")
 	_ecouter(5.0, [])
@@ -72,7 +85,7 @@ func test_une_fuite_donne_l_eau_restante() -> void:
 func test_chaque_phrase_a_son_fichier_son() -> void:
 	var regles: Dictionary = Reglages.charger("res://data/annonces.json")
 	_annonces = Annonces.new(regles)
-	for alerte: String in regles["alertes"]:
+	for alerte: String in regles["alertes"].keys() + regles["evenements"].keys():
 		for pour_cent: int in 101:
 			var duree: float = 0.0
 			for phrase: String in _annonces.phrases(alerte, pour_cent / 100.0):
