@@ -229,11 +229,13 @@ func _visiter_etage() -> void:
 	await _utiliser(_ascenseur.get_node("Cabine/Commande_2"))
 	await _attendre(9.0)
 	_verifier(absf(_joueur.global_position.y - 18.0) < 0.1, "l'ascenseur monte au niveau 2")
-	await _aller([Vector3(-0.65, 18, 3.4), Vector3(-2.4, 18, 3.0), Vector3(-3.3, 18, 0), Vector3(-1.8, 18, -3.4)])
+	# Le bureau est juste en face de la porte.
+	await _aller([Vector3(-0.65, 18, 3.4)])
 	await _aller_dans("bureau", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.6, -4.0), Vector2(0, -3.6), Vector2(1.6, -4.0)])
 	await _commander_de_l_eau()
 	await _recevoir_un_vaisseau()
 	await _aller_dans("bureau", [Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _aller([Vector3(2.4, 18, 3.0), Vector3(3.3, 18, 0)])
 	await _aller_dans("chambre", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.2, -2.8), Vector2(0.9, -3.4), Vector2(0, -2.0), Vector2(0, 0.8)])
 
 	var haute: Echelle = _station.get_node("colonne/Echelle_1")
