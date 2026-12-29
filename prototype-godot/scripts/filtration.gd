@@ -34,7 +34,7 @@ func etat() -> Etat:
 ## puis tourne jusqu'à la dernière goutte : elle ne s'allume pas et ne s'éteint pas sans arrêt.
 func avancer(delta: float) -> void:
 	_filtrer(delta)
-	_simulation.regler_machine(_piece,
+	_simulation.regler_machine(_piece, "filtration",
 		float(_simulation.niveau_machine("filtration")["puissance"]) if etat() == Etat.EN_MARCHE else 0.0)
 
 

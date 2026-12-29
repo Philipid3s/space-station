@@ -7,10 +7,11 @@ var _s: Simulation = Simulation.new(_reglages(), {"b": "bureau", "c": "culture",
 	{"b": "haut", "c": "haut", "t": "bas"})
 var _commandes: Commandes = Commandes.new(_reglages()["commandes"], _s)
 var _ameliorations: Commandes = Commandes.new(_reglages()["ameliorations"], _s)
+var _drone: Drone = Drone.new(_reglages()["drone"], _s, "t")
 var _arrimage: Arrimage = Arrimage.new(_reglages()["arrimage"], _s, RandomNumberGenerator.new())
 var _fuites: Fuites = Fuites.new(_reglages()["fuites"], _s, {"c": 1}, RandomNumberGenerator.new())
 var _journal: Journal = Journal.new()
-var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _arrimage, _fuites, _journal, NOMS, "b")
+var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _drone, _arrimage, _fuites, _journal, NOMS, "b")
 
 
 func _reglages() -> Dictionary:
@@ -102,6 +103,13 @@ func test_on_repond_a_un_vaisseau() -> void:
 	verifier(_terminal.valider(), "autorisé")
 	verifier_egal(_s.reserves["argent"], argent + _arrimage.taxe_due, "la taxe est payée")
 	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "plus rien à autoriser")
+
+
+func test_on_envoie_le_drone() -> void:
+	_choisir(Terminal.Page.DRONES, "envoyer")
+	verifier(_terminal.valider(), "parti")
+	verifier_egal(_drone.etat(), Drone.Etat.EN_VOL, "en vol")
+	verifier(not _terminal.valider() and _terminal.message.contains("en vol"), "un seul voyage à la fois, et le terminal dit pourquoi")
 
 
 func test_on_regle_la_taxe() -> void:

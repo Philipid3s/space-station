@@ -3,9 +3,10 @@ extends RefCounted
 ## Contenu du terminal du bureau, sans affichage : ses pages, la ligne choisie et ce que chaque ligne
 ## fait. Expliqué dans tests/simulation.md. L'image est dans EcranOs, le clavier dans TerminalVue.
 
-enum Page { MESSAGES, ARRIMAGE, COMMANDES, AMELIORATIONS, ADMINISTRATION, MODULES }
+enum Page { MESSAGES, ARRIMAGE, DRONES, COMMANDES, AMELIORATIONS, ADMINISTRATION, MODULES }
 
-const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "AMÉLIORATIONS", "ADMINISTRATION", "MODULES"]
+const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "DRONES", "COMMANDES", "AMÉLIORATIONS", "ADMINISTRATION",
+	"MODULES"]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable",
@@ -23,6 +24,7 @@ var journal: Journal
 var _simulation: Simulation
 var _commandes: Commandes
 var _ameliorations: Commandes
+var _drone: Drone
 var _arrimage: Arrimage
 var _fuites: Fuites
 var _noms: Dictionary[String, String]
@@ -32,11 +34,12 @@ var _piece: String
 var _choix: String = ""
 
 
-func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commandes, arrimage: Arrimage,
-		fuites: Fuites, notes: Journal, noms: Dictionary[String, String], piece: String) -> void:
+func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commandes, drone: Drone,
+		arrimage: Arrimage, fuites: Fuites, notes: Journal, noms: Dictionary[String, String], piece: String) -> void:
 	_simulation = simulation
 	_commandes = commandes
 	_ameliorations = ameliorations
+	_drone = drone
 	_arrimage = arrimage
 	_fuites = fuites
 	journal = notes
@@ -49,6 +52,8 @@ func lignes() -> Array[Dictionary]:
 	match page:
 		Page.ARRIMAGE:
 			return _quai()
+		Page.DRONES:
+			return _vols()
 		Page.COMMANDES:
 			return _articles(_commandes, "Livraison", "commander:")
 		Page.AMELIORATIONS:
@@ -116,6 +121,9 @@ func valider() -> bool:
 			return _repondre(_arrimage.accepter(), "%s autorisé, %d crédits reçus" % [_arrimage.vaisseau, taxe])
 		"refuser":
 			return _repondre(_arrimage.refuser(), "%s refusé" % _arrimage.vaisseau)
+		"envoyer":
+			return _repondre(_drone.envoyer(), "Drone parti, retour dans %d h" % int(_drone.duree_vol()),
+				"Impossible : %s" % DroneVue.texte(_drone))
 		"regler":
 			en_reglage = not en_reglage
 			return _repondre(true, "Changez la valeur, puis validez" if en_reglage
@@ -229,6 +237,13 @@ func _quai() -> Array[Dictionary]:
 				_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
 				_ligne("Départ", "dans %d h" % ceili(_arrimage.attente))]
 	return [_ligne("Vaisseau", "aucune demande")]
+
+
+func _vols() -> Array[Dictionary]:
+	return [_ligne("Drone", DroneVue.texte(_drone)),
+		_ligne("Glace en réserve", "%d sur %d kg" % [floori(_simulation.reserves["glace"]), int(_simulation.capacite("glace"))]),
+		_ligne("Glace par voyage", "%d kg" % int(_drone.cargaison())),
+		_ligne("Envoyer vers les anneaux", "aller-retour %d h" % int(_drone.duree_vol()), "envoyer")]
 
 
 ## Ce que la station fait payer : la taxe, et le prix de chaque produit.

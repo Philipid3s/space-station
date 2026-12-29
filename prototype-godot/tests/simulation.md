@@ -8,7 +8,7 @@ Une journée dans la station dure 15 minutes réelles au départ (`minutes_par_j
 
 ## Réserves
 
-Glace, eau propre, eau usée, oxygène, algues, pâte, jus protéiné et argent.
+Glace, eau propre, eau usée, oxygène, hydrogène, algues, pâte, jus protéiné et argent.
 
 - Une réserve ne passe jamais sous zéro et ne dépasse jamais sa capacité. L'argent n'a pas de limite.
 - Un retrait ou un ajout renvoie la quantité vraiment déplacée. Une machine sait ainsi si elle a eu tout ce qu'il lui fallait.
@@ -41,6 +41,18 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - Les bacs d'algues et la machine à pâte s'en servent. Sans eau, les bacs arrêtent de pousser et la machine refuse de démarrer. Une réserve d'eau propre vide a le même effet qu'une vanne fermée.
 - Une part de l'eau utilisée revient en eau usée (`eau_rendue`) : 98 % de ce que boivent les bacs, 90 % de l'eau de la machine à pâte, et 60 % de ce que perd une fuite, repris par les siphons du sol. Le reste est perdu, comme ce qui déborde de la réserve d'eau usée.
 
+## Glace, fonte et électrolyse
+
+Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.gd`, vérifiées par `test_glace.gd`, chiffres dans « drone », « fondoir » et « electrolyseur ».
+
+- Le joueur envoie le drone depuis la page Drones du terminal. Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace. Il ne repart pas seul.
+- Il se recharge ensuite 4 heures dans la baie d'arrimage, si elle a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
+- Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
+- L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.
+- Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
+- Il s'arrête seul quand la réserve d'oxygène est pleine. Après une coupure de courant, il faut le relancer.
+- Sans drone ni commande, l'eau finit par manquer, puis l'oxygène. Un voyage suffit à repartir.
+
 ## Filtration
 
 Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chiffres dans « filtration ».
@@ -50,16 +62,17 @@ Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chif
 - En marche, elle demande 1, 2 ou 3 kW de plus selon son niveau. Le réacteur suffit au meilleur, avec toutes les pièces allumées.
 - Elle démarre quand il y a 5 litres d'eau usée, puis tourne jusqu'à la dernière goutte. Elle s'arrête sans courant ou quand la cuve d'eau propre est pleine ; l'eau usée attend.
 - Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
-- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec cinq récoltes, six pâtes et six jus par jour, et deux fuites par semaine, la station perd environ 40, 31 ou 23 litres par jour selon le niveau : la cuve de départ tient 5, 6 ou 9 jours de la station. L'eau neuve vient des commandes, puis de la glace (étape 5).
+- Le recyclage ralentit le manque d'eau sans l'empêcher. Avec cinq récoltes, six pâtes et six jus par jour, et deux fuites par semaine, la station perd environ 40, 31 ou 23 litres par jour selon le niveau : la cuve de départ tient 5, 6 ou 9 jours de la station. L'eau neuve vient de la glace, ou des commandes.
 
 ## Terminal du bureau
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`.
 
 - C'est le seul écran sur lequel on agit. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules, arrimage, alertes et quatre caméras.
-- Six pages, une par sujet :
+- Sept pages, une par sujet :
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
   - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
+  - Drones : envoyer le drone chercher de la glace.
   - Commandes : les ressources.
   - Améliorations : les machines. Une livraison d'eau n'empêche pas une amélioration.
   - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
@@ -111,7 +124,7 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 - Le joueur consomme de l'oxygène en continu. L'écran « Eau et oxygène » du local technique donne les heures d'air restantes, sans compter ce que rejettent les algues.
 - Quand la réserve est vide, l'air devient irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
 - S'il revient de l'oxygène, le souffle remonte plus vite qu'il n'est descendu.
-- Les algues qui poussent rejettent un peu d'oxygène. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur arrive à l'étape 5.
+- Les algues qui poussent rejettent un peu d'oxygène. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur fait le reste.
 
 ## Bacs d'algues
 

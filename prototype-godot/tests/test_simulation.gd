@@ -193,7 +193,7 @@ func test_les_vrais_reglages_font_tourner_la_station_livree() -> void:
 	verifier(s.demande() <= s.production, "le réacteur suffit à toute la station")
 	for id: String in PlanStation.types_livres():
 		verifier(s.est_alimente(id), "%s est alimenté au départ" % id)
-	for nom: String in ["glace", "eau_propre", "eau_usee", "oxygene", "algues", "pate", "jus", "argent"]:
+	for nom: String in ["glace", "eau_propre", "eau_usee", "oxygene", "hydrogene", "algues", "pate", "jus", "argent"]:
 		verifier(s.reserves.has(nom), "réserve de %s" % nom)
 	verifier(s.reserves["oxygene"] > 0.0 and s.reserves["eau_propre"] > 0.0, "de l'air et de l'eau au départ")
 	s.couper_reacteur()

@@ -1,6 +1,6 @@
 class_name EcranOs
 extends Control
-## Image du terminal du bureau : un petit système à fenêtre, avec une barre de six programmes en bas.
+## Image du terminal du bureau : un petit système à fenêtre, avec une barre de programmes en bas.
 ## Ne fait que dessiner. Le contenu vient de Terminal, les touches de TerminalVue.
 
 const TAILLE: Vector2 = Vector2(1040, 800)
@@ -17,6 +17,7 @@ const CORPS: int = 29
 const ICONES: Array[Array] = [
 	["###########", "##.......##", "#.#.....#.#", "#..#...#..#", "#...#.#...#", "#....#....#", "#.........#", "#.........#", "###########"],
 	[".....#.....", "....###....", "....###....", "...#####...", "...##.##...", "..#######..", ".#########.", ".##.###.##.", ".#..#.#..#."],
+	["###.....###", ".#.......#.", ".#########.", "...#####...", "...#.#.#...", "...#####...", "....###....", "...#...#...", "..##...##.."],
 	["###########", "#...###...#", "#...###...#", "#...###...#", "###########", "#.........#", "#.###.....#", "#.........#", "###########"],
 	[".....#.....", "....###....", "...#####...", "..#######..", ".#########.", "....###....", "....###....", "....###....", "....###...."],
 	["...##......", "##.##.#####", "...##......", ".......##..", "######.##.#", ".......##..", "....##.....", "###.##.####", "....##....."],
@@ -110,7 +111,7 @@ func _programmes() -> void:
 			for x: int in String(ICONES[i][y]).length():
 				if ICONES[i][y][x] == "#":
 					draw_rect(Rect2(coin + Vector2(x, y) * 8.0, Vector2(7, 7)), couleur)
-		_ecrire(cadre.position.x, cadre.end.y - 14, Terminal.TITRES[i], 18, couleur, cadre.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_ecrire(cadre.position.x, cadre.end.y - 14, Terminal.TITRES[i], 16, couleur, cadre.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		if signal_page != "":
 			var pastille: Vector2 = cadre.position + Vector2(cadre.size.x - 18, 18)
 			draw_circle(pastille, 15.0, ROUGE)

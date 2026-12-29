@@ -39,6 +39,8 @@ func _initialize() -> void:
 		await _visiter_etage()
 	if parties.is_empty() or "menu" in parties:
 		await _regler_la_journee()
+	if parties.is_empty() or "glace" in parties:
+		await _refaire_de_l_air()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -302,6 +304,38 @@ func _surveiller() -> void:
 	_verifier(ecrans.filter(func(e: Node) -> bool: return not (e as EcranCamera).en_direct()).size() == 1,
 		"une pièce sans courant ne se voit plus")
 	_station.simulation.retablir_module("culture")
+
+
+## Envoie le drone du terminal, attend sa glace, puis lance l'électrolyseur au local technique.
+func _refaire_de_l_air() -> void:
+	var s: Simulation = _station.simulation
+	_station.arrimage.attente = INF
+	_joueur.global_position = (_terminal().get_parent() as Node3D).global_transform * Vector3(0.8, 0.05, 1.3)
+	await _attendre(0.3)
+	await _s_asseoir()
+	await _valider_au_terminal(Terminal.Page.DRONES, "envoyer")
+	await _attendre(0.2)
+	var appareil: Node3D = _station.get_node("baie_a1/Berceau/Appareil")
+	_verifier(_station.drone.etat() == Drone.Etat.EN_VOL and not appareil.visible, "le drone quitte son berceau")
+	_station.drone.attente = s.heures(1.0)
+	var eau: float = s.reserves["eau_propre"]
+	await _attendre(1.5)
+	_verifier(appareil.visible and s.reserves["glace"] > 50.0, "il revient avec de la glace")
+	await _attendre(8.0)
+	_verifier(s.reserves["eau_propre"] > eau + 1.0, "le fondoir en fait de l'eau")
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
+	var machine: ElectrolyseurVue = _station.get_node("technique").find_child("Electrolyse", true, false)
+	_joueur.global_position = machine.global_transform * Vector3(0, 0.05, 1.7)
+	await _attendre(0.3)
+	var oxygene: float = s.reserves["oxygene"]
+	await _utiliser(machine.get_node("Commande"))
+	await _attendre(5.0)
+	_verifier(s.reserves["oxygene"] > oxygene, "l'électrolyseur refait de l'air")
+	_verifier(not s.est_alimente("sanitaire") and s.est_alimente("technique"), "il prend le courant du local sanitaire")
+	await _utiliser(machine.get_node("Commande"))
+	await _attendre(0.3)
+	_verifier(machine.logique.etat() == Electrolyseur.Etat.ARRETE and s.est_alimente("sanitaire"), "arrêté, il le rend")
 
 
 func _terminal() -> TerminalVue:

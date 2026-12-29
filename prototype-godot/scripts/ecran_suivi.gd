@@ -68,8 +68,8 @@ func _afficher() -> void:
 				"%.1f kW" % maxf(0.0, _simulation.production - _simulation.demande()),
 				"MARCHE" if _simulation.secours_actif else "veille", "%d sur %d" % [eteintes, pieces.size()]])
 		"eau":
-			titres = ["EAU ET OXYGÈNE", "Eau propre", "Eau usée", "Recyclage", "Fuite", "Livraison", "Oxygène", "Air restant"]
-			valeurs.append_array([_niveau("eau_propre", "%d / %d %s"), _niveau("eau_usee", "%d / %d %s"),
+			titres = ["EAU ET OXYGÈNE", "Glace", "Eau propre", "Eau usée", "Recyclage", "Fuite", "Livraison", "Oxygène", "Air restant"]
+			valeurs.append_array([_niveau("glace", "%d / %d %s"), _niveau("eau_propre", "%d / %d %s"), _niveau("eau_usee", "%d / %d %s"),
 				"%d %%" % roundi(_simulation.niveau_machine("filtration")["rendement"] * 100.0),
 				"aucune" if _fuites.piece == "" else _noms[_fuites.piece], _livraison(),
 				_niveau("oxygene", "%.1f / %.1f %s"), "%d h" % floori(_simulation.heures_d_air())])

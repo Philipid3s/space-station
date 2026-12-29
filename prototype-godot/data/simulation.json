@@ -12,6 +12,7 @@
 		"eau_propre": { "nom": "Eau propre", "unite": "L", "depart": 200.0, "capacite": 400.0 },
 		"eau_usee": { "nom": "Eau usée", "unite": "L", "depart": 0.0, "capacite": 200.0 },
 		"oxygene": { "nom": "Oxygène", "unite": "kg", "depart": 1.6, "capacite": 3.0 },
+		"hydrogene": { "nom": "Hydrogène", "unite": "kg", "depart": 0.0, "capacite": 5.0 },
 		"algues": { "nom": "Algues", "unite": "kg", "depart": 0.0, "capacite": 50.0 },
 		"pate": { "nom": "Pâte", "unite": "portions", "depart": 0.0, "capacite": 40.0 },
 		"jus": { "nom": "Jus protéiné", "unite": "verres", "depart": 0.0, "capacite": 40.0 },
@@ -68,6 +69,25 @@
 			{ "rendement": 0.8, "puissance": 3.0, "prix": 90.0 }
 		],
 		"litres_pour_demarrer": 5.0
+	},
+	"drone": {
+		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. Glace rapportée par voyage, en kilogrammes.",
+		"duree_vol": 10.0,
+		"duree_charge": 4.0,
+		"glace": 60.0
+	},
+	"fondoir": {
+		"_note": "Fait fondre la glace et la filtre. Débit en kilogrammes par heure de la station, « rendement » : litres d'eau propre par kilogramme de glace, « puissance » : kilowatts demandés en marche.",
+		"kilos_par_heure": 10.0,
+		"rendement": 0.95,
+		"puissance": 1.0
+	},
+	"electrolyseur": {
+		"_note": "Sépare l'eau propre en oxygène et en hydrogène. Oxygène en kilogrammes par heure de la station. Pour un kilogramme d'oxygène : litres d'eau utilisés et kilogrammes d'hydrogène produits. « puissance » : kilowatts demandés en marche, plus que ce qui reste libre avec toutes les pièces allumées.",
+		"oxygene_par_heure": 0.25,
+		"eau_par_kilo": 1.125,
+		"hydrogene_par_kilo": 0.125,
+		"puissance": 6.0
 	},
 	"commandes": {
 		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « fournisseur » : la compagnie qui approvisionne la station.",

@@ -8,6 +8,7 @@ var fuites: Fuites
 var commandes: Commandes
 ## Machines à améliorer : mêmes règles que les commandes, mais à part.
 var ameliorations: Commandes
+var drone: Drone
 var journal: Journal = Journal.new()
 var arrimage: Arrimage
 
@@ -57,6 +58,7 @@ func _ready() -> void:
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
 	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
 	journal.ajouter("%s : bienvenue à bord." % commandes.fournisseur())
+	_relier_drone()
 	_relier_arrimage()
 	for id: String in plan.pieces:
 		_noms[id] = plan.pieces[id]["nom"]
@@ -72,7 +74,8 @@ func _ready() -> void:
 		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
 			if noeud is TerminalVue:
 				_relier_terminal(noeud as TerminalVue, id)
-			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue:
+			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
+					or noeud is FondoirVue or noeud is ElectrolyseurVue:
 				noeud.call("relier", simulation, id, _joueur.mains)
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		if (ecran as EcranSuivi).sujet == "cultures":
@@ -83,7 +86,7 @@ func _ready() -> void:
 
 
 func _relier_terminal(terminal: TerminalVue, piece: String) -> void:
-	terminal.relier(Terminal.new(simulation, commandes, ameliorations, arrimage, fuites, journal, _noms, piece),
+	terminal.relier(Terminal.new(simulation, commandes, ameliorations, drone, arrimage, fuites, journal, _noms, piece),
 		simulation, piece)
 	for vendeur: Commandes in [commandes, ameliorations]:
 		vendeur.livree.connect(func(article: String) -> void:
@@ -101,6 +104,16 @@ func _relier_cameras() -> void:
 					(ecran as EcranCamera).relier(simulation, camera as CameraSecurite, id, _noms[id],
 						get_path_to(ecran).get_name(0), _joueur)
 			_cameras += 1
+
+
+## Le drone se pose dans la pièce où se trouve son berceau.
+func _relier_drone() -> void:
+	for berceau: Node in find_children("*", "DroneVue", true, false):
+		drone = Drone.new(Reglages.charger("res://data/simulation.json")["drone"], simulation,
+			get_path_to(berceau).get_name(0))
+		(berceau as DroneVue).relier(drone)
+	drone.rentre.connect(func(glace: float) -> void: journal.ajouter("Drone rentré : %d kg de glace" % int(glace)))
+	drone.pret.connect(func() -> void: journal.ajouter("Drone rechargé, prêt à repartir"))
 
 
 func _relier_arrimage() -> void:
@@ -176,6 +189,7 @@ func _physics_process(delta: float) -> void:
 	fuites.avancer(delta)
 	commandes.avancer(delta)
 	ameliorations.avancer(delta)
+	drone.avancer(delta)
 	arrimage.acces = _clients_peuvent_monter()
 	arrimage.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))

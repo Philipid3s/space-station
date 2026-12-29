@@ -704,11 +704,31 @@ func _technique() -> Node3D:
 	a.son(filtration, "Son", Vector3(0, 1.0, 0.35), -6.0)
 	a.son(filtration, "Moteur", Vector3(0, 0.5, 0.35), -16.0)
 	_enseigne(eau, "FILTRATION", _pose(0, 2.1, 0.06), "bleu_vif")
-	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 3, 0.3)
+	# La glace fond ici, et l'eau passe dans les filtres voisins.
+	var glace: Node3D = _appui(r, "technique", "Appui_fondoir", 4, -2.4)
+	a.boite(glace, "Fondoir", Vector3(1.3, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
+	a.conduite(glace, [Vector3(0.6, 0.4, 0.3), Vector3(1.2, 0.4, 0.3)])
+	var fondoir: FondoirVue = FondoirVue.new()
+	fondoir.name = "Fonte"
+	glace.add_child(fondoir)
+	var blocs: Node3D = _racine("Glace")
+	fondoir.add_child(blocs)
+	for bloc: Array in [[-0.18, 0.15, 0.32], [0.13, 0.17, 0.4], [0.44, 0.15, 0.3], [0.0, 0.4, 0.38], [0.32, 0.41, 0.36]]:
+		a.boite(blocs, "Bloc", Vector3(0.28, 0.24, 0.3), Vector3(bloc[0], 0.9 + bloc[1], bloc[2]), "faience", false)
+	a.boite(fondoir, "Tremie", Vector3(1.0, 0.6, 0.6), Vector3(0.13, 1.21, 0.35), "vitre", false)
+	_tableau_de_bord(fondoir, Vector3(1.3, 1.5, 0.74), 0.55, 0.71, Vector3(0.52, 0.55, 0.0))
+	_enseigne(glace, "FONDOIR", _pose(0, 2.1, 0.06), "bleu_vif")
+	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 3, -0.4)
 	a.boite(oxygene, "Electrolyseur", Vector3(1.4, 1.7, 0.8), Vector3(0, 0.85, 0.4), "machine")
-	a.boite(oxygene, "Cadran", Vector3(0.5, 0.3, 0.04), Vector3(0, 1.3, 0.81), "sombre", false)
-	a.texte(oxygene, "Etat", "HORS SERVICE", _pose(0, 0.9, 0.81), 0.13, POCHOIR)
-	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 2.1, 0.06), "bleu_vif")
+	var electrolyseur: ElectrolyseurVue = ElectrolyseurVue.new()
+	electrolyseur.name = "Electrolyse"
+	oxygene.add_child(electrolyseur)
+	_tableau_de_bord(electrolyseur, Vector3(1.4, 1.7, 0.84), 1.25, 0.81, Vector3(0.55, 0.85, 0.0))
+	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(-0.4, 2.1, 0.06), "bleu_vif")
+	# L'eau monte du fondoir et redescend dans l'électrolyseur.
+	_conduite_murale(r, "technique", [[4, -2.95], [3, 0.0]])
+	a.conduite(glace, [Vector3(-0.55, Y_CONDUITE, Z_CONDUITE), Vector3(-0.55, 0.8, Z_CONDUITE)])
+	a.conduite(oxygene, [Vector3(0.4, Y_CONDUITE, Z_CONDUITE), Vector3(0.4, 1.6, Z_CONDUITE)])
 	# Lumière froide du côté de l'eau, chaude du côté du courant.
 	a.neon(r, Vector3(3.0, 2.9, -5.0), BLANC, 0.6, 4.5, "neon_blanc")
 	# Écran de l'électricité dans le mur de gauche, avec la commande du réacteur dessous.
@@ -721,7 +741,7 @@ func _technique() -> Node3D:
 	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.73, 0.005), 0.07, POCHOIR)
 	# En face, l'écran de l'eau et de l'oxygène.
 	var droite: Node3D = _appui(r, "technique", "Mur_eau", 4, 2.15)
-	_ecran(droite, "Eau", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "eau", 0.075, 1, "bleu_vif").sur_pile = true
+	_ecran(droite, "Eau", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "eau", 0.068, 1, "bleu_vif").sur_pile = true
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	a.secours(r, Vector3(0, 3.0, -4.0))
@@ -731,6 +751,21 @@ func _technique() -> Node3D:
 
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de
 ## l'entrée. « cote » : -1 à gauche, 1 à droite.
+## Écran, voyant, sons et zone d'interaction d'une machine murale, voir AppareilVue. « y » et « z » :
+## place de l'écran sur la face avant.
+func _tableau_de_bord(machine: AppareilVue, taille: Vector3, y: float, z: float, voyant: Vector3) -> void:
+	var a: Atelier = _atelier
+	a.boite(machine, "Vitre", Vector3(0.9, 0.36, 0.02), Vector3(-0.08, y, z), "sombre", false)
+	a.texte(machine, "Etat", "", _pose(-0.08, y, z + 0.015), 0.075, VERT).shaded = false
+	var zone: BoxShape3D = BoxShape3D.new()
+	zone.size = taille
+	var centre: Vector3 = Vector3(0, taille.y / 2.0, taille.z / 2.0)
+	a.voyant(a.commande(machine, "Commande", _pose(centre.x, centre.y, centre.z), zone),
+		Vector3(voyant.x, voyant.y - centre.y, z + 0.01 - centre.z))
+	a.son(machine, "Son", Vector3(0, 1.0, 0.35), -6.0)
+	a.son(machine, "Moteur", Vector3(0, 0.5, 0.35), -16.0)
+
+
 func _marquer_zone(r: Node3D, cote: float, mat: String, nom: String) -> void:
 	_atelier.boite(r, "Bande_allee", Vector3(0.1, 0.012, 6.2), Vector3(cote * 1.35, 0.006, -4.5), mat, false)
 	_atelier.boite(r, "Bande_avant", Vector3(1.3, 0.012, 0.1), Vector3(cote * 2.05, 0.006, -1.45), mat, false)
@@ -941,7 +976,7 @@ func _bureau() -> Node3D:
 	_jauge(fond, "Eau_propre", Vector3(-1.07, 1.22, 0), "eau_propre")
 	_jauge(fond, "Oxygene", Vector3(1.07, 1.78, 0), "oxygene")
 	_ecran(fond, "Alertes", Vector3(1.07, 1.22, 0), Vector2(0.68, 0.5), "alertes", 0.055)
-	_ecran(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources", 0.055)
+	_ecran(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources", 0.049)
 	_ecran(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules", 0.045)
 	_ecran(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage", 0.055)
 	for k: int in 4:
@@ -1141,7 +1176,6 @@ func _baie() -> Node3D:
 		a.boite(r, "Facade", Vector3(0.75, h, 0.12), Vector3(s * 1.245, h / 2, z_sas), "mur")
 		a.boite(r, "Montant", Vector3(0.14, 2.24, 0.2), Vector3(s * 0.92, 1.12, z_sas), "jaune", false)
 		a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine")
-		a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(s * 2.9, 0.45, -7.9), "tuyau")
 	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
 	var porte: Porte = Porte.new()
 	porte.name = "Porte_sas"
@@ -1156,6 +1190,8 @@ func _baie() -> Node3D:
 	a.bouton(porte, "Bouton_sas", _pose(1.25, 1.2, -0.1, 180), "voyant_vert")
 	_conduite_murale(r, "baie", [[3, 1.22], [0, 0.6]])
 	a.radiateur(_arrivee(r, "baie", "Arrivee_radiateur", 0, 0.6, [Vector3(0.4, 0.24, 0.1)]), 0.7)
+	a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(2.9, 0.45, -7.9), "tuyau")
+	_berceau(r, Vector3(-2.8, 0, -7.9))
 	# Porte extérieure, fermée tant qu'aucun vaisseau n'est amarré (étape 6).
 	a.boite(r, "Porte_exterieure", Vector3(1.9, 2.3, 0.1), Vector3(0, 1.15, -8.8), "inox")
 	a.boite(r, "Bande_exterieure", Vector3(1.9, 0.16, 0.02), Vector3(0, 1.0, -8.74), "jaune", false)
@@ -1311,3 +1347,28 @@ func _environnement() -> WorldEnvironment:
 	monde.name = "Environnement"
 	monde.environment = env
 	return monde
+
+
+## Drone de récolte sur son berceau, devant sa trappe, voir DroneVue.
+func _berceau(r: Node3D, position: Vector3) -> void:
+	var a: Atelier = _atelier
+	var d: DroneVue = DroneVue.new()
+	d.name = "Berceau"
+	d.position = position
+	r.add_child(d)
+	a.boite(d, "Socle", Vector3(1.4, 0.3, 1.4), Vector3(0, 0.15, 0), "machine")
+	a.boite(d, "Bande_socle", Vector3(1.42, 0.08, 1.42), Vector3(0, 0.24, 0), "jaune", false)
+	a.boite(d, "Trappe", Vector3(1.5, 1.3, 0.06), Vector3(0, 1.0, -0.9), "inox", false)
+	a.boite(d, "Vitre", Vector3(1.5, 0.42, 0.03), Vector3(0, 2.05, -0.92), "sombre", false)
+	a.texte(d, "Etat", "", _pose(0, 2.05, -0.9), 0.12, VERT).shaded = false
+	var drone: Node3D = _racine("Appareil")
+	d.add_child(drone)
+	a.boite(drone, "Coque", Vector3(0.6, 0.34, 0.9), Vector3(0, 0.72, 0), "jaune", false)
+	a.boite(drone, "Oeil", Vector3(0.3, 0.1, 0.02), Vector3(0, 0.76, 0.46), "voyant_orange", false)
+	a.boite(drone, "Soute", Vector3(0.5, 0.2, 0.6), Vector3(0, 0.45, 0), "sombre", false)
+	for s: float in [-1.0, 1.0]:
+		a.cylindre(drone, "Propulseur", 0.12, 0.5, Vector3(s * 0.45, 0.72, -0.1), "inox", false)
+	var zone: BoxShape3D = BoxShape3D.new()
+	zone.size = Vector3(1.4, 1.1, 1.4)
+	a.voyant(a.commande(d, "Commande", _pose(0, 0.55, 0), zone), Vector3(0.6, -0.41, 0.71))
+	a.son(d, "Son", Vector3(0, 0.8, 0), -6.0)

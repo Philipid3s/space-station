@@ -94,8 +94,8 @@ func test_les_vrais_reglages_recompensent_une_meilleure_machine() -> void:
 	for id: String in reglages["modules"]:
 		if id != "_note":
 			total += reglages["modules"][id]["puissance"]
-	verifier(total + reglages["filtration"]["niveaux"][-1]["puissance"] <= reglages["reacteur"]["puissance"],
-		"le réacteur suffit à la meilleure machine")
+	verifier(total + reglages["filtration"]["niveaux"][-1]["puissance"] + reglages["fondoir"]["puissance"]
+		<= reglages["reacteur"]["puissance"], "le réacteur suffit à la meilleure machine et au fondoir")
 
 
 ## Litres perdus par jour : cinq récoltes, six pâtes et six jus, deux fuites de deux heures par semaine.

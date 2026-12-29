@@ -23,8 +23,8 @@ var minutes_par_journee: float = 0.0
 
 var _reglages: Dictionary
 var _sans_reacteur: float = 0.0
-## Identifiant de pièce -> {puissance, machine, priorite, coupe, alimente}. « machine » : ce que demande
-## en plus une machine en marche.
+## Identifiant de pièce -> {puissance, machines, priorite, coupe, alimente}. « machines » : ce que
+## demande en plus chaque machine en marche.
 var _modules: Dictionary[String, Dictionary] = {}
 ## Identifiants, du premier servi au dernier.
 var _ordre: Array[String] = []
@@ -46,7 +46,7 @@ func _init(reglages: Dictionary, modules: Dictionary, niveaux: Dictionary = {}) 
 	for id: String in modules:
 		var valeurs: Dictionary = reglages["modules"][modules[id]]
 		_modules[id] = {"puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
-			"machine": 0.0, "coupe": false, "alimente": false}
+			"machines": {}, "coupe": false, "alimente": false}
 		_ordre.append(id)
 	# À priorité égale, l'ordre de pose départage.
 	var pose: Array[String] = _ordre.duplicate()
@@ -205,13 +205,16 @@ func _est_coupee(id: String) -> bool:
 
 
 func _besoin(id: String) -> float:
-	return float(_modules[id]["puissance"]) + float(_modules[id]["machine"])
+	var total: float = _modules[id]["puissance"]
+	for machine: String in _modules[id]["machines"]:
+		total += float(_modules[id]["machines"][machine])
+	return total
 
 
-## Courant demandé par la machine d'une pièce, en plus de la pièce elle-même, en kilowatts.
-func regler_machine(id: String, puissance: float) -> void:
-	if _modules[id]["machine"] != puissance:
-		_modules[id]["machine"] = puissance
+## Courant demandé par une machine d'une pièce, en plus de la pièce elle-même, en kilowatts.
+func regler_machine(id: String, machine: String, puissance: float) -> void:
+	if _modules[id]["machines"].get(machine, 0.0) != puissance:
+		_modules[id]["machines"][machine] = puissance
 		_distribuer()
 
 
