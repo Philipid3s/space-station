@@ -66,13 +66,20 @@ func lignes() -> Array[Dictionary]:
 		if i >= _hangar.drones.size():
 			liste.append(_ligne("Place %d" % (i + 1), "libre"))
 			continue
-		liste.append(_ligne("Drone %d" % (i + 1), texte(_hangar.drones[i]), "envoyer:%d" % i))
+		liste.append(_ligne("Drone %d" % (i + 1), _etat(_hangar.drones[i]), "envoyer:%d" % i))
 		liste.append(_ligne("   Mode", "autonome" if _hangar.drones[i].autonome else "manuel", "mode:%d" % i))
 		liste.append(_ligne("   Batterie", "%d %%" % floori(_hangar.drones[i].charge * 100.0)))
 	liste.append(_ligne("Sas", sas(_hangar)))
 	liste.append(_ligne("Glace par voyage", "%d kg" % int(_hangar.drones[0].cargaison())))
 	liste.append(_ligne("Glace en réserve", "%d / %d kg" % [floori(_simulation.reserves["glace"]), int(_simulation.capacite("glace"))]))
 	return liste
+
+
+## Un drone autonome prêt dit pourquoi il reste là.
+func _etat(drone: Drone) -> String:
+	if drone.autonome and drone.etat() == Drone.Etat.PRET and _hangar.eau_suffisante():
+		return "attend, assez d'eau"
+	return texte(drone)
 
 
 func valider() -> bool:
@@ -82,7 +89,7 @@ func valider() -> bool:
 	var drone: Drone = _hangar.drones[choisi]
 	if _choix.begins_with("mode"):
 		drone.autonome = not drone.autonome
-		return _repondre(true, ("Drone %d : il repart seul, chargé à 100 %%" if drone.autonome
+		return _repondre(true, ("Drone %d : il repart seul, tant qu'il faut de l'eau" if drone.autonome
 			else "Drone %d : il attend vos ordres") % (choisi + 1))
 	return _repondre(_hangar.envoyer(choisi), "Drone %d au départ, %d h de voyage" % [choisi + 1, int(drone.duree_vol())],
 		"Impossible : %s" % texte(drone))

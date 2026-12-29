@@ -47,6 +47,15 @@ func places() -> int:
 	return (_regles["niveaux"] as Array).size()
 
 
+## Vrai si la cuve d'eau ne pourrait pas recevoir un voyage de plus, en comptant la glace en réserve, dans
+## les soutes et en route. Un kilogramme de glace donne au plus un litre. Les drones autonomes attendent.
+func eau_suffisante() -> bool:
+	var attendue: float = _simulation.reserves["glace"] + drones[0].cargaison()
+	for drone: Drone in drones:
+		attendue += drone.soute if drone.lieu == Drone.Lieu.RACK else drone.cargaison()
+	return _simulation.reserves["eau_propre"] + attendue > _simulation.capacite("eau_propre")
+
+
 ## Demande le départ d'un drone, compté à partir de 0. Renvoie faux s'il n'est pas prêt.
 func envoyer(rang: int) -> bool:
 	if rang >= drones.size() or drones[rang].etat() != Drone.Etat.PRET:
@@ -73,7 +82,7 @@ func avancer(delta: float) -> void:
 		drone.avancer(delta)
 		if drone.lieu == Drone.Lieu.RETOUR and drone != en_manoeuvre and drone not in _file:
 			_file.append(drone)
-		if drone.autonome:
+		if drone.autonome and not eau_suffisante():
 			envoyer(drones.find(drone))
 	if _simulation.est_alimente(_piece):
 		_manoeuvrer(delta)

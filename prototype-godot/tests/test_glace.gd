@@ -61,6 +61,28 @@ func test_un_drone_autonome_repart_seul() -> void:
 	verifier_egal(_drone.etat(), Drone.Etat.PRET, "repassé en manuel, il reste")
 
 
+func test_les_drones_autonomes_attendent_quand_l_eau_suffit() -> void:
+	_s.couper_module("technique")
+	for i: int in 2:
+		_s.ameliorer("drone")
+	_hangar.avancer(0.0)
+	_s.ajouter("eau_propre", _s.capacite("eau_propre"))
+	_s.prelever("eau_propre", 130.0)
+	for drone: Drone in _hangar.drones:
+		drone.autonome = true
+	_hangar.avancer(0.05)
+	var partis: Array[Drone] = _hangar.drones.filter(func(d: Drone) -> bool: return d.etat() == Drone.Etat.AU_DEPART)
+	verifier_egal(partis.size(), 2, "il manque 130 L : deux voyages de 60 kg, pas trois")
+	_passer(40.0)
+	verifier_egal(_s.reserves["glace"], 120.0, "la glace en réserve compte aussi : personne ne repart")
+	var pupitre: PupitreDrone = PupitreDrone.new(_hangar, _s)
+	verifier_egal(pupitre.lignes()[0]["valeur"], "attend, assez d'eau", "l'écran dit pourquoi")
+	verifier(_hangar.envoyer(2), "à la main, on peut toujours en envoyer un")
+	_s.prelever("eau_propre", 120.0)
+	_hangar.avancer(0.05)
+	verifier_egal(_hangar.drones[0].etat(), Drone.Etat.AU_DEPART, "la cuve baisse : il repart seul")
+
+
 func test_le_sas_ne_s_ouvre_jamais_des_deux_cotes() -> void:
 	_hangar.envoyer(0)
 	_manoeuvrer(5.0)

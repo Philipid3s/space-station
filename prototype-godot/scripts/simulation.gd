@@ -277,6 +277,17 @@ func heures_d_air() -> float:
 	return reserves["oxygene"] / float(_reglages["respiration"]["oxygene_par_heure"])
 
 
+## Heures d'air que la réserve peut contenir.
+func heures_d_air_au_plus() -> float:
+	return capacite("oxygene") / float(_reglages["respiration"]["oxygene_par_heure"])
+
+
+## Jours d'air que donnerait toute l'eau propre passée à l'électrolyseur.
+func jours_d_air_dans_l_eau() -> float:
+	var oxygene: float = reserves["eau_propre"] / float(_reglages["electrolyseur"]["eau_par_kilo"])
+	return oxygene / float(_reglages["respiration"]["oxygene_par_heure"]) / 24.0
+
+
 func air_respirable() -> bool:
 	return reserves["oxygene"] > 0.0
 

@@ -41,6 +41,14 @@ func test_la_station_demarre_avec_ses_reserves_et_du_courant() -> void:
 	verifier_egal(_allumes(s), "vgp", "tout est allumé")
 
 
+func test_l_eau_se_compte_en_jours_d_air() -> void:
+	var s: Simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), {})
+	verifier_egal(floori(s.heures_d_air_au_plus()), 85, "3 kg à 35 g par heure")
+	verifier_egal(floori(s.jours_d_air_dans_l_eau()), 211, "200 L donnent 178 kg d'oxygène")
+	s.prelever("eau_propre", 1000.0)
+	verifier_egal(s.jours_d_air_dans_l_eau(), 0.0, "sans eau, plus d'air à en tirer")
+
+
 func test_l_ecran_annonce_les_heures_d_air() -> void:
 	var s: Simulation = _neuve()
 	verifier_egal(s.heures_d_air(), 2.0, "2 kg à 1 kg par heure")
