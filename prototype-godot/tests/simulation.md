@@ -52,7 +52,7 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 - Fermer la vanne de l'étage arrête l'eau, mais aussi les bacs et la machine à pâte de cet étage. Les tuyaux d'une pièce sans eau ne lâchent pas.
 - La soudure n'est possible que si l'eau ne coule plus. Elle demande 4 secondes, mains libres, et garde son avancement si le joueur s'interrompt.
 - Rouvrir la vanne avant la fin fait couler la fuite de nouveau. Réparée, rien ne rouvre la vanne à la place du joueur.
-- L'alarme s'entend partout tant que l'eau se perd. Chaque vanne affiche l'étage qui fuit, et l'écran des alertes du bureau donne la pièce.
+- L'alarme s'entend partout tant que l'eau se perd, et la voix de la station donne le niveau. Chaque vanne affiche l'étage qui fuit, et l'écran des alertes du bureau donne la pièce.
 
 ## Air
 
@@ -83,3 +83,13 @@ Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiff
 
 - Le joueur porte un seul objet à la fois : une récolte d'algues, une portion de pâte ou un verre de jus.
 - Les pâtes et les jus se posent chacun sur leur tapis du comptoir, où ils forment leur réserve. On peut les reprendre.
+
+## Voix de la station
+
+Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes et durées dans `data/annonces.json`.
+
+- Une voix sans émotion annonce les alertes dans toute la station : fuite d'eau avec son niveau et l'eau restante, réacteur arrêté, air irrespirable, réserve d'oxygène ou d'eau basse.
+- Elle parle juste après l'alarme. Une fuite qui coule et l'air irrespirable sont répétés toutes les 20 secondes ; les autres alertes sont dites une seule fois.
+- Deux annonces ne se chevauchent jamais : la plus urgente passe d'abord, dans l'ordre du fichier.
+- C'est la voix française de Windows, plus grave et plus lente que la normale. Si le PC n'en a pas, l'annonce s'affiche en haut de l'écran.
+- Elle donne l'étage, jamais la pièce : la trouver reste le travail du joueur.

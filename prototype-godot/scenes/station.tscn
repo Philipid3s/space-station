@@ -1,10 +1,11 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/station.gd" id="1_rvx7u"]
-[ext_resource type="PackedScene" path="res://scenes/joueur.tscn" id="2_csis4"]
-[ext_resource type="Script" path="res://scripts/joueur.gd" id="3_7hcop"]
+[ext_resource type="Script" path="res://scripts/station.gd" id="1_csis4"]
+[ext_resource type="Script" path="res://scripts/voix_station.gd" id="2_7hcop"]
+[ext_resource type="PackedScene" path="res://scenes/joueur.tscn" id="3_fmmug"]
+[ext_resource type="Script" path="res://scripts/joueur.gd" id="4_g6ujh"]
 
-[sub_resource type="Environment" id="Environment_fmmug"]
+[sub_resource type="Environment" id="Environment_h3w3f"]
 background_mode = 1
 ambient_light_source = 2
 ambient_light_color = Color(0.55, 0.65, 0.7, 1)
@@ -16,17 +17,28 @@ glow_intensity = 0.5
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.02
 
-[node name="Station" type="Node3D" unique_id=1027341469]
-script = ExtResource("1_rvx7u")
+[node name="Station" type="Node3D" unique_id=2039282471]
+script = ExtResource("1_csis4")
 
-[node name="Environnement" type="WorldEnvironment" parent="." unique_id=2046384475]
-environment = SubResource("Environment_fmmug")
+[node name="Environnement" type="WorldEnvironment" parent="." unique_id=1920554572]
+environment = SubResource("Environment_h3w3f")
 
-[node name="Alarme" type="AudioStreamPlayer" parent="." unique_id=556242212]
+[node name="Alarme" type="AudioStreamPlayer" parent="." unique_id=1377820562]
 volume_db = -8.0
 
-[node name="Joueur" type="CharacterBody3D" parent="." unique_id=1973194325 instance=ExtResource("2_csis4")]
+[node name="Voix" type="CanvasLayer" parent="." unique_id=760072596]
+script = ExtResource("2_7hcop")
+
+[node name="Bandeau" type="Label" parent="Voix" unique_id=911908218]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 70.0
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1, 0.45, 0.25, 1)
+horizontal_alignment = 1
+
+[node name="Joueur" type="CharacterBody3D" parent="." unique_id=767136194 instance=ExtResource("3_fmmug")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.05, -1.9)
 collision_layer = 4
 floor_snap_length = 0.3
-script = ExtResource("3_7hcop")
+script = ExtResource("4_g6ujh")

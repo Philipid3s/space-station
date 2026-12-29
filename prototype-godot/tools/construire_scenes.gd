@@ -978,6 +978,18 @@ func _station() -> Node3D:
 	alarme.name = "Alarme"
 	alarme.volume_db = -8.0
 	s.add_child(alarme)
+	var voix: VoixStation = VoixStation.new()
+	voix.name = "Voix"
+	s.add_child(voix)
+	var bandeau: Label = Label.new()
+	bandeau.name = "Bandeau"
+	bandeau.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bandeau.offset_top = 70.0
+	bandeau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bandeau.add_theme_font_size_override("font_size", 34)
+	bandeau.add_theme_color_override("font_color", Color(1.0, 0.45, 0.25))
+	bandeau.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voix.add_child(bandeau)
 	var joueur: Node3D = (load("res://scenes/joueur.tscn") as PackedScene).instantiate()
 	joueur.position = Vector3(0, float(_modules["colonne"]["niveaux"]["haut"]) + 0.05, -1.9)
 	s.add_child(joueur)

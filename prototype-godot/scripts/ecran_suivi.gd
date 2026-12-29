@@ -5,8 +5,9 @@ extends Node3D
 ## Enfants attendus : Titres et Valeurs (Label3D). La gestion au clavier arrive à l'étape 4.
 
 const PERIODE: float = 0.5
-## Sous cette part de la réserve, l'oxygène ou l'eau déclenche une alerte.
-const RESERVE_BASSE: float = 0.2
+## Alerte (voir Annonces) -> ce qu'affiche l'écran.
+const ALERTES: Dictionary[String, String] = {
+	"reacteur": "Réacteur arrêté", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
 
 ## ressources, reacteur, modules, alertes, arrimage ou camera.
 @export var sujet: String = "ressources"
@@ -67,14 +68,8 @@ func _alertes() -> PackedStringArray:
 	var liste: PackedStringArray = []
 	if _fuites.piece != "":
 		liste.append_array(["Fuite d'eau :", _noms[_fuites.piece]])
-	if not _simulation.reacteur_actif:
-		liste.append("Réacteur arrêté")
-	if not _simulation.air_respirable():
-		liste.append("Air irrespirable")
-	elif _simulation.reserves["oxygene"] < RESERVE_BASSE * _simulation.capacite("oxygene"):
-		liste.append("Oxygène bas")
-	if _simulation.reserves["eau_propre"] < RESERVE_BASSE * _simulation.capacite("eau_propre"):
-		liste.append("Eau basse")
+	for alerte: String in Annonces.alertes(_simulation):
+		liste.append(ALERTES[alerte])
 	if liste.is_empty():
 		liste.append("Aucune")
 	return liste

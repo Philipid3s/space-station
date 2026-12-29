@@ -336,6 +336,11 @@ func _reparer_les_fuites() -> void:
 		var avant: float = s.reserves["eau_propre"]
 		await _attendre(1.0)
 		_verifier(s.reserves["eau_propre"] < avant - 0.5, "%s : la fuite vide la réserve" % id)
+		await _attendre(9.0)
+		var voix: VoixStation = _station.get_node("Voix")
+		var etage: String = ["zéro", "un", "deux"][_station.plan.numero_niveau(id)]
+		_verifier(voix.dite.contains("Niveau %s." % etage) and voix.dite.contains("Réserve d'eau"),
+			"%s : la voix annonce la fuite, son niveau et l'eau restante" % id)
 		_regarder(raccord.global_position)
 		await _appuyer("interagir", 5.0)
 		_verifier(f.piece == id and f.soudure == 0.0, "%s : pas de soudure tant que l'eau coule" % id)

@@ -1,0 +1,62 @@
+extends CasTest
+## Les règles vérifiées ici sont expliquées dans simulation.md.
+
+const REGLES: Dictionary = {"delai": 1.0, "ecart": 5.0, "calme": 60.0, "alertes": {
+	"air": {"repetition": 18.0}, "fuite_0": {"repetition": 18.0}, "reacteur": {"repetition": 0.0}, "eau": {"repetition": 0.0}}}
+
+var _annonces: Annonces = Annonces.new(REGLES)
+
+
+## Ce qui est dit pendant ce temps, dans l'ordre.
+func _ecouter(secondes: float, en_cours: Array[String]) -> Array[String]:
+	var dites: Array[String] = []
+	for i: int in roundi(secondes * 10.0):
+		var dite: String = _annonces.avancer(0.1, en_cours)
+		if dite != "":
+			dites.append(dite)
+	return dites
+
+
+func test_une_fuite_est_annoncee_puis_repetee() -> void:
+	verifier_egal(_ecouter(10.0, []), [], "rien à dire")
+	verifier_egal(_ecouter(0.8, ["fuite_0"]), [], "l'alarme sonne d'abord")
+	verifier_egal(_ecouter(1.0, ["fuite_0"]), ["fuite_0"], "puis la voix")
+	verifier_egal(_ecouter(16.0, ["fuite_0"]), [], "un répit")
+	verifier_egal(_ecouter(4.0, ["fuite_0"]), ["fuite_0"], "puis elle insiste")
+	verifier_egal(_ecouter(60.0, []), [], "vanne fermée, elle se tait")
+	verifier_egal(_ecouter(2.0, ["fuite_0"]), ["fuite_0"], "vanne rouverte trop tôt, elle reprend")
+
+
+func test_les_annonces_ne_se_chevauchent_pas() -> void:
+	verifier_egal(_ecouter(3.0, ["reacteur", "fuite_0", "air"]), ["air"], "la plus urgente d'abord")
+	verifier_egal(_ecouter(5.0, ["reacteur", "fuite_0", "air"]), ["fuite_0"], "puis la suivante")
+	verifier_egal(_ecouter(5.0, ["reacteur", "fuite_0", "air"]), ["reacteur"], "puis la dernière")
+
+
+func test_une_reserve_basse_n_est_dite_qu_une_fois() -> void:
+	verifier_egal(_ecouter(120.0, ["eau"]), ["eau"], "une seule fois")
+	_ecouter(5.0, [])
+	verifier_egal(_ecouter(20.0, ["eau"]), [], "autour du seuil, elle ne radote pas")
+	_ecouter(70.0, [])
+	verifier_egal(_ecouter(5.0, ["eau"]), ["eau"], "revenue plus tard, elle est redite")
+
+
+func test_une_fuite_donne_l_eau_restante() -> void:
+	_annonces = Annonces.new(Reglages.charger("res://data/annonces.json"))
+	var debut: String = "Alerte. Fuite d'eau. Niveau zéro. Réserve d'eau "
+	verifier_egal(_annonces.texte("fuite_0", 0.479), debut + "en baisse. Il reste 47 pour cent.", "arrondie vers le bas")
+	verifier_egal(_annonces.texte("fuite_0", 0.29), debut + "en baisse. Il reste 29 pour cent.", "pile")
+	verifier_egal(_annonces.texte("fuite_0", 0.005), debut + "en baisse. Il reste moins d'un pour cent.", "presque vide")
+	verifier_egal(_annonces.texte("fuite_0", 0.0), debut + "épuisée.", "vide")
+	verifier_egal(_annonces.texte("reacteur", 0.47), "Alerte. Réacteur arrêté.", "les autres alertes n'en parlent pas")
+
+
+func test_chaque_alerte_de_la_station_a_son_texte() -> void:
+	var regles: Dictionary = Reglages.charger("res://data/annonces.json")
+	var plan: PlanStation = PlanStation.depuis_fichiers()
+	var attendues: Array[String] = ["reacteur", "air", "oxygene", "eau"]
+	for id: String in plan.niveaux:
+		attendues.append("fuite_%d" % plan.numero_niveau(id))
+	for alerte: String in attendues:
+		verifier(regles["alertes"].has(alerte), "texte pour : " + alerte)
+	verifier(regles["ecart"] >= 9.0, "le temps de finir la plus longue annonce")

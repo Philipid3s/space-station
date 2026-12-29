@@ -15,6 +15,7 @@ var _avant_alarme: float = 0.0
 
 @onready var _joueur: Joueur = $Joueur
 @onready var _alarme: AudioStreamPlayer = $Alarme
+@onready var _voix: VoixStation = $Voix
 @onready var _reglages_alarme: Dictionary = Reglages.charger("res://data/prototype.json")["alarme"]
 @onready var _environnement: Environment = ($Environnement as WorldEnvironment).environment
 
@@ -73,6 +74,7 @@ func _relier_fuites() -> void:
 		for rang: int in points[id].size():
 			(points[id][rang] as PointFuite).relier(fuites, id, rang, plan.numero_niveau(id), _joueur.mains)
 	_alarme.stream = Sons.alarme()
+	_voix.relier(simulation, fuites, plan)
 
 
 ## L'alarme s'entend dans toute la station, tant que l'eau se perd.
@@ -81,7 +83,8 @@ func _sonner(delta: float) -> void:
 		_avant_alarme = 0.0
 		return
 	_avant_alarme -= delta
-	if _avant_alarme <= 0.0:
+	# L'alarme laisse finir la voix.
+	if _avant_alarme <= 0.0 and not _voix.parle():
 		_avant_alarme = _reglages_alarme["periode"]
 		_alarme.play()
 
