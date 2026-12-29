@@ -87,7 +87,7 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 
 ## Air
 
-- Le joueur consomme de l'oxygène en continu.
+- Le joueur consomme de l'oxygène en continu. L'écran « Eau et oxygène » du local technique donne les heures d'air restantes, sans compter ce que rejettent les algues.
 - Quand la réserve est vide, l'air devient irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
 - S'il revient de l'oxygène, le souffle remonte plus vite qu'il n'est descendu.
 - Les algues qui poussent rejettent un peu d'oxygène. Les six bacs réunis ne couvrent pas la respiration du joueur : ils retardent le manque d'air, sans l'empêcher. L'électrolyseur arrive à l'étape 5.

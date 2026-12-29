@@ -702,21 +702,26 @@ func _technique() -> Node3D:
 	pupitre.name = "Pupitre"
 	pupitre.transform = _pose(-2.2, 0, -2.7, 60)
 	r.add_child(pupitre)
-	a.boite(pupitre, "Caisson", Vector3(0.8, 1.75, 0.35), Vector3(0, 0.875, 0), "machine")
-	a.boite(pupitre, "Vitre", Vector3(0.64, 0.42, 0.02), Vector3(0, 1.48, 0.175), "sombre", false)
-	var titres: Label3D = a.texte(pupitre, "Titres", "RÉACTEUR\nSECOURS\nPRODUIT\nDEMANDE\nOXYGÈNE\nEAU",
-		_pose(-0.29, 1.48, 0.19), 0.045, VERT)
-	titres.shaded = false
-	titres.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var valeurs: Label3D = a.texte(pupitre, "Valeurs", "", _pose(0.29, 1.48, 0.19), 0.045, VERT)
-	valeurs.shaded = false
-	valeurs.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	a.bouton(pupitre, "Commande", _pose(0, 1.08, 0.2), "voyant_rouge")
-	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.86, 0.18), 0.07, POCHOIR)
+	_pupitre_ecran(pupitre, "Electricite", "electricite", "jaune")
+	a.bouton(pupitre, "Commande", _pose(0, 0.82, 0.2), "voyant_rouge")
+	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.6, 0.185), 0.07, POCHOIR)
+	# En face, l'écran de l'eau et de l'oxygène.
+	var reserves: Node3D = _racine("Pupitre_eau")
+	reserves.transform = _pose(1.9, 0, -3.65, -60)
+	r.add_child(reserves)
+	_pupitre_ecran(reserves, "Eau", "eau", "bleu_vif")
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	a.secours(r, Vector3(0, 3.0, -4.0))
 	return r
+
+
+## Socle avec un grand écran de suivi, qui reste allumé sans courant, et une bande à la couleur de la zone.
+func _pupitre_ecran(parent: Node3D, nom: String, sujet: String, mat: String) -> void:
+	_atelier.boite(parent, "Socle", Vector3(1.25, 1.03, 0.36), Vector3(0, 0.515, 0), "machine")
+	_atelier.boite(parent, "Bande", Vector3(1.26, 0.05, 0.37), Vector3(0, 1.0, 0), mat, false)
+	_ecran(parent, nom, Vector3(0, 1.49, -0.18), Vector2(1.25, 0.92), sujet, 0.07)
+	(parent.get_node(nom) as EcranSuivi).sur_pile = true
 
 
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de

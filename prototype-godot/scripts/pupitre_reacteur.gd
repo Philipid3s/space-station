@@ -1,13 +1,12 @@
 class_name PupitreReacteur
 extends Node3D
-## Pupitre qui coupe et relance le réacteur, et affiche les ressources principales.
+## Pupitre qui coupe et relance le réacteur. Son écran est un EcranSuivi.
 ##
-## Enfants attendus : Commande (Interactif) et Valeurs (Label3D).
+## Enfant attendu : Commande (Interactif).
 
 var _simulation: Simulation
 
 @onready var _commande: Interactif = $Commande
-@onready var _valeurs: Label3D = $Valeurs
 
 
 func relier(simulation: Simulation) -> void:
@@ -31,11 +30,3 @@ func _process(_delta: float) -> void:
 
 func _afficher() -> void:
 	_commande.libelle = "Couper le réacteur" if _simulation.reacteur_actif else "Relancer le réacteur"
-	_valeurs.text = "%s\n%s\n%.1f kW\n%.1f kW\n%d %%\n%d %%" % [
-		"MARCHE" if _simulation.reacteur_actif else "ARRÊT",
-		"MARCHE" if _simulation.secours_actif else "VEILLE",
-		_simulation.production, _simulation.demande(), _pourcent("oxygene"), _pourcent("eau_propre")]
-
-
-func _pourcent(ressource: String) -> int:
-	return ceili(100.0 * _simulation.reserves[ressource] / _simulation.capacite(ressource))

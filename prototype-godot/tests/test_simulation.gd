@@ -41,6 +41,13 @@ func test_la_station_demarre_avec_ses_reserves_et_du_courant() -> void:
 	verifier_egal(_allumes(s), "vgp", "tout est allumé")
 
 
+func test_l_ecran_annonce_les_heures_d_air() -> void:
+	var s: Simulation = _neuve()
+	verifier_egal(s.heures_d_air(), 2.0, "2 kg à 1 kg par heure")
+	s.prelever("oxygene", 2.0)
+	verifier_egal(s.heures_d_air(), 0.0, "plus rien")
+
+
 func test_une_reserve_ne_deborde_pas_et_ne_passe_pas_sous_zero() -> void:
 	var s: Simulation = _neuve()
 	verifier_egal(s.prelever("eau_propre", 70.0), 50.0, "on ne prend que ce qu'il y a")

@@ -230,6 +230,11 @@ func utiliser_eau(quantite: float, part_rendue: float) -> float:
 
 # --- Air ---
 
+## Heures de la station avant de manquer d'air, sans compter ce que rejettent les algues.
+func heures_d_air() -> float:
+	return reserves["oxygene"] / float(_reglages["respiration"]["oxygene_par_heure"])
+
+
 func air_respirable() -> bool:
 	return reserves["oxygene"] > 0.0
 

@@ -274,6 +274,8 @@ func _couper_le_courant() -> void:
 	_verifier(_lampes_allumees() == 0, "couper le réacteur plonge la station dans le noir")
 	_verifier(not _ascenseur.logique.en_service, "l'ascenseur s'arrête sans courant")
 	_verifier(recyclage.logique.etat() == Filtration.Etat.SANS_COURANT, "la filtration s'arrête aussi")
+	var ecran: Label3D = _station.get_node("technique/Pupitre/Electricite/Valeurs")
+	_verifier(ecran.text.contains("ARRÊT") and ecran.modulate.g > 0.5, "l'écran du courant reste lisible dans le noir")
 	_verifier(not (_station.get_node("controle/Portail/Commande") as Interactif).actif, "le portail reste verrouillé sans courant")
 	await _attendre(3.0)
 	_verifier(_lampes_allumees() == _station.find_children("*", "LampeSecours", true, false).size(),

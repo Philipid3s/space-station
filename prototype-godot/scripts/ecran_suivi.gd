@@ -1,6 +1,6 @@
 class_name EcranSuivi
 extends Node3D
-## Écran du bureau : affiche un sujet de la station, en lecture seule.
+## Écran du bureau ou du local technique : affiche un sujet de la station, en lecture seule.
 ##
 ## Enfants attendus : Titres et Valeurs (Label3D). La gestion au clavier arrive à l'étape 4.
 
@@ -9,9 +9,11 @@ const PERIODE: float = 0.5
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
 
-## ressources, reacteur, modules, alertes, arrimage, commandes ou camera.
+## ressources, reacteur, electricite, eau, modules, alertes, arrimage, commandes ou camera.
 @export var sujet: String = "ressources"
 @export var numero: int = 1
+## Vrai si l'écran reste allumé quand sa pièce n'a plus de courant.
+@export var sur_pile: bool = false
 
 var _simulation: Simulation
 var _fuites: Fuites
@@ -55,6 +57,19 @@ func _afficher() -> void:
 			valeurs.append_array(["marche" if _simulation.reacteur_actif else "ARRÊT",
 				"%.1f kW" % _simulation.production, "%.1f kW" % _simulation.demande(),
 				"MARCHE" if _simulation.secours_actif else "veille"])
+		"electricite":
+			var pieces: Array[String] = _simulation.pieces()
+			var eteintes: int = pieces.filter(func(id: String) -> bool: return not _simulation.est_alimente(id)).size()
+			titres = ["ÉLECTRICITÉ", "Réacteur", "Produit", "Demande", "Disponible", "Secours", "Pièces éteintes"]
+			valeurs.append_array(["marche" if _simulation.reacteur_actif else "ARRÊT",
+				"%.1f kW" % _simulation.production, "%.1f kW" % _simulation.demande(),
+				"%.1f kW" % maxf(0.0, _simulation.production - _simulation.demande()),
+				"MARCHE" if _simulation.secours_actif else "veille", "%d sur %d" % [eteintes, pieces.size()]])
+		"eau":
+			titres = ["EAU ET OXYGÈNE", "Eau propre", "Eau usée", "Fuite", "Livraison", "Oxygène", "Air restant"]
+			valeurs.append_array([_niveau("eau_propre", "%d / %d %s"), _niveau("eau_usee", "%d / %d %s"),
+				"aucune" if _fuites.piece == "" else _noms[_fuites.piece], _livraison(),
+				_niveau("oxygene", "%.1f / %.1f %s"), "%d h" % floori(_simulation.heures_d_air())])
 		"modules":
 			for id: String in _simulation.pieces():
 				titres.append(_noms[id])
@@ -80,6 +95,12 @@ func _afficher() -> void:
 			titres = ["CAMÉRA %d" % numero, "Signal absent"]
 	_titres.text = "\n".join(titres)
 	_valeurs.text = "\n".join(valeurs)
+
+
+## Quantité en réserve, capacité et unité.
+func _niveau(ressource: String, format: String) -> String:
+	return format % [_simulation.reserves[ressource], _simulation.capacite(ressource),
+		_simulation.description(ressource)["unite"]]
 
 
 func _livraison() -> String:
