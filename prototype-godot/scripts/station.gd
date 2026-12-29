@@ -11,6 +11,8 @@ var ameliorations: Commandes
 var hangar: Hangar
 var journal: Journal = Journal.new()
 var arrimage: Arrimage
+## Ce que passent tous les écrans de Canal K-M.
+var chaine: Chaine
 ## Écran du portail : la fiche de chaque visiteur.
 var visiteurs: PupitreVisiteurs
 
@@ -64,11 +66,11 @@ func _ready() -> void:
 		(ecran as EcranSuivi).relier(simulation, _noms, fuites, arrimage)
 	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
 		(ecran as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, get_path_to(ecran).get_name(0))
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.randomize()
+	chaine = Chaine.new(Reglages.charger("res://data/programmes.json"), simulation, arrimage, fuites, journal, hasard)
 	for ecran: Node in find_children("*", "EcranSalle", true, false):
-		var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
-		hasard.randomize()
-		(ecran as EcranSalle).relier(Chaine.new(Reglages.charger("res://data/programmes.json"), simulation, arrimage, fuites,
-			journal, hasard), simulation, get_path_to(ecran).get_name(0))
+		(ecran as EcranSalle).relier(chaine, simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
 		(tableau as TableauElectrique).relier(simulation, _noms)
 	for vanne: Node in find_children("*", "VanneEau", true, false):
@@ -255,6 +257,7 @@ func _physics_process(delta: float) -> void:
 	arrimage.avancer(delta)
 	visiteurs.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
+	chaine.avancer(delta)
 	_sonner(delta)
 	for id: String in _eclairages:
 		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))

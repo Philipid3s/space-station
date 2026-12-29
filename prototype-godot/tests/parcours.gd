@@ -269,6 +269,7 @@ func _visiter_etage() -> void:
 	await _aller_dans("bureau", [Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller([Vector3(2.4, 18, 3.0), Vector3(3.3, 18, 0)])
 	await _aller_dans("chambre", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(-1.2, -2.8), Vector2(0.9, -3.4), Vector2(0, -2.0), Vector2(0, 0.8)])
+	await _regarder_la_chaine()
 
 	var haute: Echelle = _station.get_node("colonne/Echelle_1")
 	var basse: Echelle = _station.get_node("colonne/Echelle_0")
@@ -550,6 +551,21 @@ func _repondre_depuis_les_etages() -> void:
 		await _toucher("ui_cancel")
 		await _attendre(0.6)
 		_verifier(_joueur.terminal == null, "niveau %d : le joueur repart" % numero)
+
+
+## Canal K-M : la même émission partout, et elle continue quand un écran s'éteint.
+func _regarder_la_chaine() -> void:
+	var chambre: EcranSalle = _station.get_node("chambre/Appui_ecran/Ecran_salle")
+	var salle: EcranSalle = _station.get_node("cuisine").find_children("*", "EcranSalle", true, false)[0]
+	_verifier(chambre.allume() and chambre.chaine == salle.chaine, "la chambre et le réfectoire passent la même émission")
+	_station.simulation.couper_module("chambre")
+	var genre: String = chambre.chaine.genre
+	var temps: float = chambre.chaine.temps
+	await _attendre(1.0)
+	_verifier(not chambre.allume() and salle.allume(), "sans courant, seul l'écran de la chambre s'éteint")
+	_verifier(chambre.chaine.genre != genre or absf(chambre.chaine.temps - temps - 1.0) < 0.1, "la chaîne continue, à la bonne vitesse")
+	_station.simulation.retablir_module("chambre")
+	await _attendre(0.5)
 
 
 func _terminal() -> PosteVue:

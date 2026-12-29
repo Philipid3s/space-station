@@ -1,7 +1,8 @@
 class_name EcranSalle
 extends Node3D
-## Grand écran du réfectoire, pour les clients : Canal K-M, la chaîne du conglomérat. Le programme est
-## dans Chaine, l'image dans ImageSalle. Sans courant, il s'éteint et le programme attend.
+## Écran qui diffuse Canal K-M, la chaîne du conglomérat, au réfectoire et dans la chambre. Le programme
+## est dans Chaine, le même pour tous les écrans ; l'image est dans ImageSalle. Sans courant, l'écran
+## s'éteint et la chaîne continue sans lui.
 ##
 ## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Ecran (ImageSalle), et Lueur.
 
@@ -43,7 +44,6 @@ func _process(delta: float) -> void:
 	_verre.set_shader_parameter("allume", 1.0 if allume() else 0.0)
 	if not allume():
 		return
-	chaine.avancer(delta)
 	_ecran.avancer(delta)
 	_attente -= delta
 	var camera: Camera3D = get_viewport().get_camera_3d()

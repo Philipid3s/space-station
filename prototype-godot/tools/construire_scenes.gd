@@ -564,7 +564,7 @@ func _cuisine() -> Node3D:
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.0)
 	_etagere(gauche, "Rangement_haut", -1.55, 1.2, [0.1, 0.6, 1.1, 1.6, 2.1], 0)
 	_etagere(gauche, "Rangement_bas", 0.55, 2.8, [0.1, 0.6, 1.1], 3)
-	_ecran_salle(gauche, Vector3(0.55, 2.1, 0))
+	_ecran_salle(gauche, Vector3(0.55, 2.1, 0), Vector2(2.6, 1.55), 0.35)
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
 	_armoire_froide(droite, -0.75)
 	a.boite(droite, "Plan_de_travail", Vector3(1.44, 0.92, 0.7), Vector3(0.78, 0.46, 0.35), "inox")
@@ -612,19 +612,19 @@ func _provisions(mur: Node3D, x: float, largeur: float, y: float, z: float, suit
 				_atelier.cylindre(mur, "Bidon", 0.12, 0.26, place + Vector3(0, 0.13, 0), "tuyau", false)
 
 
-## Grand écran pour les clients : la chaîne du conglomérat, voir EcranSalle.
-func _ecran_salle(mur: Node3D, centre: Vector3) -> void:
+## Écran de Canal K-M, la chaîne du conglomérat, voir EcranSalle. « taille » compte le cadre.
+func _ecran_salle(mur: Node3D, centre: Vector3, taille: Vector2, lueur: float) -> void:
 	var e: EcranSalle = EcranSalle.new()
 	e.name = "Ecran_salle"
 	e.position = centre
 	mur.add_child(e)
-	_cadre(e, Vector2(2.6, 1.55), "jaune")
+	_cadre(e, taille, "jaune")
 	var image: ImageSalle = ImageSalle.new()
 	image.name = "Ecran"
 	image.size = Vector2(1140, 660)
 	_vue(e, Vector2i(1140, 660), image).disable_3d = true
-	_verre(e, Vector2(2.5, 1.45), {"lueur": VERT, "balayage": 220.0})
-	_lampe(e, "Lueur", Vector3(0, 0, 0.7), 0.35, 3.5, VERT)
+	_verre(e, taille - Vector2(0.1, 0.1), {"lueur": VERT, "balayage": 220.0})
+	_lampe(e, "Lueur", Vector3(0, 0, 0.7), lueur, 3.5, VERT)
 
 
 ## Machine à pâte et à jus, de gauche à droite : la trémie, puis l'écran, un bouton par recette et le
@@ -1285,7 +1285,7 @@ func _cadre(e: Node3D, taille: Vector2, mat: String) -> void:
 		_atelier.boite(e, "Cadre", Vector3(0.05, taille.y - 0.1, 0.05), Vector3(s * (taille.x - 0.05) / 2.0, 0, 0.015), mat, false)
 
 
-## Chambre du joueur : lit à gauche, casiers à droite, petite table au fond.
+## Chambre du joueur : lit à gauche, casiers à droite, petite table au fond, et Canal K-M face au lit.
 func _chambre() -> Node3D:
 	var r: Node3D = _module("chambre")
 	var a: Atelier = _atelier
@@ -1308,6 +1308,7 @@ func _chambre() -> Node3D:
 	a.cylindre(fond, "Pied_lampe", 0.02, 0.3, Vector3(0.45, 0.925, 0.2), "sombre", false)
 	a.boite(fond, "Tube_lampe", Vector3(0.2, 0.08, 0.12), Vector3(0.45, 1.1, 0.22), "neon_chaud", false)
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
+	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 3, 0.0), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
 	a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(0, 0.46, -4.1), "tuyau")
 	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
 	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)

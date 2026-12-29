@@ -150,12 +150,13 @@ Règles dans `scripts/pupitre_visiteurs.gd` et `scripts/portail.gd`, vérifiées
 
 Règles dans `scripts/chaine.gd`, vérifiées par `test_chaine.gd`. Textes et durées dans `data/programmes.json`.
 
-- Le grand écran du réfectoire passe en boucle la chaîne du conglomérat, un peu plus de deux minutes et demie : indicatif, informations de la station, journal présenté, propagande, publicités, consignes de sécurité, météo des anneaux, client du jour, classement des stations, horoscope, marchés et ciné-club. Dans chaque genre, tout passe avant de se répéter.
+- Le grand écran du réfectoire et celui de la chambre, face au lit, passent en boucle la chaîne du conglomérat, un peu plus de deux minutes et demie : indicatif, informations de la station, journal présenté, propagande, publicités, consignes de sécurité, météo des anneaux, client du jour, classement des stations, horoscope, marchés et ciné-club. Dans chaque genre, tout passe avant de se répéter.
 - Une partie est vraie : le menu avec les prix et les portions qui restent, le vaisseau à quai et son départ, le taux d'oxygène, ce que le dernier vaisseau a dépensé, et le nombre de personnes admises et refusées au portail. Ces nouvelles reviennent dans le bandeau qui défile, entre deux dépêches.
 - Le client du jour est la dernière personne admise au portail. Tant qu'il n'y en a pas, la chaîne diffuse un avis de recherche inventé, sans effet au portail.
 - Le classement range la station parmi six autres selon ses crédits. Les autres ne bougent pas : c'est un repère, pas un concurrent.
 - Quand la station a un problème, un flash remplace les affiches : le conglomérat assure que tout va bien.
-- La chaîne n'a pas d'effet sur les clients. Sans courant au réfectoire, l'écran s'éteint et le programme attend.
+- Les deux écrans montrent la même émission au même moment. Sans courant dans sa pièce, un écran s'éteint, et la chaîne continue sans lui.
+- La chaîne n'a pas d'effet sur les clients.
 
 ## Fuites
 
