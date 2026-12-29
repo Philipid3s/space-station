@@ -79,11 +79,9 @@ func _ready() -> void:
 					or noeud is ReservoirOxygene or noeud is EcranAir:
 				noeud.call("relier", simulation, id, _joueur.mains)
 	_relier_poste_technique()
-	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		if (ecran as EcranSuivi).sujet == "cultures":
-			for bac: Node in get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false):
-				if floori(float((bac as BacVue).numero) / EcranSuivi.CUVES_PAR_ECRAN) == (ecran as EcranSuivi).numero - 1:
-					(ecran as EcranSuivi).bacs.append(bac as BacVue)
+	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
+		if (ecran as EcranMoniteur).sujet == Moniteur.CULTURES:
+			(ecran as EcranMoniteur).suivre(get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false))
 
 
 ## Le poste de commande du local technique agit sur les machines de sa pièce, déjà reliées.

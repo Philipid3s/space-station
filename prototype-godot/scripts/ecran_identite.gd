@@ -64,10 +64,10 @@ func _draw() -> void:
 	for y: float in range(80, int(size.y) - 40, 40):
 		draw_line(Vector2(34, y), Vector2(DROITE, y), Color(SOMBRE, 0.07), 1.0)
 	_bandeau(pupitre)
-	_mire()
 	if personne == null:
 		_attente(pupitre)
 	else:
+		_mire()
 		_fiche(pupitre, personne)
 		_choix(pupitre)
 	_ecrire(34, size.y - 14, aide if assis else "En veille", PETIT, SOMBRE)
@@ -189,23 +189,18 @@ func _choix(pupitre: PupitreVisiteurs) -> void:
 			FOND if choisi else couleur, largeur, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## Personne au portail : une mire de veille.
+## Personne au portail : seulement un message, au centre.
 func _attente(pupitre: PupitreVisiteurs) -> void:
-	var centre: Vector2 = PHOTO.get_center()
-	for rayon: float in [50.0, 100.0, 150.0]:
-		draw_arc(centre, rayon, 0.0, TAU, 48, SOMBRE, 2.0)
-	draw_line(centre - Vector2(170, 0), centre + Vector2(170, 0), SOMBRE, 2.0)
-	draw_line(centre - Vector2(0, 200), centre + Vector2(0, 200), SOMBRE, 2.0)
-	draw_line(centre, centre + Vector2.from_angle(pupitre.depuis * 1.5) * 150.0, CLAIR, 3.0)
-	_ecrire(FICHE, 250, "AUCUN", GEANT, CLAIR)
-	_ecrire(FICHE, 310, "VISITEUR", GEANT, CLAIR)
-	draw_line(Vector2(FICHE, 336), Vector2(DROITE, 336), CLAIR, 3.0)
+	_centrer(340, "AUCUN VISITEUR", GEANT, CLAIR)
+	draw_line(Vector2(270, 372), Vector2(size.x - 270, 372), CLAIR, 3.0)
 	match pupitre.arrimage.etat:
 		Arrimage.Etat.APPEL:
-			_ecrire(FICHE, 386, "Un vaisseau appelle :", GRAND, ROUGE)
-			_ecrire(FICHE, 426, "répondez au bureau.", GRAND, ROUGE)
+			_centrer(424, "Un vaisseau appelle : répondez au bureau.", GRAND, ROUGE)
 		Arrimage.Etat.A_QUAI:
-			_ecrire(FICHE, 386, "%s à quai," % pupitre.arrimage.vaisseau, GRAND, SOMBRE)
-			_ecrire(FICHE, 426, "contrôle terminé.", GRAND, SOMBRE)
+			_centrer(424, "%s à quai, contrôle terminé." % pupitre.arrimage.vaisseau, GRAND, SOMBRE)
 		_:
-			_ecrire(FICHE, 386, "Quai libre.", GRAND, SOMBRE)
+			_centrer(424, "Quai libre.", GRAND, SOMBRE)
+
+
+func _centrer(y: float, texte: String, corps: int, couleur: Color) -> void:
+	_ecrire(34, y, texte, corps, couleur, DROITE - 34, HORIZONTAL_ALIGNMENT_CENTER)

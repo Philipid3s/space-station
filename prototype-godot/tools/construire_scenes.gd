@@ -491,7 +491,7 @@ func _culture() -> Node3D:
 	# De chaque côté de l'entrée, un écran dans le mur : la pousse des cuves de cette rangée.
 	for cote: Array in [["Ecran_gauche", 0, -2.8], ["Ecran_droite", 4, 2.8]]:
 		var mur: Node3D = _appui(r, "culture", cote[0], cote[1], cote[2])
-		_ecran(mur, "Suivi", Vector3(0, 1.6, 0), Vector2(1.4, 0.8), "cultures", 0.1, 1 if cote[1] == 0 else 2)
+		_moniteur(mur, Moniteur.CULTURES, "jaune").numero = 1 if cote[1] == 0 else 2
 	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
 	a.secours(r, Vector3(0, 3.0, -4.1))
@@ -1180,12 +1180,11 @@ func _poste(mur: Node3D, nom: String, invitation: String, centre: Vector3, taill
 ## Écran encastré dans un mur : la vitre au ras du mur, un cadre fin autour. « parent » est un appui de
 ## mur, voir _appui ; « taille » compte le cadre, « mat » est sa matière. Le contenu vient d'EcranSuivi.
 func _ecran(parent: Node3D, nom: String, centre: Vector3, taille: Vector2, sujet: String, corps: float,
-		numero: int = 1, mat: String = "machine") -> EcranSuivi:
+		mat: String = "machine") -> EcranSuivi:
 	var e: EcranSuivi = EcranSuivi.new()
 	e.name = nom
 	e.position = centre
 	e.sujet = sujet
-	e.numero = numero
 	parent.add_child(e)
 	_cadre(e, taille, mat)
 	for cote: Array in [["Titres", -1.0, HORIZONTAL_ALIGNMENT_LEFT], ["Valeurs", 1.0, HORIZONTAL_ALIGNMENT_RIGHT]]:

@@ -1,15 +1,18 @@
 class_name Moniteur
 extends RefCounted
-## Contenu des écrans de surveillance, au local technique et au contrôle, sans affichage : l'essentiel, en
-## quelques lignes.
+## Contenu des écrans de surveillance, sans affichage : l'essentiel, en quelques lignes.
 ## L'image est dans EcranMoniteur.
 
 const ELECTRICITE: String = "ÉLECTRICITÉ"
 const EAU: String = "EAU ET OXYGÈNE"
 const ARRIMAGE: String = "ARRIMAGE"
+const CULTURES: String = "CULTURES"
 
 var titre: String
+## Cuves suivies : numéro affiché -> cuve.
+var cuves: Dictionary[int, BacAlgues] = {}
 
+var _sujet: String
 var _simulation: Simulation
 var _fuites: Fuites
 var _noms: Dictionary[String, String]
@@ -20,6 +23,7 @@ var _arrimage: Arrimage
 func _init(sujet: String, simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String],
 		arrimage: Arrimage = null) -> void:
 	titre = sujet
+	_sujet = sujet
 	_simulation = simulation
 	_fuites = fuites
 	_noms = noms
@@ -29,11 +33,13 @@ func _init(sujet: String, simulation: Simulation, fuites: Fuites, noms: Dictiona
 ## Du plus important au moins important : « titre », « valeur », « part » de 0 à 1 pour une barre, ou -1,
 ## et « grave » si c'est inquiétant.
 func lignes() -> Array[Dictionary]:
-	match titre:
+	match _sujet:
 		ELECTRICITE:
 			return _electricite()
 		ARRIMAGE:
 			return _quai()
+		CULTURES:
+			return _pousses()
 	return _eau()
 
 
@@ -72,6 +78,33 @@ func _quai() -> Array[Dictionary]:
 		_ligne("Au portail", "%d sur %d" % [_arrimage.visiteurs.size(), _arrimage.clients], not _arrimage.visiteurs.is_empty())
 			if amarre else _ligne("Clients", "%d" % _arrimage.clients, false),
 		_ligne("Départ" if amarre else "Repart sans réponse", "dans %d h" % ceili(_arrimage.attente), false)]
+
+
+## Suit ces cuves : le titre dit lesquelles.
+func suivre(a_suivre: Dictionary[int, BacAlgues]) -> void:
+	cuves = a_suivre
+	titre = "CUVES %d À %d" % [cuves.keys().min(), cuves.keys().max()]
+
+
+## La pousse de chaque cuve et ce qui la bloque, puis les algues déjà récoltées.
+func _pousses() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for numero: int in cuves:
+		var cuve: BacAlgues = cuves[numero]
+		var valeur: String = "%d %%" % floori(cuve.pousse * 100.0)
+		match cuve.etat():
+			BacAlgues.Etat.MUR:
+				valeur = "À RÉCOLTER"
+			BacAlgues.Etat.SANS_EAU:
+				valeur = "PAS D'EAU"
+			BacAlgues.Etat.SANS_COURANT:
+				valeur = "PAS DE COURANT"
+		liste.append(_ligne("Cuve %d" % numero, valeur,
+			cuve.etat() in [BacAlgues.Etat.SANS_EAU, BacAlgues.Etat.SANS_COURANT], cuve.pousse))
+	var recolte: float = _simulation.reserves["algues"]
+	liste.append(_ligne("Algues récoltées", "%.1f / %d kg" % [recolte, int(_simulation.capacite("algues"))], false,
+		recolte / _simulation.capacite("algues")))
+	return liste
 
 
 static func _ligne(nom: String, valeur: String, grave: bool, part: float = -1.0) -> Dictionary:

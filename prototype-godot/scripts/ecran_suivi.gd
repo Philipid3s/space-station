@@ -1,22 +1,15 @@
 class_name EcranSuivi
 extends Node3D
-## Écran du bureau ou de la culture : affiche un sujet de la station, en lecture seule.
+## Écran du bureau : affiche un sujet de la station, en lecture seule.
 ## On agit sur la station au terminal du bureau (Terminal).
 ##
 ## Enfants attendus : Titres et Valeurs (Label3D) ; Jauge et Jauge_rouge (Node3D), l'origine à gauche,
 ## pour courant, eau_propre et oxygene.
 
 const PERIODE: float = 0.5
-## Un écran des cultures suit une rangée : les cuves 1 à 3 pour l'écran 1, 4 à 6 pour l'écran 2.
-const CUVES_PAR_ECRAN: int = 3
 
-## ressources, modules, alertes, arrimage, cultures, ou une jauge : courant,
-## eau_propre, oxygene.
+## ressources, modules, alertes, arrimage, ou une jauge : courant, eau_propre, oxygene.
 @export var sujet: String = "ressources"
-@export var numero: int = 1
-
-## Cuves suivies par l'écran des cultures.
-var bacs: Array[BacVue] = []
 
 var _simulation: Simulation
 var _fuites: Fuites
@@ -72,11 +65,6 @@ func _afficher() -> void:
 				titres.insert(3, "Taxe due")
 				valeurs.append_array([_arrimage.vaisseau, "%d cr" % int(_arrimage.taxe_due), "%d" % _arrimage.clients, "%d cr" % int(_arrimage.ventes),
 					"%d h" % ceili(_arrimage.attente)])
-		"cultures":
-			titres = ["CUVES %d À %d" % [(numero - 1) * CUVES_PAR_ECRAN + 1, numero * CUVES_PAR_ECRAN]]
-			for bac: BacVue in bacs:
-				titres.append("Cuve %d" % (bac.numero + 1))
-				valeurs.append(_pousse(bac.logique))
 		"courant":
 			var demande: float = _simulation.demande()
 			titres = ["COURANT", "%.0f sur %.0f kW" % [demande, _simulation.production]]
@@ -105,18 +93,6 @@ func _jauger(part: float, grave: bool) -> void:
 func _niveau(ressource: String, format: String) -> String:
 	return format % [_simulation.reserves[ressource], _simulation.capacite(ressource),
 		_simulation.description(ressource)["unite"]]
-
-
-func _pousse(bac: BacAlgues) -> String:
-	var part: String = "%d %%" % floori(bac.pousse * 100.0)
-	match bac.etat():
-		BacAlgues.Etat.MUR:
-			return "MÛRE"
-		BacAlgues.Etat.SANS_EAU:
-			return part + ", sans eau"
-		BacAlgues.Etat.SANS_COURANT:
-			return part + ", sans courant"
-	return part
 
 
 func _alertes() -> PackedStringArray:

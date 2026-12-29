@@ -632,8 +632,8 @@ func _faire_une_portion() -> void:
 	await _attendre(0.3)
 	await _aller_dans("culture", [Vector2(-1.0, -2.5)])
 	for cote: String in ["gauche", "droite"]:
-		var valeurs: String = (_station.get_node("culture/Ecran_%s/Suivi/Valeurs" % cote) as Label3D).text
-		_verifier(valeurs.count("%") + valeurs.count("MÛRE") == 3, "l'écran de %s donne la pousse de ses trois cuves" % cote)
+		var ecran: EcranMoniteur = _station.get_node("culture/Ecran_%s/Moniteur" % cote)
+		_verifier(ecran.allume() and ecran.contenu.cuves.keys() == ([1, 2, 3] if cote == "gauche" else [4, 5, 6]), "l'écran de %s donne la pousse de ses trois cuves" % cote)
 	await _utiliser(bac.get_node("Commande"))
 	_verifier(_joueur.mains.objet == Mains.ALGUES and bac.logique.pousse < 0.1, "le joueur récolte un bac mûr")
 	_verifier((_joueur.get_node("Camera/Main/algues") as Node3D).visible, "on voit ce qu'il porte")

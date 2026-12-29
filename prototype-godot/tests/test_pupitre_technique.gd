@@ -44,6 +44,23 @@ func test_les_moniteurs_montrent_l_essentiel() -> void:
 	verifier(is_equal_approx(eau.lignes()[0]["part"], 0.125), "la barre suit la réserve")
 
 
+func test_le_moniteur_des_cultures_suit_sa_rangee() -> void:
+	var noms: Dictionary[String, String] = {}
+	var moniteur: Moniteur = Moniteur.new(Moniteur.CULTURES, _s, _fuites, noms)
+	var pousses: Array[float] = [0.0, 0.42, 1.0]
+	var cuves: Dictionary[int, BacAlgues] = {}
+	for i: int in 3:
+		cuves[i + 4] = BacAlgues.new(_reglages["culture"], _s, "culture", pousses[i])
+	moniteur.suivre(cuves)
+	verifier_egal(moniteur.titre, "CUVES 4 À 6", "le titre dit lesquelles")
+	verifier_egal(moniteur.lignes()[1]["valeur"], "42 %", "la pousse")
+	verifier(is_equal_approx(moniteur.lignes()[1]["part"], 0.42), "et sa barre")
+	verifier_egal(moniteur.lignes()[2]["valeur"], "À RÉCOLTER", "une cuve mûre")
+	_s.prelever("eau_propre", _s.reserves["eau_propre"])
+	verifier(moniteur.lignes()[0]["grave"] and moniteur.lignes()[0]["valeur"] == "PAS D'EAU", "sans eau, en rouge")
+	verifier(not moniteur.lignes()[2]["grave"], "mûre, elle n'a plus besoin d'eau")
+
+
 func test_le_moniteur_d_arrimage_nomme_le_vaisseau() -> void:
 	var arrimage: Arrimage = Arrimage.new(_reglages["arrimage"], _s, RandomNumberGenerator.new())
 	var noms: Dictionary[String, String] = {}

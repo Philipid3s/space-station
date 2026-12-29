@@ -180,7 +180,7 @@ Règles dans `scripts/bac_algues.gd`, vérifiées par `test_culture.gd`, chiffre
 - Un bac pousse en 6 heures de la station, soit 3 min 45 réelles, tant qu'il a du courant et de l'eau. Il boit et rejette de l'oxygène pendant ce temps.
 - Sans eau ou sans courant, la pousse attend. Rien n'est perdu.
 - Mûr, il ne boit plus et ne rejette plus d'oxygène : le récolter le relance. Il ne se récolte que mûr.
-- Deux écrans dans les murs, de chaque côté de l'entrée, donnent la pousse de chaque cuve de leur rangée, numérotée sur son socle, et ce qui la bloque : pas d'eau ou pas de courant.
+- Deux écrans dans les murs, de chaque côté de l'entrée (`scripts/moniteur.gd`), donnent la pousse de chaque cuve de leur rangée, numérotée sur son socle, et disent laquelle récolter. Une cuve sans eau passe en rouge. En bas, les algues déjà récoltées. Sans courant, ils s'éteignent.
 - Au départ, un bac est mûr et les autres sont à des stades différents.
 
 ## Machine à pâte
