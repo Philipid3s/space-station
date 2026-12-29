@@ -21,6 +21,8 @@ var journal: Journal
 var carte: CarteStation
 ## Pièce choisie dans le plan.
 var module: String = PlanStation.COLONNE
+## Article à améliorer -> son dessin.
+var schemas: Dictionary[String, Schema] = {}
 
 var _simulation: Simulation
 var _commandes: Commandes
@@ -43,6 +45,8 @@ func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commande
 	journal = notes
 	_plan = plan
 	carte = CarteStation.new(plan)
+	for nom: String in ameliorations.articles():
+		schemas[nom] = Schema.new(ameliorations.fiche(nom)["schema"])
 	for id: String in plan.pieces:
 		_noms[id] = plan.pieces[id]["nom"]
 	_piece = piece
@@ -74,7 +78,7 @@ func lignes() -> Array[Dictionary]:
 		Page.ARRIMAGE:
 			return _quai()
 		Page.COMMANDES:
-			return _articles(_commandes, "Livraison", "commander:")
+			return _articles(_commandes, "Livraison en cours", "commander:")
 		Page.AMELIORATIONS:
 			return _articles(_ameliorations, "Installation", "ameliorer:")
 		Page.ADMINISTRATION:
@@ -187,6 +191,16 @@ static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dicti
 	return liste
 
 
+## Machine choisie dans la page des améliorations, ou texte vide.
+func article_choisi() -> String:
+	return _choix.get_slice(":", 1) if page == Page.AMELIORATIONS and rang() >= 0 else ""
+
+
+## Ce que l'amélioration choisie change, voir Commandes.gains.
+func gains() -> Array[Dictionary]:
+	return _ameliorations.gains(article_choisi())
+
+
 func _acheter(vendeur: Commandes, article: String) -> bool:
 	var prix: int = int(vendeur.prix(article))
 	var refus: String = _refus(vendeur, article)
@@ -276,10 +290,8 @@ func _articles(vendeur: Commandes, attendue: String, action: String) -> Array[Di
 		arrivee = "dans %d h" % ceili(vendeur.attente) if vendeur.attente > 0.0 else "à quai"
 	var liste: Array[Dictionary] = [
 		_ligne("Fournisseur", vendeur.fournisseur()),
-		_ligne(attendue + " en cours", arrivee)]
+		_ligne(attendue, arrivee)]
 	for nom: String in vendeur.articles():
-		if vendeur.fiche(nom).has("ameliore"):
-			liste.append(_ligne("%s, en place" % vendeur.fiche(nom)["nom"], vendeur.performance(nom)))
 		var prix: String = "au maximum" if vendeur.manque(nom) == "maximum" else "%d cr" % int(vendeur.prix(nom))
 		liste.append(_ligne(vendeur.designation(nom), prix, action + nom))
 	return liste

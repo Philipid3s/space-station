@@ -78,7 +78,7 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
   - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
   - Commandes : les ressources.
-  - Améliorations : les machines. Une livraison d'eau n'empêche pas une amélioration.
+  - Améliorations : les machines. Une livraison d'eau n'empêche pas une amélioration. À droite de la liste, la machine choisie est dessinée en fil de fer (« schema » de l'article), avec dessous ce que l'amélioration change : « 50 > 65 % ».
   - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
   - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, les quatre directions mènent à la pièce voisine à l'écran, valider coupe ou rétablit son courant, Échap en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.

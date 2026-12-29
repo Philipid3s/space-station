@@ -52,6 +52,22 @@ func performance(nom: String, plus: int = 0) -> String:
 	return "%d %%" % roundi(niveau["rendement"] * 100.0) if niveau.has("rendement") else ""
 
 
+## Ce qu'une amélioration change, sous son schéma : « titre » et « valeur », avant et après. Au dernier
+## niveau, seulement ce qui est en place.
+func gains(nom: String) -> Array[Dictionary]:
+	var actuel: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"])
+	var suivant: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], 1)
+	var liste: Array[Dictionary] = []
+	for genre: Array in [["appareils", "En place", 1.0, ""], ["rendement", "Eau rendue", 100.0, " %"], ["puissance", "Courant", 1.0, " kW"]]:
+		if not actuel.has(genre[0]):
+			continue
+		var valeur: String = "%d" % roundi(actuel[genre[0]] * genre[2])
+		if not suivant.is_empty():
+			valeur += " > %d" % roundi(suivant[genre[0]] * genre[2])
+		liste.append({"titre": genre[1], "valeur": valeur + genre[3]})
+	return liste
+
+
 ## Prix d'un article. Pour une amélioration, celui du niveau suivant.
 func prix(nom: String) -> float:
 	if fiche(nom).has("ameliore"):

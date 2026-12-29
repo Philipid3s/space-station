@@ -1,7 +1,7 @@
 class_name EcranOs
 extends EcranPoste
 ## Image du terminal du bureau : la fenêtre du programme ouvert, et une barre de programmes en bas.
-## La page des modules est un plan filaire de la station.
+## La page des modules est un plan filaire de la station, celle des améliorations dessine l'appareil choisi.
 
 ## Titres raccourcis, pour tenir sous une icône.
 const COURTS: Dictionary[String, String] = {"AMÉLIORATIONS": "AMÉLIOR.", "ADMINISTRATION": "ADMIN."}
@@ -38,6 +38,9 @@ func _cadre() -> Rect2:
 func _contenu(place: Rect2) -> void:
 	if _terminal().page == Terminal.Page.MODULES:
 		_plan(place)
+	elif _terminal().page == Terminal.Page.AMELIORATIONS:
+		super(Rect2(place.position, Vector2(560, place.size.y)))
+		_appareil(Rect2(place.position + Vector2(596, 18), Vector2(place.size.x - 596, place.size.y - 70)))
 	else:
 		super(place)
 
@@ -107,6 +110,31 @@ func _plan(place: Rect2) -> void:
 			continue
 		_ecrire(fiche.position.x, base, lignes[i]["titre"], PETIT, SOMBRE)
 		_ecrire(fiche.position.x, base + 34, lignes[i]["valeur"], GRAND, ROUGE if lignes[i]["valeur"] in Terminal.PANNES else CLAIR)
+
+
+## Petit écran à droite de la liste : l'appareil choisi tourne lentement, avec dessous ce que
+## l'amélioration change. En clair, les parties neuves.
+func _appareil(cadre: Rect2) -> void:
+	var nom: String = _terminal().article_choisi()
+	if nom == "":
+		return
+	var gains: Array[Dictionary] = _terminal().gains()
+	draw_rect(cadre, SOMBRE, false, 2.0)
+	var pied: float = cadre.end.y - gains.size() * 42.0 - 12.0
+	draw_line(Vector2(cadre.position.x, pied), Vector2(cadre.end.x, pied), SOMBRE, 2.0)
+	var dessin: Rect2 = Rect2(cadre.position, Vector2(cadre.size.x, pied - cadre.position.y)).grow(-22.0)
+	var schema: Schema = _terminal().schemas[nom]
+	var bornes: Rect2 = schema.cadre()
+	var echelle: float = minf(dessin.size.x / bornes.size.x, dessin.size.y / bornes.size.y)
+	var angle: float = fmod(Time.get_ticks_msec() * 0.02, 360.0)
+	var decalage: Vector2 = dessin.get_center() - bornes.get_center() * echelle
+	for arete: Dictionary in schema.aretes:
+		draw_line(CarteStation.projeter(arete["de"], angle) * echelle + decalage,
+			CarteStation.projeter(arete["a"], angle) * echelle + decalage, CLAIR if arete["neuf"] else SOMBRE, 2.0)
+	for i: int in gains.size():
+		var base: float = pied + 38.0 + i * 42.0
+		_ecrire(cadre.position.x + 14, base, gains[i]["titre"], PETIT, SOMBRE)
+		_ecrire(cadre.position.x, base, gains[i]["valeur"], GRAND, CLAIR, cadre.size.x - 14, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## Arêtes d'une pièce, étage par étage. Les étages de la colonne sont reliés entre eux.

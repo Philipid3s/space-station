@@ -35,6 +35,26 @@ func _appeler() -> void:
 	_arrimage.avancer(0.01)
 
 
+func test_chaque_amelioration_a_son_schema() -> void:
+	_choisir(Terminal.Page.AMELIORATIONS, "ameliorer:recycleur")
+	verifier_egal(_terminal.article_choisi(), "recycleur", "le dessin suit la ligne")
+	verifier_egal(_terminal.gains()[0]["valeur"], "50 > 65 %", "avant et après")
+	verifier_egal(_terminal.gains()[1]["valeur"], "1 > 2 kW", "il demande plus de courant")
+	_choisir(Terminal.Page.AMELIORATIONS, "ameliorer:drone")
+	verifier_egal(_terminal.gains()[0]["valeur"], "1 > 2", "un drone de plus")
+	for i: int in 2:
+		_s.ameliorer("drone")
+	verifier_egal(_terminal.gains()[0]["valeur"], "3", "au maximum, plus rien à gagner")
+	for nom: String in _ameliorations.articles():
+		var schema: Schema = _terminal.schemas[nom]
+		verifier(schema.aretes.any(func(a: Dictionary) -> bool: return a["neuf"]), "%s : on voit ce qui est neuf" % nom)
+		for angle: int in range(0, 360, 15):
+			for arete: Dictionary in schema.aretes:
+				verifier(schema.cadre().grow(0.001).has_point(CarteStation.projeter(arete["de"], angle)), "%s tient dans son cadre" % nom)
+	_choisir(Terminal.Page.COMMANDES, "commander:eau")
+	verifier_egal(_terminal.article_choisi(), "", "rien à dessiner ailleurs")
+
+
 func test_les_pages_tournent() -> void:
 	verifier_egal(_terminal.rang(), -1, "les messages ne font qu'informer")
 	verifier(not _terminal.valider(), "rien à valider")
