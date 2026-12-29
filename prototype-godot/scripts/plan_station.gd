@@ -23,6 +23,11 @@ var poses: Dictionary[String, Transform3D] = {}
 var branchements: Dictionary[String, String] = {}
 ## Identifiant de pièce -> niveau de la colonne dont elle dépend. La colonne, sur tous les niveaux, n'y est pas.
 var niveaux: Dictionary[String, String] = {}
+## Identifiant de pièce -> type de module, et nom affiché.
+var types: Dictionary[String, String] = {COLONNE: COLONNE}
+var noms: Dictionary[String, String] = {}
+## Identifiant de pièce -> arêtes de ses meubles, deux points par arête, relevées par Maquette.
+var meubles: Dictionary[String, PackedVector3Array] = {}
 var erreurs: PackedStringArray = []
 
 
@@ -33,6 +38,7 @@ func _init(modules: Dictionary, station: Dictionary) -> void:
 	colonne["forme"] = COLONNE
 	pieces[COLONNE] = colonne
 	poses[COLONNE] = Transform3D.IDENTITY
+	noms[COLONNE] = colonne["nom"]
 	for piece: Dictionary in station.get("pieces", []):
 		var probleme: String = brancher(piece)
 		if probleme != "":
@@ -52,41 +58,74 @@ static func types_livres() -> Dictionary[String, String]:
 	return types
 
 
-## Branche une pièce. Renvoie un texte vide si tout va bien, sinon la raison du refus.
+## Branche une pièce, sous le « nom » et le « numero » donnés ou ceux de son module. Renvoie un texte vide
+## si tout va bien, sinon la raison du refus.
 func brancher(piece: Dictionary) -> String:
+	var essai: Dictionary = essayer(piece)
+	if essai["probleme"] != "":
+		return essai["probleme"]
+	var id: String = piece["id"]
+	var hote: String = piece["sur"]
+	var raccord: String = piece["raccord"]
+	pieces[id] = definitions[piece["module"]].duplicate()
+	for detail: String in ["nom", "numero"]:
+		if piece.has(detail):
+			pieces[id][detail] = piece[detail]
+	types[id] = piece["module"]
+	noms[id] = pieces[id]["nom"]
+	poses[id] = essai["pose"]
+	branchements[_cle(hote, raccord)] = id
+	branchements[_cle(id, piece.get("orientation", "entree"))] = hote
+	niveaux[id] = raccord.get_slice("_", 0) if hote == COLONNE else niveaux[hote]
+	return ""
+
+
+## Regarde si une pièce irait là, sans la poser : « probleme », vide si elle tient, « pose », et « contour »
+## vu de dessus. Les deux derniers manquent si la demande n'a pas de sens.
+func essayer(piece: Dictionary) -> Dictionary:
 	var id: String = piece.get("id", "")
 	var hote: String = piece.get("sur", "")
 	var raccord: String = piece.get("raccord", "")
 	var orientation: String = piece.get("orientation", "entree")
 	if id == "" or pieces.has(id):
-		return "identifiant vide ou déjà pris"
+		return {"probleme": "identifiant vide ou déjà pris"}
 	if not definitions.has(piece.get("module", "")):
-		return "module inconnu"
+		return {"probleme": "module inconnu"}
 	if not pieces.has(hote):
-		return "pièce d'accueil absente : %s" % hote
+		return {"probleme": "pièce d'accueil absente : %s" % hote}
 	var raccords_hote: Dictionary[String, Transform3D] = raccords(pieces[hote])
 	if not raccords_hote.has(raccord):
-		return "raccord absent sur %s : %s" % [hote, raccord]
+		return {"probleme": "raccord absent sur %s : %s" % [hote, raccord]}
 	if branchements.has(_cle(hote, raccord)):
-		return "raccord déjà occupé : %s" % _cle(hote, raccord)
+		return {"probleme": "raccord déjà occupé : %s" % _cle(hote, raccord)}
 	var definition: Dictionary = definitions[piece["module"]]
 	var raccords_module: Dictionary[String, Transform3D] = raccords(definition)
 	if not raccords_module.has(orientation):
-		return "orientation inconnue : %s" % orientation
+		return {"probleme": "orientation inconnue : %s" % orientation}
 
 	var demi_tour: Transform3D = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	var pose: Transform3D = (poses[hote] * raccords_hote[raccord] * demi_tour
 			* raccords_module[orientation].affine_inverse()).orthonormalized()
+	var probleme: String = ""
 	for autre: String in pieces:
-		if _se_chevauchent(definition, pose, pieces[autre], poses[autre]):
-			return "chevauche %s" % autre
+		if probleme == "" and _se_chevauchent(definition, pose, pieces[autre], poses[autre]):
+			probleme = "chevauche %s" % autre
+	return {"probleme": probleme, "pose": pose, "contour": _contour_pose(definition, pose)}
 
-	pieces[id] = definition
-	poses[id] = pose
-	branchements[_cle(hote, raccord)] = id
-	branchements[_cle(id, orientation)] = hote
-	niveaux[id] = raccord.get_slice("_", 0) if hote == COLONNE else niveaux[hote]
-	return ""
+
+## Contour d'une pièce posée, vu de dessus, en mètres dans la station.
+func contour_pose(id: String) -> PackedVector2Array:
+	return _contour_pose(pieces[id], poses[id])
+
+
+## Numéro peint suivant : les modules achetés continuent la série de ceux de départ.
+func prochain_numero() -> String:
+	var dernier: int = 0
+	for id: String in pieces:
+		var numero: String = pieces[id].get("numero", "")
+		if numero.is_valid_int():
+			dernier = maxi(dernier, numero.to_int())
+	return "%02d" % (dernier + 1)
 
 
 ## Numéro affiché de l'étage d'une pièce : 0 pour le plus bas.

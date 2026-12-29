@@ -28,6 +28,11 @@ func _init(regles: Dictionary, simulation: Simulation, points: Dictionary[String
 	attente = _hasard.randf_range(_regles["premiere_min"], _regles["premiere_max"])
 
 
+## Une nouvelle pièce, avec ses raccords.
+func ajouter_piece(nouvelle: String, raccords: int) -> void:
+	_points[nouvelle] = raccords
+
+
 func avancer(delta: float) -> void:
 	if piece == "":
 		attente -= _simulation.heures(delta)

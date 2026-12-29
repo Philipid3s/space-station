@@ -134,18 +134,18 @@
 		}
 	},
 	"ameliorations": {
-		"_note": "Machines améliorées depuis le bureau, à part des commandes. Délai d'installation en heures de la station. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « schema » : l'appareil dessiné en fil de fer sur l'écran, en mètres, comme dans la station ; « neuf » : ce que l'amélioration remplace ou ajoute.",
+		"_note": "Machines améliorées depuis le bureau, à part des commandes. Délai d'installation en heures de la station. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « module » : le type de pièce où elle se trouve. « schema » : l'appareil dessiné en fil de fer sur l'écran, en mètres, comme dans la station ; « neuf » : ce que l'amélioration remplace ou ajoute.",
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
-			"recycleur": { "nom": "Recycleur", "ameliore": "filtration", "schema": [
+			"recycleur": { "nom": "Recycleur", "ameliore": "filtration", "module": "technique", "schema": [
 				{ "taille": [1.6, 0.9, 0.7], "centre": [0.0, 0.45, 0.0] },
 				{ "taille": [1.0, 0.3, 0.02], "centre": [-0.1, 0.62, 0.36] },
 				{ "rayon": 0.17, "hauteur": 0.75, "centre": [-0.5, 1.275, 0.0], "neuf": true },
 				{ "rayon": 0.17, "hauteur": 0.75, "centre": [0.0, 1.275, 0.0], "neuf": true },
 				{ "rayon": 0.17, "hauteur": 0.75, "centre": [0.5, 1.275, 0.0], "neuf": true }
 			] },
-			"drone": { "nom": "Drones", "libelle": "Drone n° %s", "ameliore": "drone", "schema": [
+			"drone": { "nom": "Drones", "libelle": "Drone n° %s", "ameliore": "drone", "module": "hangar", "schema": [
 				{ "taille": [0.6, 0.34, 0.9], "centre": [0.0, 0.72, 0.0], "neuf": true },
 				{ "taille": [0.3, 0.1, 0.02], "centre": [0.0, 0.76, 0.46], "neuf": true },
 				{ "taille": [0.5, 0.2, 0.6], "centre": [0.0, 0.45, 0.0], "neuf": true },
@@ -153,6 +153,15 @@
 				{ "rayon": 0.12, "hauteur": 0.5, "centre": [0.43, 0.72, -0.1], "neuf": true },
 				{ "taille": [0.7, 0.03, 0.8], "centre": [0.0, 0.33, 0.0] }
 			] }
+		}
+	},
+	"extensions": {
+		"_note": "Modules achetés depuis le bureau pour agrandir la station, posés sur un raccord libre. Délai en heures de la station, prix en crédits. Ce qu'un module demande et apporte est dans « modules ».",
+		"delai": 12.0,
+		"articles": {
+			"energie": { "prix": 120.0 },
+			"reserve": { "prix": 90.0 },
+			"culture": { "prix": 150.0, "contenu": "6 cuves" }
 		}
 	},
 	"arrimage": {
@@ -171,7 +180,7 @@
 		"noms": ["Kalypso", "Brise-Lame", "Orphée", "Vieux Jules", "Corvus", "Tamarin", "Luciole", "Sirocco", "Mistral", "Anémone"]
 	},
 	"modules": {
-		"_note": "Priorité 1 : servi en premier, éteint en dernier.",
+		"_note": "Priorité 1 : servi en premier, éteint en dernier. « production » : kilowatts ajoutés à ceux du réacteur. « cuves » : place ajoutée aux réserves.",
 		"colonne": { "puissance": 8.0, "priorite": 1 },
 		"technique": { "puissance": 7.0, "priorite": 2 },
 		"culture": { "puissance": 12.0, "priorite": 3 },
@@ -182,6 +191,8 @@
 		"bras": { "puissance": 1.0, "priorite": 7 },
 		"chambre": { "puissance": 1.0, "priorite": 8 },
 		"cuisine": { "puissance": 5.0, "priorite": 9 },
-		"sanitaire": { "puissance": 2.0, "priorite": 10 }
+		"sanitaire": { "puissance": 2.0, "priorite": 10 },
+		"energie": { "puissance": 1.0, "priorite": 2, "production": 25.0 },
+		"reserve": { "puissance": 1.0, "priorite": 8, "cuves": { "eau_propre": 400.0, "eau_usee": 200.0 } }
 	}
 }

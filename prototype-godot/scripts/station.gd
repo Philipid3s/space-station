@@ -9,6 +9,8 @@ var commandes: Commandes
 ## Machines à améliorer : mêmes règles que les commandes, mais à part.
 var ameliorations: Commandes
 var hangar: Hangar
+## Modules achetés, posés en cours de partie.
+var chantier: Chantier
 var journal: Journal = Journal.new()
 var arrimage: Arrimage
 ## Ce que passent tous les écrans de Canal K-M.
@@ -19,7 +21,13 @@ var visiteurs: PupitreVisiteurs
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
 var _portails: Dictionary[PortailVue, String] = {}
-var _noms: Dictionary[String, String] = {}
+var _noms: Dictionary[String, String]
+## « pièce/raccord » -> le panneau qui le ferme.
+var _bouchons: Dictionary[String, Node3D] = {}
+var _regie: RegieCameras
+## Caméras de la station et leur pièce, dans l'ordre de la régie.
+var _cameras: Array[CameraSecurite] = []
+var _filmees: Array[String] = []
 var _reglages: Dictionary
 ## Secondes avant de répéter l'alarme.
 var _avant_alarme: float = 0.0
@@ -37,63 +45,107 @@ func _ready() -> void:
 	for erreur: String in plan.erreurs:
 		push_error("Station : " + erreur)
 	_reglages = Reglages.charger("res://data/prototype.json")["eclairage"]
-	var types: Dictionary[String, String] = PlanStation.types_livres()
-	var posees: Dictionary[String, String] = {}
+	_noms = plan.noms
 	for id: String in plan.pieces:
-		posees[id] = types[id]
-		var scene: PackedScene = load("res://scenes/modules/%s.tscn" % types[id])
-		var module: Node3D = scene.instantiate()
-		module.name = id
-		module.transform = plan.poses[id]
-		add_child(module)
-		var eclairage: Eclairage = Eclairage.new(module, _reglages)
-		_eclairages[id] = eclairage
-		module.add_child(eclairage)
-		for portail: Node in module.find_children("*", "PortailVue", true, false):
-			_portails[portail as PortailVue] = id
-		_equiper_raccords(id)
-	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), posees, plan.niveaux)
+		_batir(id)
+	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), plan.types, plan.niveaux)
 	($Menu as Menu).relier(simulation)
 	_relier_fuites()
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
 	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
+	_ouvrir_les_chantiers()
 	journal.ajouter("%s : bienvenue à bord." % commandes.fournisseur())
 	_relier_hangar()
 	_relier_arrimage()
-	for id: String in plan.pieces:
-		_noms[id] = plan.pieces[id]["nom"]
-	for ecran: Node in find_children("*", "EcranSuivi", true, false):
-		(ecran as EcranSuivi).relier(simulation, _noms, arrimage)
-	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
-		(ecran as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, get_path_to(ecran).get_name(0))
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
 	chaine = Chaine.new(Reglages.charger("res://data/programmes.json"), simulation, arrimage, fuites, journal, hasard)
-	for ecran: Node in find_children("*", "EcranSalle", true, false):
-		(ecran as EcranSalle).relier(chaine, simulation, get_path_to(ecran).get_name(0))
-	for tableau: Node in find_children("*", "TableauElectrique", true, false):
-		(tableau as TableauElectrique).relier(simulation, _noms)
-	for vanne: Node in find_children("*", "VanneEau", true, false):
-		(vanne as VanneEau).relier(simulation, fuites, plan)
 	for id: String in plan.pieces:
-		for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
-			if noeud is PosteVue:
-				_relier_poste(noeud as PosteVue, id)
-			if noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
-					or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
-					or noeud is ReservoirGaz or noeud is EcranAir:
-				noeud.call("relier", simulation, id, _joueur.mains)
-	_relier_poste_technique()
-	for ecran: Node in find_children("*", "EcranMoniteur", true, false):
-		if (ecran as EcranMoniteur).sujet == Moniteur.CULTURES:
-			(ecran as EcranMoniteur).suivre(get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false))
+		_relier_piece(id)
+
+
+## Monte une pièce du plan à sa place, avec ses lumières et ses raccords.
+func _batir(id: String) -> void:
+	var scene: PackedScene = load("res://scenes/modules/%s.tscn" % plan.types[id])
+	var module: Node3D = scene.instantiate()
+	module.name = id
+	module.transform = plan.poses[id]
+	add_child(module)
+	plan.meubles[id] = Maquette.aretes(module)
+	var eclairage: Eclairage = Eclairage.new(module, _reglages)
+	_eclairages[id] = eclairage
+	module.add_child(eclairage)
+	for portail: Node in module.find_children("*", "PortailVue", true, false):
+		_portails[portail as PortailVue] = id
+	for camera: Node in module.find_children("*", "CameraSecurite", true, false):
+		_cameras.append(camera as CameraSecurite)
+		_filmees.append(id)
+	for raccord: String in PlanStation.raccords(plan.pieces[id]):
+		_equiper_raccord(id, raccord)
+
+
+## Donne à chaque appareil d'une pièce de quoi fonctionner.
+func _relier_piece(id: String) -> void:
+	var bacs: Array[Node] = []
+	var cultures: Array[EcranMoniteur] = []
+	for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
+		if noeud is EcranSuivi:
+			(noeud as EcranSuivi).relier(simulation, _noms, arrimage)
+		elif noeud is EcranMoniteur:
+			(noeud as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, id)
+			if (noeud as EcranMoniteur).sujet == Moniteur.CULTURES:
+				cultures.append(noeud)
+		elif noeud is EcranSalle:
+			(noeud as EcranSalle).relier(chaine, simulation, id)
+		elif noeud is TableauElectrique:
+			(noeud as TableauElectrique).relier(simulation, _noms)
+		elif noeud is VanneEau:
+			(noeud as VanneEau).relier(simulation, fuites, plan)
+		elif noeud is PosteVue:
+			_relier_poste(noeud as PosteVue, id)
+		elif noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
+				or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
+				or noeud is ReservoirGaz or noeud is EcranAir:
+			noeud.call("relier", simulation, id, _joueur.mains)
+			if noeud is BacVue:
+				bacs.append(noeud)
+	_relier_poste_technique(id)
+	for ecran: EcranMoniteur in cultures:
+		ecran.suivre(bacs)
+
+
+## Les modules achetés au terminal se posent pendant que la partie continue.
+func _ouvrir_les_chantiers() -> void:
+	chantier = Chantier.new(Reglages.charger("res://data/simulation.json")["extensions"], simulation, plan)
+	# Pour essayer sans attendre ni gagner d'argent : lancer le jeu avec « -- chantier ».
+	if OS.is_debug_build() and "chantier" in OS.get_cmdline_user_args():
+		simulation.ajouter("argent", 2000.0)
+		chantier.delai = simulation.heures(30.0)
+	chantier.pose.connect(_agrandir)
+
+
+func _agrandir(id: String) -> void:
+	var hote: String = plan.branchements["%s/entree" % id]
+	for raccord: String in PlanStation.raccords(plan.pieces[hote]):
+		if plan.branchements.get("%s/%s" % [hote, raccord], "") == id:
+			_bouchons["%s/%s" % [hote, raccord]].queue_free()
+			_bouchons.erase("%s/%s" % [hote, raccord])
+			_equiper_raccord(hote, raccord)
+	_batir(id)
+	_relier_piece(id)
+	_suivre_les_fuites(id)
+	while _cameras.size() > _regie.nombre():
+		_regie.ajouter(_noms[_filmees[_regie.nombre()]])
+	journal.ajouter("Module posé : %s, niveau %d" % [_noms[id], plan.numero_niveau(id)])
+	# Assis devant un écran, le texte le recouvrirait : le message du terminal suffit.
+	if _joueur.terminal == null:
+		_voix.montrer("Nouveau module branché : %s, niveau %d." % [_noms[id], plan.numero_niveau(id)])
 
 
 ## Le poste de commande du local technique agit sur les machines de sa pièce, déjà reliées.
-func _relier_poste_technique() -> void:
-	for poste: Node in find_children("Poste_commande", "PosteVue", true, false):
-		var piece: String = get_path_to(poste).get_name(0)
-		var salle: Node = get_node(piece)
+func _relier_poste_technique(piece: String) -> void:
+	var salle: Node = get_node(piece)
+	for poste: Node in salle.find_children("Poste_commande", "PosteVue", true, false):
 		(poste as PosteVue).relier(PupitreTechnique.new(simulation, fuites, plan,
 			(salle.find_child("Electrolyse", true, false) as ElectrolyseurVue).logique,
 			(salle.find_child("Diffusion", true, false) as DiffuseurVue).logique,
@@ -107,7 +159,7 @@ func _relier_poste(poste: PosteVue, piece: String) -> void:
 		"Terminal":
 			_relier_terminal(poste, piece)
 		"Terminal_etage":
-			poste.relier(Terminal.new(simulation, commandes, ameliorations, arrimage, fuites, journal, plan, piece,
+			poste.relier(Terminal.new(simulation, commandes, ameliorations, chantier, arrimage, fuites, journal, plan, piece,
 				Terminal.PAGES_ETAGE), simulation, piece)
 		"Pupitre_drone":
 			poste.relier(PupitreDrone.new(hangar, simulation), simulation, piece)
@@ -131,36 +183,32 @@ func _relier_visiteurs(poste: PosteVue, piece: String) -> void:
 
 
 func _relier_terminal(terminal: PosteVue, piece: String) -> void:
-	terminal.relier(Terminal.new(simulation, commandes, ameliorations, arrimage, fuites, journal, plan, piece),
+	terminal.relier(Terminal.new(simulation, commandes, ameliorations, chantier, arrimage, fuites, journal, plan, piece),
 		simulation, piece)
 	for vendeur: Commandes in [commandes, ameliorations]:
 		vendeur.livree.connect(func(article: String) -> void:
 			terminal.prevenir()
 			journal.ajouter("Livré : " + vendeur.designation(article)))
+	chantier.pose.connect(func(_id: String) -> void: terminal.prevenir())
 
 
 ## La régie choisit quelle caméra de la station suit chaque écran de surveillance de sa pièce.
 func _relier_cameras(poste: PosteVue, piece: String) -> void:
-	var cameras: Array[CameraSecurite] = []
-	var filmees: Array[String] = []
 	var noms: PackedStringArray = []
-	for id: String in plan.pieces:
-		for camera: Node in get_node(id).find_children("*", "CameraSecurite", true, false):
-			cameras.append(camera as CameraSecurite)
-			filmees.append(id)
-			noms.append(_noms[id])
+	for filmee: String in _filmees:
+		noms.append(_noms[filmee])
 	var ecrans: Array[Node] = get_node(piece).find_children("*", "EcranCamera", true, false)
-	var regie: RegieCameras = RegieCameras.new(noms, ecrans.size())
+	_regie = RegieCameras.new(noms, ecrans.size())
 	var montrer: Callable = func(ecran: int) -> void:
-		var rang: int = regie.choix[ecran]
+		var rang: int = _regie.choix[ecran]
 		for vue: Node in ecrans:
 			if (vue as EcranCamera).numero == ecran + 1:
-				(vue as EcranCamera).montrer(cameras[rang], filmees[rang], noms[rang])
-	regie.change.connect(montrer)
+				(vue as EcranCamera).montrer(_cameras[rang], _filmees[rang], _regie.nom_camera(rang))
+	_regie.change.connect(montrer)
 	for i: int in ecrans.size():
 		(ecrans[i] as EcranCamera).relier(simulation, piece, _joueur)
 		montrer.call(i)
-	poste.relier(regie, simulation, piece)
+	poste.relier(_regie, simulation, piece)
 
 
 ## Les drones se rangent dans la pièce où se trouve leur rack.
@@ -219,24 +267,26 @@ func _clients_peuvent_monter() -> bool:
 
 
 func _relier_fuites() -> void:
-	var points: Dictionary[String, Array] = {}
-	var nombres: Dictionary[String, int] = {}
-	for id: String in plan.pieces:
-		var trouves: Array[Node] = get_node(id).find_children("*", "PointFuite", true, false)
-		if not trouves.is_empty():
-			points[id] = trouves
-			nombres[id] = trouves.size()
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
-	fuites = Fuites.new(Reglages.charger("res://data/simulation.json")["fuites"], simulation, nombres, hasard)
+	fuites = Fuites.new(Reglages.charger("res://data/simulation.json")["fuites"], simulation, {}, hasard)
 	# Pour essayer sans attendre des jours : lancer le jeu avec « -- fuite ».
 	if OS.is_debug_build() and "fuite" in OS.get_cmdline_user_args():
 		fuites.attente = simulation.heures(30.0)
-	for id: String in points:
-		for rang: int in points[id].size():
-			(points[id][rang] as PointFuite).relier(fuites, id, rang, plan.numero_niveau(id), _joueur.mains)
+	for id: String in plan.pieces:
+		_suivre_les_fuites(id)
 	_alarme.stream = Sons.alarme()
 	_voix.relier(simulation, fuites, plan)
+
+
+## Les raccords d'une pièce peuvent fuir.
+func _suivre_les_fuites(id: String) -> void:
+	var points: Array[Node] = get_node(id).find_children("*", "PointFuite", true, false)
+	if points.is_empty():
+		return
+	fuites.ajouter_piece(id, points.size())
+	for rang: int in points.size():
+		(points[rang] as PointFuite).relier(fuites, id, rang, plan.numero_niveau(id), _joueur.mains)
 
 
 ## L'alarme s'entend dans toute la station, tant que l'eau se perd.
@@ -256,6 +306,7 @@ func _physics_process(delta: float) -> void:
 	fuites.avancer(delta)
 	commandes.avancer(delta)
 	ameliorations.avancer(delta)
+	chantier.avancer(delta)
 	hangar.avancer(delta)
 	arrimage.acces = _clients_peuvent_monter()
 	arrimage.avancer(delta)
@@ -285,27 +336,25 @@ func _regler_ambiante(delta: float) -> void:
 		(claire - sombre) * delta / float(_reglages["duree_transition"]))
 
 
-## Ferme les raccords libres et indique, au-dessus des autres, où ils mènent.
-func _equiper_raccords(id: String) -> void:
-	var modele_bouchon: PackedScene = load("res://scenes/modules/bouchon.tscn")
-	var raccords: Dictionary[String, Transform3D] = PlanStation.raccords(plan.pieces[id])
-	for nom: String in raccords:
-		var pose: Transform3D = plan.poses[id] * raccords[nom]
-		if plan.est_libre(id, nom):
-			var bouchon: Node3D = modele_bouchon.instantiate()
-			bouchon.transform = pose
-			add_child(bouchon)
-			continue
-		var voisin: Dictionary = plan.pieces[plan.branchements["%s/%s" % [id, nom]]]
-		var panneau: Label3D = Label3D.new()
-		panneau.text = "%s  %s" % [voisin.get("numero", ""), String(voisin["nom"]).to_upper()]
-		panneau.font_size = 64
-		panneau.pixel_size = 0.0035
-		panneau.outline_size = 0
-		panneau.modulate = Color(0.95, 0.72, 0.15)
-		panneau.shaded = false
-		# Face à celui qui est dans la pièce et regarde le passage.
-		panneau.transform = pose * Transform3D(Basis.IDENTITY,
-			Vector3(0, plan.gabarit["passage_hauteur"] + 0.3, plan.gabarit["mur"] + 0.03))
-		add_child(panneau)
-		_eclairages[id].ajouter_texte(panneau)
+## Ferme un raccord libre, ou indique au-dessus où il mène.
+func _equiper_raccord(id: String, nom: String) -> void:
+	var pose: Transform3D = plan.poses[id] * PlanStation.raccords(plan.pieces[id])[nom]
+	if plan.est_libre(id, nom):
+		var bouchon: Node3D = (load("res://scenes/modules/bouchon.tscn") as PackedScene).instantiate()
+		bouchon.transform = pose
+		add_child(bouchon)
+		_bouchons["%s/%s" % [id, nom]] = bouchon
+		return
+	var voisin: Dictionary = plan.pieces[plan.branchements["%s/%s" % [id, nom]]]
+	var panneau: Label3D = Label3D.new()
+	panneau.text = "%s  %s" % [voisin.get("numero", ""), String(voisin["nom"]).to_upper()]
+	panneau.font_size = 64
+	panneau.pixel_size = 0.0035
+	panneau.outline_size = 0
+	panneau.modulate = Color(0.95, 0.72, 0.15)
+	panneau.shaded = false
+	# Face à celui qui est dans la pièce et regarde le passage.
+	panneau.transform = pose * Transform3D(Basis.IDENTITY,
+		Vector3(0, plan.gabarit["passage_hauteur"] + 0.3, plan.gabarit["mur"] + 0.03))
+	add_child(panneau)
+	_eclairages[id].ajouter_texte(panneau)

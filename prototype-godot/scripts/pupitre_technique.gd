@@ -17,7 +17,7 @@ var _electrolyseur: Electrolyseur
 var _diffuseur: Diffuseur
 var _fondoir: Fondoir
 var _filtration: Filtration
-var _noms: Dictionary[String, String] = {}
+var _noms: Dictionary[String, String]
 ## Niveaux de la colonne, du plus haut au plus bas, et leur numéro.
 var _niveaux: Array[String] = []
 var _numeros: Dictionary[String, int] = {}
@@ -31,8 +31,7 @@ func _init(simulation: Simulation, fuites: Fuites, plan: PlanStation, electrolys
 	_diffuseur = diffuseur
 	_fondoir = fondoir
 	_filtration = filtration
-	for id: String in plan.pieces:
-		_noms[id] = plan.pieces[id]["nom"]
+	_noms = plan.noms
 	for niveau: String in plan.pieces[PlanStation.COLONNE]["niveaux"]:
 		_numeros[niveau] = _niveaux.size()
 		_niveaux.append(niveau)
@@ -83,7 +82,7 @@ func lignes() -> Array[Dictionary]:
 			liste.append(_ligne("Fuite", "aucune" if _fuites.piece == "" else _noms[_fuites.piece]))
 			for ressource: String in ["eau_propre", "eau_usee", "glace"]:
 				var fiche: Dictionary = _simulation.description(ressource)
-				liste.append(_ligne(fiche["nom"], "%d / %d %s" % [floori(_simulation.reserves[ressource]), int(fiche["capacite"]), fiche["unite"]]))
+				liste.append(_ligne(fiche["nom"], "%d / %d %s" % [floori(_simulation.reserves[ressource]), int(_simulation.capacite(ressource)), fiche["unite"]]))
 		Page.MODULES:
 			for id: String in _simulation.pieces():
 				var allume: String = "ok" if _simulation.est_alimente(id) else "ÉTEINT"

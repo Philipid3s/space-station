@@ -45,6 +45,8 @@ func _initialize() -> void:
 		await _commander_du_local_technique()
 	if parties.is_empty() or "terminaux" in parties:
 		await _repondre_depuis_les_etages()
+	if parties.is_empty() or "chantier" in parties:
+		await _agrandir_la_station()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -318,19 +320,20 @@ func _commander_de_l_eau() -> void:
 	var avant: float = s.reserves["eau_propre"]
 	await _attendre(1.5)
 	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
-	await _valider_au_terminal(Terminal.Page.AMELIORATIONS, "ameliorer:recycleur")
+	await _ouvrir_le_module("technique", "ameliorer:recycleur")
 	_verifier(_station.ameliorations.article == "recycleur", "un meilleur recycleur est commandé")
 	_station.ameliorations.attente = s.heures(1.0)
 	await _attendre(1.5)
 	_verifier(s.niveaux_machines["filtration"] == 1, "il remplace l'ancien à la livraison")
-	await _valider_au_terminal(Terminal.Page.MODULES, "plan")
-	await _aller_au_module("culture")
-	await _toucher("interagir")
+	await _toucher("ui_cancel")
+	await _toucher("ui_cancel")
+	await _ouvrir_le_module("culture", "module:culture")
 	_verifier(not s.est_alimente("culture"), "le terminal coupe un module")
 	await _toucher("interagir")
 	_verifier(s.est_alimente("culture"), "et le rétablit")
 	await _toucher("ui_cancel")
-	_verifier(_joueur.terminal != null, "Échap sort d'abord du plan")
+	await _toucher("ui_cancel")
+	_verifier(_joueur.terminal != null, "Échap sort d'abord du module, puis du plan")
 	await _toucher("ui_cancel")
 	await _attendre(0.6)
 	_verifier(_joueur.terminal == null and not (_station.get_node("Menu") as Menu).visible, "Échap quitte le terminal, sans ouvrir le menu")
@@ -628,6 +631,66 @@ func _valider_au_terminal(page: Terminal.Page, action: String) -> void:
 			await _toucher("reculer")
 	_verifier(logique.lignes()[logique.rang()]["action"] == action, "la ligne « %s » se choisit au clavier" % action)
 	await _toucher("interagir")
+
+
+## Entre dans le plan, ouvre ce module et y valide cette ligne.
+func _ouvrir_le_module(id: String, action: String) -> void:
+	await _valider_au_terminal(Terminal.Page.MODULES, "plan")
+	await _aller_au_module(id)
+	await _toucher("interagir")
+	await _valider_au_terminal(Terminal.Page.MODULES, action)
+
+
+## Achète un module au terminal, attend sa pose, puis va le visiter à pied.
+func _agrandir_la_station() -> void:
+	var s: Simulation = _station.simulation
+	s.ajouter("argent", 1000.0)
+	_joueur.global_position = _station.get_node("bureau").to_global(Vector3(0, 0.05, -1.5))
+	await _aller([(_terminal().get_parent() as Node3D).global_transform * Vector3(0.8, 0, 1.3)])
+	for achat: Array in [["energie", "haut", "colonne", "haut_3"], ["reserve", "haut", "energie_1", "fond"], ["culture", "sommet", "colonne", "sommet_0"]]:
+		await _s_asseoir()
+		await _valider_au_terminal(Terminal.Page.STATION, "plan")
+		var logique: Terminal = _terminal().logique
+		for i: int in 3:
+			if logique.etage != achat[1]:
+				await _toucher("reculer" if achat[1] == "haut" and logique.etage == "sommet" else "avancer")
+		for i: int in logique.places().size():
+			var place: Dictionary = _station.chantier.emplacements(achat[1])[logique.place_choisie()]
+			if place["sur"] != achat[2] or place["raccord"] != achat[3]:
+				await _toucher("droite")
+		await _toucher("interagir")
+		await _valider_au_terminal(Terminal.Page.STATION, "batir:" + achat[0])
+		_verifier(_station.chantier.piece.get("raccord", "") == achat[3] and _station.chantier.piece["sur"] == achat[2],
+			"%s : acheté, à l'emplacement choisi" % achat[0])
+		_station.chantier.attente = s.heures(0.5)
+		await _attendre(1.0)
+		_verifier(_station.has_node(_station.plan.types.keys()[-1]), "%s : posé" % achat[0])
+		for i: int in 3:
+			if _joueur.terminal != null:
+				await _toucher("ui_cancel")
+		await _attendre(0.6)
+	_verifier(s.production > 70.0 and s.capacite("eau_propre") == 800.0, "le courant et les cuves ont augmenté")
+	var bac: BacVue = _station.get_node("culture_2").find_children("*", "BacVue", true, false)[0]
+	_verifier(bac.logique != null and s.est_alimente("culture_2"), "la nouvelle culture pousse")
+	_verifier(_station._regie.nombre() == _station.find_children("*", "CameraSecurite", true, false).size(), "ses caméras sont à la régie")
+	await _aller_dans("bureau", [Vector2(1.2, -3.0), Vector2(0, -1.5), Vector2(0, 0.8)])
+	_joueur.global_position = _station.plan.poses["energie_1"] * Vector3(0, 0.05, 1.0)
+	await _aller_dans("energie_1", [Vector2(0, -2.0), Vector2(0, -5.8)])
+	await _aller_dans("reserve_1", [Vector2(0, -2.0), Vector2(0, -6.0), Vector2(0, 0.5)])
+	await _aller_dans("energie_1", [Vector2(0, -2.0), Vector2(0, 0.8)])
+	for id: String in ["energie_1", "reserve_1"]:
+		_station.fuites.declencher(id, 0)
+		var niveau: String = _station.plan.niveaux[id]
+		_verifier(_station.fuites.coule(), "%s peut fuir" % id)
+		s.fermer_vanne(niveau)
+		var point: Interactif = _station.get_node(id).find_children("*", "PointFuite", true, false)[0].get_node("Commande")
+		_joueur.global_position = point.global_transform * Vector3(0, -1.15, 1.2)
+		await _attendre(0.2)
+		_regarder(point.global_position)
+		await _attendre(0.2)
+		_verifier(_joueur.cible == point, "%s : la fuite s'atteint" % id)
+		_station.fuites.souder(100.0)
+		s.ouvrir_vanne(niveau)
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.

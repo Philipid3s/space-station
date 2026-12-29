@@ -50,6 +50,8 @@ func _initialize() -> void:
 	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
 	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
 	_enregistrer(_hangar(), "res://scenes/modules/hangar.tscn")
+	_enregistrer(_energie(), "res://scenes/modules/energie.tscn")
+	_enregistrer(_reserve(), "res://scenes/modules/reserve.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
 	_enregistrer(_station(), "res://scenes/station.tscn")
 	quit(1 if _echecs > 0 else 0)
@@ -1198,11 +1200,12 @@ func _bureau() -> Node3D:
 		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
 	# Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
 	_poste(fond, "Terminal", "S'asseoir au terminal", Vector3(0, 1.5, 0), Vector2(1.4, 1.1), EcranOs.new(),
-		Vector2i(1040, 800), Vector3(0, 0, 1.05))
-	_ecran_suivi(fond, "Courant", Vector3(-1.07, 1.78, 0), Vector2(0.68, 0.5), "courant")
-	_ecran_suivi(fond, "Eau_propre", Vector3(-1.07, 1.22, 0), Vector2(0.68, 0.5), "eau_propre")
-	_ecran_suivi(fond, "Oxygene", Vector3(1.07, 1.78, 0), Vector2(0.68, 0.5), "oxygene")
-	_ecran_alertes(fond, "Alertes", Vector3(1.07, 1.22, 0), Vector2(0.68, 0.5), 0.05, POINTS_PAR_METRE)
+		Vector2i(1040, 800), Vector3(0, 0, 0.68))
+	# Assis, le terminal remplit la vue : les écrans d'à côté sont assez loin pour ne plus s'y voir.
+	_ecran_suivi(fond, "Courant", Vector3(-1.26, 1.78, 0), Vector2(0.68, 0.5), "courant")
+	_ecran_suivi(fond, "Eau_propre", Vector3(-1.26, 1.22, 0), Vector2(0.68, 0.5), "eau_propre")
+	_ecran_suivi(fond, "Oxygene", Vector3(1.26, 1.78, 0), Vector2(0.68, 0.5), "oxygene")
+	_ecran_alertes(fond, "Alertes", Vector3(1.26, 1.22, 0), Vector2(0.68, 0.5), 0.05, POINTS_PAR_METRE)
 	_ecran_suivi(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources")
 	_ecran_suivi(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules")
 	_ecran_suivi(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage")
@@ -1398,6 +1401,58 @@ func _chambre() -> Node3D:
 	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
 	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)
 	a.secours(r, Vector3(0.9, 3.0, -3.3))
+	return r
+
+
+## Module d'énergie, à acheter : une génératrice à gauche, des batteries à droite.
+func _energie() -> Node3D:
+	var r: Node3D = _module("energie")
+	var a: Atelier = _atelier
+	var gauche: Node3D = _appui(r, "energie", "Generatrice", 0, -0.2)
+	a.boite(gauche, "Bloc", Vector3(2.6, 1.2, 1.1), Vector3(0, 0.6, 0.65), "machine")
+	a.boite(gauche, "Capot", Vector3(1.5, 0.5, 0.8), Vector3(0.3, 1.45, 0.65), "jaune")
+	a.cylindre(gauche, "Echappement", 0.14, 1.75, Vector3(-0.9, 2.075, 0.5), "inox")
+	for x: float in [-0.9, -0.3, 0.3]:
+		a.boite(gauche, "Grille", Vector3(0.4, 0.6, 0.02), Vector3(x, 0.65, 1.205), "sombre", false)
+	a.boite(gauche, "Voyant", Vector3(0.3, 0.06, 0.02), Vector3(0.95, 0.95, 1.205), "voyant_vert", false)
+	a.texte(gauche, "Texte", "GÉNÉRATRICE", _pose(0.3, 1.45, 1.065), 0.18, Color(0.05, 0.05, 0.05))
+	var droite: Node3D = _appui(r, "energie", "Batteries", 4, 0.3)
+	for k: int in 3:
+		var x: float = -0.95 + k * 0.95
+		a.boite(droite, "Batterie", Vector3(0.85, 1.9, 0.6), Vector3(x, 0.95, 0.35), "machine")
+		a.boite(droite, "Bandeau", Vector3(0.65, 0.1, 0.02), Vector3(x, 1.6, 0.655), "ecran", false)
+		a.boite(droite, "Etiquette", Vector3(0.65, 0.16, 0.02), Vector3(x, 0.3, 0.655), "jaune", false)
+	a.conduite(droite, [Vector3(-0.95, 2.05, 0.35), Vector3(0.95, 2.05, 0.35)] as Array[Vector3], "inox")
+	_moniteur(_appui(r, "energie", "Suivi", 1, 0.0), Moniteur.ELECTRICITE, "jaune")
+	# L'eau refroidit la génératrice.
+	_conduite_murale(r, "energie", [[0, -2.9], [0, 2.0]])
+	_arrivee(r, "energie", "Arrivee_froid", 0, 2.0, [Vector3(-0.9, 0.4, 0.4)])
+	a.neon(r, Vector3(0, 2.9, -1.8), CHAUD, 0.9, 6.0, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -5.0), CHAUD, 0.8, 5.5, "neon_chaud")
+	a.secours(r, Vector3(0, 3.0, -3.4))
+	_camera_securite(r)
+	return r
+
+
+## Réserve d'eau, à acheter : quatre grandes cuves le long des murs.
+func _reserve() -> Node3D:
+	var r: Node3D = _module("reserve")
+	var a: Atelier = _atelier
+	for cote: Array in [["Cuves_gauche", 0, 1.0, "bleu", "EAU PROPRE"], ["Cuves_droite", 4, -1.0, "tuyau", "EAU USÉE"]]:
+		var mur: Node3D = _appui(r, "reserve", cote[0], cote[1], 0.0)
+		for x: float in [-1.5, 0.35]:
+			var place: Vector3 = Vector3(cote[2] * x, 1.2, 0.95)
+			a.cylindre(mur, "Cuve", 0.8, 2.4, place, "machine")
+			for y: float in [0.5, 1.9]:
+				a.cylindre(mur, "Cerclage", 0.82, 0.12, Vector3(place.x, y, place.z), cote[3], false)
+			a.texte(mur, "Texte", cote[4], _pose(place.x, 1.3, 1.78), 0.17, POCHOIR)
+		_conduite_murale(r, "reserve", [[cote[1], cote[2] * -3.1], [cote[1], cote[2] * 1.75]])
+		_arrivee(r, "reserve", "Arrivee_" + String(cote[0]).to_lower(), cote[1], cote[2] * 1.75, [Vector3(cote[2] * -0.8, 0.35, 0.5)])
+	_moniteur(_appui(r, "reserve", "Suivi", 1, 0.0), Moniteur.EAU, "jaune")
+	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 0.9, 6.0, "neon_blanc", true)
+	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 0.8, 5.5, "neon_blanc")
+	a.secours(r, Vector3(0, 3.0, -3.7))
+	_camera_securite(r)
 	return r
 
 

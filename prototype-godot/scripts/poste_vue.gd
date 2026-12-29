@@ -63,6 +63,7 @@ func recevoir(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("ui_cancel"):
 		if logique.revenir():
 			_afficher()
+			_attente = minf(_attente, _ecran.periode())
 		else:
 			_lever()
 		return
@@ -80,6 +81,7 @@ func recevoir(evenement: InputEvent) -> void:
 	else:
 		return
 	_afficher()
+	_attente = minf(_attente, _ecran.periode())
 
 
 func _process(delta: float) -> void:

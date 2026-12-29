@@ -72,10 +72,13 @@ func _contenu(place: Rect2) -> void:
 	_lister(place, logique.lignes(), logique.rang() if assis else -1)
 
 
-## Une ligne par information : son titre à gauche, sa valeur à droite, en négatif si elle est choisie.
+## Une ligne par information : son titre à gauche, sa valeur à droite, en négatif si elle est choisie. Une
+## liste trop longue défile avec la ligne choisie.
 func _lister(place: Rect2, lignes: Array[Dictionary], rang: int) -> void:
-	for i: int in lignes.size():
-		var base: float = place.position.y + 40.0 + i * LIGNE
+	var visibles: int = floori((place.size.y - 16.0) / LIGNE)
+	var premiere: int = clampi(rang - visibles + 2, 0, maxi(0, lignes.size() - visibles))
+	for i: int in range(premiere, mini(lignes.size(), premiere + visibles)):
+		var base: float = place.position.y + 40.0 + (i - premiere) * LIGNE
 		var couleur: Color = _couleur(lignes[i])
 		var valeur: String = lignes[i]["valeur"]
 		if i == rang:

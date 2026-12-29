@@ -91,9 +91,8 @@ func test_les_vrais_reglages_recompensent_une_meilleure_machine() -> void:
 	var eau: Dictionary = reglages["commandes"]["articles"]["eau"]
 	verifier(pertes[0] * eau["prix"] / eau["quantite"] < 40.0, "l'eau coûte moins de la moitié des gains")
 	var total: float = 0.0
-	for id: String in reglages["modules"]:
-		if id != "_note":
-			total += reglages["modules"][id]["puissance"]
+	for type: String in PlanStation.types_livres().values():
+		total += reglages["modules"][type]["puissance"]
 	verifier(total + reglages["filtration"]["niveaux"][-1]["puissance"] + reglages["fondoir"]["puissance"]
 		<= reglages["reacteur"]["puissance"], "le réacteur suffit à la meilleure machine et au fondoir")
 

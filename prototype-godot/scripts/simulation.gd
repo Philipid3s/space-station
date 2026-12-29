@@ -28,6 +28,8 @@ var _sans_reacteur: float = 0.0
 ## Identifiant de pièce -> {puissance, machines, priorite, coupe, alimente}. « machines » : ce que
 ## demande en plus chaque machine en marche.
 var _modules: Dictionary[String, Dictionary] = {}
+## Ressource -> place ajoutée par les cuves des modules achetés.
+var _cuves: Dictionary[String, float] = {}
 ## Identifiants, du premier servi au dernier.
 var _ordre: Array[String] = []
 ## Identifiant de pièce -> niveau. Une pièce absente, comme la colonne, ne dépend d'aucun étage.
@@ -47,18 +49,41 @@ func _init(reglages: Dictionary, modules: Dictionary, niveaux: Dictionary = {}) 
 	for nom: String in reglages["reserves"]:
 		reserves[nom] = reglages["reserves"][nom]["depart"]
 	for id: String in modules:
-		var valeurs: Dictionary = reglages["modules"][modules[id]]
-		_modules[id] = {"puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
-			"machines": {}, "coupe": false, "alimente": false}
-		_ordre.append(id)
-	# À priorité égale, l'ordre de pose départage.
-	var pose: Array[String] = _ordre.duplicate()
+		_inscrire(id, modules[id])
+	_classer()
+	production = _puissance_reacteur()
+	_distribuer()
+
+
+## Réglages d'un type de module.
+func fiche_module(type: String) -> Dictionary:
+	return _reglages["modules"][type]
+
+
+## Ajoute une pièce en cours de partie, sur ce niveau de la colonne.
+func ajouter_module(id: String, type: String, niveau: String) -> void:
+	_niveaux[id] = niveau
+	_inscrire(id, type)
+	_classer()
+	_distribuer()
+
+
+func _inscrire(id: String, type: String) -> void:
+	var valeurs: Dictionary = fiche_module(type)
+	_modules[id] = {"puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
+		"production": float(valeurs.get("production", 0.0)), "machines": {}, "coupe": false, "alimente": false}
+	_ordre.append(id)
+	for ressource: String in valeurs.get("cuves", {}):
+		_cuves[ressource] = _cuves.get(ressource, 0.0) + float(valeurs["cuves"][ressource])
+
+
+## À priorité égale, l'ordre de pose départage.
+func _classer() -> void:
+	var pose: Array = _modules.keys()
 	_ordre.sort_custom(func(a: String, b: String) -> bool:
 		var pa: int = _modules[a]["priorite"]
 		var pb: int = _modules[b]["priorite"]
 		return pa < pb if pa != pb else pose.find(a) < pose.find(b))
-	production = _puissance_reacteur()
-	_distribuer()
 
 
 ## Fait passer le temps, en secondes réelles.
@@ -96,7 +121,7 @@ func ajouter(ressource: String, quantite: float) -> float:
 
 ## Infinie pour une ressource sans limite, comme l'argent.
 func capacite(ressource: String) -> float:
-	return _reglages["reserves"][ressource].get("capacite", INF)
+	return float(_reglages["reserves"][ressource].get("capacite", INF)) + _cuves.get(ressource, 0.0)
 
 
 ## Nom affiché et unité d'une ressource.
@@ -226,8 +251,13 @@ func regler_machine(id: String, machine: String, puissance: float) -> void:
 		_distribuer()
 
 
+## Le réacteur, et ce qu'ajoutent les modules d'énergie qui ne sont pas coupés à la main.
 func _puissance_reacteur() -> float:
-	return _reglages["reacteur"]["puissance"]
+	var total: float = _reglages["reacteur"]["puissance"]
+	for id: String in _ordre:
+		if not _est_coupee(id):
+			total += float(_modules[id]["production"])
+	return total
 
 
 ## Sert les pièces par priorité. Dès que l'une ne peut pas être servie, les suivantes s'éteignent

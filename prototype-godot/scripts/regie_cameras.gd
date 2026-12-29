@@ -19,6 +19,19 @@ func _init(cameras: PackedStringArray, ecrans: int) -> void:
 		choix.append(i % maxi(1, cameras.size()))
 
 
+## Une caméra de plus dans la liste.
+func ajouter(nom: String) -> void:
+	_cameras.append(nom)
+
+
+func nombre() -> int:
+	return _cameras.size()
+
+
+func nom_camera(rang_camera: int) -> String:
+	return _cameras[rang_camera]
+
+
 func systeme() -> PackedStringArray:
 	return ["KM-CAM", "%d caméras" % _cameras.size()]
 

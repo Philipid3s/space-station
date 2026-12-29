@@ -2,14 +2,15 @@ extends CasTest
 ## Le terminal du bureau, avec les vrais réglages. Les règles sont expliquées dans simulation.md.
 
 var _plan: PlanStation = PlanStation.new(Reglages.charger("res://data/modules.json"), Reglages.charger("res://data/station.json"))
-var _s: Simulation = Simulation.new(_reglages(), {"colonne": "colonne", "bureau": "bureau", "culture": "culture", "technique": "technique"},
-	{"colonne": "bas", "bureau": "sommet", "culture": "haut", "technique": "haut"})
+var _s: Simulation = Simulation.new(_reglages(), {"colonne": "colonne", "bureau": "bureau", "culture": "culture", "technique": "technique", "hangar": "hangar"},
+	{"colonne": "bas", "bureau": "sommet", "culture": "haut", "technique": "haut", "hangar": "bas"})
 var _commandes: Commandes = Commandes.new(_reglages()["commandes"], _s)
 var _ameliorations: Commandes = Commandes.new(_reglages()["ameliorations"], _s)
 var _arrimage: Arrimage = Arrimage.new(_reglages()["arrimage"], _s, RandomNumberGenerator.new())
 var _fuites: Fuites = Fuites.new(_reglages()["fuites"], _s, {"culture": 1}, RandomNumberGenerator.new())
 var _journal: Journal = Journal.new()
-var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _arrimage, _fuites, _journal,
+var _chantier: Chantier = Chantier.new(_reglages()["extensions"], _s, _plan)
+var _terminal: Terminal = Terminal.new(_s, _commandes, _ameliorations, _chantier, _arrimage, _fuites, _journal,
 	_plan, "bureau")
 
 
@@ -26,6 +27,17 @@ func _choisir(page: Terminal.Page, action: String) -> void:
 	verifier_egal(_action(), action, "la ligne existe")
 
 
+## Entre dans le plan des modules et ouvre celui-ci, sur cette ligne.
+func _ouvrir(module: String, action: String) -> void:
+	while _terminal.revenir():
+		pass
+	_choisir(Terminal.Page.MODULES, "plan")
+	_terminal.valider()
+	_terminal.module = module
+	verifier(_terminal.valider() and _terminal.profondeur == 2, "%s s'ouvre" % module)
+	_choisir(Terminal.Page.MODULES, action)
+
+
 func _action() -> String:
 	return "" if _terminal.rang() < 0 else _terminal.lignes()[_terminal.rang()]["action"]
 
@@ -36,11 +48,11 @@ func _appeler() -> void:
 
 
 func test_chaque_amelioration_a_son_schema() -> void:
-	_choisir(Terminal.Page.AMELIORATIONS, "ameliorer:recycleur")
+	_ouvrir("technique", "ameliorer:recycleur")
 	verifier_egal(_terminal.article_choisi(), "recycleur", "le dessin suit la ligne")
 	verifier_egal(_terminal.gains()[0]["valeur"], "50 > 65 %", "avant et après")
 	verifier_egal(_terminal.gains()[1]["valeur"], "1 > 2 kW", "il demande plus de courant")
-	_choisir(Terminal.Page.AMELIORATIONS, "ameliorer:drone")
+	_ouvrir("hangar", "ameliorer:drone")
 	verifier_egal(_terminal.gains()[0]["valeur"], "1 > 2", "un drone de plus")
 	for i: int in 2:
 		_s.ameliorer("drone")
@@ -51,8 +63,8 @@ func test_chaque_amelioration_a_son_schema() -> void:
 		for angle: int in range(0, 360, 15):
 			for arete: Dictionary in schema.aretes:
 				verifier(schema.cadre().grow(0.001).has_point(CarteStation.projeter(arete["de"], angle)), "%s tient dans son cadre" % nom)
-	_choisir(Terminal.Page.COMMANDES, "commander:eau")
-	verifier_egal(_terminal.article_choisi(), "", "rien à dessiner ailleurs")
+	_ouvrir("technique", "module:technique")
+	verifier_egal(_terminal.article_choisi(), "", "sur le courant, on voit le module")
 
 
 func test_les_pages_tournent() -> void:
@@ -74,18 +86,53 @@ func test_aucune_valeur_n_est_vide() -> void:
 			_terminal.changer(1)
 
 
-func test_on_coupe_et_retablit_un_module() -> void:
-	_choisir(Terminal.Page.MODULES, "plan")
-	verifier(_terminal.valider() and _terminal.en_reglage, "on entre dans le plan")
-	_terminal.module = "culture"
+func test_on_ouvre_un_module_pour_le_couper() -> void:
+	_ouvrir("culture", "module:culture")
 	verifier(_terminal.valider(), "coupé")
 	verifier(not _s.est_alimente("culture"), "la culture est éteinte")
 	verifier(_terminal.valider() and _s.est_alimente("culture"), "puis rétablie")
-	_terminal.module = "bureau"
+	_ouvrir("bureau", "module:bureau")
 	verifier(not _terminal.valider() and _s.est_alimente("bureau"), "le terminal ne se coupe pas lui-même")
 	verifier(_terminal.message != "", "et dit pourquoi")
-	verifier(_terminal.revenir() and not _terminal.en_reglage, "Échap sort du plan")
+	verifier(_terminal.revenir() and _terminal.profondeur == 1, "Échap revient au plan")
+	verifier(_terminal.revenir() and _terminal.profondeur == 0, "puis en sort")
 	verifier(not _terminal.revenir(), "puis de l'écran")
+
+
+func test_un_module_ouvert_ne_propose_que_ses_machines() -> void:
+	_ouvrir("culture", "module:culture")
+	verifier_egal(_actions(Terminal.Page.MODULES), ["module:culture"], "rien à améliorer dans la culture")
+	_ouvrir("hangar", "module:hangar")
+	verifier_egal(_actions(Terminal.Page.MODULES), ["module:hangar", "ameliorer:drone"], "les drones dans leur hangar")
+
+
+func test_on_agrandit_la_station() -> void:
+	_s.reserves["argent"] = 130.0
+	_choisir(Terminal.Page.STATION, "plan")
+	verifier_egal(_terminal.etage, "sommet", "on commence par l'étage du terminal")
+	_terminal.valider()
+	_terminal.choisir(-1)
+	verifier_egal(_terminal.etage, "sommet", "il n'y a rien au-dessus")
+	_terminal.choisir(1)
+	verifier_egal(_terminal.etage, "haut", "on descend d'un étage")
+	var place: int = _terminal.place_choisie()
+	_terminal.changer(1)
+	verifier(_terminal.place_choisie() != place, "la droite change d'emplacement")
+	for i: int in _terminal.places().size():
+		_terminal.changer(1)
+	verifier(_terminal.place_choisie() in range(_terminal.places().size()), "et on en fait le tour")
+	verifier(_terminal.valider() and _terminal.profondeur == 2, "les modules à vendre")
+	verifier_egal(_actions(Terminal.Page.STATION), ["batir:energie", "batir:reserve", "batir:culture"], "les trois")
+	_choisir(Terminal.Page.STATION, "batir:culture")
+	verifier(not _terminal.valider() and _terminal.message.contains("crédits"), "trop chère, et l'écran le dit")
+	_choisir(Terminal.Page.STATION, "batir:energie")
+	verifier(_terminal.valider(), "achetée")
+	verifier_egal(_s.reserves["argent"], 10.0, "120 crédits")
+	verifier_egal(_terminal.profondeur, 1, "retour à l'étage")
+	verifier(not _terminal.contour_en_travaux().is_empty(), "le chantier se voit sur le plan")
+	_chantier.attente = 0.0
+	_chantier.avancer(0.01)
+	verifier(_terminal.carte.volumes.has("energie_1"), "le nouveau module est sur le plan de Modules")
 
 
 func test_on_va_partout_dans_le_plan() -> void:
@@ -107,7 +154,7 @@ func _actions(page: Terminal.Page) -> Array:
 
 func test_chaque_page_a_son_role() -> void:
 	verifier_egal(_actions(Terminal.Page.COMMANDES), ["commander:eau"], "les ressources")
-	verifier_egal(_actions(Terminal.Page.AMELIORATIONS), ["ameliorer:recycleur", "ameliorer:drone"], "les machines, à part")
+	verifier_egal(Terminal.TITRES, ["MESSAGES", "ARRIMAGE", "COMMANDES", "ADMINISTRATION", "STATION", "MODULES"] as Array[String], "l'ordre du menu")
 	verifier_egal(_actions(Terminal.Page.ADMINISTRATION), ["regler:taxe", "regler:pate", "regler:jus"], "la taxe et les prix")
 	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "sans vaisseau, rien à décider")
 	_appeler()
@@ -121,7 +168,7 @@ func test_on_commande_et_on_ameliore_en_meme_temps() -> void:
 	verifier_egal(_s.reserves["argent"], 60.0, "40 crédits")
 	verifier(not _terminal.valider(), "une seule livraison à la fois")
 	verifier(_terminal.message.contains("livraison"), "raison donnée")
-	_choisir(Terminal.Page.AMELIORATIONS, "ameliorer:recycleur")
+	_ouvrir("technique", "ameliorer:recycleur")
 	verifier(_terminal.valider(), "une livraison d'eau ne bloque pas une amélioration")
 	verifier_egal(_s.reserves["argent"], 15.0, "45 crédits")
 	verifier_egal(_ameliorations.article, "recycleur", "en route")
@@ -172,7 +219,7 @@ func test_le_terminal_montre_les_alertes() -> void:
 
 
 func test_un_terminal_d_etage_n_a_que_les_messages_et_l_arrimage() -> void:
-	var etage: Terminal = Terminal.new(_s, _commandes, _ameliorations, _arrimage, _fuites, _journal, _plan, "colonne",
+	var etage: Terminal = Terminal.new(_s, _commandes, _ameliorations, _chantier, _arrimage, _fuites, _journal, _plan, "colonne",
 		Terminal.PAGES_ETAGE)
 	verifier_egal(etage.titre(), "MESSAGES", "il s'ouvre sur les messages")
 	etage.changer(1)

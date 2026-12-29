@@ -52,6 +52,8 @@ func _relever(noeud: Node) -> void:
 ## Rattache à la pièce un texte lumineux posé ailleurs, comme l'enseigne d'un passage.
 func ajouter_texte(texte: Label3D) -> void:
 	_textes[texte] = texte.modulate
+	if not _visible:
+		texte.modulate = _eteindre(texte.modulate)
 
 
 ## Les tubes grésillent un instant avant de s'éteindre ou de se rallumer.
@@ -81,4 +83,8 @@ func _montrer(clair: bool) -> void:
 	for tube: MeshInstance3D in _tubes:
 		tube.material_override = _tubes[tube] if clair else _eteintes[_tubes[tube]]
 	for texte: Label3D in _textes:
-		texte.modulate = _textes[texte] if clair else Color(_textes[texte] * float(_reglages["reste_eteint"]), 1.0)
+		texte.modulate = _textes[texte] if clair else _eteindre(_textes[texte])
+
+
+func _eteindre(couleur: Color) -> Color:
+	return Color(couleur * float(_reglages["reste_eteint"]), 1.0)

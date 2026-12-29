@@ -5,6 +5,8 @@ extends Node3D
 ## Enfants attendus : Titres et Valeurs (Label3D), Commande (Interactif) avec Levier,
 ## Voyant_marche et Voyant_arret.
 
+const LIGNES_AU_PLUS: int = 7
+
 ## Niveau de la colonne, comme dans data/modules.json.
 @export var niveau: String = ""
 ## Numéro affiché.
@@ -53,3 +55,7 @@ func _afficher() -> void:
 		valeurs.append("ok" if _simulation.est_alimente(id) else "ÉTEINT")
 	_titres.text = "\n".join(titres)
 	_valeurs.text = "\n".join(valeurs)
+	# Beaucoup de pièces : le texte rapetisse pour rester dans la vitre.
+	var part: float = minf(1.0, float(LIGNES_AU_PLUS) / titres.size())
+	_titres.scale = Vector3(part, part, 1.0)
+	_valeurs.scale = _titres.scale

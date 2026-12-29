@@ -45,7 +45,7 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.gd`, vérifiées par `test_glace.gd`, chiffres dans « drone », « fondoir » et « electrolyseur ».
 
-- Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Améliorations, pour 80 puis 120 crédits.
+- Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Modules, en ouvrant le hangar, pour 80 puis 120 crédits.
 - Le joueur envoie un drone depuis l'écran du hangar (`scripts/pupitre_drone.gd`). Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace.
 - Chaque drone a deux modes. Manuel, il fait un voyage puis attend. Autonome, il repart tout seul dès qu'il est chargé à 100 % et que sa soute est vide.
 - Un drone autonome attend au hangar si la cuve d'eau ne peut pas recevoir un voyage de plus, en comptant la glace en réserve, dans les soutes et en route. À la main, le joueur peut toujours l'envoyer.
@@ -101,14 +101,28 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
   - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
   - Commandes : les ressources.
-  - Améliorations : les machines. Une livraison d'eau n'empêche pas une amélioration. À droite de la liste, la machine choisie est dessinée en fil de fer (« schema » de l'article), avec dessous ce que l'amélioration change : « 50 > 65 % ».
   - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
-  - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, les quatre directions mènent à la pièce voisine à l'écran, valider coupe ou rétablit son courant, Échap en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
+  - Station : pour agrandir la station, voir « Agrandir la station ».
+  - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, et les quatre directions mènent à la pièce voisine à l'écran. Valider zoome sur la pièce choisie : ses meubles apparaissent, avec son état, son courant, ce qu'elle apporte, et ce qu'on peut y faire. On y coupe ou rétablit son courant, et on y améliore ses machines : le recycleur au local technique, les drones au hangar. L'appareil à améliorer se dessine alors à la place du module (« schema » de l'article), avec dessous ce qui change : « 50 > 65 % ». Échap revient au plan, puis en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Aux niveaux 0 et 1, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
 - Le réacteur, les vannes et les disjoncteurs d'étage ne se commandent pas d'ici.
+
+## Agrandir la station
+
+Règles dans `scripts/chantier.gd`, vérifiées par `test_chantier.gd`, chiffres dans « extensions ».
+
+- La page Station montre un étage à la fois, vu de dessus : haut et bas changent d'étage, gauche et droite vont d'un emplacement libre à l'autre. Valider ouvre la liste des modules à vendre, avec leur prix, ce qu'ils apportent et le courant qu'ils demandent.
+- Un emplacement est un raccord libre, sur la colonne ou au fond d'un autre module, où au moins un module à vendre tient. Un module trop grand pour la place s'affiche en rouge et ne s'achète pas.
+- Le joueur paie tout de suite. Le module arrive 12 heures de la station plus tard et se branche tout seul, pendant que la partie continue : son raccord s'ouvre, et l'eau, l'air et le courant y arrivent. Un seul chantier à la fois, à part des livraisons et des améliorations.
+- Trois modules, repris de l'idée « Modules spécialisés » :
+  - Énergie, 120 crédits : 25 kW de plus que le réacteur, pour 1 kW demandé. Il s'arrête avec le réacteur, ou si on coupe son courant.
+  - Réserve d'eau, 90 crédits : 400 L d'eau propre et 200 L d'eau usée en plus, livrée vide.
+  - Culture, 150 crédits : six cuves d'algues de plus. Elle demande 12 kW : sans module d'énergie, les pièces les moins importantes s'éteignent.
+- Un module acheté prend le numéro suivant, peut fuir comme les autres, et sa caméra s'ajoute à la régie.
+- Pour essayer sans attendre : lancer le jeu avec `-- chantier`, qui donne 2 000 crédits et pose chaque module en 30 secondes.
 
 ## Caméras de sécurité
 

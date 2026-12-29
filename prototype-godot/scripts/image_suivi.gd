@@ -6,6 +6,8 @@ const BARRE_TITRE: float = 46.0
 const MARGE: float = 24.0
 ## Écart entre deux lignes d'une liste, au plus.
 const PAS: float = 60.0
+## En dessous, la liste passe en petit, sur deux colonnes.
+const PAS_MINIMUM: float = 36.0
 ## Tranches de la barre d'une jauge.
 const TRANCHES: int = 20
 
@@ -33,6 +35,9 @@ func _draw() -> void:
 
 func _lister(lignes: Array[Dictionary], haut: float, bas: float) -> void:
 	var pas: float = minf(PAS, (bas - haut) / lignes.size())
+	if pas < PAS_MINIMUM:
+		_lister_en_petit(lignes, haut)
+		return
 	for i: int in lignes.size():
 		var ligne: Dictionary = lignes[i]
 		var couleur: Color = EcranPoste.ROUGE if ligne["grave"] else EcranPoste.CLAIR
@@ -43,6 +48,18 @@ func _lister(lignes: Array[Dictionary], haut: float, bas: float) -> void:
 		if part >= 0.0:
 			draw_rect(Rect2(MARGE, y + 10, size.x - 2.0 * MARGE, 5), Color(EcranPoste.SOMBRE, 0.35))
 			draw_rect(Rect2(MARGE, y + 10, (size.x - 2.0 * MARGE) * minf(part, 1.0), 5), couleur)
+
+
+func _lister_en_petit(lignes: Array[Dictionary], haut: float) -> void:
+	var par_colonne: int = ceili(lignes.size() / 2.0)
+	var largeur: float = size.x / 2.0 - MARGE - 10.0
+	for i: int in lignes.size():
+		var place: Vector2 = Vector2(MARGE + floori(i / float(par_colonne)) * (largeur + 20.0), haut + 34.0 + (i % par_colonne) * PAS_MINIMUM)
+		var grave: bool = lignes[i]["grave"]
+		draw_string(EcranPoste.POLICE, place, lignes[i]["titre"], HORIZONTAL_ALIGNMENT_LEFT, largeur, EcranPoste.PETIT,
+			EcranPoste.ROUGE if grave else EcranPoste.SOMBRE)
+		draw_string(EcranPoste.POLICE, place, lignes[i]["valeur"], HORIZONTAL_ALIGNMENT_RIGHT, largeur, EcranPoste.PETIT,
+			EcranPoste.ROUGE if grave else EcranPoste.CLAIR)
 
 
 func _jauger(ligne: Dictionary) -> void:
