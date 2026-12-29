@@ -42,8 +42,15 @@ func test_un_evenement_est_dit_une_fois_apres_les_alertes() -> void:
 	verifier_egal(_ecouter(3.0, ["air"]), [], "il laisse finir l'alerte")
 	verifier_egal(_ecouter(3.0, ["air"]), ["reparee"], "puis il est dit")
 	_annonces.signaler("reparee")
-	_annonces.signaler("")
+	_annonces.annuler("reparee")
 	verifier_egal(_ecouter(10.0, []), [], "annulé, il ne se dit plus")
+
+
+func test_deux_evenements_se_suivent() -> void:
+	_annonces.signaler("reparee")
+	_annonces.signaler("vaisseau")
+	_annonces.signaler("vaisseau")
+	verifier_egal(_ecouter(30.0, []), ["reparee", "vaisseau"], "aucun n'est perdu ni dit deux fois")
 
 
 func test_une_reserve_basse_n_est_dite_qu_une_fois() -> void:

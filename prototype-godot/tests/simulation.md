@@ -46,7 +46,7 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 Règles dans `scripts/filtration.gd`, vérifiées par `test_filtration.gd`, chiffres dans « filtration ».
 
 - La machine du local technique recycle l'eau usée en eau propre : 10 litres par heure de la station. Elle travaille seule.
-- Il y a trois niveaux de machine, qui rendent 50, 65 puis 80 % de l'eau usée. Le premier est là au départ, les suivants s'achètent au bureau, l'un après l'autre, pour 60 puis 120 crédits. La nouvelle machine se pose à la livraison.
+- Il y a trois niveaux de machine, qui rendent 50, 65 puis 80 % de l'eau usée. Le premier est là au départ, les suivants s'achètent au bureau, l'un après l'autre, pour 45 puis 90 crédits. La nouvelle machine se pose à la livraison.
 - En marche, elle demande 1, 2 ou 3 kW de plus selon son niveau. Le réacteur suffit au meilleur, avec toutes les pièces allumées.
 - Elle démarre quand il y a 5 litres d'eau usée, puis tourne jusqu'à la dernière goutte. Elle s'arrête sans courant ou quand la cuve d'eau propre est pleine ; l'eau usée attend.
 - Elle ne dépend d'aucune vanne : la cuve est dans la même pièce.
@@ -101,7 +101,7 @@ Règles dans `scripts/bac_algues.gd`, vérifiées par `test_culture.gd`, chiffre
 - Un bac pousse en 6 heures de la station, soit 3 min 45 réelles, tant qu'il a du courant et de l'eau. Il boit et rejette de l'oxygène pendant ce temps.
 - Sans eau ou sans courant, la pousse attend. Rien n'est perdu.
 - Mûr, il ne boit plus et ne rejette plus d'oxygène : le récolter le relance. Il ne se récolte que mûr.
-- Un panneau au-dessus de l'allée donne la pousse de chaque cuve, numérotée sur son socle, et ce qui la bloque : pas d'eau ou pas de courant.
+- Deux écrans dans les murs, de chaque côté de l'entrée, donnent la pousse de chaque cuve de leur rangée, numérotée sur son socle, et ce qui la bloque : pas d'eau ou pas de courant.
 - Au départ, un bac est mûr et les autres sont à des stades différents.
 
 ## Machine à pâte

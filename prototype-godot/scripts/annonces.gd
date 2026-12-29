@@ -10,8 +10,8 @@ var _regles: Dictionary
 ## Alerte connue -> secondes avant de la dire (ou de la redire).
 var _attentes: Dictionary[String, float] = {}
 var _silence: float = 0.0
-## Événement qui attend d'être dit, après les alertes en cours. Vide s'il n'y en a pas.
-var _evenement: String = ""
+## Événements qui attendent d'être dits, après les alertes en cours.
+var _evenements: Array[String] = []
 
 
 func _init(regles: Dictionary) -> void:
@@ -34,9 +34,15 @@ static func alertes(simulation: Simulation) -> Array[String]:
 	return liste
 
 
-## Un événement à dire dès que la voix est libre. Il remplace le précédent ; vide, il l'annule.
+## Un événement à dire dès que la voix est libre, après ceux qui attendent déjà.
 func signaler(evenement: String) -> void:
-	_evenement = evenement
+	if evenement not in _evenements:
+		_evenements.append(evenement)
+
+
+## Un événement qui attendait et n'a plus lieu d'être dit.
+func annuler(evenement: String) -> void:
+	_evenements.erase(evenement)
 
 
 ## Renvoie l'alerte ou l'événement à dire maintenant, ou un texte vide.
@@ -60,12 +66,10 @@ func avancer(delta: float, en_cours: Array[String]) -> String:
 			_attentes[alerte] = _repetition(alerte) if _repetition(alerte) > 0.0 else INF
 			_silence = _regles["ecart"]
 			return alerte
-	if _evenement == "":
+	if _evenements.is_empty():
 		return ""
 	_silence = _regles["ecart"]
-	var evenement: String = _evenement
-	_evenement = ""
-	return evenement
+	return _evenements.pop_front()
 
 
 ## Phrases à dire pour cette alerte, dans l'ordre. Chacune a son fichier son, à son nom.

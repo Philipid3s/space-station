@@ -19,6 +19,8 @@ var _plan: PlanStation
 ## Fichiers qui restent à lire pour finir l'annonce.
 var _suite: Array[String] = []
 var _affichage: float = 0.0
+## Événement -> texte à afficher à la place de ce que dit la voix.
+var _messages: Dictionary[String, String] = {}
 var _fuite_connue: bool = false
 
 @onready var _texte: Label = $Bandeau/Texte
@@ -58,7 +60,7 @@ func _physics_process(delta: float) -> void:
 		en_cours.append("fuite_%d" % _plan.numero_niveau(_fuites.piece))
 	# Une réparation pas encore annoncée ne se dit plus si une autre fuite commence.
 	if _fuites.piece != "":
-		_annonces.signaler("")
+		_annonces.annuler("reparee")
 	elif _fuite_connue:
 		_annonces.signaler("reparee")
 	_fuite_connue = _fuites.piece != ""
@@ -68,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	var part: float = _simulation.reserves["eau_propre"] / _simulation.capacite("eau_propre")
 	_suite = _annonces.phrases(alerte, part)
 	dite = " ".join(_suite.map(_annonces.texte))
-	_texte.text = dite
+	_texte.text = _messages.get(alerte, dite)
 	_affichage = _regles["affichage"]
 	_enchainer()
 
@@ -77,6 +79,16 @@ func _physics_process(delta: float) -> void:
 func montrer(message: String) -> void:
 	_texte.text = message
 	_affichage = _regles["affichage"]
+
+
+## Fait dire un événement dès que la voix est libre, avec un texte plus précis à l'écran.
+func annoncer(evenement: String, message: String) -> void:
+	_messages[evenement] = message
+	_annonces.signaler(evenement)
+
+
+func annuler(evenement: String) -> void:
+	_annonces.annuler(evenement)
 
 
 func _enchainer() -> void:

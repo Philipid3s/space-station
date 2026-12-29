@@ -17,6 +17,8 @@ const TROU_ECHELLE_SOL: Rect2 = Rect2(0.46, -1.15, 1.29, 1.15)
 ## Hauteur des conduites d'eau sous le plafond, et distance de leur axe au mur.
 const Y_CONDUITE: float = 2.85
 const Z_CONDUITE: float = 0.08
+## Image d'un écran encastré, juste devant sa vitre.
+const Z_IMAGE: float = 0.014
 const X_ASCENSEUR: float = -0.6
 const X_ECHELLE: float = 1.1
 
@@ -427,8 +429,10 @@ func _culture() -> Node3D:
 			conduite.append(pied + Vector3(-s * Z_CONDUITE, Y_CONDUITE, 0))
 		conduite.push_front(conduite[0] + rangee * ((conduite[0].z + 0.1) / -rangee.z))
 		a.conduite(r, conduite)
-	# Panneau suspendu au-dessus de l'allée, face à l'entrée : la pousse de chaque cuve.
-	_ecran(r, "Panneau", Vector3(0, 2.43, -3.6), Vector2(1.5, 0.8), "cultures", 0.063)
+	# De chaque côté de l'entrée, un écran dans le mur : la pousse des cuves de cette rangée.
+	for cote: Array in [["Ecran_gauche", 0, -2.8], ["Ecran_droite", 4, 2.8]]:
+		var mur: Node3D = _appui(r, "culture", cote[0], cote[1], cote[2])
+		_ecran(mur, "Suivi", Vector3(0, 1.6, 0), Vector2(1.4, 0.8), "cultures", 0.1, 1 if cote[1] == 0 else 2)
 	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
 	a.secours(r, Vector3(0, 3.0, -4.1))
@@ -537,10 +541,9 @@ func _ecran_salle(mur: Node3D, centre: Vector3) -> void:
 	e.name = "Ecran_salle"
 	e.position = centre
 	mur.add_child(e)
-	a.boite(e, "Coffre", Vector3(2.0, 1.2, 0.24), Vector3(0, 0, 0.12), "machine", false)
-	a.boite(e, "Vitre", Vector3(1.86, 1.06, 0.02), Vector3(0, 0, 0.24), "sombre", false)
+	_cadre(e, Vector2(2.0, 1.2), "machine")
 	var image: Node3D = _racine("Image")
-	image.position = Vector3(0, 0, 0.255)
+	image.position = Vector3(0, 0, Z_IMAGE)
 	e.add_child(image)
 	var planete: Node3D = a.cylindre(image, "Planete", 0.2, 0.004, Vector3(0.35, 0.06, 0), "ecran", false)
 	planete.rotation.x = PI / 2.0
@@ -678,15 +681,16 @@ func _technique() -> Node3D:
 	a.boite(secours, "Bande_groupe", Vector3(1.42, 0.1, 0.36), Vector3(0, 0.75, 0.53), "jaune", false)
 	a.cylindre(secours, "Echappement", 0.06, 2.1, Vector3(-0.5, 1.95, 0.2), "tuyau", false)
 	_enseigne(secours, "GÉNÉRATEUR DE SECOURS", _pose(0, 1.75, 0.29), "jaune")
-	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(2.45, 1.1, -2.4), "inox")
-	_enseigne(r, "CUVE D'EAU", _pose(2.2, 2.5, -2.05, -37), "bleu_vif")
-	_conduite_murale(r, "technique", [[4, 3.65], [4, 2.35]])
-	_arrivee(r, "technique", "Arrivee_cuve", 4, 2.35, [Vector3(-0.87, 0.4, 0.68)])
+	a.cylindre(r, "Cuve_eau_propre", 0.6, 2.2, Vector3(2.72, 1.1, -2.97), "inox")
+	_enseigne(r, "CUVE D'EAU", _pose(2.47, 2.5, -2.62, -37), "bleu_vif")
+	_conduite_murale(r, "technique", [[4, 3.65], [4, 3.1]])
+	# Le tuyau longe le mur sous l'écran jusqu'à la cuve.
+	a.conduite(_arrivee(r, "technique", "Arrivee_cuve", 4, 3.1), [Vector3(0, 0.4, Z_CONDUITE), Vector3(-2.2, 0.4, Z_CONDUITE)])
 	var eau: Node3D = _appui(r, "technique", "Appui_filtration", 4, -0.65)
 	a.boite(eau, "Filtration", Vector3(1.6, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
 	for x: float in [-0.5, 0.0, 0.5]:
 		a.cylindre(eau, "Filtre", 0.17, 0.75, Vector3(x, 1.27, 0.35), "bleu")
-	a.conduite(eau, [Vector3(2.0, 0.4, 0.3), Vector3(0.8, 0.4, 0.3)])
+	a.conduite(eau, [Vector3(1.3, 0.4, 0.3), Vector3(0.8, 0.4, 0.3)])
 	var filtration: FiltrationVue = FiltrationVue.new()
 	filtration.name = "Recyclage"
 	eau.add_child(filtration)
@@ -705,31 +709,21 @@ func _technique() -> Node3D:
 	_enseigne(oxygene, "ÉLECTROLYSEUR", _pose(0, 2.1, 0.06), "bleu_vif")
 	# Lumière froide du côté de l'eau, chaude du côté du courant.
 	a.neon(r, Vector3(3.0, 2.9, -5.0), BLANC, 0.6, 4.5, "neon_blanc")
-	# Pupitre du réacteur, tourné vers l'allée.
+	# Écran de l'électricité dans le mur de gauche, avec la commande du réacteur dessous.
+	var gauche: Node3D = _appui(r, "technique", "Mur_electricite", 0, -2.15)
 	var pupitre: PupitreReacteur = PupitreReacteur.new()
 	pupitre.name = "Pupitre"
-	pupitre.transform = _pose(-2.2, 0, -2.7, 60)
-	r.add_child(pupitre)
-	_pupitre_ecran(pupitre, "Electricite", "electricite", "jaune")
-	a.bouton(pupitre, "Commande", _pose(0, 0.82, 0.2), "voyant_rouge")
-	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.6, 0.185), 0.07, POCHOIR)
+	gauche.add_child(pupitre)
+	_ecran(pupitre, "Electricite", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "electricite", 0.075, 1, "jaune").sur_pile = true
+	a.bouton(pupitre, "Commande", _pose(0, 0.95, 0.02), "voyant_rouge")
+	a.texte(pupitre, "Legende", "RÉACTEUR", _pose(0, 0.73, 0.005), 0.07, POCHOIR)
 	# En face, l'écran de l'eau et de l'oxygène.
-	var reserves: Node3D = _racine("Pupitre_eau")
-	reserves.transform = _pose(1.9, 0, -3.65, -60)
-	r.add_child(reserves)
-	_pupitre_ecran(reserves, "Eau", "eau", "bleu_vif")
+	var droite: Node3D = _appui(r, "technique", "Mur_eau", 4, 2.15)
+	_ecran(droite, "Eau", Vector3(0, 1.65, 0), Vector2(1.35, 1.02), "eau", 0.075, 1, "bleu_vif").sur_pile = true
 	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -5.8), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
 	a.secours(r, Vector3(0, 3.0, -4.0))
 	return r
-
-
-## Socle avec un grand écran de suivi, qui reste allumé sans courant, et une bande à la couleur de la zone.
-func _pupitre_ecran(parent: Node3D, nom: String, sujet: String, mat: String) -> void:
-	_atelier.boite(parent, "Socle", Vector3(1.25, 1.03, 0.36), Vector3(0, 0.515, 0), "machine")
-	_atelier.boite(parent, "Bande", Vector3(1.26, 0.05, 0.37), Vector3(0, 1.0, 0), mat, false)
-	_ecran(parent, nom, Vector3(0, 1.49, -0.18), Vector2(1.25, 0.92), sujet, 0.07)
-	(parent.get_node(nom) as EcranSuivi).sur_pile = true
 
 
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de
@@ -982,23 +976,32 @@ func _bureau() -> Node3D:
 	return r
 
 
-## Écran cathodique posé contre un mur, au centre donné. Son contenu vient d'EcranSuivi.
+## Écran encastré dans un mur : la vitre au ras du mur, un cadre fin autour. « parent » est un appui de
+## mur, voir _appui ; « taille » compte le cadre, « mat » est sa matière. Le contenu vient d'EcranSuivi.
 func _ecran(parent: Node3D, nom: String, centre: Vector3, taille: Vector2, sujet: String, corps: float,
-		numero: int = 1) -> void:
-	var a: Atelier = _atelier
+		numero: int = 1, mat: String = "machine") -> EcranSuivi:
 	var e: EcranSuivi = EcranSuivi.new()
 	e.name = nom
 	e.position = centre
 	e.sujet = sujet
 	e.numero = numero
 	parent.add_child(e)
-	a.boite(e, "Coffre", Vector3(taille.x, taille.y, 0.36), Vector3(0, 0, 0.18), "machine", false)
-	a.boite(e, "Vitre", Vector3(taille.x - 0.1, taille.y - 0.1, 0.02), Vector3(0, 0, 0.36), "sombre", false)
+	_cadre(e, taille, mat)
 	for cote: Array in [["Titres", -1.0, HORIZONTAL_ALIGNMENT_LEFT], ["Valeurs", 1.0, HORIZONTAL_ALIGNMENT_RIGHT]]:
-		var label: Label3D = a.texte(e, cote[0], "", _pose(cote[1] * (taille.x / 2.0 - 0.09), taille.y / 2.0 - 0.09, 0.38), corps, VERT)
+		var label: Label3D = _atelier.texte(e, cote[0], "",
+			_pose(cote[1] * (taille.x / 2.0 - 0.1), taille.y / 2.0 - 0.09, Z_IMAGE), corps, VERT)
 		label.shaded = false
 		label.horizontal_alignment = cote[2]
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	return e
+
+
+## Vitre et cadre d'un écran encastré.
+func _cadre(e: Node3D, taille: Vector2, mat: String) -> void:
+	_atelier.boite(e, "Vitre", Vector3(taille.x - 0.1, taille.y - 0.1, 0.02), Vector3.ZERO, "sombre", false)
+	for s: float in [-1.0, 1.0]:
+		_atelier.boite(e, "Cadre", Vector3(taille.x, 0.05, 0.05), Vector3(0, s * (taille.y - 0.05) / 2.0, 0.015), mat, false)
+		_atelier.boite(e, "Cadre", Vector3(0.05, taille.y - 0.1, 0.05), Vector3(s * (taille.x - 0.05) / 2.0, 0, 0.015), mat, false)
 
 
 ## Chambre du joueur : lit à gauche, casiers à droite, petite table au fond.

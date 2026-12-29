@@ -1,6 +1,6 @@
 class_name PupitreReacteur
 extends Node3D
-## Pupitre qui coupe et relance le réacteur. Son écran est un EcranSuivi.
+## Commande murale qui coupe et relance le réacteur, sous l'écran de l'électricité (EcranSuivi).
 ##
 ## Enfant attendu : Commande (Interactif).
 

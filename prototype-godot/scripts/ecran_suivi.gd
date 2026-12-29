@@ -5,6 +5,8 @@ extends Node3D
 ## Enfants attendus : Titres et Valeurs (Label3D). La gestion au clavier arrive à l'étape 4.
 
 const PERIODE: float = 0.5
+## Un écran des cultures suit une rangée : les cuves 1 à 3 pour l'écran 1, 4 à 6 pour l'écran 2.
+const CUVES_PAR_ECRAN: int = 3
 ## Alerte (voir Annonces) -> ce qu'affiche l'écran.
 const ALERTES: Dictionary[String, String] = {
 	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable", "oxygene": "Oxygène bas", "eau": "Eau basse"}
@@ -101,6 +103,7 @@ func _afficher() -> void:
 				titres[3] = "Recycleur %d %%" % roundi(suivant["rendement"] * 100.0)
 				valeurs[3] = "%d cr" % int(suivant["prix"])
 		"cultures":
+			titres = ["CUVES %d À %d" % [(numero - 1) * CUVES_PAR_ECRAN + 1, numero * CUVES_PAR_ECRAN]]
 			for bac: BacVue in bacs:
 				titres.append("Cuve %d" % (bac.numero + 1))
 				valeurs.append(_pousse(bac.logique))

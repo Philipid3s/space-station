@@ -72,7 +72,8 @@ func _ready() -> void:
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		if (ecran as EcranSuivi).sujet == "cultures":
 			for bac: Node in get_node(String(get_path_to(ecran).get_name(0))).find_children("*", "BacVue", true, false):
-				(ecran as EcranSuivi).bacs.append(bac as BacVue)
+				if floori(float((bac as BacVue).numero) / EcranSuivi.CUVES_PAR_ECRAN) == (ecran as EcranSuivi).numero - 1:
+					(ecran as EcranSuivi).bacs.append(bac as BacVue)
 
 
 func _relier_arrimage() -> void:
@@ -82,9 +83,15 @@ func _relier_arrimage() -> void:
 	_appel.stream = Sons.appel()
 	arrimage.appel.connect(func() -> void:
 		_appel.play()
-		_voix.montrer("%s demande à s'arrimer, avec %d client%s. Répondez au bureau." % [
-			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]))
+		var message: String = "%s demande à s'arrimer, avec %d client%s. Répondez au bureau." % [
+			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]
+		_voix.montrer(message)
+		# La voix parle une fois le carillon fini.
+		await get_tree().create_timer(_appel.stream.get_length(), false).timeout
+		if arrimage.etat == Arrimage.Etat.APPEL:
+			_voix.annoncer("vaisseau", message))
 	arrimage.parti.connect(func(accepte: bool) -> void:
+		_voix.annuler("vaisseau")
 		if accepte:
 			_voix.montrer("%s repart. Ventes au réfectoire : %d crédits." % [arrimage.vaisseau, int(arrimage.ventes)]))
 	for armoire: Node in find_children("*", "ArmoireFroide", true, false):

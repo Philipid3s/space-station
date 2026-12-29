@@ -252,6 +252,8 @@ func _recevoir_un_vaisseau() -> void:
 		arrimage.attente = 0.0
 		await _attendre(0.2)
 	_verifier(arrimage.etat == Arrimage.Etat.APPEL, "un vaisseau appelle")
+	await _attendre(3.0)
+	_verifier((_station.get_node("Voix") as VoixStation).dite.begins_with("Vaisseau en approche"), "la voix l'annonce")
 	s.ajouter("pate", 5.0)
 	s.ajouter("jus", 5.0)
 	var argent: float = s.reserves["argent"]
@@ -272,8 +274,8 @@ func _couper_le_courant() -> void:
 	await _attendre(5.0)
 	_verifier(recyclage.logique.etat() == Filtration.Etat.EN_MARCHE and s.reserves["eau_propre"] > propre,
 		"la filtration rend de l'eau propre")
-	var commande: Interactif = _station.get_node("technique/Pupitre/Commande")
-	var devant: Vector3 = (_station.get_node("technique/Pupitre") as Node3D).global_transform * Vector3(0, 0, 1.35)
+	var commande: Interactif = _station.get_node("technique/Mur_electricite/Pupitre/Commande")
+	var devant: Vector3 = (_station.get_node("technique/Mur_electricite/Pupitre") as Node3D).global_transform * Vector3(0, 0, 1.35)
 	await _aller([devant])
 	_verifier(_lampes_allumees() > 20, "la station est éclairée au départ")
 	await _utiliser(commande)
@@ -282,7 +284,7 @@ func _couper_le_courant() -> void:
 	_verifier(_lampes_allumees() == 0, "couper le réacteur plonge la station dans le noir")
 	_verifier(not _ascenseur.logique.en_service, "l'ascenseur s'arrête sans courant")
 	_verifier(recyclage.logique.etat() == Filtration.Etat.SANS_COURANT, "la filtration s'arrête aussi")
-	var ecran: Label3D = _station.get_node("technique/Pupitre/Electricite/Valeurs")
+	var ecran: Label3D = _station.get_node("technique/Mur_electricite/Pupitre/Electricite/Valeurs")
 	_verifier(ecran.text.contains("ARRÊT") and ecran.modulate.g > 0.5, "l'écran du courant reste lisible dans le noir")
 	_verifier(not (_station.get_node("controle/Portail/Commande") as Interactif).actif, "le portail reste verrouillé sans courant")
 	await _attendre(3.0)
@@ -319,8 +321,9 @@ func _faire_une_portion() -> void:
 	_joueur.global_position = _station.plan.poses["culture"] * Vector3(0, 0.05, -1.0)
 	await _attendre(0.3)
 	await _aller_dans("culture", [Vector2(-1.0, -2.5)])
-	var panneau: Label3D = _station.get_node("culture/Panneau/Valeurs")
-	_verifier(panneau.text.count("%") + panneau.text.count("MÛRE") == 6, "le panneau donne la pousse des six cuves")
+	for cote: String in ["gauche", "droite"]:
+		var valeurs: String = (_station.get_node("culture/Ecran_%s/Suivi/Valeurs" % cote) as Label3D).text
+		_verifier(valeurs.count("%") + valeurs.count("MÛRE") == 3, "l'écran de %s donne la pousse de ses trois cuves" % cote)
 	await _utiliser(bac.get_node("Commande"))
 	_verifier(_joueur.mains.objet == Mains.ALGUES and bac.logique.pousse < 0.1, "le joueur récolte un bac mûr")
 	_verifier((_joueur.get_node("Camera/Main/algues") as Node3D).visible, "on voit ce qu'il porte")
