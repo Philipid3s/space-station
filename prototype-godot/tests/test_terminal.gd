@@ -87,7 +87,7 @@ func _actions(page: Terminal.Page) -> Array:
 
 func test_chaque_page_a_son_role() -> void:
 	verifier_egal(_actions(Terminal.Page.COMMANDES), ["commander:eau"], "les ressources")
-	verifier_egal(_actions(Terminal.Page.AMELIORATIONS), ["ameliorer:recycleur"], "les machines, à part")
+	verifier_egal(_actions(Terminal.Page.AMELIORATIONS), ["ameliorer:recycleur", "ameliorer:drone"], "les machines, à part")
 	verifier_egal(_actions(Terminal.Page.ADMINISTRATION), ["regler:taxe", "regler:pate", "regler:jus"], "la taxe et les prix")
 	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "sans vaisseau, rien à décider")
 	_appeler()

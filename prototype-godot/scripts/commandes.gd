@@ -39,8 +39,17 @@ func articles() -> Array:
 func designation(nom: String) -> String:
 	if not fiche(nom).has("ameliore"):
 		return "%s, %d L" % [fiche(nom)["nom"], int(fiche(nom)["quantite"])]
-	var suivant: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], 1)
-	return fiche(nom)["nom"] if suivant.is_empty() else "%s %d %%" % [fiche(nom)["nom"], roundi(suivant["rendement"] * 100.0)]
+	var suivant: String = performance(nom, 1)
+	return fiche(nom)["nom"] if suivant == "" else String(fiche(nom).get("libelle", fiche(nom)["nom"] + " %s")) % suivant
+
+
+## Ce que vaut une machine à son niveau actuel, ou plus haut avec « plus » : son rendement, ou son nombre
+## d'appareils. Vide si ce niveau n'existe pas.
+func performance(nom: String, plus: int = 0) -> String:
+	var niveau: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], plus)
+	if niveau.has("appareils"):
+		return "%d" % int(niveau["appareils"])
+	return "%d %%" % roundi(niveau["rendement"] * 100.0) if niveau.has("rendement") else ""
 
 
 ## Prix d'un article. Pour une amélioration, celui du niveau suivant.

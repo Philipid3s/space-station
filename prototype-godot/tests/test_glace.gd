@@ -3,56 +3,131 @@ extends CasTest
 
 var _reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 var _s: Simulation = Simulation.new(_reglages, PlanStation.types_livres())
-var _drone: Drone = Drone.new(_reglages["drone"], _s, "hangar")
+var _hangar: Hangar = Hangar.new(_reglages["drone"], _s, "hangar")
+var _drone: Drone = _hangar.drones[0]
 var _fondoir: Fondoir = Fondoir.new(_reglages["fondoir"], _s, "technique")
 var _electrolyseur: Electrolyseur = Electrolyseur.new(_reglages["electrolyseur"], _s, "technique")
-var _prets: Array[bool] = []
+var _prets: Array[int] = []
 
 
 ## Fait passer des heures de la station, par pas de six minutes.
 func _passer(heures: float) -> void:
 	var pas: float = 0.1 / _s.heures(1.0)
 	for i: int in roundi(heures * 10.0):
-		_drone.avancer(pas)
+		_hangar.avancer(pas)
 		_fondoir.avancer(pas)
 		_electrolyseur.avancer(pas)
 
 
+## Fait passer des secondes réelles dans le hangar, et vérifie les portes du sas à chaque instant.
+func _manoeuvrer(secondes: float) -> void:
+	for i: int in roundi(secondes * 20.0):
+		_hangar.avancer(0.05)
+		if _hangar.interieure > 0.0:
+			verifier(_hangar.exterieure == 0.0 and _hangar.pression == 1.0, "porte intérieure ouverte : sas fermé et plein d'air")
+		if _hangar.exterieure > 0.0:
+			verifier(_hangar.interieure == 0.0 and _hangar.pression == 0.0, "porte extérieure ouverte : sas fermé et vide")
+
+
 func test_un_voyage_rapporte_de_la_glace() -> void:
-	_drone.pret.connect(func() -> void: _prets.append(true))
-	verifier(_drone.envoyer(), "parti")
-	verifier(not _drone.envoyer(), "un voyage à la fois")
+	_hangar.pret.connect(func(numero: int) -> void: _prets.append(numero))
+	verifier(_hangar.envoyer(0), "parti")
+	verifier(not _hangar.envoyer(0), "un voyage à la fois")
 	_s.couper_module("technique")
-	_passer(9.5)
+	_passer(10.0)
 	verifier_egal(_s.reserves["glace"], 0.0, "encore en vol")
-	_passer(1.0)
-	verifier_egal(_s.reserves["glace"], 60.0, "livrée")
+	_passer(1.5)
+	verifier_egal(_s.reserves["glace"], 60.0, "livrée, une fois le sas passé")
 	verifier_egal(_drone.etat(), Drone.Etat.EN_CHARGE, "il se recharge")
-	verifier(not _drone.envoyer(), "et ne repart pas encore")
+	verifier(not _hangar.envoyer(0), "et ne repart pas encore")
 	_passer(4.0)
 	verifier_egal(_drone.etat(), Drone.Etat.PRET, "rechargé")
-	verifier_egal(_prets.size(), 1, "signalé une fois")
+	verifier_egal(_prets, [1] as Array[int], "signalé une fois")
+	_passer(5.0)
+	verifier_egal(_drone.etat(), Drone.Etat.PRET, "en mode manuel, il attend")
+
+
+func test_un_drone_autonome_repart_seul() -> void:
+	_s.couper_module("technique")
+	_drone.autonome = true
+	_passer(12.0)
+	verifier_egal(_s.reserves["glace"], 60.0, "premier voyage, sans ordre")
+	verifier_egal(_drone.etat(), Drone.Etat.EN_CHARGE, "il se charge d'abord")
+	_passer(5.0)
+	verifier(_drone.etat() == Drone.Etat.EN_VOL and _drone.charge > 0.8, "puis repart, batterie pleine")
+	_drone.autonome = false
+	_passer(20.0)
+	verifier_egal(_s.reserves["glace"], 120.0, "deuxième voyage")
+	verifier_egal(_drone.etat(), Drone.Etat.PRET, "repassé en manuel, il reste")
+
+
+func test_le_sas_ne_s_ouvre_jamais_des_deux_cotes() -> void:
+	_hangar.envoyer(0)
+	_manoeuvrer(5.0)
+	verifier(_hangar.interieure > 0.0 and _drone.hauteur == 0.0, "descendu, la porte intérieure s'ouvre")
+	_manoeuvrer(17.0)
+	verifier(_drone.etat() == Drone.Etat.EN_VOL and _hangar.en_manoeuvre == null, "dehors, sas refermé")
+	verifier_egal(_hangar.pression, 1.0, "et de nouveau plein d'air")
+	_drone.attente = 0.001
+	_manoeuvrer(23.0)
+	verifier(_drone.lieu == Drone.Lieu.RACK and _drone.hauteur == 1.0, "revenu à sa place")
+
+
+func test_sans_courant_le_sas_se_bloque() -> void:
+	_hangar.envoyer(0)
+	_manoeuvrer(14.0)
+	verifier(_hangar.exterieure > 0.0, "porte extérieure ouverte")
+	_s.couper_module("hangar")
+	var ouverture: float = _hangar.exterieure
+	_manoeuvrer(10.0)
+	verifier(_hangar.exterieure == ouverture and _hangar.interieure == 0.0, "rien ne bouge")
+	verifier_egal(PupitreDrone.sas(_hangar), "bloqué, pas de courant", "l'écran le dit")
+	_s.retablir_module("hangar")
+	_manoeuvrer(12.0)
+	verifier_egal(_drone.etat(), Drone.Etat.EN_VOL, "il reprend où il en était")
+
+
+func test_trois_drones_au_plus() -> void:
+	verifier(_hangar.drones.size() == 1 and _hangar.places() == 3, "un drone fourni, trois places")
+	verifier(not _hangar.envoyer(1), "la place 2 est vide")
+	for i: int in 4:
+		_s.ameliorer("drone")
+		_hangar.avancer(0.05)
+	verifier_egal(_hangar.drones.size(), 3, "le rack est plein")
+	for i: int in 3:
+		verifier(_hangar.envoyer(i), "drone %d envoyé" % (i + 1))
+	_manoeuvrer(20.0)
+	verifier(_hangar.drones[0].etat() == Drone.Etat.EN_VOL and _hangar.drones[1].hauteur == 1.0, "un seul passe à la fois")
+	_manoeuvrer(45.0)
+	verifier_egal(_hangar.drones[2].etat(), Drone.Etat.EN_VOL, "les autres suivent")
 
 
 func test_la_batterie_baisse_pendant_le_vol() -> void:
-	_drone.envoyer()
+	_hangar.envoyer(0)
+	_manoeuvrer(16.4)
 	verifier_egal(_drone.charge, 1.0, "pleine au départ")
 	_passer(5.0)
-	verifier(is_equal_approx(_drone.charge, 0.55), "à moitié du voyage")
-	_passer(4.9)
-	verifier(_drone.charge > 0.1 and _drone.charge < 0.12, "il rentre avec une réserve")
-	_passer(2.1)
-	verifier(_drone.etat() == Drone.Etat.EN_CHARGE and _drone.charge > 0.5, "puis elle remonte à quai")
+	verifier(absf(_drone.charge - 0.55) < 0.01, "à moitié du voyage")
+	_passer(4.8)
+	verifier(_drone.charge > 0.1 and _drone.charge < 0.14, "il rentre avec une réserve")
+	_passer(3.0)
+	verifier(_drone.etat() == Drone.Etat.EN_CHARGE and _drone.charge > 0.4, "puis elle remonte dans le rack")
 
 
 func test_le_drone_attend_du_courant_et_de_la_place() -> void:
 	_s.couper_module("technique")
-	_drone.envoyer()
+	_hangar.envoyer(0)
 	_s.ajouter("glace", 480.0)
+	_passer(1.0)
 	_s.couper_module("hangar")
 	_passer(20.0)
-	verifier_egal(_drone.etat(), Drone.Etat.SANS_COURANT, "pas de recharge sans courant")
+	verifier_egal(_drone.etat(), Drone.Etat.AU_RETOUR, "sans courant, le sas ne le laisse pas rentrer")
+	_s.retablir_module("hangar")
+	_passer(1.0)
 	verifier(is_equal_approx(_drone.soute, 40.0), "le reste attend dans la soute")
+	_s.couper_module("hangar")
+	_passer(5.0)
+	verifier(_drone.etat() == Drone.Etat.SANS_COURANT and _drone.charge < 0.3, "pas de recharge sans courant")
 	_s.retablir_module("hangar")
 	_passer(5.0)
 	verifier_egal(_drone.etat(), Drone.Etat.SOUTE_PLEINE, "il attend de la place")
@@ -134,7 +209,7 @@ func test_sans_drone_tout_finit_par_manquer() -> void:
 			break
 	verifier(fin_eau > 3 * 240, "l'eau tient plus de trois jours, ici %.1f" % (fin_eau / 240.0))
 	verifier(fin_air > fin_eau, "puis l'air manque, après %.1f jours" % (fin_air / 240.0))
-	verifier(_drone.envoyer(), "le drone peut encore partir")
+	verifier(_hangar.envoyer(0), "le drone peut encore partir")
 	for tour: int in 240:
 		_vivre(pas)
 	verifier(_s.air_respirable() and _s.reserves["eau_propre"] > 0.0, "un voyage ramène l'eau et l'air")
@@ -144,7 +219,7 @@ func test_sans_drone_tout_finit_par_manquer() -> void:
 func test_le_drone_couvre_les_besoins() -> void:
 	var pas: float = 0.1 / _s.heures(1.0)
 	for tour: int in 10 * 240:
-		_drone.envoyer()
+		_hangar.envoyer(0)
 		_vivre(pas)
 	verifier(_s.reserves["eau_propre"] > 200.0, "l'eau remonte : %d L" % int(_s.reserves["eau_propre"]))
 	verifier(_s.air_respirable(), "l'air tient")
@@ -155,21 +230,28 @@ func _vivre(pas: float) -> void:
 	if _s.reserves["oxygene"] < 1.0 and not _electrolyseur.actif:
 		_electrolyseur.basculer()
 	_s.avancer(pas)
-	_drone.avancer(pas)
+	_hangar.avancer(pas)
 	_fondoir.avancer(pas)
 	_electrolyseur.avancer(pas)
 
 
-func test_l_ecran_du_hangar_envoie_le_drone() -> void:
-	var pupitre: PupitreDrone = PupitreDrone.new(_drone, _s)
-	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer", "une seule action")
+func test_l_ecran_du_hangar_gere_les_drones() -> void:
+	var pupitre: PupitreDrone = PupitreDrone.new(_hangar, _s)
+	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer:0", "le premier drone")
 	verifier(pupitre.valider(), "parti")
-	verifier_egal(_drone.etat(), Drone.Etat.EN_VOL, "en vol")
-	verifier(not pupitre.valider() and pupitre.message.contains("en vol"), "un seul voyage à la fois, et l'écran dit pourquoi")
+	verifier_egal(_drone.etat(), Drone.Etat.AU_DEPART, "au départ")
+	verifier(not pupitre.valider() and pupitre.message.contains("au départ"), "un seul voyage à la fois, et l'écran dit pourquoi")
+	pupitre.choisir(1)
+	verifier(pupitre.valider() and _drone.autonome, "la ligne suivante change son mode")
+	verifier(pupitre.valider() and not _drone.autonome, "dans les deux sens")
+	_s.ameliorer("drone")
+	_hangar.avancer(0.05)
+	pupitre.choisir(1)
+	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer:1", "puis le drone acheté")
 
 
-func test_le_son_du_depart_s_arrete() -> void:
-	var son: AudioStreamWAV = Sons.depart()
-	verifier_egal(son.loop_mode, AudioStreamWAV.LOOP_DISABLED, "il ne tourne pas en boucle")
-	verifier_egal(son.data.decode_s16(son.data.size() - 2), 0, "il finit en silence")
-	verifier(son.get_length() < 4.0, "et ne dure que quelques secondes")
+func test_les_sons_du_sas_s_arretent() -> void:
+	for son: AudioStreamWAV in [Sons.depart(), Sons.air()]:
+		verifier_egal(son.loop_mode, AudioStreamWAV.LOOP_DISABLED, "il ne tourne pas en boucle")
+		verifier_egal(son.data.decode_s16(son.data.size() - 2), 0, "il finit en silence")
+		verifier(son.get_length() < 4.0, "et ne dure que quelques secondes")

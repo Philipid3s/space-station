@@ -16,7 +16,7 @@ var secours_actif: bool = false
 var souffle: float = 1.0
 
 ## Machine -> rang de son niveau, 0 pour la première. Les niveaux sont dans les réglages de la machine.
-var niveaux_machines: Dictionary[String, int] = {"filtration": 0}
+var niveaux_machines: Dictionary[String, int] = {"filtration": 0, "drone": 0}
 
 ## Minutes réelles pour une journée de 24 heures dans la station.
 var minutes_par_journee: float = 0.0

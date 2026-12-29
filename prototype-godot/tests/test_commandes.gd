@@ -64,6 +64,19 @@ func test_une_amelioration_se_pose_a_la_livraison() -> void:
 	verifier_egal(_commandes.manque("eau"), "", "la livraison est finie")
 
 
+func test_on_achete_un_drone_puis_un_autre() -> void:
+	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
+	var s: Simulation = Simulation.new(reglages, {})
+	var ventes: Commandes = Commandes.new(reglages["ameliorations"], s)
+	verifier_egal(ventes.performance("drone"), "1", "un drone fourni")
+	verifier_egal(ventes.designation("drone"), "Drone n° 2", "le suivant")
+	verifier_egal(ventes.designation("recycleur"), "Recycleur 65 %", "les machines gardent leur rendement")
+	s.ameliorer("drone")
+	verifier_egal(ventes.designation("drone"), "Drone n° 3", "puis le dernier")
+	s.ameliorer("drone")
+	verifier_egal(ventes.manque("drone"), "maximum", "le rack est plein")
+
+
 func test_les_vrais_reglages_permettent_une_commande_au_depart() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	verifier_egal(Commandes.new(reglages["commandes"], _s).fournisseur(), "Kessler-Moriyama", "un seul fournisseur")

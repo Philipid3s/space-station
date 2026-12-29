@@ -45,9 +45,13 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.gd`, vérifiées par `test_glace.gd`, chiffres dans « drone », « fondoir » et « electrolyseur ».
 
-- Le joueur envoie le drone depuis l'écran du hangar à drones, au niveau 0 (`scripts/pupitre_drone.gd`). Ce module d'entrée de gamme n'abrite qu'un drone. Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace. Il ne repart pas seul.
+- Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Améliorations, pour 80 puis 120 crédits.
+- Le joueur envoie un drone depuis l'écran du hangar (`scripts/pupitre_drone.gd`). Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace.
+- Chaque drone a deux modes. Manuel, il fait un voyage puis attend. Autonome, il repart tout seul dès qu'il est chargé à 100 % et que sa soute est vide.
+- Il passe par un sas à deux portes : il descend du rack, entre dans le sas, la porte intérieure se ferme, l'air est retiré, puis la porte extérieure s'ouvre. Le retour se fait dans l'autre sens. La porte intérieure ne s'ouvre jamais sur le vide. Un départ dure environ 17 secondes réelles (« sas »).
+- Un seul drone passe à la fois, les autres attendent leur tour. Sans courant au hangar, le sas se bloque où il est, et un drone qui rentre attend dehors.
 - Sa batterie baisse pendant le vol, et il rentre avec 10 % (`charge_au_retour`).
-- Il se recharge ensuite 4 heures dans son hangar, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
+- Il se recharge ensuite 4 heures dans le rack, s'il a du courant. La glace qui ne tient pas dans la réserve attend dans sa soute.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
 - L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène est stocké, sans usage pour l'instant ; le trop-plein part dans l'espace.
 - Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
@@ -96,7 +100,7 @@ Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffr
 
 - Le joueur commande au terminal de son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
 - Un article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
-- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant de la machine de recyclage, posé 12 heures plus tard.
+- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant de la machine de recyclage ou un drone de plus, livrés 12 heures plus tard.
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
 

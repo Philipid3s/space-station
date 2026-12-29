@@ -52,21 +52,31 @@ static func jet() -> AudioStreamWAV:
 
 ## Départ du drone : une poussée sourde qui s'éloigne, puis le silence.
 static func depart() -> AudioStreamWAV:
-	if _faits.has("depart"):
-		return _faits["depart"]
+	return _bouffee("depart", 3.0, 0.02, 0.08, 16000.0)
+
+
+## Air qui quitte le sas ou qui y revient, puis le silence.
+static func air() -> AudioStreamWAV:
+	return _bouffee("air", 2.6, 0.12, 0.2, 5000.0)
+
+
+## Souffle qui s'éteint, sans boucle. De « sourd » à « vif », comme pour _souffle.
+static func _bouffee(nom: String, duree: float, sourd: float, vif: float, force: float) -> AudioStreamWAV:
+	if _faits.has(nom):
+		return _faits[nom]
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.seed = 5
-	var nombre: int = 3 * FREQUENCE
+	var nombre: int = roundi(duree * FREQUENCE)
 	var donnees: PackedByteArray = []
 	donnees.resize(nombre * 2)
 	var souffle: float = 0.0
 	for i: int in nombre:
 		var fin: float = 1.0 - float(i) / nombre
-		souffle = lerpf(souffle, hasard.randf_range(-1.0, 1.0), 0.02 + 0.08 * fin)
+		souffle = lerpf(souffle, hasard.randf_range(-1.0, 1.0), sourd + vif * fin)
 		var volume: float = minf(1.0, i / (0.2 * FREQUENCE)) * fin * fin
-		donnees.encode_s16(i * 2, roundi(souffle * volume * 16000.0))
+		donnees.encode_s16(i * 2, roundi(souffle * volume * force))
 	var son: AudioStreamWAV = _wav(donnees)
-	_faits["depart"] = son
+	_faits[nom] = son
 	return son
 
 

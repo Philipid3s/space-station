@@ -343,13 +343,18 @@ func _refaire_de_l_air() -> void:
 	await _aller([(pupitre.get_parent() as Node3D).global_transform * Vector3(0.5, 0, 1.3)])
 	await _s_asseoir(pupitre)
 	await _toucher("interagir")
-	await _attendre(0.2)
-	var appareil: Node3D = _station.get_node("hangar/Berceau/Appareil")
-	_verifier(_station.drone.etat() == Drone.Etat.EN_VOL and not appareil.visible, "le drone quitte son berceau")
-	_station.drone.attente = s.heures(1.0)
-	var eau: float = s.reserves["eau_propre"]
-	await _attendre(1.5)
+	var appareil: Node3D = _station.get_node("hangar/Rack/Place_1/Appareil")
+	var hangar: Hangar = _station.hangar
+	var drone: Drone = hangar.drones[0]
+	await _attendre(9.0)
+	_verifier(appareil.visible and drone.place > 0.9 and hangar.exterieure == 0.0, "le drone descend du rack et entre dans le sas")
+	await _attendre(14.0)
+	_verifier(hangar.en_manoeuvre == null and hangar.exterieure == 0.0, "le sas se referme derrière lui")
+	_verifier(drone.etat() == Drone.Etat.EN_VOL and not appareil.visible, "le drone est parti")
+	drone.attente = s.heures(1.0)
+	await _attendre(23.0)
 	_verifier(appareil.visible and s.reserves["glace"] > 50.0, "il revient avec de la glace")
+	var eau: float = s.reserves["eau_propre"]
 	await _attendre(8.0)
 	_verifier(s.reserves["eau_propre"] > eau + 1.0, "le fondoir en fait de l'eau")
 	await _toucher("ui_cancel")
@@ -691,7 +696,7 @@ func _bousculer() -> void:
 	var departs: Dictionary[String, Vector3] = {
 		"cuisine": Vector3(0, 0.05, -2), "culture": Vector3(0, 0.05, -4), "technique": Vector3(0, 0.05, -4),
 		"sanitaire": Vector3(0, 0.05, -2.5),
-		"controle": Vector3(0, 0.05, -5.5), "bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "bureau": Vector3(0, 0.05, -3.0), "chambre": Vector3(0, 0.05, -2.8),
+		"controle": Vector3(0, 0.05, -5.5), "bras_a": Vector3(0, 0.05, -6), "baie_a1": Vector3(0, 0.05, -3), "hangar": Vector3(0, 0.05, -1.5), "bureau": Vector3(0, 0.05, -3.0), "chambre": Vector3(0, 0.05, -2.8),
 		"colonne": Vector3(0, 0.05, -2.5), "colonne au niveau 2": Vector3(0, 18.05, -2.5)}
 	for id: String in departs:
 		_joueur.echelle = null

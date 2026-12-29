@@ -71,11 +71,17 @@
 		"litres_pour_demarrer": 5.0
 	},
 	"drone": {
-		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. Glace rapportée par voyage, en kilogrammes.",
+		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. Glace rapportée par voyage, en kilogrammes. « niveaux » : nombre de drones dans le rack, et prix du dernier ajouté. « sas » : secondes réelles de chaque mouvement.",
 		"duree_vol": 10.0,
 		"duree_charge": 4.0,
 		"charge_au_retour": 0.1,
-		"glace": 60.0
+		"glace": 60.0,
+		"niveaux": [
+			{ "appareils": 1, "prix": 0.0 },
+			{ "appareils": 2, "prix": 80.0 },
+			{ "appareils": 3, "prix": 120.0 }
+		],
+		"sas": { "hauteur": 3.0, "interieure": 1.5, "place": 3.0, "exterieure": 1.5, "pression": 3.0 }
 	},
 	"fondoir": {
 		"_note": "Fait fondre la glace et la filtre. Débit en kilogrammes par heure de la station, « rendement » : litres d'eau propre par kilogramme de glace, « puissance » : kilowatts demandés en marche.",
@@ -103,7 +109,8 @@
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
-			"recycleur": { "nom": "Recycleur", "ameliore": "filtration" }
+			"recycleur": { "nom": "Recycleur", "ameliore": "filtration" },
+			"drone": { "nom": "Drones", "libelle": "Drone n° %s", "ameliore": "drone" }
 		}
 	},
 	"arrimage": {

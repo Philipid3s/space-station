@@ -8,7 +8,7 @@ var fuites: Fuites
 var commandes: Commandes
 ## Machines à améliorer : mêmes règles que les commandes, mais à part.
 var ameliorations: Commandes
-var drone: Drone
+var hangar: Hangar
 var journal: Journal = Journal.new()
 var arrimage: Arrimage
 
@@ -56,7 +56,7 @@ func _ready() -> void:
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
 	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
 	journal.ajouter("%s : bienvenue à bord." % commandes.fournisseur())
-	_relier_drone()
+	_relier_hangar()
 	_relier_arrimage()
 	for id: String in plan.pieces:
 		_noms[id] = plan.pieces[id]["nom"]
@@ -88,7 +88,7 @@ func _relier_poste(poste: PosteVue, piece: String) -> void:
 		"Terminal":
 			_relier_terminal(poste, piece)
 		"Pupitre_drone":
-			poste.relier(PupitreDrone.new(drone, simulation), simulation, piece)
+			poste.relier(PupitreDrone.new(hangar, simulation), simulation, piece)
 		"Regie":
 			_relier_cameras(poste, piece)
 
@@ -126,14 +126,15 @@ func _relier_cameras(poste: PosteVue, piece: String) -> void:
 	poste.relier(regie, simulation, piece)
 
 
-## Le drone se pose dans la pièce où se trouve son berceau.
-func _relier_drone() -> void:
-	for berceau: Node in find_children("*", "DroneVue", true, false):
-		drone = Drone.new(Reglages.charger("res://data/simulation.json")["drone"], simulation,
-			get_path_to(berceau).get_name(0))
-		(berceau as DroneVue).relier(drone)
-	drone.rentre.connect(func(glace: float) -> void: journal.ajouter("Drone rentré : %d kg de glace" % int(glace)))
-	drone.pret.connect(func() -> void: journal.ajouter("Drone rechargé, prêt à repartir"))
+## Les drones se rangent dans la pièce où se trouve leur rack.
+func _relier_hangar() -> void:
+	for vue: Node in find_children("*", "HangarVue", true, false):
+		hangar = Hangar.new(Reglages.charger("res://data/simulation.json")["drone"], simulation,
+			get_path_to(vue).get_name(0))
+		(vue as HangarVue).relier(hangar)
+	hangar.rentre.connect(func(numero: int, glace: float) -> void:
+		journal.ajouter("Drone %d rentré : %d kg de glace" % [numero, int(glace)]))
+	hangar.pret.connect(func(numero: int) -> void: journal.ajouter("Drone %d rechargé, prêt à repartir" % numero))
 
 
 func _relier_arrimage() -> void:
@@ -209,7 +210,7 @@ func _physics_process(delta: float) -> void:
 	fuites.avancer(delta)
 	commandes.avancer(delta)
 	ameliorations.avancer(delta)
-	drone.avancer(delta)
+	hangar.avancer(delta)
 	arrimage.acces = _clients_peuvent_monter()
 	arrimage.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))

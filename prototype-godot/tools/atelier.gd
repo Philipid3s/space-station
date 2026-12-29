@@ -236,7 +236,8 @@ func mur(parent: Node3D, nom: String, a: Vector2, b: Vector2, y: float, perce: b
 	boite(repere, "Traverse", Vector3(pl + 0.24, 0.14, ec), Vector3(0, ph + 0.05, zc), "jaune", false)
 
 
-## Coque d'un module : sol, plafond, murs percés aux raccords et repères des raccords.
+## Coque d'un module : sol, plafond, murs percés aux raccords et repères des raccords. « sortie » : côté
+## percé vers l'espace.
 func coque(racine: Node3D, definition: Dictionary) -> void:
 	var points: PackedVector2Array = PlanStation.contour(definition)
 	var cotes: Dictionary[String, int] = PlanStation.cotes_raccords(definition)
@@ -244,7 +245,8 @@ func coque(racine: Node3D, definition: Dictionary) -> void:
 	dalle(racine, "Sol", points, [], 0.0, gabarit["dalle"], "sol")
 	dalle(racine, "Plafond", points, [], h + float(gabarit["dalle"]), gabarit["dalle"], "plafond")
 	for i: int in points.size():
-		mur(racine, "Mur_%d" % i, points[i], points[(i + 1) % points.size()], 0.0, i in cotes.values())
+		mur(racine, "Mur_%d" % i, points[i], points[(i + 1) % points.size()], 0.0,
+			i in cotes.values() or i == int(definition.get("sortie", -1)))
 	reperes(racine, definition)
 
 

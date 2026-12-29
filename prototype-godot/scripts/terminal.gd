@@ -278,10 +278,8 @@ func _articles(vendeur: Commandes, attendue: String, action: String) -> Array[Di
 		_ligne("Fournisseur", vendeur.fournisseur()),
 		_ligne(attendue + " en cours", arrivee)]
 	for nom: String in vendeur.articles():
-		var machine: String = vendeur.fiche(nom).get("ameliore", "")
-		if machine != "":
-			liste.append(_ligne("%s, en place" % vendeur.fiche(nom)["nom"],
-				"%d %%" % roundi(_simulation.niveau_machine(machine)["rendement"] * 100.0)))
+		if vendeur.fiche(nom).has("ameliore"):
+			liste.append(_ligne("%s, en place" % vendeur.fiche(nom)["nom"], vendeur.performance(nom)))
 		var prix: String = "au maximum" if vendeur.manque(nom) == "maximum" else "%d cr" % int(vendeur.prix(nom))
 		liste.append(_ligne(vendeur.designation(nom), prix, action + nom))
 	return liste
@@ -290,7 +288,7 @@ func _articles(vendeur: Commandes, attendue: String, action: String) -> Array[Di
 func _refus(vendeur: Commandes, article: String) -> String:
 	match vendeur.manque(article):
 		"maximum":
-			return "Vous avez déjà le meilleur"
+			return "Déjà au maximum"
 		"livraison":
 			return "Une livraison est déjà en cours"
 		"argent":

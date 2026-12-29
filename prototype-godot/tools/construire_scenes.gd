@@ -1359,51 +1359,111 @@ func _environnement() -> WorldEnvironment:
 	return monde
 
 
-## Module d'entrée de gamme : un seul drone sur son berceau, sa trappe, et l'écran qui le gère.
+## Module d'entrée de gamme : un rack de trois drones, un sas de lancement, et l'écran qui les gère.
 func _hangar() -> Node3D:
 	var r: Node3D = _module("hangar")
 	var a: Atelier = _atelier
-	_berceau(r, Vector3(0, 0, -3.7))
-	var fond: Node3D = _appui(r, "hangar", "Appui_trappe", 2, 0.0)
-	a.boite(fond, "Trappe", Vector3(2.0, 2.0, 0.06), Vector3(0, 1.2, 0.03), "inox", false)
-	for y: float in [0.16, 2.24]:
-		a.boite(fond, "Bande_trappe", Vector3(2.1, 0.1, 0.09), Vector3(0, y, 0.055), "jaune", false)
-	_enseigne(fond, "TRAPPE DE LANCEMENT", _pose(0, 2.55, 0.03), "jaune")
-	var mur: Node3D = _appui(r, "hangar", "Appui_pupitre", 4, 0.3)
+	_rack(r)
+	var mur: Node3D = _appui(r, "hangar", "Appui_pupitre", 4, 1.0)
 	a.boite(mur, "Console", Vector3(1.6, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine")
 	a.boite(mur, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.46), "sombre", false)
 	_poste(mur, "Pupitre_drone", "S'asseoir à l'écran des drones", Vector3(0, 1.5, 0), Vector2(1.2, 0.95),
-		EcranPoste.new(), Vector2i(880, 680), Vector3(0, 0, 0.95))
-	var gauche: Node3D = _appui(r, "hangar", "Appui_outils", 0, 0.6)
+		EcranPoste.new(), Vector2i(980, 758), Vector3(0, 0, 0.95))
+	var gauche: Node3D = _appui(r, "hangar", "Appui_outils", 0, 1.0)
 	a.boite(gauche, "Etabli", Vector3(1.8, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine")
 	a.boite(gauche, "Caisse_outils", Vector3(0.5, 0.25, 0.3), Vector3(-0.4, 0.975, 0.3), "couverture", false)
 	a.cylindre(gauche, "Propulseur_rechange", 0.12, 0.5, Vector3(0.45, 1.1, 0.3), "inox", false)
-	_conduite_murale(r, "hangar", [[0, -2.5], [0, -2.0]])
-	a.radiateur(_arrivee(r, "hangar", "Arrivee_radiateur", 0, -2.0, [Vector3(0.4, 0.24, 0.1)]), 0.7)
-	a.neon(r, Vector3(0, 2.9, -1.6), CHAUD, 0.8, 6.0, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -4.2), BLANC, 0.7, 5.0, "neon_blanc")
-	a.secours(r, Vector3(0, 3.0, -2.8))
+	_conduite_murale(r, "hangar", [[0, -2.9], [0, -2.4]])
+	a.radiateur(_arrivee(r, "hangar", "Arrivee_radiateur", 0, -2.4, [Vector3(0.4, 0.24, 0.1)]), 0.7)
+	a.neon(r, Vector3(0, 2.9, -1.5), CHAUD, 0.8, 6.0, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -5.3), BLANC, 0.8, 5.0, "neon_blanc")
+	a.secours(r, Vector3(0, 3.0, -2.4))
 	_camera_securite(r)
 	return r
 
 
-## Drone de récolte sur son berceau, voir DroneVue.
-func _berceau(r: Node3D, position: Vector3) -> void:
+## Rack, drones et sas, voir HangarVue. Les drones descendent sur une table, puis reculent dans le sas.
+func _rack(r: Node3D) -> void:
 	var a: Atelier = _atelier
-	var d: DroneVue = DroneVue.new()
-	d.name = "Berceau"
-	d.position = position
-	r.add_child(d)
-	a.boite(d, "Socle", Vector3(1.4, 0.3, 1.4), Vector3(0, 0.15, 0), "machine")
-	a.boite(d, "Bande_socle", Vector3(1.42, 0.08, 1.42), Vector3(0, 0.24, 0), "jaune", false)
+	var h: float = _modules["gabarit"]["hauteur"]
+	var z_rack: float = -3.55
+	var z_porte: float = -4.45
+	var v: HangarVue = HangarVue.new()
+	v.name = "Rack"
+	v.z_sas = -5.35
+	v.z_dehors = -11.0
+	r.add_child(v)
+	a.boite(v, "Table", Vector3(3.9, 0.3, 1.43), Vector3(0, 0.15, -3.665), "machine")
+	a.boite(v, "Bande_table", Vector3(3.92, 0.08, 0.04), Vector3(0, 0.24, -2.95), "jaune", false)
+	for k: int in 4:
+		a.boite(v, "Guide", Vector3(0.06, h - 0.3, 0.06), Vector3(-1.875 + k * 1.25, (h + 0.3) / 2.0, -4.0), "inox", false)
+	a.boite(v, "Poutre", Vector3(3.9, 0.12, 0.16), Vector3(0, 2.8, -4.0), "machine", false)
+	for k: int in 3:
+		_place_drone(v, k + 1, Vector3((k - 1) * 1.25, 0, z_rack))
+	# Le sas : une vitre au-dessus d'une porte vitrée qui rentre dans le sol, deux parois, un plancher.
+	a.boite(v, "Plancher_sas", Vector3(3.9, 0.3, 1.64), Vector3(0, 0.15, -5.34), "sombre")
+	a.boite(v, "Vitre_sas", Vector3(3.9, h - 1.66, 0.05), Vector3(0, (h + 1.66) / 2.0, z_porte), "vitre")
+	a.boite(v, "Traverse_sas", Vector3(3.9, 0.12, 0.12), Vector3(0, 1.6, z_porte), "jaune", false)
+	for s: float in [-1.0, 1.0]:
+		a.boite(v, "Paroi_sas", Vector3(0.1, h, 1.8), Vector3(s * 2.0, h / 2.0, -5.28), "mur")
+		a.boite(v, "Montant_sas", Vector3(0.3, h + 0.04, 0.2), Vector3(s * 2.12, h / 2.0, -4.3), "machine")
+	var interieure: AnimatableBody3D = a.mobile(v, "Porte_interieure", Vector3(0, 0.92, z_porte))
+	a.plaque(interieure, "Vitre", Vector3(3.88, 1.2, 0.04), Vector3.ZERO, "vitre")
+	for y: float in [-0.57, 0.57]:
+		a.boite(interieure, "Cadre", Vector3(3.86, 0.07, 0.07), Vector3(0, y, 0), "inox", false)
+	var fond: Node3D = _appui(r, "hangar", "Appui_fond", 2, 0.0)
+	var exterieure: AnimatableBody3D = a.mobile(v, "Porte_exterieure", fond.position + Vector3(0, 1.2, -0.21))
+	a.plaque(exterieure, "Plaque", Vector3(1.9, 2.4, 0.08), Vector3.ZERO, "inox")
+	a.boite(exterieure, "Bande", Vector3(1.88, 0.14, 0.1), Vector3(0, 0.1, 0), "jaune", false)
+	_enseigne(v, "SAS DE LANCEMENT", _pose(0, 2.8, -3.9), "jaune")
+	var zone: BoxShape3D = BoxShape3D.new()
+	zone.size = Vector3(0.24, 0.34, 0.08)
+	var panneau: Interactif = a.commande(v, "Commande_sas", _pose(2.1, 1.35, -4.17), zone)
+	a.boite(panneau, "Plaque", Vector3(0.24, 0.34, 0.05), Vector3(0, 0, 0.0), "sombre", false)
+	a.voyant(panneau, Vector3(0, 0, 0.05))
+	a.son(v, "Moteur", Vector3(0, 1.0, -3.8), -16.0)
+	a.son(v, "Son", Vector3(0, 1.0, -4.6), -8.0)
+	_etoiles(r)
+
+
+## Une place du rack : son chariot, son drone et sa plaque.
+func _place_drone(v: Node3D, numero: int, position: Vector3) -> void:
+	var a: Atelier = _atelier
+	var place: Node3D = _racine("Place_%d" % numero)
+	place.position = position
+	v.add_child(place)
+	var chariot: Node3D = _racine("Chariot")
+	place.add_child(chariot)
+	a.boite(chariot, "Plateau", Vector3(0.7, 0.03, 0.8), Vector3(0, 0.33, 0), "inox", false)
+	a.boite(chariot, "Traverse", Vector3(1.3, 0.08, 0.05), Vector3(0, 0.36, -0.52), "jaune", false)
 	var drone: Node3D = _racine("Appareil")
-	d.add_child(drone)
+	place.add_child(drone)
 	a.boite(drone, "Coque", Vector3(0.6, 0.34, 0.9), Vector3(0, 0.72, 0), "jaune", false)
 	a.boite(drone, "Oeil", Vector3(0.3, 0.1, 0.02), Vector3(0, 0.76, 0.46), "voyant_orange", false)
 	a.boite(drone, "Soute", Vector3(0.5, 0.2, 0.6), Vector3(0, 0.45, 0), "sombre", false)
 	for s: float in [-1.0, 1.0]:
-		a.cylindre(drone, "Propulseur", 0.12, 0.5, Vector3(s * 0.45, 0.72, -0.1), "inox", false)
+		a.cylindre(drone, "Propulseur", 0.12, 0.5, Vector3(s * 0.43, 0.72, -0.1), "inox", false)
 	var zone: BoxShape3D = BoxShape3D.new()
-	zone.size = Vector3(1.4, 1.1, 1.4)
-	a.voyant(a.commande(d, "Commande", _pose(0, 0.55, 0), zone), Vector3(0.6, -0.41, 0.71))
-	a.son(d, "Son", Vector3(0, 0.8, 0), -8.0)
+	zone.size = Vector3(1.2, 2.6, 1.2)
+	a.voyant(a.commande(place, "Commande", _pose(0, 1.6, 0), zone), Vector3(0.45, -1.45, 0.64))
+	a.texte(place, "Numero", "%d" % numero, _pose(-0.45, 0.14, 0.632), 0.18, POCHOIR)
+
+
+## Quelques étoiles, vues par la porte extérieure.
+func _etoiles(r: Node3D) -> void:
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 8
+	var matiere: StandardMaterial3D = StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.disable_fog = true
+	var forme: BoxMesh = BoxMesh.new()
+	forme.size = Vector3(0.09, 0.09, 0.09)
+	var ciel: SurfaceTool = SurfaceTool.new()
+	for i: int in 60:
+		ciel.append_from(forme, 0, Transform3D(Basis().scaled(Vector3.ONE * hasard.randf_range(0.5, 1.6)),
+			Vector3(hasard.randf_range(-7.0, 7.0), hasard.randf_range(-4.0, 6.0), -20.0)))
+	var etoiles: MeshInstance3D = MeshInstance3D.new()
+	etoiles.name = "Etoiles"
+	etoiles.mesh = ciel.commit()
+	etoiles.material_override = matiere
+	r.add_child(etoiles)
