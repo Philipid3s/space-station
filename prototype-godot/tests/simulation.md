@@ -101,7 +101,7 @@ Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiff
 ## Objet porté
 
 - Le joueur porte un seul objet à la fois : une récolte d'algues, une portion de pâte ou un verre de jus.
-- Les pâtes et les jus se rangent chacun à leur étage de l'armoire froide, derrière le bar, où ils forment leur réserve. On peut les reprendre. Le comptoir reste libre pour les clients.
+- Les pâtes et les jus se rangent chacun à leur étage de l'armoire froide, derrière le bar, où ils forment leur réserve. On peut les reprendre. Le joueur ouvre l'armoire avec la touche d'interaction ; elle se referme quand il s'éloigne. Le comptoir reste libre pour les clients.
 
 ## Voix de la station
 

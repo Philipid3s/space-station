@@ -604,7 +604,9 @@ func _armoire_froide(mur: Node3D, x: float) -> void:
 		f.add_child(battant)
 		a.boite(battant, "Vitre", Vector3(0.71, 1.04, 0.015), Vector3(porte[1] * -0.36, 0, 0), "vitre", false)
 		a.boite(battant, "Poignee", Vector3(0.03, 0.4, 0.04), Vector3(porte[1] * -0.66, 0, 0.03), "sombre", false)
-	a.zone(f, "Devant", Vector3(1.6, 2.0, 1.3), Vector3(0, 1.0, 1.4))
+	a.commande(f, "Commande", _pose(0, 1.43, 0.8), _bloc(Vector3(1.46, 1.1, 0.06))).libelle = "Ouvrir l'armoire froide"
+	# Plus large que la portée du joueur, pour ne pas se refermer pendant qu'il s'en sert.
+	a.zone(f, "Devant", Vector3(4.0, 2.0, 2.6), Vector3(0, 1.0, 2.05))
 
 
 ## Étage de l'armoire froide pour un plat. Huit au plus sont montrés ; le texte donne le vrai compte.
