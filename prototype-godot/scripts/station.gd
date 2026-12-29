@@ -50,6 +50,8 @@ func _ready() -> void:
 		noms[id] = plan.pieces[id]["nom"]
 	for ecran: Node in find_children("*", "EcranSuivi", true, false):
 		(ecran as EcranSuivi).relier(simulation, noms, fuites)
+	for ecran: Node in find_children("*", "EcranSalle", true, false):
+		(ecran as EcranSalle).relier(simulation, get_path_to(ecran).get_name(0))
 	for tableau: Node in find_children("*", "TableauElectrique", true, false):
 		(tableau as TableauElectrique).relier(simulation, noms)
 	for vanne: Node in find_children("*", "VanneEau", true, false):

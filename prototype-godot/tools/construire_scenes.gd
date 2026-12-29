@@ -457,32 +457,96 @@ func _bac(r: Node3D, numero: int, position: Vector3) -> void:
 func _cuisine() -> Node3D:
 	var r: Node3D = _module("cuisine")
 	var a: Atelier = _atelier
+	# Libre-service à l'entrée, à gauche : la machine d'abord, à portée de la porte. L'eau arrive par la
+	# colonne, passe au-dessus d'elle et descend sur son côté.
+	_machine_a_pate(_appui(r, "cuisine", "Appui_entree", 0, -4.35))
+	_conduite_murale(r, "cuisine", [[0, -5.65], [0, -3.2]])
+	_arrivee(r, "cuisine", "Arrivee_machine", 0, -3.2, [Vector3(-0.4, 0.4, 0.08)])
 	# Tables alignées sur les murs latéraux, qui s'écartent. Le fond est vers +X à gauche, vers -X à droite.
-	for cote: Array in [["Tables_gauche", 0, 1.0], ["Tables_droite", 4, -1.0]]:
+	for cote: Array in [["Tables_gauche", 0, -2.05, -0.15], ["Tables_droite", 4, 3.5, 0.85]]:
 		var mur: Node3D = _appui(r, "cuisine", cote[0], cote[1], 0.0)
-		_table(mur, "Table_2", cote[2] * -3.5, 2)
-		_table(mur, "Table_4", cote[2] * -0.85, 4)
+		_table(mur, "Table_2", cote[2], 2)
+		_table(mur, "Table_4", cote[3], 4)
 	a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine")
 	a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox")
 	for k: int in 6:
 		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
-	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.7)
-	_machine_a_pate(gauche)
-	# L'eau arrive à l'entrée, longe le mur de gauche et descend à droite de la machine.
-	_conduite_murale(r, "cuisine", [[0, -5.65], [1, 1.85]])
-	_arrivee(r, "cuisine", "Arrivee_entree", 0, -4.9)
-	_arrivee(r, "cuisine", "Arrivee_machine", 1, 1.85, [Vector3(-0.4, 0.4, 0.08)])
+	# Derrière le bar : le rangement, et l'écran face aux clients.
+	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.0)
+	_etagere(gauche, "Rangement_haut", -1.55, 1.2, [0.1, 0.6, 1.1, 1.6, 2.1], 0)
+	_etagere(gauche, "Rangement_bas", 0.55, 2.8, [0.1, 0.6, 1.1], 3)
+	_ecran_salle(gauche, Vector3(0.55, 2.05, 0))
 	_passe_plat(r, "Passe_pate", Mains.PATE, "la portion de pâte", Vector3(-2.0, 1.06, -7.85))
 	_passe_plat(r, "Passe_jus", Mains.JUS, "le verre de jus", Vector3(-0.5, 1.06, -7.85))
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
 	a.boite(droite, "Plan_de_travail", Vector3(3.0, 0.92, 0.7), Vector3(0, 0.46, 0.35), "inox")
-	a.boite(droite, "Etagere", Vector3(3.0, 0.05, 0.35), Vector3(0, 1.7, 0.175), "inox", false)
+	for y: float in [1.45, 1.95]:
+		a.boite(droite, "Etagere", Vector3(3.0, 0.04, 0.35), Vector3(0, y, 0.175), "inox", false)
+		_provisions(droite, 0.0, 3.0, y + 0.02, 0.175, int(y * 10.0))
 	a.neon(r, Vector3(0, 2.9, -3.4), CHAUD, 1.3, 7.0, "neon_chaud", true)
 	a.neon(r, Vector3(-1.2, 2.9, -6.8), CHAUD, 1.4, 7.0, "neon_chaud", true)
 	a.neon(r, Vector3(0, 2.9, -9.9), CHAUD, 1.0, 6.5, "neon_chaud")
 	a.secours(r, Vector3(0.5, 3.0, -5.0), 7.0)
 	a.secours(r, Vector3(0.5, 3.0, -9.0), 6.0)
 	return r
+
+
+## Étagère de rangement contre un mur. « x » : son milieu. « planches » : leurs hauteurs.
+func _etagere(mur: Node3D, nom: String, x: float, largeur: float, planches: Array, suite: int) -> void:
+	var a: Atelier = _atelier
+	var haut: float = planches[-1]
+	# Fond et planches tiennent entre les montants, sans face commune : elle clignoterait.
+	var dedans: float = largeur - 0.06
+	a.boite(mur, nom, Vector3(dedans, haut, 0.04), Vector3(x, haut / 2.0, 0.02), "sombre")
+	for cote: float in [-0.5, 0.5]:
+		a.boite(mur, "Montant", Vector3(0.05, haut, 0.45), Vector3(x + cote * largeur, haut / 2.0, 0.225), "machine")
+	for i: int in planches.size():
+		a.boite(mur, "Planche", Vector3(dedans, 0.04, 0.39), Vector3(x, planches[i], 0.24), "inox")
+		if i < planches.size() - 1:
+			_provisions(mur, x, largeur - 0.2, planches[i] + 0.02, 0.24, suite + i)
+
+
+## Rangée de bidons, de caisses et de boîtes posée sur une planche. « suite » change leur ordre.
+func _provisions(mur: Node3D, x: float, largeur: float, y: float, z: float, suite: int) -> void:
+	var places: int = floori(largeur / 0.34)
+	for k: int in places:
+		var place: Vector3 = Vector3(x + (k - (places - 1) / 2.0) * 0.34, y, z)
+		match (k * 2 + suite * 3) % 7:
+			0, 4:
+				_atelier.boite(mur, "Caisse", Vector3(0.29, 0.24, 0.26), place + Vector3(0, 0.12, 0), "machine", false)
+			1:
+				_atelier.cylindre(mur, "Bidon", 0.11, 0.3, place + Vector3(0, 0.15, 0), "bleu", false)
+			2, 6:
+				_atelier.cylindre(mur, "Boite", 0.07, 0.16, place + Vector3(-0.07, 0.08, 0), "jaune", false)
+				_atelier.cylindre(mur, "Boite", 0.07, 0.16, place + Vector3(0.08, 0.08, 0.03), "inox", false)
+			3:
+				_atelier.cylindre(mur, "Bidon", 0.12, 0.26, place + Vector3(0, 0.13, 0), "tuyau", false)
+
+
+## Grand écran pour les clients : une planète à anneaux, un vaisseau qui passe et des sous-titres.
+func _ecran_salle(mur: Node3D, centre: Vector3) -> void:
+	var a: Atelier = _atelier
+	var e: EcranSalle = EcranSalle.new()
+	e.name = "Ecran_salle"
+	e.position = centre
+	mur.add_child(e)
+	a.boite(e, "Coffre", Vector3(2.0, 1.2, 0.24), Vector3(0, 0, 0.12), "machine", false)
+	a.boite(e, "Vitre", Vector3(1.86, 1.06, 0.02), Vector3(0, 0, 0.24), "sombre", false)
+	var image: Node3D = _racine("Image")
+	image.position = Vector3(0, 0, 0.255)
+	e.add_child(image)
+	var planete: Node3D = a.cylindre(image, "Planete", 0.2, 0.004, Vector3(0.35, 0.06, 0), "ecran", false)
+	planete.rotation.x = PI / 2.0
+	var anneau: Node3D = a.boite(image, "Anneau", Vector3(0.72, 0.016, 0.004), Vector3(0.35, 0.06, 0.004), "voyant_vert", false)
+	anneau.rotation.z = 0.35
+	var vaisseau: Node3D = _racine("Vaisseau")
+	image.add_child(vaisseau)
+	a.boite(vaisseau, "Coque", Vector3(0.16, 0.035, 0.004), Vector3(0, -0.06, 0.008), "voyant_vert", false)
+	a.boite(vaisseau, "Cabine", Vector3(0.045, 0.03, 0.004), Vector3(0.04, -0.03, 0.008), "voyant_vert", false)
+	for ligne: Array in [["Titre", 0.42, 0.075], ["Replique", -0.4, 0.085]]:
+		var label: Label3D = a.texte(image, ligne[0], "", _pose(0, ligne[1], 0.004), ligne[2], VERT)
+		label.shaded = false
+	_lampe(e, "Lueur", Vector3(0, 0, 0.7), 0.35, 3.5, VERT)
 
 
 ## Machine à pâte et à jus, de gauche à droite : la trémie, puis l'écran, un bouton par recette et le

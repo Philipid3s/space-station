@@ -246,7 +246,7 @@ func _couper_le_courant() -> void:
 func _faire_une_portion() -> void:
 	var s: Simulation = _station.simulation
 	var bac: BacVue = _station.get_node("culture/Bac_0")
-	var machine: MachineVue = _station.get_node("cuisine/Appui_gauche/Machine_a_pate")
+	var machine: MachineVue = _station.get_node("cuisine/Appui_entree/Machine_a_pate")
 	var passe: Interactif = _station.get_node("cuisine/Passe_pate/Commande")
 	_joueur.echelle = null
 	_joueur.global_position = _station.plan.poses["culture"] * Vector3(0, 0.05, -1.0)
@@ -259,7 +259,7 @@ func _faire_une_portion() -> void:
 
 	await _aller_dans("culture", [Vector2(0, -2.0), Vector2(0, 0.8)])
 	await _aller([Vector3(2.7, 9, 0.6), Vector3(2.4, 9, -2.4)])
-	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -6.1), Vector2(4.2, -6.2), Vector2(4.2, -9.0), Vector2(-2, -9.1)])
+	await _aller_dans("cuisine", [Vector2(0, 0.8), Vector2(0, -1.5)])
 	await _aller([machine.global_transform * Vector3(-0.1, 0, 1.95)])
 	await _utiliser(machine.get_node("Tremie"))
 	_verifier(_joueur.mains.libres() and s.reserves["algues"] > 0.0, "il verse les algues dans la trémie")
@@ -268,7 +268,7 @@ func _faire_une_portion() -> void:
 	await _attendre(12.5)
 	await _utiliser(machine.get_node("Sortie"))
 	_verifier(_joueur.mains.objet == Mains.PATE, "il prend la portion")
-	await _aller_dans("cuisine", [Vector2(-2.0, -8.9)])
+	await _aller_dans("cuisine", [Vector2(-2.0, -6.35)])
 	await _utiliser(passe)
 	_verifier(_joueur.mains.libres() and s.reserves["pate"] == 1.0, "il la pose sur le comptoir")
 	await _utiliser(passe)
@@ -281,11 +281,11 @@ func _faire_une_portion() -> void:
 	await _attendre(6.5)
 	await _utiliser(machine.get_node("Sortie"))
 	_verifier(_joueur.mains.objet == Mains.JUS, "il prend un verre de jus")
-	await _aller_dans("cuisine", [Vector2(-2.0, -8.9)])
+	await _aller_dans("cuisine", [Vector2(-2.0, -6.35)])
 	_regarder(passe.global_position)
 	await _attendre(0.1)
 	_verifier(_joueur.cible == null, "le tapis des pâtes refuse le jus")
-	await _aller_dans("cuisine", [Vector2(-0.5, -8.9)])
+	await _aller_dans("cuisine", [Vector2(-0.5, -6.35)])
 	await _utiliser(_station.get_node("cuisine/Passe_jus/Commande"))
 	_verifier(_joueur.mains.libres() and s.reserves["jus"] == 1.0, "il pose le jus sur le comptoir")
 
