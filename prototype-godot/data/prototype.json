@@ -7,10 +7,32 @@
 		"vitesse_echelle": 1.9,
 		"sensibilite_souris": 0.0022,
 		"portee_interaction": 2.2,
-		"champ_de_vision": 75.0
+		"champ_de_vision": 75.0,
+		"duree_assise": 0.35,
+		"corps": {
+			"_note": "Le corps du joueur, vu par les caméras et dans sa propre vue. « recul » : mètres entre ses yeux et son buste. « yeux_assis » : hauteur des yeux au-dessus du siège. « duree_geste » : secondes du geste vers un bouton. « prises » : place de la main gauche puis droite sur l'objet porté, vue des yeux (droite, haut, arrière) ; vide si la main reste libre.",
+			"recul": 0.14,
+			"yeux_assis": 0.76,
+			"duree_geste": 0.55,
+			"prises": {
+				"defaut": [[], [0.36, -0.30, -0.56]],
+				"algues": [[0.13, -0.31, -0.55], [0.47, -0.31, -0.55]],
+				"pate": [[0.17, -0.325, -0.57], [0.43, -0.325, -0.57]],
+				"jus": [[], [0.345, -0.275, -0.58]]
+			}
+		},
+		"vertige": {
+			"_note": "Quand l'oxygène manque, au plus fort : part de vitesse perdue, balancement de la tête et respiration du champ de vision en degrés, durée d'un balancement en secondes. La vue floue est dans shaders/vertige.gdshader.",
+			"lenteur": 0.55,
+			"roulis": 6.0,
+			"champ": 5.0,
+			"periode": 5.0
+		}
 	},
 	"ascenseur": {
+		"_note": "Celui du personnel dessert tous les niveaux, celui des clients les deux premiers.",
 		"niveau_depart": "haut",
+		"niveau_depart_clients": "bas",
 		"vitesse": 2.0,
 		"vitesse_secours": 0.8,
 		"duree_portes": 0.9,
@@ -27,10 +49,43 @@
 		"creux_secours": 0.08
 	},
 	"portail": {
-		"_note": "Temps laissé à la personne autorisée pour passer, en secondes.",
+		"_note": "En secondes. « duree_ouverture » : temps laissé à la personne autorisée pour se présenter.",
 		"duree_ouverture": 12.0
 	},
 	"porte": {
 		"duree": 0.9
+	},
+	"issue_de_secours": {
+		"_note": "Porte manuelle du puits de l'échelle : durée du mouvement en secondes, angle en degrés, course de la barre en mètres.",
+		"duree": 0.8,
+		"angle": 100.0,
+		"enfoncement": 0.03
+	},
+	"vanne": {
+		"_note": "Durée pour ouvrir ou fermer la vanne d'eau d'un étage, en secondes, et nombre de tours du volant.",
+		"duree": 1.6,
+		"tours": 1.5
+	},
+	"armoire": {
+		"_note": "Portes de l'armoire froide : durée d'ouverture en secondes, angle en degrés.",
+		"duree": 0.4,
+		"angle": 105.0
+	},
+	"alarme": {
+		"_note": "Secondes entre deux alarmes tant qu'une fuite coule.",
+		"periode": 6.0
+	},
+	"cameras": {
+		"_note": "Écrans de surveillance du bureau. Une ligne claire descend parfois l'image : toutes les « periode » secondes, chaque écran a « chance » (de 0 à 1) de la voir passer. Chaque passage tire au sort sa vitesse, de « duree_min » à « duree_max » secondes pour descendre. « force » : 0 la supprime.",
+		"periode": 12.0,
+		"chance": 0.4,
+		"duree_min": 1.2,
+		"duree_max": 5.0,
+		"force": 1.0
+	},
+	"levier": {
+		"_note": "Leviers des tableaux électriques et du diffuseur : durée du mouvement, en secondes, et inclinaison en degrés.",
+		"duree": 0.15,
+		"inclinaison": 40.0
 	}
 }

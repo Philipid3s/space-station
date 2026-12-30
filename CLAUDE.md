@@ -20,6 +20,10 @@ Julien note ses idées au fil de l'eau avec Claude, en dehors de Claude Code. Av
 3. Résume à Julien les nouveautés en quelques lignes, ou dis qu'il n'y en a pas.
 4. Channel : si un outil permet de le lire, lis-le aussi. Sinon, demande à Julien s'il y a mis une idée absente des documents. Ne dis jamais que tu l'as lu si ce n'est pas le cas.
 5. Si une source est inaccessible, dis-le et continue avec la copie locale.
+6. Vérifie que les outils sont à jour, demandé par Julien le 29 décembre 2026 : `python prototype-godot/tools/versions.py` (Godot, MCP, Blender, GitHub CLI, Git, Node.js, Python, et le robot GitHub de la voix). Annonce seulement ce qui est en retard.
+   - Versions fixées dans le dépôt (`.mcp.json`, `.github/workflows/voix.yml`) : lis les notes de version, mets à jour, puis teste avant de commiter.
+   - Programmes installés sur le PC : donne le nom, la source et la taille du téléchargement, et attends l'accord de Julien.
+   - Une nouvelle version de Godot se teste avec tous les tests et la visite, sans jeter l'ancienne.
 
 Ces sources se lisent seulement : ne les modifie que si Julien le demande. Une nouvelle idée n'est pas un ordre de la développer : Julien choisit celles à lancer.
 
@@ -60,11 +64,19 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 
 - Ne bloque jamais l'écran de Julien : mets `timeout 60` devant chaque commande Godot, car un script en erreur laisse Godot ouvert sans fin. Lance d'abord les tests sans fenêtre, et n'ouvre une fenêtre que s'ils passent, hors de l'écran (`--position -4000,-4000`), sauf si Julien demande à voir le jeu.
 - Tests : `"$G" --headless --path . --script res://tests/lancer_tests.gd` (code de sortie 1 si un test échoue).
-- Visite automatique, à lancer aussi après chaque changement de la station ou du joueur : `"$G" --headless --fixed-fps 60 --path . --script res://tests/parcours.gd` (joue tout le trajet, coupe le courant et pousse le joueur contre les murs). Ajouter `-- visite`, `-- etage`, `-- courant` ou `-- murs` n'en joue qu'une partie, pour les lancer en même temps.
+- Visite automatique, à lancer aussi après chaque changement de la station ou du joueur : `"$G" --headless --fixed-fps 60 --path . --script res://tests/parcours.gd` (joue tout le trajet, coupe le courant et pousse le joueur contre les murs). Ajouter `-- visite`, `-- etage`, `-- courant`, `-- coupures`, `-- algues`, `-- fuites`, `-- glace`, `-- poste`, `-- terminaux`, `-- chantier`, `-- menu` ou `-- murs` n'en joue qu'une partie, pour les lancer en même temps.
+- Essayer une fuite sans attendre des jours : lancer le jeu avec `-- fuite`, la première arrive au bout de 30 secondes.
+- Essayer l'achat de modules : lancer le jeu avec `-- chantier`, qui donne 2 000 crédits et pose chaque module en 30 secondes.
 - Reconstruire les scènes : `"$G" --headless --path . --script res://tools/construire_scenes.gd`. Modifie ce script, pas les `.tscn`.
 - Après l'ajout d'une classe (`class_name`) ou d'un modèle : `"$G" --headless --path . --import`, avant les tests.
 - Photographier chaque pièce : `sh tools/captures.sh <dossier>` (hors écran, sans prendre la souris), puis regarder `planche.png`, `planche-secours.png` (réacteur coupé) et `9-ensemble.png`.
+- Changer ce que dit la voix de la station : `data/annonces.json`, puis pousser les fichiers sur la branche `voix` ; GitHub refait les sons (`.github/workflows/voix.yml`), à récupérer avec `gh run download` dans `assets/voix/`. Ne pas lancer `tools/voix.py` sur ce PC : Windows bloque Piper.
+- Changer la police des écrans : dessins dans `tools/police.py`, à lancer avec `python tools/police.py`, puis `--import`. Sa taille doit rester un multiple de 11.
+- Refaire ou ajouter un personnage : scripts de `prototype-godot/tools/personnages/` (mode d'emploi en tête de chacun), à lancer avec Blender depuis la racine : `tetes.py` et `tenues.py` pour les images, `modeles.py` pour les corps et les animations, `accessoires.py` pour les lunettes et les plats. Puis `--import`, `python tools/personnages/regler_import.py`, et encore `--import`. Ils partent des modèles Microsoft Rocketbox, à télécharger depuis GitHub : ils ne sont pas dans le dépôt.
+- Régler qui vient : `data/personnages.json` (visages, coiffures, tenues, couleurs), `data/visiteurs.json` (identités), `data/clients.json` (trajet et durées).
+- Photographier des personnages dans la station : `godot --path . --position -4000,-4000 --script res://tools/studio.gd -- <dossier> visages 60` ; aussi `corps`, `poses`, `gros`, `cols`, et `trajet <graine> tout|service|table` avec `--fixed-fps 30`.
 - Changer les règles chiffrées des ressources, du courant et de l'air : `data/simulation.json`, expliqué dans `tests/simulation.md`.
+- Vérifier l'équilibre sur des semaines de jeu, à relancer après chaque nouveau module, prix ou client : `"$G" --headless --path . --script res://tools/equilibre.gd -- jours=28 graine=1` (vraies règles, joueur imité ; autres réglages en tête du script ; environ une minute, avec `timeout 170` ; lancer plusieurs parties en même temps).
 - Changer la disposition : `data/station.json` (rien à reconstruire). Changer les dimensions : `data/modules.json`, puis reconstruire les scènes.
 
 Un test est une méthode `test_...` dans un fichier `tests/test_*.gd` qui étend `CasTest`.
@@ -78,7 +90,7 @@ Un test est une méthode `test_...` dans un fichier `tests/test_*.gd` qui étend
 
 - Un commit par étape terminée.
 - Avant chaque commit ou push, vérifie qu'aucun mot de passe, aucune donnée personnelle et aucune information confidentielle ne part.
-- Dépôt : https://github.com/Philipid3s/space-station, public par choix de Julien. Tout ce qui y est envoyé, tickets compris, est visible par tous.
+- Dépôt : https://github.com/Philipid3s/space-station, privé depuis le 29 décembre 2026.
 - Tableau de suivi, privé : https://github.com/users/Philipid3s/projects/2 (colonnes À faire, En cours, À valider, Terminé). GitHub CLI est dans `C:\Users\admin\Tools\gh\bin\gh.exe`, déjà connecté ; ne t'en sers que pour ce projet.
   - tickets : `gh issue list -R Philipid3s/space-station` ; une étiquette par module, plus `étape` ou `idée` ;
   - déplacer un ticket : `gh project item-list 2 --owner Philipid3s --format json` pour son identifiant, `gh project field-list 2 --owner Philipid3s --format json` pour ceux du champ `Status` et de ses colonnes, puis `gh project item-edit` ;

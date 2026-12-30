@@ -1,21 +1,37 @@
 {
 	"_note": "Règles chiffrées de la station. Durées en secondes réelles, sauf mention contraire. Puissances en kilowatts.",
 	"temps": {
-		"_note": "Une heure dans la station dure ce nombre de secondes réelles.",
-		"secondes_par_heure": 60.0
+		"_note": "Minutes réelles pour une journée de 24 heures dans la station, au départ. Le joueur la règle dans le menu, entre le minimum et le maximum, de « pas » en « pas ».",
+		"minutes_par_journee": 15.0,
+		"minimum": 5.0,
+		"maximum": 60.0,
+		"pas": 5.0
 	},
 	"reserves": {
 		"glace": { "nom": "Glace", "unite": "kg", "depart": 0.0, "capacite": 500.0 },
 		"eau_propre": { "nom": "Eau propre", "unite": "L", "depart": 200.0, "capacite": 400.0 },
 		"eau_usee": { "nom": "Eau usée", "unite": "L", "depart": 0.0, "capacite": 200.0 },
 		"oxygene": { "nom": "Oxygène", "unite": "kg", "depart": 1.6, "capacite": 3.0 },
+		"hydrogene": { "nom": "Hydrogène", "unite": "kg", "depart": 0.0, "capacite": 5.0 },
 		"algues": { "nom": "Algues", "unite": "kg", "depart": 0.0, "capacite": 50.0 },
 		"pate": { "nom": "Pâte", "unite": "portions", "depart": 0.0, "capacite": 40.0 },
+		"jus": { "nom": "Jus protéiné", "unite": "verres", "depart": 0.0, "capacite": 40.0 },
 		"argent": { "nom": "Argent", "unite": "crédits", "depart": 100.0 }
 	},
+	"alertes": {
+		"_note": "Stocks surveillés par les petits écrans d'alertes : sous « seuil », ils s'affichent. « nom » s'écrit après « Peu » ou « Plus ».",
+		"stocks": {
+			"pate": { "seuil": 5.0, "nom": "de pâte" },
+			"algues": { "seuil": 3.0, "nom": "d'algues" }
+		}
+	},
 	"respiration": {
-		"_note": "Une personne consomme environ 0,84 kg d'oxygène par jour, soit 0,035 kg par heure.",
+		"_note": "Une personne consomme environ 0,84 kg d'oxygène par jour, soit 0,035 kg par heure. Taux d'oxygène de l'air en pour cent : normal, comme sur Terre ; alerte ; et minimum, sous lequel le joueur s'asphyxie. « kilos_par_point » : oxygène à fournir pour gagner un point dans toute la station, bien moins que dans la réalité pour que le joueur voie le taux bouger.",
 		"oxygene_par_heure": 0.035,
+		"taux_normal": 21.0,
+		"taux_alerte": 19.5,
+		"taux_minimum": 16.0,
+		"kilos_par_point": 0.14,
 		"duree_asphyxie": 40.0,
 		"duree_recuperation": 10.0
 	},
@@ -28,17 +44,155 @@
 		"_note": "Temps entre l'arrêt complet du réacteur et l'allumage des lampes de secours.",
 		"delai_demarrage": 3.0
 	},
+	"fuites": {
+		"_note": "Délais en heures de la station : une à deux fuites par semaine de 168 heures. Débit en litres par heure de la station, soudure en secondes réelles. « eau_rendue » : part de l'eau perdue que les siphons du sol récupèrent.",
+		"premiere_min": 24.0,
+		"premiere_max": 72.0,
+		"attente_min": 84.0,
+		"attente_max": 168.0,
+		"litres_par_heure": 30.0,
+		"eau_rendue": 0.6,
+		"duree_soudure": 4.0
+	},
+	"culture": {
+		"_note": "Un bac d'algues. Durée en heures de la station, eau en litres, oxygène et récolte en kilogrammes. « eau_rendue » : part de l'eau bue qui revient en eau usée. « pousse_depart » : avancement de chaque bac au début, 1 pour mûr.",
+		"duree_pousse": 6.0,
+		"eau_par_heure": 0.6,
+		"eau_rendue": 0.98,
+		"oxygene_par_heure": 0.004,
+		"recolte": 2.0,
+		"pousse_depart": [1.0, 0.7, 0.4, 0.85, 0.55, 0.2]
+	},
+	"machine_a_pate": {
+		"_note": "Pour une portion ou un verre : algues en kilogrammes, eau en litres, durée en secondes réelles. Chaque recette porte le nom de la réserve qu'elle remplit. « eau_rendue » : part de l'eau, de rinçage surtout, qui revient en eau usée.",
+		"eau_rendue": 0.9,
+		"recettes": {
+			"pate": { "algues": 1.0, "eau": 1.5, "duree": 12.0 },
+			"jus": { "algues": 0.5, "eau": 4.0, "duree": 6.0 }
+		}
+	},
+	"filtration": {
+		"_note": "Recycle l'eau usée en eau propre. Débit en litres par heure de la station. « niveaux » : les machines qu'on peut avoir, de la première à la meilleure ; « rendement » : part de l'eau usée qui redevient propre ; « puissance » : kilowatts demandés quand elle tourne ; « prix » : crédits pour passer à ce niveau. Elle démarre à partir de « litres_pour_demarrer » et tourne jusqu'à la dernière goutte.",
+		"litres_par_heure": 10.0,
+		"niveaux": [
+			{ "rendement": 0.5, "puissance": 1.0, "prix": 0.0 },
+			{ "rendement": 0.65, "puissance": 2.0, "prix": 45.0 },
+			{ "rendement": 0.8, "puissance": 3.0, "prix": 90.0 }
+		],
+		"litres_pour_demarrer": 5.0
+	},
+	"drone": {
+		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. Glace rapportée par voyage, en kilogrammes. « niveaux » : nombre de drones dans le rack, et prix du dernier ajouté. « sas » : secondes réelles de chaque mouvement.",
+		"duree_vol": 10.0,
+		"duree_charge": 4.0,
+		"charge_au_retour": 0.1,
+		"glace": 60.0,
+		"niveaux": [
+			{ "appareils": 1, "prix": 0.0 },
+			{ "appareils": 2, "prix": 80.0 },
+			{ "appareils": 3, "prix": 120.0 }
+		],
+		"sas": { "hauteur": 3.0, "interieure": 1.5, "place": 3.0, "exterieure": 1.5, "pression": 3.0 }
+	},
+	"fondoir": {
+		"_note": "Fait fondre la glace et la filtre. Débit en kilogrammes par heure de la station, « rendement » : litres d'eau propre par kilogramme de glace, « puissance » : kilowatts demandés en marche.",
+		"kilos_par_heure": 10.0,
+		"rendement": 0.95,
+		"puissance": 1.0
+	},
+	"electrolyseur": {
+		"_note": "Sépare l'eau propre en oxygène et en hydrogène. Oxygène en kilogrammes par heure de la station. Pour un kilogramme d'oxygène : litres d'eau utilisés et kilogrammes d'hydrogène produits. « puissance » : kilowatts demandés en marche, plus que ce qui reste libre avec toutes les pièces allumées.",
+		"oxygene_par_heure": 0.25,
+		"eau_par_kilo": 1.125,
+		"hydrogene_par_kilo": 0.125,
+		"puissance": 6.0
+	},
+	"reservoir_oxygene": {
+		"_note": "Pression du réservoir plein, en bars. Sa capacité est celle de la réserve « oxygene ».",
+		"pression": 200.0
+	},
+	"reservoir_hydrogene": {
+		"_note": "Pression de la cuve pleine, en bars. Sa capacité est celle de la réserve « hydrogene ».",
+		"pression": 350.0
+	},
+	"diffuseur": {
+		"_note": "Puise dans le réservoir pour garder l'air à son taux normal. Débit le plus fort, en kilogrammes par heure de la station, et kilowatts demandés en marche.",
+		"oxygene_par_heure": 0.35,
+		"puissance": 1.0
+	},
+	"suivi_air": {
+		"_note": "Courbes de l'écran de suivi de l'air. Heures de la station montrées, et entre deux relevés.",
+		"duree": 24.0,
+		"pas": 0.25
+	},
+	"commandes": {
+		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « fournisseur » : la compagnie qui approvisionne la station.",
+		"fournisseur": "Kessler-Moriyama",
+		"delai": 12.0,
+		"articles": {
+			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 }
+		}
+	},
+	"ameliorations": {
+		"_note": "Machines améliorées depuis le bureau, à part des commandes. Délai d'installation en heures de la station. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « module » : le type de pièce où elle se trouve. « schema » : l'appareil dessiné en fil de fer sur l'écran, en mètres, comme dans la station ; « neuf » : ce que l'amélioration remplace ou ajoute.",
+		"fournisseur": "Kessler-Moriyama",
+		"delai": 12.0,
+		"articles": {
+			"recycleur": { "nom": "Recycleur", "ameliore": "filtration", "module": "technique", "schema": [
+				{ "taille": [1.6, 0.9, 0.7], "centre": [0.0, 0.45, 0.0] },
+				{ "taille": [1.0, 0.3, 0.02], "centre": [-0.1, 0.62, 0.36] },
+				{ "rayon": 0.17, "hauteur": 0.75, "centre": [-0.5, 1.275, 0.0], "neuf": true },
+				{ "rayon": 0.17, "hauteur": 0.75, "centre": [0.0, 1.275, 0.0], "neuf": true },
+				{ "rayon": 0.17, "hauteur": 0.75, "centre": [0.5, 1.275, 0.0], "neuf": true }
+			] },
+			"drone": { "nom": "Drones", "libelle": "Drone n° %s", "ameliore": "drone", "module": "hangar", "schema": [
+				{ "taille": [0.6, 0.34, 0.9], "centre": [0.0, 0.72, 0.0], "neuf": true },
+				{ "taille": [0.3, 0.1, 0.02], "centre": [0.0, 0.76, 0.46], "neuf": true },
+				{ "taille": [0.5, 0.2, 0.6], "centre": [0.0, 0.45, 0.0], "neuf": true },
+				{ "rayon": 0.12, "hauteur": 0.5, "centre": [-0.43, 0.72, -0.1], "neuf": true },
+				{ "rayon": 0.12, "hauteur": 0.5, "centre": [0.43, 0.72, -0.1], "neuf": true },
+				{ "taille": [0.7, 0.03, 0.8], "centre": [0.0, 0.33, 0.0] }
+			] }
+		}
+	},
+	"extensions": {
+		"_note": "Modules achetés depuis le bureau pour agrandir la station, posés sur un raccord libre. Délai en heures de la station, prix en crédits. Ce qu'un module demande et apporte est dans « modules ».",
+		"delai": 12.0,
+		"articles": {
+			"energie": { "prix": 120.0 },
+			"reserve": { "prix": 90.0 },
+			"culture": { "prix": 150.0, "contenu": "6 cuves" }
+		}
+	},
+	"arrimage": {
+		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix », au prix normal. « prix_reglage » : bornes du prix que le joueur choisit, et part des clients qui renoncent pour chaque crédit au-dessus du prix normal. « delai_service » : temps entre deux clients à l'armoire.",
+		"taxe": { "depart": 10.0, "pas": 5.0, "minimum": 0.0, "maximum": 30.0 },
+		"vaisseaux_par_jour": 4.0,
+		"vaisseaux_perdus_par_credit": 0.1,
+		"premier_appel": 2.0,
+		"attente_reponse": 4.0,
+		"duree_visite": 5.0,
+		"delai_service": 0.5,
+		"clients_min": 1,
+		"clients_max": 3,
+		"prix": { "pate": 4.0, "jus": 5.0 },
+		"prix_reglage": { "pas": 1.0, "minimum": 1.0, "maximum": 10.0, "refus_par_credit": 0.15 },
+		"noms": ["Kalypso", "Brise-Lame", "Orphée", "Vieux Jules", "Corvus", "Tamarin", "Luciole", "Sirocco", "Mistral", "Anémone"]
+	},
 	"modules": {
-		"_note": "Priorité 1 : servi en premier, éteint en dernier.",
+		"_note": "Priorité 1 : servi en premier, éteint en dernier. « production » : kilowatts ajoutés à ceux du réacteur. « cuves » : place ajoutée aux réserves.",
 		"colonne": { "puissance": 8.0, "priorite": 1 },
-		"technique": { "puissance": 8.0, "priorite": 2 },
+		"technique": { "puissance": 7.0, "priorite": 2 },
 		"culture": { "puissance": 12.0, "priorite": 3 },
 		"bureau": { "puissance": 3.0, "priorite": 4 },
 		"controle": { "puissance": 2.0, "priorite": 5 },
-		"baie": { "puissance": 4.0, "priorite": 6 },
-		"bras": { "puissance": 1.0, "priorite": 7 },
-		"chambre": { "puissance": 1.0, "priorite": 8 },
-		"cuisine": { "puissance": 5.0, "priorite": 9 },
-		"sanitaire": { "puissance": 2.0, "priorite": 10 }
+		"baie": { "puissance": 3.0, "priorite": 7 },
+		"hangar": { "puissance": 1.0, "priorite": 9 },
+		"bras": { "puissance": 1.0, "priorite": 8 },
+		"chambre": { "puissance": 1.0, "priorite": 10 },
+		"cuisine": { "puissance": 5.0, "priorite": 6 },
+		"sanitaire": { "puissance": 2.0, "priorite": 11 },
+		"energie": { "puissance": 1.0, "priorite": 2, "production": 25.0 },
+		"reserve": { "puissance": 1.0, "priorite": 9, "cuves": { "eau_propre": 400.0, "eau_usee": 200.0 } }
 	}
 }

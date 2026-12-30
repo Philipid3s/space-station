@@ -1,0 +1,140 @@
+class_name Hangar
+extends RefCounted
+## Règles du hangar : les drones de son rack et le sas qui les mène dehors, sans affichage. Expliquées
+## dans tests/simulation.md, chiffrées dans data/simulation.json.
+##
+## Le sas a deux portes. L'intérieure ne s'ouvre que s'il est plein d'air, l'extérieure que s'il est vide.
+## Un seul drone passe à la fois.
+
+## Un mouvement commence : une clé de DEPART ou RETOUR, et la valeur à atteindre.
+signal mouvement(partie: String, cible: float)
+signal rentre(numero: int, glace: float)
+signal pret(numero: int)
+
+## Ce qui bouge, dans l'ordre, et jusqu'où. « hauteur » et « place » sont au drone, le reste au sas.
+const DEPART: Array[Array] = [["pression", 1.0], ["hauteur", 0.0], ["interieure", 1.0], ["place", 1.0],
+	["interieure", 0.0], ["pression", 0.0], ["exterieure", 1.0], ["place", 2.0], ["exterieure", 0.0],
+	["pression", 1.0]]
+const RETOUR: Array[Array] = [["pression", 0.0], ["exterieure", 1.0], ["place", 1.0], ["exterieure", 0.0],
+	["pression", 1.0], ["interieure", 1.0], ["place", 0.0], ["interieure", 0.0], ["hauteur", 1.0]]
+
+var drones: Array[Drone] = []
+## Portes : 0 fermée, 1 ouverte.
+var interieure: float = 0.0
+var exterieure: float = 0.0
+## Air du sas : 1 plein, 0 vide.
+var pression: float = 1.0
+## Drone qui utilise le sas, ou rien.
+var en_manoeuvre: Drone = null
+
+var _regles: Dictionary
+var _simulation: Simulation
+var _piece: String
+## Drones qui attendent le sas, le premier d'abord.
+var _file: Array[Drone] = []
+var _etapes: Array[Array] = []
+
+
+func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
+	_regles = regles
+	_simulation = simulation
+	_piece = piece
+	_completer()
+
+
+## Nombre de drones que le rack peut porter.
+func places() -> int:
+	return (_regles["niveaux"] as Array).size()
+
+
+## Vrai si la cuve d'eau ne pourrait pas recevoir un voyage de plus, en comptant la glace en réserve, dans
+## les soutes et en route. Un kilogramme de glace donne au plus un litre. Les drones autonomes attendent.
+func eau_suffisante() -> bool:
+	var attendue: float = _simulation.reserves["glace"] + drones[0].cargaison()
+	for drone: Drone in drones:
+		attendue += drone.soute if drone.lieu == Drone.Lieu.RACK else drone.cargaison()
+	return _simulation.reserves["eau_propre"] + attendue > _simulation.capacite("eau_propre")
+
+
+## Demande le départ d'un drone, compté à partir de 0. Renvoie faux s'il n'est pas prêt.
+func envoyer(rang: int) -> bool:
+	if rang >= drones.size() or drones[rang].etat() != Drone.Etat.PRET:
+		return false
+	drones[rang].lieu = Drone.Lieu.DEPART
+	_file.append(drones[rang])
+	return true
+
+
+## Partie du sas ou du rack qui bouge, ou texte vide. Sans courant, tout s'arrête où il est.
+func partie_en_mouvement() -> String:
+	return "" if _etapes.is_empty() or not _simulation.est_alimente(_piece) else String(_etapes[0][0])
+
+
+## Valeur que cette partie va atteindre.
+func cible() -> float:
+	return 0.0 if _etapes.is_empty() else float(_etapes[0][1])
+
+
+## Fait passer le temps, en secondes réelles.
+func avancer(delta: float) -> void:
+	_completer()
+	for drone: Drone in drones:
+		drone.avancer(delta)
+		if drone.lieu == Drone.Lieu.RETOUR and drone != en_manoeuvre and drone not in _file:
+			_file.append(drone)
+		if drone.autonome and not eau_suffisante():
+			envoyer(drones.find(drone))
+	if _simulation.est_alimente(_piece):
+		_manoeuvrer(delta)
+
+
+## Un drone acheté se range dans le rack, prêt à partir.
+func _completer() -> void:
+	while drones.size() < int(_simulation.niveau_machine("drone")["appareils"]):
+		var drone: Drone = Drone.new(_regles, _simulation, _piece)
+		drones.append(drone)
+		# Des méthodes et non des fonctions anonymes : celles-ci garderaient le hangar en mémoire.
+		drone.rentre.connect(_signaler_retour.bind(drones.size()))
+		drone.pret.connect(_signaler_pret.bind(drones.size()))
+
+
+func _signaler_retour(glace: float, numero: int) -> void:
+	rentre.emit(numero, glace)
+
+
+func _signaler_pret(numero: int) -> void:
+	pret.emit(numero)
+
+
+func _manoeuvrer(delta: float) -> void:
+	var reste: float = delta
+	while reste > 0.0:
+		if en_manoeuvre == null:
+			if _file.is_empty():
+				return
+			en_manoeuvre = _file.pop_front()
+			_etapes = (DEPART if en_manoeuvre.lieu == Drone.Lieu.DEPART else RETOUR).duplicate()
+			_annoncer()
+		var partie: String = _etapes[0][0]
+		var cible: float = _etapes[0][1]
+		var objet: RefCounted = en_manoeuvre if partie in ["hauteur", "place"] else self
+		var duree: float = _regles["sas"][partie]
+		var besoin: float = absf(cible - float(objet.get(partie))) * duree
+		if besoin > reste:
+			objet.set(partie, move_toward(objet.get(partie), cible, reste / duree))
+			return
+		objet.set(partie, cible)
+		reste -= besoin
+		if partie == "place" and cible == 2.0:
+			en_manoeuvre.s_envoler()
+		_etapes.pop_front()
+		if not _etapes.is_empty():
+			_annoncer()
+			continue
+		if en_manoeuvre.lieu == Drone.Lieu.RETOUR:
+			en_manoeuvre.se_ranger()
+		en_manoeuvre = null
+
+
+func _annoncer() -> void:
+	mouvement.emit(_etapes[0][0], _etapes[0][1])

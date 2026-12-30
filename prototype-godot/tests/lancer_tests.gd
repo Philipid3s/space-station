@@ -5,7 +5,7 @@ const DOSSIER: String = "res://tests"
 
 
 ## Retient les erreurs du moteur, pour qu'un test qui plante en route ne passe pas pour bon.
-class Journal extends Logger:
+class Releve extends Logger:
 	var erreurs: PackedStringArray = []
 
 	func _log_error(_fonction: String, _fichier: String, _ligne: int, code: String, raison: String,
@@ -17,7 +17,7 @@ class Journal extends Logger:
 func _initialize() -> void:
 	var total: int = 0
 	var rates: int = 0
-	var journal: Journal = Journal.new()
+	var journal: Releve = Releve.new()
 	OS.add_logger(journal)
 	for fichier: String in DirAccess.get_files_at(DOSSIER):
 		if not (fichier.begins_with("test_") and fichier.ends_with(".gd")):

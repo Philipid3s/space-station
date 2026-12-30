@@ -1,0 +1,116 @@
+class_name Commandes
+extends RefCounted
+## Règles des commandes passées depuis le bureau, sans affichage. Expliquées dans tests/simulation.md,
+## chiffrées dans data/simulation.json. Une seule livraison à la fois.
+
+signal livree(article: String)
+
+## Article commandé, ou texte vide.
+var article: String = ""
+## Heures de la station avant l'arrivée de la livraison.
+var attente: float = 0.0
+## Quantité qui reste à décharger.
+var reste: float = 0.0
+
+var _regles: Dictionary
+var _simulation: Simulation
+
+
+func _init(regles: Dictionary, simulation: Simulation) -> void:
+	_regles = regles
+	_simulation = simulation
+
+
+## La compagnie qui livre tout ce que la station commande.
+func fournisseur() -> String:
+	return _regles["fournisseur"]
+
+
+## Nom, quantité, prix et réserve d'un article.
+func fiche(nom: String) -> Dictionary:
+	return _regles["articles"][nom]
+
+
+func articles() -> Array:
+	return _regles["articles"].keys()
+
+
+## Ce qui sera livré, en toutes lettres.
+func designation(nom: String) -> String:
+	if not fiche(nom).has("ameliore"):
+		return "%s, %d L" % [fiche(nom)["nom"], int(fiche(nom)["quantite"])]
+	var suivant: String = performance(nom, 1)
+	return fiche(nom)["nom"] if suivant == "" else String(fiche(nom).get("libelle", fiche(nom)["nom"] + " %s")) % suivant
+
+
+## Ce que vaut une machine à son niveau actuel, ou plus haut avec « plus » : son rendement, ou son nombre
+## d'appareils. Vide si ce niveau n'existe pas.
+func performance(nom: String, plus: int = 0) -> String:
+	var niveau: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], plus)
+	if niveau.has("appareils"):
+		return "%d" % int(niveau["appareils"])
+	return "%d %%" % roundi(niveau["rendement"] * 100.0) if niveau.has("rendement") else ""
+
+
+## Ce qu'une amélioration change, sous son schéma : « titre » et « valeur », avant et après. Au dernier
+## niveau, seulement ce qui est en place.
+func gains(nom: String) -> Array[Dictionary]:
+	var actuel: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"])
+	var suivant: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], 1)
+	var liste: Array[Dictionary] = []
+	for genre: Array in [["appareils", "En place", 1.0, ""], ["rendement", "Eau rendue", 100.0, " %"], ["puissance", "Courant", 1.0, " kW"]]:
+		if not actuel.has(genre[0]):
+			continue
+		var valeur: String = "%d" % roundi(actuel[genre[0]] * genre[2])
+		if not suivant.is_empty():
+			valeur += " > %d" % roundi(suivant[genre[0]] * genre[2])
+		liste.append({"titre": genre[1], "valeur": valeur + genre[3]})
+	return liste
+
+
+## Prix d'un article. Pour une amélioration, celui du niveau suivant.
+func prix(nom: String) -> float:
+	if fiche(nom).has("ameliore"):
+		return _simulation.niveau_machine(fiche(nom)["ameliore"], 1).get("prix", 0.0)
+	return fiche(nom)["prix"]
+
+
+## Ce qui empêche de commander : « maximum » si la machine est déjà la meilleure, « livraison »,
+## « argent », ou texte vide si c'est possible.
+func manque(nom: String) -> String:
+	if fiche(nom).has("ameliore") and _simulation.niveau_machine(fiche(nom)["ameliore"], 1).is_empty():
+		return "maximum"
+	if article != "":
+		return "livraison"
+	return "argent" if _simulation.reserves["argent"] < prix(nom) else ""
+
+
+## Paie et lance la livraison. Renvoie faux si ce n'est pas possible.
+func passer(nom: String) -> bool:
+	if manque(nom) != "":
+		return false
+	_simulation.prelever("argent", prix(nom))
+	article = nom
+	attente = _regles["delai"]
+	reste = fiche(nom).get("quantite", 0.0)
+	return true
+
+
+## Fait passer le temps, en secondes réelles. Ce qui ne tient pas dans la réserve attend à quai.
+func avancer(delta: float) -> void:
+	if article == "":
+		return
+	var arrivee: bool = attente > 0.0
+	attente = maxf(0.0, attente - _simulation.heures(delta))
+	if attente > 0.0:
+		return
+	if arrivee:
+		livree.emit(article)
+	# Une machine se pose dès son arrivée.
+	if fiche(article).has("ameliore"):
+		_simulation.ameliorer(fiche(article)["ameliore"])
+	else:
+		reste -= _simulation.ajouter(fiche(article)["reserve"], reste)
+	if reste <= Simulation.ARRONDI:
+		article = ""
+		reste = 0.0

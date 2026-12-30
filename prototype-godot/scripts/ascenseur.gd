@@ -18,6 +18,8 @@ var hauteur: float = 0.0
 var portes: float = 1.0
 var en_service: bool = true
 var obstacle: bool = false
+## Des clients sont dans la cabine et attendent leurs collègues.
+var attend_equipage: bool = false
 
 var _niveaux: PackedFloat32Array
 var _reglages: Dictionary
@@ -46,6 +48,11 @@ func appeler(vers: int) -> bool:
 	if etat == Etat.OUVERT:
 		_attente = 0.0
 	return true
+
+
+## Vrai de l'appel jusqu'à l'arrivée de la cabine à ce niveau.
+func arrive_a(n: int) -> bool:
+	return destination == n and niveau != n
 
 
 func couper() -> void:

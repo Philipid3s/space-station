@@ -4,6 +4,8 @@ extends RefCounted
 ## Toutes les pièces reçoivent leur collision. Unité : le mètre.
 
 const JOUEUR: int = 4
+## Couleur du texte des écrans : elle choisit aussi leur police.
+const VERT_ECRAN: Color = Color(0.45, 1.0, 0.45)
 
 var gabarit: Dictionary
 var _matieres: Dictionary[String, Material] = {}
@@ -19,15 +21,22 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("inox", Color(0.55, 0.56, 0.55), 0.85, 0.35, 0.8)
 	_metal("sombre", Color(0.09, 0.09, 0.09), 0.4, 0.6, 0.8)
 	_metal("jaune", Color(0.75, 0.52, 0.06), 0.1, 0.7, 0.8)
+	_metal("bleu", Color(0.10, 0.26, 0.42), 0.2, 0.6, 1.0)
+	_metal("bleu_vif", Color(0.10, 0.42, 0.85), 0.1, 0.7, 0.8)
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("matelas", Color(0.45, 0.43, 0.36), 0.0, 0.9, 1.2)
+	_metal("pate", Color(0.36, 0.42, 0.16), 0.0, 0.7, 4.0)
+	_metal("jus", Color(0.20, 0.62, 0.30), 0.0, 0.3, 4.0)
 	_metal("couverture", Color(0.34, 0.13, 0.09), 0.0, 0.95, 1.6)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
+	_metal("rouge", Color(0.60, 0.10, 0.06), 0.1, 0.7, 0.8)
 	_vitre("vitre", Color(0.55, 0.75, 0.70, 0.16))
+	_vitre("eau", Color(0.45, 0.65, 0.75, 0.5))
 	_lumineux("neon_blanc", Color(0.85, 0.95, 1.0), 3.0)
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_lumineux("algues", Color(0.10, 0.42, 0.12), 0.45)
 	_lumineux("voyant_vert", Color(0.2, 1.0, 0.3), 2.0)
+	_lumineux("voyant_orange", Color(1.0, 0.5, 0.05), 2.0)
 	_lumineux("voyant_rouge", Color(1.0, 0.15, 0.08), 2.0)
 	_lumineux("ecran", Color(0.25, 0.9, 0.35), 0.8)
 
@@ -228,7 +237,8 @@ func mur(parent: Node3D, nom: String, a: Vector2, b: Vector2, y: float, perce: b
 	boite(repere, "Traverse", Vector3(pl + 0.24, 0.14, ec), Vector3(0, ph + 0.05, zc), "jaune", false)
 
 
-## Coque d'un module : sol, plafond, murs percés aux raccords et repères des raccords.
+## Coque d'un module : sol, plafond, murs percés aux raccords et repères des raccords. « sortie » : côté
+## percé vers l'espace.
 func coque(racine: Node3D, definition: Dictionary) -> void:
 	var points: PackedVector2Array = PlanStation.contour(definition)
 	var cotes: Dictionary[String, int] = PlanStation.cotes_raccords(definition)
@@ -236,7 +246,8 @@ func coque(racine: Node3D, definition: Dictionary) -> void:
 	dalle(racine, "Sol", points, [], 0.0, gabarit["dalle"], "sol")
 	dalle(racine, "Plafond", points, [], h + float(gabarit["dalle"]), gabarit["dalle"], "plafond")
 	for i: int in points.size():
-		mur(racine, "Mur_%d" % i, points[i], points[(i + 1) % points.size()], 0.0, i in cotes.values())
+		mur(racine, "Mur_%d" % i, points[i], points[(i + 1) % points.size()], 0.0,
+			i in cotes.values() or i == int(definition.get("sortie", -1)))
 	reperes(racine, definition)
 
 
@@ -292,11 +303,149 @@ func texte(parent: Node3D, nom: String, contenu: String, pose: Transform3D, tail
 	label.font_size = 64
 	label.outline_size = 0
 	label.pixel_size = taille / 64.0
+	if couleur == VERT_ECRAN:
+		# Les écrans ont une police en carrés, haute de 11 points.
+		label.font = load("res://assets/polices/ecran.fnt")
+		label.font_size = 66
+		label.line_spacing = 20.0
+		label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	label.modulate = couleur
 	label.shaded = true
 	label.transform = pose
 	parent.add_child(label, true)
 	return label
+
+
+## Anneau vertical, face à +Z, sans collision.
+func anneau(parent: Node3D, nom: String, interieur: float, exterieur: float, mat: String) -> Node3D:
+	var forme: TorusMesh = TorusMesh.new()
+	forme.inner_radius = interieur
+	forme.outer_radius = exterieur
+	forme.rings = 32
+	forme.ring_segments = 12
+	var image: Node3D = _piece(parent, nom, forme, null, Vector3.ZERO, mat)
+	image.rotation.x = PI / 2.0
+	return image
+
+
+## Zone utilisable sans forme visible, à habiller avec d'autres pièces.
+func commande(parent: Node3D, nom: String, pose: Transform3D, forme: Shape3D) -> Interactif:
+	var corps: Interactif = Interactif.new()
+	corps.name = nom
+	corps.transform = pose
+	parent.add_child(corps)
+	_ajouter_collision(corps, forme)
+	return corps
+
+
+## Voyant à trois couleurs. À poser dans un Interactif, pour qu'il reste visible sans courant.
+func voyant(parent: Node3D, position: Vector3) -> void:
+	var v: Voyant = Voyant.new()
+	v.name = "Voyant"
+	var forme: BoxMesh = BoxMesh.new()
+	forme.size = Vector3(0.08, 0.08, 0.08)
+	v.mesh = forme
+	v.position = position
+	v.vert = matiere("voyant_vert")
+	v.orange = matiere("voyant_orange")
+	v.rouge = matiere("voyant_rouge")
+	v.material_override = v.orange
+	parent.add_child(v)
+
+
+func son(parent: Node3D, nom: String, position: Vector3, volume: float) -> void:
+	var lecteur: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	lecteur.name = nom
+	lecteur.position = position
+	lecteur.volume_db = volume
+	lecteur.max_distance = 14.0
+	parent.add_child(lecteur)
+
+
+## Conduite qui suit ces points, avec un coude à chacun. Sans collision. L'eau passe dans « tuyau »,
+## l'oxygène dans « inox ».
+func conduite(parent: Node3D, points: Array[Vector3], mat: String = "tuyau") -> void:
+	for i: int in points.size():
+		var coude: SphereMesh = SphereMesh.new()
+		coude.radius = 0.06
+		coude.height = 0.12
+		coude.radial_segments = 12
+		coude.rings = 6
+		_piece(parent, "Coude", coude, null, points[i], mat)
+		if i == 0:
+			continue
+		var bas: Vector3 = points[i - 1] if points[i - 1].y <= points[i].y else points[i]
+		var haut: Vector3 = points[i] if points[i - 1].y <= points[i].y else points[i - 1]
+		var troncon: Node3D = cylindre(parent, "Conduite", 0.05, bas.distance_to(haut), (bas + haut) / 2.0, mat, false)
+		troncon.quaternion = Quaternion(Vector3.UP, bas.direction_to(haut))
+
+
+## Radiateur à eau, plaqué contre le mur du repère « appui », centré à cette distance.
+func radiateur(appui: Node3D, x: float) -> void:
+	for k: int in 6:
+		boite(appui, "Ailette", Vector3(0.09, 0.6, 0.12), Vector3(x - 0.3 + k * 0.12, 0.48, 0.1), "machine", false)
+	for y: float in [0.24, 0.72]:
+		boite(appui, "Barre", Vector3(0.74, 0.05, 0.06), Vector3(x, y, 0.1), "tuyau", false)
+
+
+## Tuyau vertical plaqué contre un mur, avec un raccord qui peut fuir. « appui » : repère au sol
+## contre le mur, +Z vers la pièce. « flaque » : son centre, dans ce repère.
+func point_fuite(appui: Node3D, centre_flaque: Vector3 = Vector3(0, 0.006, 0.8), rayon_flaque: float = 0.75) -> void:
+	var p: PointFuite = PointFuite.new()
+	p.name = "Point_fuite"
+	appui.add_child(p)
+	cylindre(p, "Tuyau", 0.05, gabarit["hauteur"], Vector3(0, float(gabarit["hauteur"]) / 2.0, 0.08), "tuyau", false)
+	cylindre(p, "Raccord", 0.085, 0.18, Vector3(0, 1.2, 0.08), "bleu", false)
+	var forme: BoxShape3D = BoxShape3D.new()
+	forme.size = Vector3(0.45, 0.6, 0.3)
+	commande(p, "Commande", Transform3D(Basis.IDENTITY, Vector3(0, 1.2, 0.16)), forme)
+	var goutte: SphereMesh = SphereMesh.new()
+	goutte.radius = 0.018
+	goutte.height = 0.036
+	goutte.radial_segments = 6
+	goutte.rings = 3
+	goutte.material = matiere("eau")
+	var jet: CPUParticles3D = CPUParticles3D.new()
+	jet.name = "Jet"
+	jet.position = Vector3(0, 1.2, 0.16)
+	jet.mesh = goutte
+	jet.emitting = false
+	jet.amount = 120
+	jet.lifetime = 0.6
+	jet.direction = Vector3(0, 0.25, 1)
+	jet.spread = 14.0
+	jet.initial_velocity_min = 1.4
+	jet.initial_velocity_max = 2.4
+	p.add_child(jet)
+	var flaque: Node3D = Node3D.new()
+	flaque.name = "Flaque"
+	flaque.position = centre_flaque
+	flaque.visible = false
+	p.add_child(flaque)
+	cylindre(flaque, "Eau", rayon_flaque, 0.008, Vector3.ZERO, "eau", false)
+	son(p, "Son", Vector3(0, 1.2, 0.2), 0.0)
+
+
+## Verre de jus protéiné, posé à l'origine du nœud rendu.
+func verre(parent: Node3D, nom: String, position: Vector3) -> Node3D:
+	var p: Node3D = Node3D.new()
+	p.name = nom
+	p.position = position
+	parent.add_child(p, true)
+	cylindre(p, "Verre", 0.05, 0.16, Vector3(0, 0.08, 0), "vitre", false)
+	cylindre(p, "Jus", 0.043, 0.12, Vector3(0, 0.065, 0), "jus", false)
+	return p
+
+
+## Assiette de pâte, posée à l'origine du nœud rendu.
+func portion(parent: Node3D, nom: String, position: Vector3) -> Node3D:
+	var p: Node3D = Node3D.new()
+	p.name = nom
+	p.position = position
+	parent.add_child(p, true)
+	cylindre(p, "Assiette", 0.12, 0.02, Vector3(0, 0.01, 0), "inox", false)
+	cylindre(p, "Pate", 0.08, 0.05, Vector3(0, 0.045, 0), "pate", false)
+	return p
 
 
 ## Bouton mural. Sa face utile regarde +Z dans le repère donné.

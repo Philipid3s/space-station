@@ -2,12 +2,13 @@ extends CasTest
 ## Les règles vérifiées ici sont expliquées dans simulation.md.
 
 const REGLAGES: Dictionary = {
-	"temps": {"secondes_par_heure": 10.0},
+	"temps": {"minutes_par_journee": 4.0},
 	"reserves": {
 		"eau_propre": {"depart": 50.0, "capacite": 80.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0},
 		"argent": {"depart": 100.0}},
-	"respiration": {"oxygene_par_heure": 1.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
+	"respiration": {"taux_normal": 21.0, "taux_alerte": 19.5, "taux_minimum": 16.0, "kilos_par_point": 0.1,
+		"oxygene_par_heure": 1.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
 	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {
@@ -39,6 +40,21 @@ func test_la_station_demarre_avec_ses_reserves_et_du_courant() -> void:
 	verifier_egal(s.reserves["oxygene"], 2.0, "oxygène au départ")
 	verifier_egal(s.demande(), 8.0, "somme des modules")
 	verifier_egal(_allumes(s), "vgp", "tout est allumé")
+
+
+func test_l_eau_se_compte_en_jours_d_air() -> void:
+	var s: Simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), {})
+	verifier_egal(floori(s.heures_d_air_au_plus()), 85, "3 kg à 35 g par heure")
+	verifier_egal(floori(s.jours_d_air_dans_l_eau()), 211, "200 L donnent 178 kg d'oxygène")
+	s.prelever("eau_propre", 1000.0)
+	verifier_egal(s.jours_d_air_dans_l_eau(), 0.0, "sans eau, plus d'air à en tirer")
+
+
+func test_l_ecran_annonce_les_heures_d_air() -> void:
+	var s: Simulation = _neuve()
+	verifier_egal(s.heures_d_air(), 2.0, "2 kg à 1 kg par heure")
+	s.prelever("oxygene", 2.0)
+	verifier_egal(s.heures_d_air(), 0.0, "plus rien")
 
 
 func test_une_reserve_ne_deborde_pas_et_ne_passe_pas_sous_zero() -> void:
@@ -98,6 +114,37 @@ func test_a_priorite_egale_la_premiere_piece_posee_est_servie() -> void:
 	verifier_egal(_allumes(s), "vg-", "deux pièces de 5 kW pour 10 kW")
 
 
+func _a_etages() -> Simulation:
+	return Simulation.new(REGLAGES, PIECES, {"g": "haut", "p": "haut"})
+
+
+func test_le_tableau_coupe_toutes_les_pieces_de_son_etage() -> void:
+	var s: Simulation = _a_etages()
+	verifier_egal(s.pieces_de_l_etage("haut"), ["g", "p"] as Array[String], "pièces de l'étage")
+	s.couper_etage("bas")
+	verifier_egal(_allumes(s), "vgp", "un autre étage ne change rien")
+	s.couper_etage("haut")
+	verifier(s.etage_coupe("haut"), "étage coupé")
+	verifier_egal(_allumes(s), "v--", "la pièce sans étage reste allumée")
+	verifier_egal(s.demande(), 2.0, "l'étage ne demande plus rien")
+	_simuler(s, 5.0)
+	verifier(not s.secours_actif, "le groupe électrogène reste en veille")
+	s.couper_module("p")
+	s.retablir_etage("haut")
+	verifier_egal(_allumes(s), "vg-", "une pièce coupée seule le reste")
+
+
+func test_la_vanne_ferme_l_eau_de_son_etage() -> void:
+	var s: Simulation = _a_etages()
+	verifier(s.vanne_ouverte("haut") and s.eau_arrive("g"), "ouverte au départ")
+	s.fermer_vanne("haut")
+	verifier(not s.eau_arrive("g") and not s.eau_arrive("p"), "plus d'eau dans l'étage")
+	verifier(s.vanne_ouverte("bas") and s.eau_arrive("v"), "le reste garde son eau")
+	verifier_egal(_allumes(s), "vgp", "le courant n'est pas touché")
+	s.ouvrir_vanne("haut")
+	verifier(s.eau_arrive("g"), "l'eau revient")
+
+
 func test_le_groupe_electrogene_demarre_apres_un_noir_complet() -> void:
 	var s: Simulation = _neuve()
 	_simuler(s, 5.0)
@@ -121,22 +168,23 @@ func test_le_groupe_electrogene_s_arrete_quand_tout_est_revenu() -> void:
 	verifier(not s.secours_actif, "retour en veille")
 
 
-func test_le_joueur_vide_la_reserve_d_oxygene() -> void:
+## Un kilogramme par heure, dix secondes par heure et 0,1 kg par point : un point par seconde.
+func test_le_joueur_use_l_air_de_la_station() -> void:
 	var s: Simulation = _neuve()
-	_simuler(s, 10.0)
-	verifier(is_equal_approx(s.reserves["oxygene"], 1.0), "1 kg par heure")
-	verifier(s.air_respirable(), "encore de l'air")
-	_simuler(s, 10.5)
-	verifier_egal(s.reserves["oxygene"], 0.0, "réserve vide")
-	verifier(not s.air_respirable(), "air irrespirable")
+	_simuler(s, 4.0)
+	verifier(absf(s.taux_oxygene - 17.0) < 0.01, "quatre points en quatre secondes, ici %.2f" % s.taux_oxygene)
+	verifier(s.air_respirable(), "encore respirable")
+	verifier_egal(s.reserves["oxygene"], 2.0, "sans diffuseur, le réservoir ne sert à rien")
+	_simuler(s, 1.5)
+	verifier(not s.air_respirable(), "sous 16 %, irrespirable")
 
 
 func test_sans_air_le_souffle_baisse_puis_revient() -> void:
 	var s: Simulation = _neuve()
-	_simuler(s, 30.0)
+	_simuler(s, 15.0)
 	verifier(absf(s.souffle - 0.5) < 0.01, "à moitié après 10 s sur 20")
-	s.ajouter("oxygene", 5.0)
-	_simuler(s, 6.0)
+	s.rejeter_oxygene(5.0)
+	_simuler(s, 3.0)
 	verifier_egal(s.souffle, 1.0, "le joueur récupère")
 	_simuler(s, 80.0)
 	verifier_egal(s.souffle, 0.0, "il finit par perdre connaissance")
@@ -144,9 +192,9 @@ func test_sans_air_le_souffle_baisse_puis_revient() -> void:
 
 func test_un_grand_pas_de_temps_donne_le_meme_resultat() -> void:
 	var fin: Simulation = _neuve()
-	_simuler(fin, 30.0)
+	_simuler(fin, 15.0)
 	var gros: Simulation = _neuve()
-	gros.avancer(30.0)
+	gros.avancer(15.0)
 	verifier(absf(fin.souffle - gros.souffle) < 0.01, "même souffle (%s, %s)" % [fin.souffle, gros.souffle])
 
 
@@ -155,10 +203,20 @@ func test_les_vrais_reglages_font_tourner_la_station_livree() -> void:
 	verifier(s.demande() <= s.production, "le réacteur suffit à toute la station")
 	for id: String in PlanStation.types_livres():
 		verifier(s.est_alimente(id), "%s est alimenté au départ" % id)
-	for nom: String in ["glace", "eau_propre", "eau_usee", "oxygene", "algues", "pate", "argent"]:
+	for nom: String in ["glace", "eau_propre", "eau_usee", "oxygene", "hydrogene", "algues", "pate", "jus", "argent"]:
 		verifier(s.reserves.has(nom), "réserve de %s" % nom)
 	verifier(s.reserves["oxygene"] > 0.0 and s.reserves["eau_propre"] > 0.0, "de l'air et de l'eau au départ")
 	s.couper_reacteur()
 	_simuler(s, 15.0)
 	for id: String in PlanStation.types_livres():
 		verifier(not s.est_alimente(id), "%s s'éteint sans réacteur" % id)
+
+
+func test_la_duree_des_journees_se_regle() -> void:
+	var s: Simulation = Simulation.new(REGLAGES, {})
+	verifier(is_equal_approx(s.heures(4.0 * 60.0), 24.0), "une journée en 4 minutes")
+	s.minutes_par_journee = 30.0
+	verifier(is_equal_approx(s.heures(30.0 * 60.0), 24.0), "puis en 30 minutes")
+	var temps: Dictionary = Reglages.charger("res://data/simulation.json")["temps"]
+	verifier_egal(temps["minutes_par_journee"], 15.0, "15 minutes au départ")
+	verifier(temps["minimum"] <= 15.0 and temps["maximum"] >= 15.0, "dans les limites du menu")
