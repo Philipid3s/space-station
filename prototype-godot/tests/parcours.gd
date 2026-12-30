@@ -654,10 +654,10 @@ func _ouvrir_le_module(id: String, action: String) -> void:
 ## Achète un module au terminal, attend sa pose, puis va le visiter à pied.
 func _agrandir_la_station() -> void:
 	var s: Simulation = _station.simulation
-	s.ajouter("argent", 1000.0)
+	s.ajouter("argent", 3000.0)
 	_joueur.global_position = _station.get_node("bureau").to_global(Vector3(0, 0.05, -1.5))
 	await _aller([(_terminal().get_parent() as Node3D).global_transform * Vector3(0.8, 0, 1.3)])
-	for achat: Array in [["energie", "haut", "colonne", "haut_3"], ["reserve", "haut", "energie_1", "fond"], ["culture", "sommet", "colonne", "sommet_0"]]:
+	for achat: Array in [["energie", "haut", "colonne", "haut_3"], ["reserve", "haut", "energie_1", "fond"], ["traitement", "haut", "colonne", "haut_1"], ["culture", "sommet", "colonne", "sommet_0"]]:
 		await _s_asseoir()
 		await _valider_au_terminal(Terminal.Page.STATION, "plan")
 		var logique: Terminal = _terminal().logique
@@ -679,6 +679,7 @@ func _agrandir_la_station() -> void:
 			if _joueur.terminal != null:
 				await _toucher("ui_cancel")
 		await _attendre(0.6)
+	s.reserves["dechets"] = 2.0
 	_verifier(s.production > 70.0 and s.capacite("eau_propre") == 800.0, "le courant et les cuves ont augmenté")
 	var bac: BacVue = _station.get_node("culture_2").find_children("*", "BacVue", true, false)[0]
 	_verifier(bac.logique != null and s.est_alimente("culture_2"), "la nouvelle culture pousse")
@@ -688,7 +689,17 @@ func _agrandir_la_station() -> void:
 	await _aller_dans("energie_1", [Vector2(0, -2.0), Vector2(0, -5.8)])
 	await _aller_dans("reserve_1", [Vector2(0, -2.0), Vector2(0, -6.0), Vector2(0, 0.5)])
 	await _aller_dans("energie_1", [Vector2(0, -2.0), Vector2(0, 0.8)])
-	for id: String in ["energie_1", "reserve_1"]:
+	_joueur.global_position = _station.plan.poses["traitement_1"] * Vector3(0, 0.05, 1.0)
+	await _aller_dans("traitement_1", [Vector2(0, -2.0), Vector2(0, -6.0)])
+	_verifier(s.reserves["dechets"] < 2.0, "le traitement recycle les déchets")
+	var enrichissement: TraitementVue = _station.get_node("traitement_1").find_child("Enrichissement", true, false)
+	_verifier(enrichissement.get_node("Barres").get_children().any(func(b: Node) -> bool: return (b as Node3D).visible),
+		"on les voit dans la piscine")
+	_joueur.global_position = enrichissement.global_transform * Vector3(0, 0.05, 1.6)
+	await _attendre(0.2)
+	await _utiliser(enrichissement.get_node("Commande"))
+	_verifier(enrichissement.logique.etat() == Traitement.Etat.ARRETE, "la machine s'arrête à la main")
+	for id: String in ["energie_1", "reserve_1", "traitement_1"]:
 		_station.fuites.declencher(id, 0)
 		var niveau: String = _station.plan.niveaux[id]
 		_verifier(_station.fuites.coule(), "%s peut fuir" % id)

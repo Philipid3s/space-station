@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Sous cette part de la réserve, l'oxygène ou l'eau déclenche une alerte.
 const RESERVE_BASSE: float = 0.2
+## Sous cette part de place libre, la cuve de déchets du réacteur en déclenche une aussi.
+const DECHETS_BAS: float = 0.15
 
 var _regles: Dictionary
 ## Alerte connue -> secondes avant de la dire (ou de la redire).
@@ -23,6 +25,8 @@ static func alertes(simulation: Simulation) -> Array[String]:
 	var liste: Array[String] = []
 	if not simulation.reacteur_actif:
 		liste.append("reacteur")
+	elif simulation.ralenti:
+		liste.append("ralenti")
 	if simulation.secours_actif:
 		liste.append("secours")
 	if not simulation.air_respirable():
@@ -33,6 +37,11 @@ static func alertes(simulation: Simulation) -> Array[String]:
 		liste.append("oxygene")
 	if simulation.reserves["eau_propre"] < RESERVE_BASSE * simulation.capacite("eau_propre"):
 		liste.append("eau")
+	if simulation.reserves.has("uranium"):
+		if simulation.reserves["uranium"] < RESERVE_BASSE * simulation.capacite("uranium"):
+			liste.append("uranium")
+		if simulation.reserves["dechets"] > (1.0 - DECHETS_BAS) * simulation.capacite("dechets"):
+			liste.append("dechets")
 	return liste
 
 

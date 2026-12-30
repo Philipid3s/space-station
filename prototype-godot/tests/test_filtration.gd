@@ -8,7 +8,7 @@ const REGLAGES: Dictionary = {
 		"eau_usee": {"depart": 0.0, "capacite": 20.0},
 		"oxygene": {"depart": 2.0, "capacite": 5.0}},
 	"respiration": {"taux_normal": 21.0, "taux_alerte": 19.5, "taux_minimum": 16.0, "kilos_par_point": 0.1, "oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
-	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
+	"reacteur": {"niveaux": [{"production": 10.0}], "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"filtration": {"niveaux": [
 		{"rendement": 0.9, "puissance": 2.0, "prix": 0.0}, {"rendement": 1.0, "puissance": 3.0, "prix": 50.0}]},
@@ -94,7 +94,7 @@ func test_les_vrais_reglages_recompensent_une_meilleure_machine() -> void:
 	for type: String in PlanStation.types_livres().values():
 		total += reglages["modules"][type]["puissance"]
 	verifier(total + reglages["filtration"]["niveaux"][-1]["puissance"] + reglages["fondoir"]["puissance"]
-		<= reglages["reacteur"]["puissance"], "le réacteur suffit à la meilleure machine et au fondoir")
+		<= reglages["reacteur"]["niveaux"][0]["production"], "le réacteur suffit à la meilleure machine et au fondoir")
 
 
 ## Litres perdus par jour : cinq récoltes, six pâtes et six jus, deux fuites de deux heures par semaine.

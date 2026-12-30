@@ -3,7 +3,7 @@ extends EcranPoste
 ## Image du poste de commande du local technique : la page ouverte, et la barre des pages en bas.
 
 ## Valeurs écrites en rouge.
-const GRAVES: Array[String] = ["À L'ARRÊT", "COUPÉ", "ÉTEINT", "FERMÉE", "PAS DE COURANT", "PAS D'EAU", "RÉSERVOIR VIDE"]
+const GRAVES: Array[String] = ["À L'ARRÊT", "AU RALENTI", "COUPÉ", "ÉTEINT", "FERMÉE", "PAS DE COURANT", "PAS D'EAU", "RÉSERVOIR VIDE"]
 
 
 func _draw() -> void:

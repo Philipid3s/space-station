@@ -8,7 +8,7 @@ Une journée dans la station dure 15 minutes réelles au départ (`minutes_par_j
 
 ## Réserves
 
-Glace, eau propre, eau usée, oxygène, hydrogène, algues, pâte, jus protéiné et argent.
+Glace, eau propre, eau usée, oxygène, hydrogène, algues, pâte, jus protéiné, uranium, déchets, minerai et argent.
 
 - Une réserve ne passe jamais sous zéro et ne dépasse jamais sa capacité. L'argent n'a pas de limite.
 - Un retrait ou un ajout renvoie la quantité vraiment déplacée. Une machine sait ainsi si elle a eu tout ce qu'il lui fallait.
@@ -17,7 +17,7 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 ## Courant
 
-- Le réacteur produit une puissance fixe. Coupé, il ne s'arrête pas d'un coup : la production descend jusqu'à zéro en quelques secondes. Relancé, elle remonte, plus lentement.
+- Le réacteur produit 50 kW, puis 75 et 100 une fois amélioré au bureau, dans Modules, pour 250 puis 500 crédits. Coupé, il ne s'arrête pas d'un coup : la production descend jusqu'à zéro en quelques secondes. Relancé, elle remonte, plus lentement.
 - Chaque pièce posée demande une puissance fixe, selon son type.
 - Le courant est distribué par ordre de priorité, 1 en premier. À priorité égale, la première pièce posée passe devant.
 - Dès qu'une pièce ne peut pas être servie en entier, elle s'éteint, et toutes les suivantes aussi, même si le reste de courant suffirait à une petite. Une pièce secondaire ne tourne donc jamais à la place d'une pièce importante.
@@ -26,6 +26,18 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 - La colonne traverse tous les étages : aucun tableau ne la coupe. Son éclairage et les ascenseurs restent donc en marche, et le joueur voit le tableau pour le remettre.
 - Un étage coupé à son tableau reste dans le noir : le groupe électrogène ne démarre que si le réacteur s'arrête.
 - Une pièce branchée est reliée d'office au courant, à l'eau et à l'air : il n'y a pas de câble ni de tuyau à poser.
+
+## Uranium et déchets
+
+Règles dans `scripts/combustible.gd` et `scripts/traitement.gd`, vérifiées par `test_combustible.gd`, chiffres dans « reacteur » et « traitement ».
+
+- Le réacteur brûle de l'uranium, compté en barres de 5 000 kWh, selon le courant vraiment pris : une station économe le garde plus longtemps. La réserve de départ, 3,2 barres, tient environ deux semaines de la station. À l'arrêt, il ne brûle rien.
+- Chaque barre brûlée laisse une barre de déchets dans une cuve de quatre barres.
+- Sans uranium, ou cuve de déchets pleine, il tourne au ralenti : 35 kW, sans rien brûler. Les pièces vitales, le local technique et le bureau restent allumés. En coupant la culture, le joueur garde assez de courant pour servir des clients, et donc gagner de quoi repartir.
+- Au bureau, dans Commandes : une barre d'uranium coûte 100 crédits, faire évacuer une barre de déchets 30 crédits. Les délais sont ceux des autres commandes.
+- Le module de traitement, 300 crédits, fait les deux à la fois. Il retraite les déchets, dont 60 % redeviennent de l'uranium et le reste part en cendres. Il enrichit aussi le minerai que rapportent les drones : 60 kg donnent 0,8 barre. Il demande 1 kW, et 5 de plus en marche. Avec un voyage de minerai de temps en temps, le joueur n'achète plus rien.
+- Une jauge sur le réacteur montre l'uranium et les jours qu'il tient. Le poste de commande du local technique donne aussi la cuve de déchets.
+- Sous 20 % d'uranium, ou au-dessus de 85 % de déchets, la voix prévient une fois et les écrans d'alertes le montrent.
 
 ## Groupe électrogène
 
@@ -48,7 +60,8 @@ Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.
 - Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Modules, en ouvrant le hangar, pour 80 puis 120 crédits.
 - Le joueur envoie un drone depuis l'écran du hangar (`scripts/pupitre_drone.gd`). Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace.
 - Chaque drone a deux modes. Manuel, il fait un voyage puis attend. Autonome, il repart tout seul dès qu'il est chargé à 100 % et que sa soute est vide.
-- Un drone autonome attend au hangar si la cuve d'eau ne peut pas recevoir un voyage de plus, en comptant la glace en réserve, dans les soutes et en route. À la main, le joueur peut toujours l'envoyer.
+- Pour chaque drone, le joueur choisit ce qu'il rapporte (« chargements ») : de la glace, ou 60 kg de minerai d'uranium si la station a un module de traitement. Le choix vaut à partir du prochain départ.
+- Un drone autonome attend au hangar si la réserve ne peut pas recevoir un voyage de plus. Pour la glace, c'est la cuve d'eau qui compte, en comptant la glace en réserve, dans les soutes et en route. À la main, le joueur peut toujours l'envoyer.
 - Il passe par un sas à deux portes : il descend du rack, entre dans le sas, la porte intérieure se ferme, l'air est retiré, puis la porte extérieure s'ouvre. Le retour se fait dans l'autre sens. La porte intérieure ne s'ouvre jamais sur le vide. Un départ dure environ 17 secondes réelles (« sas »).
 - Un seul drone passe à la fois, les autres attendent leur tour. Sans courant au hangar, le sas se bloque où il est, et un drone qui rentre attend dehors.
 - Sa batterie baisse pendant le vol, et il rentre avec 10 % (`charge_au_retour`).
@@ -103,7 +116,7 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
   - Commandes : les ressources.
   - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
   - Station : pour agrandir la station, voir « Agrandir la station ».
-  - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, et les quatre directions mènent à la pièce voisine à l'écran. Valider zoome sur la pièce choisie : ses meubles apparaissent, avec son état, son courant, ce qu'elle apporte, et ce qu'on peut y faire. On y coupe ou rétablit son courant, et on y améliore ses machines : le recycleur au local technique, les drones au hangar. L'appareil à améliorer se dessine alors à la place du module (« schema » de l'article), avec dessous ce qui change : « 50 > 65 % ». Échap revient au plan, puis en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
+  - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, et les quatre directions mènent à la pièce voisine à l'écran. Valider zoome sur la pièce choisie : ses meubles apparaissent, avec son état, son courant, ce qu'elle apporte, et ce qu'on peut y faire. On y coupe ou rétablit son courant, et on y améliore ses machines : le réacteur et le recycleur au local technique, les drones au hangar. L'appareil à améliorer se dessine alors à la place du module (« schema » de l'article), avec dessous ce qui change : « 50 > 65 % ». Échap revient au plan, puis en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Aux niveaux 0 et 1, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
@@ -117,10 +130,11 @@ Règles dans `scripts/chantier.gd`, vérifiées par `test_chantier.gd`, chiffres
 - La page Station montre un étage à la fois, vu de dessus : haut et bas changent d'étage, gauche et droite vont d'un emplacement libre à l'autre. Valider ouvre la liste des modules à vendre, avec leur prix, ce qu'ils apportent et le courant qu'ils demandent.
 - Un emplacement est un raccord libre, sur la colonne ou au fond d'un autre module, où au moins un module à vendre tient. Un module trop grand pour la place s'affiche en rouge et ne s'achète pas.
 - Le joueur paie tout de suite. Le module arrive 12 heures de la station plus tard et se branche tout seul, pendant que la partie continue : son raccord s'ouvre, et l'eau, l'air et le courant y arrivent. Un seul chantier à la fois, à part des livraisons et des améliorations.
-- Trois modules, repris de l'idée « Modules spécialisés » :
+- Les modules à vendre :
   - Énergie, 120 crédits : 25 kW de plus que le réacteur, pour 1 kW demandé. Il s'arrête avec le réacteur, ou si on coupe son courant.
   - Réserve d'eau, 90 crédits : 400 L d'eau propre et 200 L d'eau usée en plus, livrée vide.
   - Culture, 150 crédits : six cuves d'algues de plus. Elle demande 12 kW : sans module d'énergie, les pièces les moins importantes s'éteignent.
+  - Traitement, 300 crédits : recycle les déchets du réacteur et enrichit le minerai (« Uranium et déchets »).
 - Un module acheté prend le numéro suivant, peut fuir comme les autres, et sa caméra s'ajoute à la régie.
 - Pour essayer sans attendre : lancer le jeu avec `-- chantier`, qui donne 2 000 crédits et pose chaque module en 30 secondes.
 
@@ -139,8 +153,8 @@ Règles dans `scripts/regie_cameras.gd`, vérifiées par `test_regie_cameras.gd`
 Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
 
 - Le joueur commande au terminal de son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
-- Un article pour l'instant : 100 litres d'eau propre pour 40 crédits. D'autres s'ajoutent dans « articles ».
-- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant de la machine de recyclage ou un drone de plus, livrés 12 heures plus tard.
+- Trois articles : 100 litres d'eau propre pour 40 crédits, une barre d'uranium pour 100, et l'évacuation d'une barre de déchets pour 30 (« Uranium et déchets »). D'autres s'ajoutent dans « articles ».
+- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant du réacteur ou de la machine de recyclage, ou un drone de plus, livrés 12 heures plus tard.
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
 

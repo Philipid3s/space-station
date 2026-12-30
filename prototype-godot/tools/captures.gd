@@ -1,6 +1,7 @@
 extends SceneTree
 ## Photographie la station sous plusieurs angles, pour contrôler le rendu.
-## Usage : godot --path . --script res://tools/captures.gd -- <dossier>
+## Usage : godot --path . --script res://tools/captures.gd -- <dossier> [modules]
+## « modules » : seulement les modules à vendre, posés pour la photo.
 
 ## Nom -> [pièce, position de l'œil, point regardé], dans le repère de la pièce.
 const VUES: Dictionary[String, Array] = {
@@ -33,12 +34,24 @@ const VUES: Dictionary[String, Array] = {
 }
 
 
+## Module à vendre -> [position de l'œil, point regardé] de chaque photo.
+const A_VENDRE: Dictionary[String, Array] = {
+	"energie": [[Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 1.2, -5)]],
+	"reserve": [[Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 1.2, -5)]],
+	"traitement": [[Vector3(1.0, 1.62, -0.6), Vector3(-1.4, 1.1, -5)], [Vector3(-1.0, 1.62, -1.2), Vector3(2.4, 1.2, -4.6)]],
+}
+
+
 func _initialize() -> void:
 	var dossier: String = OS.get_cmdline_user_args()[0]
 	var station: Station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
 	root.add_child(station)
 	await process_frame
 	station.fuites.attente = INF
+	if "modules" in OS.get_cmdline_user_args():
+		await _photographier_les_modules(station, dossier)
+		quit()
+		return
 	# Vue du joueur devant le bouton de coupure, pour contrôler l'indicateur.
 	var joueur: Joueur = station.get_node("Joueur")
 	joueur.global_position = Vector3(0.85, 9.0, -2.6)
@@ -104,3 +117,32 @@ func _planche(dossier: String, noms: Array, fichier: String = "planche.png") -> 
 		vue.resize(taille.x, taille.y)
 		planche.blit_rect(vue, Rect2i(Vector2i.ZERO, taille), Vector2i(i % 2 * taille.x, floori(i / 2.0) * taille.y))
 	planche.save_png(dossier.path_join(fichier))
+
+
+func _photographier_les_modules(station: Station, dossier: String) -> void:
+	var s: Simulation = station.simulation
+	(station.get_node("Joueur/Interface") as CanvasLayer).visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for i: int in 2:
+		s.ameliorer("reacteur")
+	s.production = 100.0
+	s.reserves["dechets"] = 2.0
+	(station.get_node("Joueur") as Joueur).corps.visible = false
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = 75.0
+	station.add_child(camera)
+	for type: String in A_VENDRE:
+		var id: String = ""
+		for niveau: String in ["bas", "sommet", "haut"]:
+			for place: Dictionary in station.chantier.emplacements(niveau):
+				s.reserves["argent"] = 5000.0
+				if id == "" and station.chantier.acheter(type, place):
+					id = station.chantier.piece["id"]
+					station.chantier.attente = 0.0
+		await create_timer(1.0).timeout
+		(station.get_node("Joueur") as Joueur).global_position = station.plan.poses[id] * Vector3(0, 0.05, -1.0)
+		for i: int in A_VENDRE[type].size():
+			camera.global_position = station.plan.poses[id] * (A_VENDRE[type][i][0] as Vector3)
+			camera.look_at(station.plan.poses[id] * (A_VENDRE[type][i][1] as Vector3))
+			camera.make_current()
+			await _photographier(dossier.path_join("%s-%d.png" % [type, i + 1]), 40)

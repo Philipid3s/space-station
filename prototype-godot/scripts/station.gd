@@ -4,6 +4,7 @@ extends Node3D
 
 var plan: PlanStation
 var simulation: Simulation
+var combustible: Combustible
 var fuites: Fuites
 var commandes: Commandes
 ## Machines à améliorer : mêmes règles que les commandes, mais à part.
@@ -51,6 +52,7 @@ func _ready() -> void:
 	for id: String in plan.pieces:
 		_batir(id)
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), plan.types, plan.niveaux)
+	combustible = Combustible.new(Reglages.charger("res://data/simulation.json")["reacteur"], simulation)
 	($Menu as Menu).relier(simulation)
 	_relier_fuites()
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
@@ -109,7 +111,7 @@ func _relier_piece(id: String) -> void:
 			_relier_poste(noeud as PosteVue, id)
 		elif noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
 				or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
-				or noeud is ReservoirGaz or noeud is EcranAir:
+				or noeud is ReservoirGaz or noeud is EcranAir or noeud is TraitementVue:
 			noeud.call("relier", simulation, id, _joueur.mains)
 			if noeud is BacVue:
 				bacs.append(noeud)
@@ -219,8 +221,8 @@ func _relier_hangar() -> void:
 		hangar = Hangar.new(Reglages.charger("res://data/simulation.json")["drone"], simulation,
 			get_path_to(vue).get_name(0))
 		(vue as HangarVue).relier(hangar)
-	hangar.rentre.connect(func(numero: int, glace: float) -> void:
-		journal.ajouter("Drone %d rentré : %d kg de glace" % [numero, int(glace)]))
+	hangar.rentre.connect(func(numero: int, quantite: float, chargement: String) -> void:
+		journal.ajouter("Drone %d rentré : %s, %d kg" % [numero, hangar.chargement(chargement)["nom"].to_lower(), int(quantite)]))
 	hangar.pret.connect(func(numero: int) -> void: journal.ajouter("Drone %d rechargé, prêt à repartir" % numero))
 
 
@@ -309,6 +311,7 @@ func _sonner(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
+	combustible.avancer(delta)
 	fuites.avancer(delta)
 	commandes.avancer(delta)
 	ameliorations.avancer(delta)

@@ -52,6 +52,7 @@ func _initialize() -> void:
 	_enregistrer(_hangar(), "res://scenes/modules/hangar.tscn")
 	_enregistrer(_energie(), "res://scenes/modules/energie.tscn")
 	_enregistrer(_reserve(), "res://scenes/modules/reserve.tscn")
+	_enregistrer(_traitement(), "res://scenes/modules/traitement.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
 	_enregistrer(_station(), "res://scenes/station.tscn")
 	quit(1 if _echecs > 0 else 0)
@@ -796,6 +797,8 @@ func _technique() -> Node3D:
 	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-2.85, 1.2, -5.9), "machine")
 	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-2.85, 1.4, -5.9), "neon_chaud", false)
 	_enseigne(r, "RÉACTEUR", _pose(-2.2, 2.6, -4.7, 35), "jaune")
+	# Sur le réacteur, face à l'allée : l'uranium qui lui reste.
+	_boitier(r, "Reserve_uranium", "uranium", _pose(-2.17, 1.35, -4.93, 35), "jaune")
 	# Le courant part du réacteur vers la colonne, par un chemin de câbles au plafond.
 	a.boite(r, "Cable", Vector3(0.1, 0.45, 0.1), Vector3(-2.85, 2.62, -5.9), "sombre", false)
 	a.boite(r, "Cable", Vector3(0.95, 0.08, 0.1), Vector3(-2.33, 2.89, -5.9), "sombre", false)
@@ -955,19 +958,28 @@ func _reservoir(appui: Node3D, nom: String, gaz: String, enseigne: String, mat: 
 		a.cylindre(appui, "Cerclage", 0.435, 0.07, Vector3(0, y, 0.47), bandes, false)
 	a.cylindre(appui, "Socle", 0.34, 0.16, Vector3(0, 0.08, 0.47), "sombre", false)
 	_enseigne(appui, enseigne, _pose(0, 2.38, 0.9), bandes if gaz == "hydrogene" else mat)
+	_boitier(appui, nom, gaz, _pose(0, 1.08, 0.94), "faience")
+
+
+## Jauge dans un boîtier, qui s'enfonce dans la cuve qu'il surveille : elle est ronde.
+func _boitier(parent: Node3D, nom: String, reserve: String, pose: Transform3D, mat: String) -> void:
+	_atelier.boite(_jauge(parent, nom, reserve, pose, mat), "Boitier", Vector3(0.58, 0.98, 0.24), Vector3(0, 0, -0.12), "machine", false)
+
+
+## Écran qui montre le niveau d'une réserve, voir ReservoirGaz.
+func _jauge(parent: Node3D, nom: String, reserve: String, pose: Transform3D, mat: String) -> Node3D:
 	var jauge: ReservoirGaz = ReservoirGaz.new()
 	jauge.name = nom
-	jauge.gaz = gaz
-	jauge.position = Vector3(0, 1.08, 0.94)
-	appui.add_child(jauge)
-	# Le boîtier s'enfonce dans la cuve, qui est ronde.
-	a.boite(jauge, "Boitier", Vector3(0.58, 0.98, 0.24), Vector3(0, 0, -0.12), "machine", false)
-	_cadre(jauge, Vector2(0.6, 1.0), "faience")
+	jauge.gaz = reserve
+	jauge.transform = pose
+	parent.add_child(jauge)
+	_cadre(jauge, Vector2(0.6, 1.0), mat)
 	var niveau: ImageReservoir = ImageReservoir.new()
 	niveau.name = "Ecran"
 	niveau.size = Vector2(400, 720)
 	_vue(jauge, Vector2i(400, 720), niveau).disable_3d = true
 	_verre(jauge, Vector2(0.5, 0.9), {"lueur": VERT, "balayage": 240.0})
+	return jauge
 
 
 ## Écran, voyant, sons et zone d'interaction d'une machine murale, voir AppareilVue. « y » et « z » :
@@ -1461,6 +1473,58 @@ func _reserve() -> Node3D:
 	_moniteur(_appui(r, "reserve", "Suivi", 1, 0.0), Moniteur.EAU, "jaune")
 	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 0.9, 6.0, "neon_blanc", true)
 	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 0.8, 5.5, "neon_blanc")
+	a.secours(r, Vector3(0, 3.0, -3.7))
+	_camera_securite(r)
+	return r
+
+
+## Traitement de l'uranium, à acheter : la piscine des déchets à gauche, les centrifugeuses à droite.
+func _traitement() -> Node3D:
+	var r: Node3D = _module("traitement")
+	var a: Atelier = _atelier
+	var bassin: Node3D = _appui(r, "traitement", "Piscine", 0, 0.2)
+	a.boite(bassin, "Bassin", Vector3(3.2, 0.9, 1.5), Vector3(0, 0.45, 0.8), "faience")
+	a.boite(bassin, "Eau", Vector3(3.0, 0.5, 1.3), Vector3(0, 0.95, 0.8), "eau", false)
+	for bord: Array in [[Vector3(3.2, 0.36, 0.08), Vector3(0, 1.08, 1.51)], [Vector3(3.2, 0.36, 0.08), Vector3(0, 1.08, 0.09)],
+			[Vector3(0.08, 0.36, 1.34), Vector3(-1.56, 1.08, 0.8)], [Vector3(0.08, 0.36, 1.34), Vector3(1.56, 1.08, 0.8)]]:
+		a.boite(bassin, "Vitre_bassin", bord[0], bord[1], "vitre")
+	a.boite(bassin, "Bande", Vector3(3.22, 0.1, 0.02), Vector3(0, 0.8, 1.555), "jaune", false)
+	_enseigne(bassin, "PISCINE DES DÉCHETS", _pose(0, 2.2, 0.06), "jaune", "DANGER : RADIOACTIF")
+	# Les barres usées luisent en bleu dans l'eau.
+	var lueur: OmniLight3D = OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.position = Vector3(0, 1.5, 0.8)
+	lueur.light_color = Color(0.25, 0.55, 1.0)
+	lueur.light_energy = 0.7
+	lueur.omni_range = 3.0
+	bassin.add_child(lueur)
+
+	var droite: Node3D = _appui(r, "traitement", "Centrifugeuses", 4, -0.2)
+	for k: int in 3:
+		var x: float = -1.45 + k * 0.8
+		a.cylindre(droite, "Centrifugeuse", 0.33, 1.9, Vector3(x, 0.95, 0.5), "inox")
+		a.cylindre(droite, "Cerclage", 0.35, 0.1, Vector3(x, 1.5, 0.5), "jaune", false)
+	a.boite(droite, "Bloc", Vector3(1.3, 1.5, 0.7), Vector3(1.1, 0.75, 0.35), "machine")
+	a.conduite(droite, [Vector3(-1.45, 2.05, 0.5), Vector3(0.95, 2.05, 0.5), Vector3(0.95, 1.4, 0.5)], "inox")
+	var traitement: TraitementVue = TraitementVue.new()
+	traitement.name = "Enrichissement"
+	traitement.position = Vector3(1.1, 0, 0)
+	droite.add_child(traitement)
+	_tableau_de_bord(traitement, Vector3(1.3, 1.5, 0.74), 1.1, 0.71, Vector3(0.52, 1.1, 0.0))
+	_enseigne(droite, "ENRICHISSEMENT", _pose(-0.65, 2.45, 0.06), "jaune")
+	var barres: Node3D = _racine("Barres")
+	traitement.add_child(barres)
+	# Dans le repère de la piscine, ramenées dans celui de la machine.
+	barres.transform = (droite.transform * traitement.transform).affine_inverse() * bassin.transform
+	for k: int in 10:
+		a.boite(barres, "Barre", Vector3(0.09, 0.34, 0.8), Vector3(-1.26 + k * 0.28, 0.98, 0.8), "cherenkov", false)
+	_jauge(_appui(r, "traitement", "Suivi_uranium", 1, 0.0), "Reserve_uranium", "uranium", _pose(0, 1.5, 0), "jaune")
+	_jauge(_appui(r, "traitement", "Suivi_dechets", 3, 0.0), "Cuve_dechets", "dechets", _pose(0, 1.5, 0), "rouge")
+	# La piscine prend son eau au tuyau du mur.
+	_conduite_murale(r, "traitement", [[0, -3.1], [0, 2.2]])
+	_arrivee(r, "traitement", "Arrivee_piscine", 0, 2.2, [Vector3(-0.4, 0.5, 0.4)])
+	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 1.1, 6.5, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 1.0, 6.0, "neon_blanc")
 	a.secours(r, Vector3(0, 3.0, -3.7))
 	_camera_securite(r)
 	return r
