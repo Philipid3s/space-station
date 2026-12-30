@@ -212,6 +212,7 @@ func _aller(c: Client, point: Vector2, delta: float) -> bool:
 	if c.route.is_empty():
 		c.geste = Client.Geste.DEBOUT
 		return c.position.distance_to(point) < 0.6
+	c.elan = maxf(0.0, c.elan - delta)
 	var vers: Vector2 = (c.route[0] - c.position).normalized()
 	var envie: Vector2 = vers
 	var distance: float = _regles["distance"]
@@ -232,7 +233,7 @@ func _aller(c: Client, point: Vector2, delta: float) -> bool:
 		if vers.dot(-ecart / loin) > 0.2:
 			# Quelqu'un devant : on se croise par la droite, et on ralentit.
 			envie += vers.rotated(PI / 2.0) * force * 1.6
-			if loin < distance:
+			if loin < distance and c.elan == 0.0:
 				frein = minf(frein, maxf(0.0, (loin - distance * 0.6) / (distance * 0.4)))
 		if loin < distance:
 			envie += ecart / loin * force
@@ -245,6 +246,7 @@ func _aller(c: Client, point: Vector2, delta: float) -> bool:
 		c.bloque += delta
 		if c.bloque > 1.2:
 			c.bloque = 0.0
+			c.elan = 1.0
 			var detour: Array[Vector2] = plan.chemin(c.position, point, _voisins(c))
 			if not detour.is_empty():
 				c.route = detour
@@ -478,9 +480,20 @@ func _prendre_ascenseur(c: Client, vers: int, delta: float) -> bool:
 	if _aller(c, trajet.chemins[c.niveau].proche(devant), delta):
 		_regarder(c, trajet.palier, delta)
 		# Il n'appelle qu'une cabine vide : ceux du voyage d'avant ont le temps d'en sortir.
-		if not clients.any(func(autre: Client) -> bool: return autre.dans_cabine):
+		if not clients.any(func(autre: Client) -> bool: return autre.dans_cabine) and not _on_y_monte(c.niveau):
 			_ascenseur.appeler(c.niveau)
 	return false
+
+
+## Vrai si, à l'autre niveau, des gens s'apprêtent à entrer dans la cabine : elle les prend d'abord. Sans cela,
+## chaque niveau la rappellerait dès que ses portes se ferment, et elle ne partirait jamais.
+func _on_y_monte(niveau: int) -> bool:
+	var ici: int = _ascenseur.niveau
+	if ici == niveau or _ascenseur.etat == Ascenseur.Etat.TRAJET:
+		return false
+	var voulu: Client.Etat = Client.Etat.MONTE if ici == Trajet.ARRIMAGE else Client.Etat.DESCEND
+	return clients.any(func(autre: Client) -> bool:
+		return autre.niveau == ici and autre.etat == voulu and not autre.dans_cabine and autre.position.distance_to(trajet.palier) < 3.0)
 
 
 ## Vrai si personne ne le précède de trop près vers la sortie de la cabine.

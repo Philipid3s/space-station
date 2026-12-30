@@ -46,6 +46,8 @@ var vitesse: float = 1.3
 var route: Array[Vector2] = []
 var but: Vector2 = Vector2.INF
 var bloque: float = 0.0
+## Secondes pendant lesquelles il se faufile, après être resté nez à nez avec quelqu'un.
+var elan: float = 0.0
 
 
 func _init(personne: Visiteur) -> void:

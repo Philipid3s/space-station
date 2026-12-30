@@ -284,6 +284,57 @@ func test_le_plat_d_un_client_n_est_pas_au_joueur() -> void:
 	verifier(not _c.machine.pour_client and _c.clients[0].etat == Client.Etat.DESCEND, "rappelé à bord, il laisse son plat")
 
 
+## Deux personnes arrêtées l'une contre l'autre, chacune sur le chemin de l'autre.
+func test_nez_a_nez_ils_se_faufilent() -> void:
+	_debarquer(2)
+	_jusqua(func() -> bool: return _c.clients.all(func(c: Client) -> bool: return c.etat != Client.Etat.DEHORS), 40.0)
+	var a: Client = _c.clients[0]
+	var b: Client = _c.clients[1]
+	var milieu: Vector2 = _c.trajet.guichet + (_c.trajet.sas - _c.trajet.guichet) * 0.5
+	a.position = milieu - Vector2(0.2, 0)
+	b.position = milieu + Vector2(0.2, 0)
+	var arrives: Array[bool] = [false, false]
+	var t: float = 0.0
+	while t < 12.0 and arrives != [true, true]:
+		arrives[0] = arrives[0] or _c._aller(a, milieu + Vector2(1.0, 0), PAS)
+		arrives[1] = arrives[1] or _c._aller(b, milieu - Vector2(1.0, 0), PAS)
+		_c._ecarter(PAS)
+		t += PAS
+	verifier(arrives == [true, true], "ils se croisent en %.1f s, ici %s et %s" % [t, a.position, b.position])
+
+
+func test_l_un_descend_les_autres_montent_cabine_en_bas() -> void:
+	_croiser(0)
+
+
+func test_l_un_descend_les_autres_montent_cabine_en_haut() -> void:
+	_croiser(1)
+
+
+## Un client attend en haut pour descendre, deux en bas pour monter : aucun niveau ne doit retenir la cabine.
+func _croiser(cabine: int) -> void:
+	_debarquer(3)
+	_jusqua(func() -> bool: return _c.clients.all(func(c: Client) -> bool: return c.etat != Client.Etat.DEHORS), 40.0)
+	var gens: Array[Client] = _c.clients.duplicate()
+	for c: Client in gens:
+		var descend: bool = c == gens[0]
+		_arrimage.laisser_entrer()
+		c.siege = -1
+		c.niveau = 1 if descend else 0
+		c.hauteur = _c.trajet.hauteurs[c.niveau]
+		c.geste = Client.Geste.DEBOUT
+		# Celui du haut est déjà devant les portes, les autres arrivent.
+		c.position = _c.trajet.palier - _c.trajet.entree * (0.5 if descend else 3.5) + Vector2(0.9 if descend else 0.0, 0)
+		c.passer_a(Client.Etat.DESCEND if descend else Client.Etat.MONTE)
+	_ascenseur.niveau = cabine
+	_ascenseur.destination = cabine
+	_ascenseur.hauteur = _c.trajet.hauteurs[cabine]
+	_jusqua(func() -> bool: return gens[0].etat > Client.Etat.DESCEND and gens[1].etat > Client.Etat.MONTE \
+		and gens[2].etat > Client.Etat.MONTE, 60.0)
+	verifier(gens[0].etat > Client.Etat.DESCEND, "celui du haut finit par descendre")
+	verifier(gens[1].etat > Client.Etat.MONTE and gens[2].etat > Client.Etat.MONTE, "ceux du bas finissent par monter")
+
+
 func test_ascenseur_coupe_le_vaisseau_attend_ses_gens() -> void:
 	_debarquer(1)
 	_jusqua(func() -> bool: return _arrimage.visiteurs[0].present, 40.0)
