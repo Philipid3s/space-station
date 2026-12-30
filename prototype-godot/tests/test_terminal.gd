@@ -122,7 +122,8 @@ func test_on_agrandit_la_station() -> void:
 		_terminal.changer(1)
 	verifier(_terminal.place_choisie() in range(_terminal.places().size()), "et on en fait le tour")
 	verifier(_terminal.valider() and _terminal.profondeur == 2, "les modules à vendre")
-	verifier_egal(_actions(Terminal.Page.STATION), ["batir:energie", "batir:reserve", "batir:culture", "batir:traitement"], "tous")
+	verifier_egal(_actions(Terminal.Page.STATION), ["batir:energie", "batir:reserve", "batir:culture", "batir:traitement",
+		"batir:raffinerie", "batir:soute", "batir:quai"], "tous")
 	_choisir(Terminal.Page.STATION, "batir:culture")
 	verifier(not _terminal.valider() and _terminal.message.contains("crédits"), "trop chère, et l'écran le dit")
 	_choisir(Terminal.Page.STATION, "batir:energie")
@@ -153,7 +154,8 @@ func _actions(page: Terminal.Page) -> Array:
 
 
 func test_chaque_page_a_son_role() -> void:
-	verifier_egal(_actions(Terminal.Page.COMMANDES), ["commander:eau", "commander:uranium", "commander:dechets"], "les ressources")
+	verifier_egal(_actions(Terminal.Page.COMMANDES), ["commander:eau", "commander:uranium", "commander:dechets", "commander:carburant"],
+		"les ressources")
 	verifier_egal(Terminal.TITRES, ["MESSAGES", "ARRIMAGE", "COMMANDES", "ADMINISTRATION", "STATION", "MODULES"] as Array[String], "l'ordre du menu")
 	verifier_egal(_actions(Terminal.Page.ADMINISTRATION), ["regler:taxe", "regler:pate", "regler:jus"], "la taxe et les prix")
 	verifier_egal(_actions(Terminal.Page.ARRIMAGE), [], "sans vaisseau, rien à décider")

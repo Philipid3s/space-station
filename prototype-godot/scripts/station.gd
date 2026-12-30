@@ -14,6 +14,8 @@ var hangar: Hangar
 var chantier: Chantier
 var journal: Journal = Journal.new()
 var arrimage: Arrimage
+## Le quai des cargos, ou rien tant qu'il n'est pas acheté.
+var quai: QuaiCargo = null
 ## Ce que passent tous les écrans de Canal K-M.
 var chaine: Chaine
 ## Les clients qu'on voit marcher. Prête après la première étape de physique.
@@ -107,17 +109,52 @@ func _relier_piece(id: String) -> void:
 			(noeud as TableauElectrique).relier(simulation, _noms)
 		elif noeud is VanneEau:
 			(noeud as VanneEau).relier(simulation, fuites, plan)
+		elif noeud is PompeVue:
+			_relier_pompe(noeud as PompeVue, id)
 		elif noeud is PosteVue:
 			_relier_poste(noeud as PosteVue, id)
 		elif noeud is BacVue or noeud is MachineVue or noeud is PassePlat or noeud is FiltrationVue \
 				or noeud is FondoirVue or noeud is ElectrolyseurVue or noeud is DiffuseurVue \
-				or noeud is ReservoirGaz or noeud is EcranAir or noeud is TraitementVue:
+				or noeud is ReservoirGaz or noeud is EcranAir or noeud is TraitementVue or noeud is RaffinerieVue:
 			noeud.call("relier", simulation, id, _joueur.mains)
 			if noeud is BacVue:
 				bacs.append(noeud)
 	_relier_poste_technique(id)
 	for ecran: EcranMoniteur in cultures:
 		ecran.suivre(bacs)
+
+
+## Une pompe dans chaque baie : celle des vaisseaux de passage, ou celle des cargos automatiques.
+func _relier_pompe(vue: PompeVue, id: String) -> void:
+	if plan.types[id] == "quai":
+		_ouvrir_le_quai(id)
+		vue.relier(quai.pompe, simulation, _joueur.mains)
+	else:
+		vue.relier(arrimage.ravitaillement, simulation, _joueur.mains)
+	vue.logique.decroche.connect(func(livre: float, recette: float) -> void:
+		var client: String = quai.cargo if plan.types[id] == "quai" else arrimage.vaisseau
+		var texte: String = "%s : %d kg de carburant, %d crédits" % [client, roundi(livre), roundi(recette)]
+		journal.ajouter(texte)
+		_voix.montrer(texte + "."))
+
+
+func _ouvrir_le_quai(id: String) -> void:
+	var regles: Dictionary = Reglages.charger("res://data/simulation.json")
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.randomize()
+	quai = QuaiCargo.new(regles["quai_cargo"], simulation, id, regles["ravitaillement"], hasard)
+	var texte: Label3D = get_node(id).find_child("Texte_cargo", true, false)
+	var vide: String = texte.text
+	quai.arrive.connect(func() -> void:
+		texte.text = "%s\nÀ QUAI" % quai.cargo.to_upper()
+		journal.ajouter("Cargo %s à quai, veut %d kg de carburant" % [quai.cargo, int(quai.pompe.voulu)])
+		_voix.annoncer("cargo", "Cargo %s à quai : il attend %d kg de carburant, niveau %d." % [
+			quai.cargo, int(quai.pompe.voulu), plan.numero_niveau(id)]))
+	quai.parti.connect(func(livre: float) -> void:
+		texte.text = vide
+		_voix.annuler("cargo")
+		if livre <= 0.0:
+			journal.ajouter("Cargo %s reparti sans carburant" % quai.cargo))
 
 
 ## Les modules achetés au terminal se posent pendant que la partie continue.
@@ -230,6 +267,15 @@ func _relier_arrimage() -> void:
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
 	arrimage = Arrimage.new(Reglages.charger("res://data/simulation.json")["arrimage"], simulation, hasard)
+	for vue: Node in find_children("*", "PompeVue", true, false):
+		arrimage.ravitaillement = Ravitaillement.new(Reglages.charger("res://data/simulation.json")["ravitaillement"], simulation,
+			get_path_to(vue).get_name(0), hasard)
+	arrimage.amarre.connect(func() -> void:
+		var pompe: Ravitaillement = arrimage.ravitaillement
+		if pompe.voulu > 0.0:
+			journal.ajouter("%s veut %d kg de carburant" % [arrimage.vaisseau, int(pompe.voulu)])
+			_voix.annoncer("ravitaillement", "%s veut %d kg de carburant : branchez la pompe dans la baie d'arrimage." % [
+				arrimage.vaisseau, int(pompe.voulu)]))
 	_appel.stream = Sons.appel()
 	arrimage.appel.connect(func() -> void:
 		_appel.play()
@@ -244,6 +290,7 @@ func _relier_arrimage() -> void:
 	arrimage.parti.connect(func(accepte: bool) -> void:
 		_voix.annuler("vaisseau")
 		_voix.annuler("portail")
+		_voix.annuler("ravitaillement")
 		journal.ajouter(("%s repart, ventes : %d cr" % [arrimage.vaisseau, int(arrimage.ventes)]) if accepte
 			else "%s repart sans s'arrimer" % arrimage.vaisseau)
 		if accepte:
@@ -321,7 +368,10 @@ func _physics_process(delta: float) -> void:
 	if clientele.logique == null:
 		_ouvrir_aux_clients()
 	clientele.avancer(delta)
+	arrimage.ravitaillement.avancer(delta)
 	arrimage.avancer(delta)
+	if quai != null:
+		quai.avancer(delta, arrimage.ravitaillement.prix)
 	visiteurs.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
 	chaine.avancer(delta)

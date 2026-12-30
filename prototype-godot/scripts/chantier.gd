@@ -92,10 +92,13 @@ func plus_simple(place: Dictionary) -> String:
 	return articles()[0]
 
 
-## Ce qui empêche d'acheter : « chantier », « place », « argent », ou texte vide si c'est possible.
+## Ce qui empêche d'acheter : « chantier », « unique » pour un module qu'on n'a qu'une fois, « place »,
+## « argent », ou texte vide si c'est possible.
 func manque(type: String, place: Dictionary) -> String:
 	if not piece.is_empty():
 		return "chantier"
+	if _regles["articles"][type].get("unique", false) and _simulation.possede(type):
+		return "unique"
 	if place.is_empty() or not tient(type, place):
 		return "place"
 	return "argent" if _simulation.reserves["argent"] < prix(type) else ""

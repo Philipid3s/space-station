@@ -312,6 +312,8 @@ func texte(parent: Node3D, nom: String, contenu: String, pose: Transform3D, tail
 		label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	label.modulate = couleur
 	label.shaded = true
+	# De dos, il se lirait à l'envers à travers les cuves.
+	label.double_sided = false
 	label.transform = pose
 	parent.add_child(label, true)
 	return label

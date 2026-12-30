@@ -47,6 +47,8 @@ func _initialize() -> void:
 		await _repondre_depuis_les_etages()
 	if parties.is_empty() or "chantier" in parties:
 		await _agrandir_la_station()
+	if parties.is_empty() or "carburant" in parties:
+		await _vendre_du_carburant()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -712,6 +714,91 @@ func _agrandir_la_station() -> void:
 		_verifier(_joueur.cible == point, "%s : la fuite s'atteint" % id)
 		_station.fuites.souder(100.0)
 		s.ouvrir_vanne(niveau)
+
+
+## Pose un module à vendre sans passer par le terminal, au premier endroit où il tient. Renvoie son nom.
+func _poser(type: String, niveaux: Array) -> String:
+	for niveau: String in niveaux:
+		for place: Dictionary in _station.chantier.emplacements(niveau):
+			_station.simulation.reserves["argent"] = 5000.0
+			if _station.chantier.acheter(type, place):
+				var id: String = _station.chantier.piece["id"]
+				_station.chantier.attente = 0.0
+				await _attendre(0.2)
+				return id
+	_verifier(false, "%s : aucun emplacement libre" % type)
+	return ""
+
+
+## Va devant une pompe et tient la touche jusqu'à ce que le tuyau soit branché.
+func _brancher_la_pompe(pompe: PompeVue) -> void:
+	var commande: Interactif = pompe.get_node("Commande")
+	_regarder(commande.global_position + Vector3.UP * 0.3)
+	await _attendre(0.1)
+	_verifier(_joueur.cible == commande, "la pompe se vise")
+	await _appuyer("interagir", 5.0)
+	_verifier(pompe.logique.branche and (pompe.get_node("Tuyau_branche") as Node3D).visible, "le tuyau est branché")
+
+
+## Raffine du carburant, en vend à un vaisseau, puis à un cargo automatique.
+func _vendre_du_carburant() -> void:
+	var s: Simulation = _station.simulation
+	var pompe: PompeVue = _station.get_node("baie_a1/Pompe")
+	_verifier(pompe.logique.etat() == Ravitaillement.Etat.HORS_SERVICE, "la pompe est en panne au départ")
+	s.ameliorer("reacteur")
+	s.ameliorer("pompe")
+	var raffinerie: String = await _poser("raffinerie", ["bas", "haut"])
+	_joueur.global_position = _station.plan.poses[raffinerie] * Vector3(0, 0.05, 1.0)
+	await _attendre(12.0)
+	await _aller_dans(raffinerie, [Vector2(0, -2.0), Vector2(0, -6.0)])
+	_verifier(s.reserves["carburant"] > 0.5, "la raffinerie fait du carburant avec l'eau, ici %.2f kg" % s.reserves["carburant"])
+	var raffinage: RaffinerieVue = _station.get_node(raffinerie).find_child("Raffinage", true, false)
+	_verifier(not (raffinage.get_node("Niveau_2") as Node3D).visible, "une seule colonne au départ")
+	s.ameliorer("raffinerie")
+	await _attendre(0.1)
+	_verifier((raffinage.get_node("Niveau_2") as Node3D).visible, "l'amélioration en ajoute une")
+	_joueur.global_position = raffinage.global_transform * Vector3(0, 0.05, 1.6)
+	await _attendre(0.2)
+	await _utiliser(raffinage.get_node("Commande"))
+	_verifier(raffinage.logique.etat() == Raffinerie.Etat.ARRETE, "elle s'arrête à la main")
+	var soute: String = await _poser("soute", ["bas", "haut"])
+	_joueur.global_position = _station.plan.poses[soute] * Vector3(0, 0.05, 1.0)
+	await _aller_dans(soute, [Vector2(0, -2.0), Vector2(0, -6.0)])
+	s.reserves["carburant"] = 400.0
+
+	# Un vaisseau de passage.
+	_joueur.global_position = _station.plan.poses["baie_a1"] * Vector3(0, 0.05, -1.0)
+	_station.arrimage._regles["part_carburant"] = 1.0
+	_station.arrimage.attente = 0.0
+	await _attendre(0.2)
+	_station.arrimage.accepter()
+	_verifier(pompe.logique.etat() == Ravitaillement.Etat.DEMANDE, "le vaisseau veut du carburant")
+	await _aller_dans("baie_a1", [Vector2(2.5, -4.9), Vector2(2.6, -7.3)])
+	var voulu: float = pompe.logique.voulu
+	var annonces: PackedStringArray = []
+	await _attendre_que(func() -> bool:
+		annonces.append((_station.get_node("Voix") as VoixStation).dite)
+		return annonces[-1].contains("carburant"), 20.0)
+	_verifier(annonces[-1].contains("carburant"), "la voix l'annonce")
+	await _brancher_la_pompe(pompe)
+	await _attendre(voulu / 2.0 + 0.5)
+	_verifier(not pompe.logique.branche and absf(s.reserves["carburant"] - 400.0 + voulu) < 0.1, "il reçoit ses %d kg" % int(voulu))
+	await _aller_dans("baie_a1", [Vector2(2.5, -4.9), Vector2(0, -1.0)])
+
+	# Un cargo automatique.
+	var quai: String = await _poser("quai", ["bas", "haut"])
+	_station.quai.attente = 0.0
+	await _attendre(0.2)
+	_verifier(_station.quai.cargo != "", "un cargo arrive au quai")
+	_joueur.global_position = _station.plan.poses[quai] * Vector3(0, 0.05, 1.0)
+	await _aller_dans(quai, [Vector2(0, -2.0), Vector2(2.0, -5.2)])
+	voulu = _station.quai.pompe.voulu
+	var argent: float = s.reserves["argent"]
+	await _brancher_la_pompe(_station.get_node(quai + "/Pompe"))
+	await _attendre(voulu / 2.0 + 0.5)
+	_verifier(_station.quai.cargo == "" and s.reserves["argent"] >= argent + voulu - 1.0, "servi, il paie %d crédits et repart (%s, %.1f kg livrés, %d cr reçus)" % [
+		int(voulu), _station.quai.cargo, _station.quai.pompe.livre, int(s.reserves["argent"] - argent)])
+	await _aller_dans(quai, [Vector2(0, -2.0), Vector2(0, 0.8)])
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.

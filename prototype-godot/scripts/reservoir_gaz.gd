@@ -7,7 +7,7 @@ extends Node3D
 
 const PERIODE: float = 0.25
 
-## Réserve suivie : « oxygene », « hydrogene », « uranium » ou « dechets ».
+## Réserve suivie : « oxygene », « hydrogene », « uranium », « dechets », « carburant » ou « methane ».
 @export var gaz: String = "oxygene"
 
 var _simulation: Simulation
@@ -77,7 +77,8 @@ func _montrer_dechets() -> void:
 
 ## Une cuve pleine n'est pas un danger : ce qui arrive en plus part dans l'espace.
 func _montrer_stock() -> void:
-	_ecran.valeur = ("%.2f kg" % _simulation.reserves[gaz]).replace(".", ",")
+	var precis: String = "%.2f kg" if _simulation.capacite(gaz) < 50.0 else "%.0f kg"
+	_ecran.valeur = (precis % _simulation.reserves[gaz]).replace(".", ",")
 	_ecran.detail = "sur %d kg" % roundi(_simulation.capacite(gaz))
 	_ecran.alerte = _ecran.part >= 1.0
 	if _ecran.alerte:

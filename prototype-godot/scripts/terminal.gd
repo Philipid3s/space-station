@@ -334,6 +334,8 @@ func _ajuster(sens: float) -> void:
 	var fait: bool = _arrimage.peut_changer_taxe(sens)
 	if cible == "taxe":
 		_arrimage.changer_taxe(sens)
+	elif cible == "carburant":
+		fait = _arrimage.ravitaillement.changer_prix(sens)
 	else:
 		fait = _arrimage.changer_prix(cible, sens)
 	_repondre(fait, "Changez la valeur, puis validez", "Pas plus loin")
@@ -433,6 +435,7 @@ func _quai() -> Array[Dictionary]:
 			return [_ligne("Vaisseau", "%s appelle" % _arrimage.vaisseau),
 				_ligne("Clients", "%d" % _arrimage.clients),
 				_ligne("Taxe à payer", "%d cr" % int(_arrimage.taxe_due)),
+				_ligne("Carburant voulu", _plein()),
 				_ligne("Repart sans réponse", "dans %d h" % ceili(_arrimage.attente)),
 				_ligne("Autoriser l'arrimage", "OUI", "accepter"),
 				_ligne("Refuser l'arrimage", "NON", "refuser")]
@@ -440,9 +443,18 @@ func _quai() -> Array[Dictionary]:
 			return [_ligne("Vaisseau", "%s à quai" % _arrimage.vaisseau),
 				_ligne("Clients", "%d" % _arrimage.clients),
 				_ligne("Attendent au portail", "%d" % _arrimage.visiteurs.size()),
+				_ligne("Carburant", _plein()),
 				_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
 				_ligne("Départ", "dans %d h" % ceili(_arrimage.attente))]
 	return [_ligne("Vaisseau", "aucune demande")]
+
+
+## Ce que le vaisseau veut de la pompe.
+func _plein() -> String:
+	var pompe: Ravitaillement = _arrimage.ravitaillement
+	if pompe == null or pompe.voulu <= 0.0:
+		return "aucun"
+	return "%d kg" % int(pompe.voulu) if pompe.livre <= 0.0 else "%d / %d kg" % [floori(pompe.livre), int(pompe.voulu)]
 
 
 ## Ce que la station fait payer : la taxe, et le prix de chaque produit.
@@ -453,6 +465,10 @@ func _reglages() -> Array[Dictionary]:
 	for plat: String in _arrimage.prix:
 		liste.append(_ligne("Prix : %s" % _simulation.description(plat)["nom"], "%d cr" % int(_arrimage.prix[plat]), "regler:" + plat))
 		liste.append(_ligne("   Clients qui en achètent", "%d %%" % roundi(_arrimage.preneurs(_arrimage.prix, plat) * 100.0)))
+	var pompe: Ravitaillement = _arrimage.ravitaillement
+	if pompe != null and (pompe.en_service() or _simulation.possede("quai")):
+		liste.append(_ligne("Prix : Carburant, le kg", ("%.1f cr" % pompe.prix).replace(".", ","), "regler:carburant"))
+		liste.append(_ligne("   Vaisseaux qui en achètent", "%d %%" % roundi(pompe.preneurs() * 100.0)))
 	return liste
 
 
@@ -477,6 +493,8 @@ func _refus(manque: String, prix: int, attendue: String) -> String:
 	match manque:
 		"maximum":
 			return "Déjà au maximum"
+		"unique":
+			return "La station en a déjà un"
 		"vide":
 			return "Pas encore assez de déchets à évacuer"
 		"livraison":

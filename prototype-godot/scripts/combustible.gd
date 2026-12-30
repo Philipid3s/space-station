@@ -16,7 +16,7 @@ func _init(regles: Dictionary, simulation: Simulation) -> void:
 ## au ralenti : il ne brûle plus rien et ne donne qu'un peu de courant.
 func avancer(delta: float) -> void:
 	if not _simulation.ralenti:
-		var courant: float = minf(_simulation.production, _simulation.demande())
+		var courant: float = minf(_simulation.production, _simulation.demande_totale())
 		var barres: float = courant * _simulation.heures(delta) / float(_regles["kwh_par_barre"])
 		_simulation.ajouter("dechets", _simulation.prelever("uranium", barres))
 	# Il repart quand il a un peu de marge, pour ne pas s'arrêter à chaque instant.

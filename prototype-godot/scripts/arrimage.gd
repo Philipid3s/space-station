@@ -44,6 +44,8 @@ var acces: bool = true
 var autonome: bool = true
 ## Personnes descendues du vaisseau et pas encore remontées : il ne part pas sans elles.
 var dehors: int = 0
+## La pompe à carburant de la baie, ou rien.
+var ravitaillement: Ravitaillement = null
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -122,6 +124,8 @@ func accepter() -> bool:
 			if _hasard.randf() <= preneurs(prix_dus, plat):
 				visiteur.envies.append(plat)
 		visiteurs.append(visiteur)
+	if ravitaillement != null:
+		ravitaillement.a_quai = true
 	amarre.emit()
 	return true
 
@@ -166,16 +170,21 @@ func avancer(delta: float) -> void:
 		if _avant_service <= 0.0:
 			_avant_service = _regles["delai_service"]
 			_servir()
-	if etat == Etat.A_QUAI and (attente <= 0.0 or (envies.is_empty() and visiteurs.is_empty())):
+	if etat == Etat.A_QUAI and (attente <= 0.0 or (envies.is_empty() and visiteurs.is_empty() and not _attend_son_plein())):
 		# L'heure passée, ceux qui attendaient au portail remontent, et on n'attend plus que les autres.
 		if attente <= 0.0:
 			visiteurs.clear()
-		if dehors == 0:
+		if dehors == 0 and not (_attend_son_plein() and ravitaillement.branche):
 			_partir(true)
 	elif etat == Etat.APPEL and attente <= 0.0:
 		_partir(false)
 	elif etat == Etat.LIBRE and attente <= 0.0:
 		_appeler()
+
+
+## Il laisse au joueur le temps de brancher la pompe, et ne part pas pendant le plein.
+func _attend_son_plein() -> bool:
+	return ravitaillement != null and ravitaillement.attend()
 
 
 ## Un client prend dans l'armoire le premier plat qu'il y trouve, et le paie.
@@ -241,6 +250,8 @@ func _appeler() -> void:
 	clients = _hasard.randi_range(_regles["clients_min"], _regles["clients_max"])
 	var noms: Array = _regles["noms"].filter(func(nom: String) -> bool: return nom != vaisseau)
 	vaisseau = noms[_hasard.randi_range(0, noms.size() - 1)]
+	if ravitaillement != null:
+		ravitaillement.demander(_regles["part_carburant"], _regles["kilos_carburant"])
 	appel.emit()
 
 
@@ -249,5 +260,7 @@ func _partir(accepte: bool) -> void:
 	# Compté d'un appel à l'autre, pour que la durée des visites ne change pas leur nombre.
 	attente = maxf(1.0, 24.0 / frequence() * _hasard.randf_range(0.7, 1.3) - _depuis_appel)
 	parti.emit(accepte)
+	if ravitaillement != null:
+		ravitaillement.finir()
 	envies.clear()
 	visiteurs.clear()

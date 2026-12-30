@@ -42,7 +42,10 @@ func designation(nom: String) -> String:
 	if not fiche(nom).has("ameliore"):
 		return "%s, %d %s" % [fiche(nom)["nom"], int(fiche(nom)["quantite"]), _simulation.description(fiche(nom)["reserve"])["unite"]]
 	var suivant: String = performance(nom, 1)
-	return fiche(nom)["nom"] if suivant == "" else String(fiche(nom).get("libelle", fiche(nom)["nom"] + " %s")) % suivant
+	var libelle: String = fiche(nom).get("libelle", fiche(nom)["nom"] + " %s")
+	if suivant == "":
+		return fiche(nom)["nom"]
+	return libelle % suivant if libelle.contains("%s") else libelle
 
 
 ## Ce que vaut une machine à son niveau actuel, ou plus haut avec « plus » : son rendement, ou son nombre
@@ -53,6 +56,8 @@ func performance(nom: String, plus: int = 0) -> String:
 		return "%d" % int(niveau["appareils"])
 	if niveau.has("production"):
 		return "%d kW" % int(niveau["production"])
+	if niveau.has("debit"):
+		return "%d kg/h" % int(niveau["debit"])
 	return "%d %%" % roundi(niveau["rendement"] * 100.0) if niveau.has("rendement") else ""
 
 
@@ -62,7 +67,8 @@ func gains(nom: String) -> Array[Dictionary]:
 	var actuel: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"])
 	var suivant: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], 1)
 	var liste: Array[Dictionary] = []
-	for genre: Array in [["appareils", "En place", 1.0, ""], ["production", "Produit", 1.0, " kW"], ["rendement", "Eau rendue", 100.0, " %"], ["puissance", "Courant", 1.0, " kW"]]:
+	for genre: Array in [["appareils", "En place", 1.0, ""], ["production", "Produit", 1.0, " kW"],
+			["debit", "Carburant", 1.0, " kg/h"], ["rendement", "Eau rendue", 100.0, " %"], ["puissance", "Courant", 1.0, " kW"]]:
 		if not actuel.has(genre[0]):
 			continue
 		var valeur: String = "%d" % roundi(actuel[genre[0]] * genre[2])

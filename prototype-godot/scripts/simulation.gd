@@ -20,7 +20,7 @@ var taux_oxygene: float = 0.0
 var souffle: float = 1.0
 
 ## Machine -> rang de son niveau, 0 pour la première. Les niveaux sont dans les réglages de la machine.
-var niveaux_machines: Dictionary[String, int] = {"reacteur": 0, "filtration": 0, "drone": 0}
+var niveaux_machines: Dictionary[String, int] = {"reacteur": 0, "filtration": 0, "drone": 0, "raffinerie": 0, "pompe": 0}
 
 ## Minutes réelles pour une journée de 24 heures dans la station.
 var minutes_par_journee: float = 0.0
@@ -28,7 +28,8 @@ var minutes_par_journee: float = 0.0
 var _reglages: Dictionary
 var _sans_reacteur: float = 0.0
 ## Identifiant de pièce -> {type, puissance, machines, priorite, coupe, alimente}. « machines » : ce que
-## demande en plus chaque machine en marche.
+## demande en plus chaque machine en marche. « souple » : ce que prendrait une machine qui se contente du
+## courant restant, et « servi » : ce qu'elle en reçoit.
 var _modules: Dictionary[String, Dictionary] = {}
 ## Ressource -> place ajoutée par les cuves des modules achetés.
 var _cuves: Dictionary[String, float] = {}
@@ -73,7 +74,8 @@ func ajouter_module(id: String, type: String, niveau: String) -> void:
 func _inscrire(id: String, type: String) -> void:
 	var valeurs: Dictionary = fiche_module(type)
 	_modules[id] = {"type": type, "puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
-		"production": float(valeurs.get("production", 0.0)), "machines": {}, "coupe": false, "alimente": false}
+		"production": float(valeurs.get("production", 0.0)), "machines": {}, "souple": 0.0, "servi": 0.0, "coupe": false,
+		"alimente": false}
 	_ordre.append(id)
 	for ressource: String in valeurs.get("cuves", {}):
 		_cuves[ressource] = _cuves.get(ressource, 0.0) + float(valeurs["cuves"][ressource])
@@ -248,7 +250,7 @@ func _besoin(id: String) -> float:
 
 ## Courant que prend une pièce en ce moment, machines comprises, en kilowatts.
 func puissance(id: String) -> float:
-	return _besoin(id) if est_alimente(id) else 0.0
+	return _besoin(id) + courant_souple(id) if est_alimente(id) else 0.0
 
 
 ## Courant demandé par une machine d'une pièce, en plus de la pièce elle-même, en kilowatts.
@@ -256,6 +258,24 @@ func regler_machine(id: String, machine: String, puissance: float) -> void:
 	if _modules[id]["machines"].get(machine, 0.0) != puissance:
 		_modules[id]["machines"][machine] = puissance
 		_distribuer()
+
+
+## Courant que prendrait une machine qui passe après toutes les autres, en kilowatts : elle ralentit au lieu
+## d'éteindre une pièce.
+func regler_souple(id: String, puissance_voulue: float) -> void:
+	if _modules[id]["souple"] != puissance_voulue:
+		_modules[id]["souple"] = puissance_voulue
+		_distribuer()
+
+
+## Ce que cette machine reçoit en ce moment.
+func courant_souple(id: String) -> float:
+	return _modules[id]["servi"]
+
+
+## Courant demandé, avec ce que prennent les machines souples.
+func demande_totale() -> float:
+	return _ordre.reduce(func(total: float, id: String) -> float: return total + courant_souple(id), demande())
 
 
 ## Le réacteur, et ce qu'ajoutent les modules d'énergie qui ne sont pas coupés à la main. Au ralenti, il
@@ -270,7 +290,7 @@ func _puissance_reacteur() -> float:
 
 ## Jours que tient l'uranium, au courant demandé en ce moment.
 func jours_d_uranium() -> float:
-	var courant: float = maxf(1.0, minf(demande(), _puissance_reacteur()))
+	var courant: float = maxf(1.0, minf(demande_totale(), _puissance_reacteur()))
 	return reserves["uranium"] * float(_reglages["reacteur"]["kwh_par_barre"]) / courant / 24.0
 
 
@@ -288,6 +308,9 @@ func _distribuer() -> void:
 		module["alimente"] = not manque
 		if not manque:
 			reste -= _besoin(id)
+	for id: String in _ordre:
+		_modules[id]["servi"] = 0.0 if manque or not est_alimente(id) else minf(_modules[id]["souple"], reste)
+		reste -= courant_souple(id)
 
 
 # --- Eau ---

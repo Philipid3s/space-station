@@ -40,7 +40,7 @@ func lignes() -> Array[Dictionary]:
 		"arrimage":
 			return _quai()
 		"courant":
-			var demande: float = _simulation.demande()
+			var demande: float = _simulation.demande_totale()
 			return [_jauge("%.0f sur %.0f kW" % [demande, _simulation.production], demande / maxf(_simulation.production, 1.0),
 				demande > _simulation.production + Simulation.ARRONDI)]
 	var part: float = _part(sujet)
@@ -55,6 +55,8 @@ func _ressources() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	for nom: String in _simulation.reserves:
 		var fiche: Dictionary = _simulation.description(nom)
+		if fiche.get("discret", false) and _simulation.reserves[nom] <= 0.0:
+			continue
 		var valeur: String = ("%.1f %s" % [_simulation.reserves[nom], fiche["unite"]]).replace(".", ",")
 		if nom == "oxygene":
 			valeur = "%d h d'air" % floori(_simulation.heures_d_air())
@@ -82,6 +84,7 @@ func _quai() -> Array[Dictionary]:
 		_ligne("Vaisseau", _arrimage.vaisseau),
 		_ligne("Taxe due", "%d cr" % int(_arrimage.taxe_due)),
 		_ligne("Clients", "%d" % _arrimage.clients),
+		_ligne("Carburant voulu", "%d kg" % int(_arrimage.ravitaillement.voulu if _arrimage.ravitaillement != null else 0.0)),
 		_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
 		_ligne("Attente" if _arrimage.etat == Arrimage.Etat.APPEL else "Départ", "%d h" % ceili(_arrimage.attente))])
 	return liste

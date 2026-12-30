@@ -53,6 +53,9 @@ func _initialize() -> void:
 	_enregistrer(_energie(), "res://scenes/modules/energie.tscn")
 	_enregistrer(_reserve(), "res://scenes/modules/reserve.tscn")
 	_enregistrer(_traitement(), "res://scenes/modules/traitement.tscn")
+	_enregistrer(_raffinerie(), "res://scenes/modules/raffinerie.tscn")
+	_enregistrer(_soute(), "res://scenes/modules/soute.tscn")
+	_enregistrer(_quai(), "res://scenes/modules/quai.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
 	_enregistrer(_station(), "res://scenes/station.tscn")
 	quit(1 if _echecs > 0 else 0)
@@ -1530,6 +1533,136 @@ func _traitement() -> Node3D:
 	return r
 
 
+## Raffinerie, à acheter : le méthane et l'eau à gauche, les colonnes et la machine à droite, le carburant
+## au fond.
+func _raffinerie() -> Node3D:
+	var r: Node3D = _module("raffinerie")
+	var a: Atelier = _atelier
+	var gauche: Node3D = _appui(r, "raffinerie", "Matieres", 0, 0.0)
+	# Le méthane gelé des drones se vide dans une trémie, fermée par une grille.
+	a.boite(gauche, "Tremie", Vector3(1.7, 1.0, 1.1), Vector3(-0.9, 0.5, 0.55), "machine")
+	a.boite(gauche, "Glace_methane", Vector3(1.4, 0.16, 0.8), Vector3(-0.9, 1.0, 0.55), "faience", false)
+	a.boite(gauche, "Bande", Vector3(1.72, 0.1, 0.02), Vector3(-0.9, 0.8, 1.11), "jaune", false)
+	_enseigne(gauche, "MÉTHANE GELÉ", _pose(-0.9, 2.3, 0.06), "bleu_vif")
+	a.boite(gauche, "Electrolyse", Vector3(1.2, 1.7, 0.8), Vector3(1.3, 0.85, 0.4), "inox")
+	for k: int in 4:
+		a.boite(gauche, "Ailette", Vector3(1.0, 0.05, 0.06), Vector3(1.3, 0.35 + k * 0.32, 0.82), "sombre", false)
+	_enseigne(gauche, "ÉLECTROLYSE", _pose(1.3, 2.3, 0.06), "bleu_vif")
+
+	var droite: Node3D = _appui(r, "raffinerie", "Colonnes", 4, 0.0)
+	a.boite(droite, "Bloc", Vector3(1.3, 1.5, 0.7), Vector3(1.5, 0.75, 0.35), "machine")
+	var machine: RaffinerieVue = RaffinerieVue.new()
+	machine.name = "Raffinage"
+	machine.position = Vector3(1.5, 0, 0)
+	droite.add_child(machine)
+	_tableau_de_bord(machine, Vector3(1.3, 1.5, 0.74), 1.1, 0.71, Vector3(0.52, 1.1, 0.0))
+	_enseigne(droite, "RAFFINERIE", _pose(1.5, 2.3, 0.06), "jaune", "DANGER : INFLAMMABLE")
+	_colonne_raffinage(droite, 0.45)
+	for rang: int in [2, 3]:
+		var ajout: Node3D = _racine("Niveau_%d" % rang)
+		machine.add_child(ajout)
+		_colonne_raffinage(ajout, 0.45 - 1.5 - (rang - 1) * 0.85)
+
+	_jauge(_appui(r, "raffinerie", "Suivi_methane", 1, 0.0), "Reserve_methane", "methane", _pose(0, 1.5, 0), "bleu_vif")
+	_jauge(_appui(r, "raffinerie", "Suivi_carburant", 3, 0.0), "Cuve_carburant", "carburant", _pose(0, 1.5, 0), "jaune")
+	_conduite_murale(r, "raffinerie", [[0, -3.1], [0, 2.3]])
+	_arrivee(r, "raffinerie", "Arrivee_electrolyse", 0, 2.3, [Vector3(-0.45, 0.5, 0.4)])
+	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 1.1, 6.5, "neon_chaud", true)
+	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 1.0, 6.0, "neon_blanc")
+	a.secours(r, Vector3(0, 3.0, -3.7))
+	_camera_securite(r)
+	return r
+
+
+func _colonne_raffinage(parent: Node3D, x: float) -> void:
+	var a: Atelier = _atelier
+	a.cylindre(parent, "Colonne", 0.33, 2.4, Vector3(x, 1.2, 0.5), "inox")
+	for y: float in [0.4, 1.1, 1.8]:
+		a.cylindre(parent, "Cerclage", 0.36, 0.08, Vector3(x, y, 0.5), "jaune", false)
+	a.cylindre(parent, "Collecteur", 0.09, 0.4, Vector3(x, 2.6, 0.5), "tuyau", false)
+
+
+## Soute à carburant, à acheter : quatre cuves.
+func _soute() -> Node3D:
+	var r: Node3D = _module("soute")
+	var a: Atelier = _atelier
+	for cote: Array in [["Cuves_gauche", 0, 1.0], ["Cuves_droite", 4, -1.0]]:
+		var mur: Node3D = _appui(r, "soute", cote[0], cote[1], 0.0)
+		for x: float in [-1.5, 0.35]:
+			var place: Vector3 = Vector3(cote[2] * x, 1.2, 0.95)
+			a.cylindre(mur, "Cuve", 0.8, 2.4, place, "inox")
+			for y: float in [0.4, 0.6, 1.9]:
+				a.cylindre(mur, "Cerclage", 0.82, 0.1, Vector3(place.x, y, place.z), "jaune", false)
+			a.texte(mur, "Texte", "CARBURANT", _pose(place.x, 1.3, 1.78), 0.17, POCHOIR)
+			a.texte(mur, "Danger", "INFLAMMABLE", _pose(place.x, 1.05, 1.78), 0.1, Color(1.0, 0.3, 0.2))
+	_jauge(_appui(r, "soute", "Suivi", 1, 0.0), "Cuve_carburant", "carburant", _pose(0, 1.5, 0), "jaune")
+	_conduite_murale(r, "soute", [[0, -3.1], [0, 1.75]])
+	a.radiateur(_arrivee(r, "soute", "Arrivee_radiateur", 0, 1.75, [Vector3(0.4, 0.24, 0.1)]), 0.7)
+	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 0.9, 6.0, "neon_blanc", true)
+	a.neon(r, Vector3(0, 2.9, -5.4), CHAUD, 0.8, 5.5, "neon_chaud")
+	a.secours(r, Vector3(0, 3.0, -3.7))
+	_camera_securite(r)
+	return r
+
+
+## Quai des cargos, à acheter : sa porte ne s'ouvre pas, les cargos n'ont pas d'équipage. Sa pompe se
+## branche sur la prise, à côté.
+func _quai() -> Node3D:
+	var r: Node3D = _module("quai")
+	var a: Atelier = _atelier
+	a.boite(r, "Porte_exterieure", Vector3(3.4, 2.5, 0.12), Vector3(-0.9, 1.25, -6.78), "inox")
+	for y: float in [0.5, 1.9]:
+		a.boite(r, "Bande_exterieure", Vector3(3.4, 0.16, 0.02), Vector3(-0.9, y, -6.71), "jaune", false)
+	for x: float in [-2.75, 0.95]:
+		a.boite(r, "Montant", Vector3(0.24, 2.8, 0.3), Vector3(x, 1.4, -6.7), "machine")
+	a.texte(r, "Texte_cargo", "AUCUN CARGO", _pose(-0.9, 1.2, -6.7), 0.24, POCHOIR)
+	_pompe(r, _pose(2.6, 0, -6.85), -1.0)
+	for caisse: Array in [[Vector3(1.2, 1.0, 1.2), Vector3(-2.6, 0.5, -2.2)], [Vector3(0.9, 0.7, 0.9), Vector3(-2.7, 1.35, -2.3)],
+			[Vector3(1.0, 0.8, 1.0), Vector3(-2.7, 0.4, -3.6)]]:
+		a.boite(r, "Caisse", caisse[0], caisse[1], "tuyau")
+	a.boite(r, "Marquage", Vector3(5.0, 0.006, 0.18), Vector3(0, 0.004, -5.4), "jaune", false)
+	_conduite_murale(r, "quai", [[3, 1.22], [0, 0.6]])
+	a.radiateur(_arrivee(r, "quai", "Arrivee_radiateur", 0, 0.6, [Vector3(0.4, 0.24, 0.1)]), 0.7)
+	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 1.2, 7.0, "neon_blanc", true)
+	a.neon(r, Vector3(0, 2.9, -5.2), CHAUD, 1.0, 6.0, "neon_chaud")
+	a.secours(r, Vector3(0, 3.0, -3.7))
+	_camera_securite(r)
+	return r
+
+
+## Pompe à carburant contre un mur, voir PompeVue. « cote » : de quel côté est la prise du vaisseau.
+func _pompe(r: Node3D, pose: Transform3D, cote: float) -> void:
+	var a: Atelier = _atelier
+	var p: PompeVue = PompeVue.new()
+	p.name = "Pompe"
+	p.transform = pose
+	r.add_child(p)
+	a.boite(p, "Bloc", Vector3(0.9, 1.4, 0.5), Vector3(0, 0.7, 0.25), "machine")
+	a.boite(p, "Bande", Vector3(0.92, 0.1, 0.02), Vector3(0, 0.55, 0.51), "jaune", false)
+	a.boite(p, "Vitre", Vector3(0.8, 0.4, 0.02), Vector3(0, 1.1, 0.505), "sombre", false)
+	a.texte(p, "Etat", "", _pose(0, 1.1, 0.52), 0.06, VERT).shaded = false
+	_enseigne(p, "CARBURANT", _pose(0, 2.0, 0.06), "jaune", "INFLAMMABLE")
+	var prise: Vector3 = Vector3(cote * 0.95, 1.0, 0.0)
+	a.boite(p, "Prise", Vector3(0.44, 0.44, 0.1), prise + Vector3(0, 0, 0.05), "rouge")
+	a.boite(p, "Raccord", Vector3(0.2, 0.2, 0.12), prise + Vector3(0, 0, 0.14), "inox", false)
+	# Toute la face, prise comprise, se vise.
+	var zone: BoxShape3D = BoxShape3D.new()
+	zone.size = Vector3(1.7, 1.5, 0.6)
+	var commande: Interactif = a.commande(p, "Commande", _pose(cote * 0.4, 0.75, 0.3), zone)
+	a.voyant(commande, Vector3(-cote * 0.4 - cote * 0.3, 0.02, 0.23))
+	var range: Node3D = _racine("Tuyau_range")
+	p.add_child(range)
+	a.conduite(range, [Vector3(-cote * 0.3, 0.35, 0.5), Vector3(-cote * 0.3, 0.35, 0.62), Vector3(-cote * 0.3, 0.12, 0.62),
+		Vector3(cote * 0.3, 0.12, 0.62), Vector3(cote * 0.3, 0.42, 0.62), Vector3(-cote * 0.15, 0.42, 0.62)], "sombre")
+	var branche: Node3D = _racine("Tuyau_branche")
+	branche.visible = false
+	p.add_child(branche)
+	a.conduite(branche, [Vector3(-cote * 0.3, 0.35, 0.5), Vector3(-cote * 0.3, 0.35, 0.62), Vector3(-cote * 0.3, 0.12, 0.62),
+		Vector3(prise.x, 0.12, 0.62), Vector3(prise.x, prise.y, 0.62), Vector3(prise.x, prise.y, 0.18)], "sombre")
+	a.son(p, "Son", Vector3(0, 1.0, 0.4), -6.0)
+	a.son(p, "Moteur", Vector3(0, 0.5, 0.4), -14.0)
+
+
 func _bras() -> Node3D:
 	var r: Node3D = _module("bras")
 	var a: Atelier = _atelier
@@ -1558,7 +1691,8 @@ func _baie() -> Node3D:
 		a.boite(r, "Facade", Vector3(0.75, h, 0.12), Vector3(s * 1.245, h / 2, z_sas), "mur")
 		a.boite(r, "Montant", Vector3(0.14, 2.24, 0.2), Vector3(s * 0.92, 1.12, z_sas), "jaune", false)
 		a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine")
-		a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(s * 2.9, 0.45, -7.9), "tuyau")
+	a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(-2.9, 0.45, -7.9), "tuyau")
+	_pompe(r, _pose(3.25, 0, -8.85), -1.0)
 	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
 	var porte: Porte = Porte.new()
 	porte.name = "Porte_sas"

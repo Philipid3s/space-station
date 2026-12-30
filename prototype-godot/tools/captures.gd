@@ -39,6 +39,9 @@ const A_VENDRE: Dictionary[String, Array] = {
 	"energie": [[Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 1.2, -5)]],
 	"reserve": [[Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 1.2, -5)]],
 	"traitement": [[Vector3(1.0, 1.62, -0.6), Vector3(-1.4, 1.1, -5)], [Vector3(-1.0, 1.62, -1.2), Vector3(2.4, 1.2, -4.6)]],
+	"raffinerie": [[Vector3(1.0, 1.62, -0.8), Vector3(-1.6, 1.1, -4.5)], [Vector3(-1.0, 1.62, -1.2), Vector3(2.4, 1.2, -4.6)]],
+	"soute": [[Vector3(0.6, 1.62, -0.6), Vector3(-0.8, 1.2, -5)]],
+	"quai": [[Vector3(-0.4, 1.62, -1.2), Vector3(0.8, 1.1, -6.5)], [Vector3(1.9, 1.62, -4.6), Vector3(2.2, 0.9, -6.8)]],
 }
 
 

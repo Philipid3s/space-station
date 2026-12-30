@@ -10,6 +10,7 @@ extends SceneTree
 ##   drone=1       envoie les drones (mode autonome)
 ##   air=1         relance l'électrolyseur
 ##   soude=1       répare les fuites
+##   sans=-1       rang d'un achat à sauter dans ACHATS, pour voir à quoi il sert
 ##   actif=1       0 : ne fait rien du tout
 ##   detail=1      une ligne par jour
 
@@ -17,10 +18,14 @@ extends SceneTree
 const PAS_FIN: float = 1.0 / 15.0
 const PAS_LARGE: float = 0.2
 const PIECES: Dictionary[String, int] = {"controle": 0, "hangar": 0, "palier_0": 0, "cuisine": 1, "culture": 1,
-	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2}
+	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2, "baie": 0, "quai": 0}
+## Ce que le joueur achète, dans l'ordre : il économise pour le suivant. Une majuscule : un module.
+const ACHATS: Array[String] = ["drone", "pompe", "Raffinerie", "Energie", "reacteur", "Soute", "drone", "raffinerie",
+	"Traitement", "Quai", "Culture", "reacteur", "raffinerie", "recycleur", "recycleur", "Reserve"]
 
 var _o: Dictionary[String, float] = {"jours": 28.0, "graine": 1.0, "taxe": 10.0, "pate": 4.0, "jus": 5.0, "minutes": 15.0,
-	"stock": 8.0, "lenteur": 1.0, "achats": 1.0, "drone": 1.0, "air": 1.0, "soude": 1.0, "actif": 1.0, "detail": 0.0}
+	"stock": 8.0, "lenteur": 1.0, "achats": 1.0, "drone": 1.0, "air": 1.0, "soude": 1.0, "actif": 1.0, "detail": 0.0,
+	"sans": -1.0}
 var _st: Station
 var _s: Simulation
 var _arr: Arrimage
@@ -30,6 +35,8 @@ var _asc: Ascenseur
 var _machine: MachinePate
 var _bacs: Array[BacAlgues] = []
 var _auto: Array = []
+## Rang du prochain achat dans ACHATS.
+var _prochain: int = 0
 var _electro: Electrolyseur
 
 # Le joueur : où il est, ce qu'il fait, et ce qu'il fera ensuite : [pièce, durée, action, travail].
@@ -73,7 +80,8 @@ func _preparer() -> void:
 	for classe: String in ["FiltrationVue", "FondoirVue", "DiffuseurVue"]:
 		_auto.append(_st.find_children("*", classe, true, false)[0].get("logique"))
 	_recenser_les_bacs()
-	_st.chantier.pose.connect(func(id: String) -> void: _achats.append("%s j%.1f" % [id, _jour()]); _recenser_les_bacs())
+	_st.chantier.pose.connect(_poser)
+	_arr.ravitaillement.decroche.connect(func(_livre: float, recette: float) -> void: _compter("recette_plein", recette))
 	_st.ameliorations.livree.connect(func(article: String) -> void: _achats.append("%s j%.1f" % [article, _jour()]))
 	_s.minutes_par_journee = _o["minutes"]
 	for hasard: RandomNumberGenerator in [_arr._hasard, _f._hasard, _st.fuites._hasard]:
@@ -91,6 +99,17 @@ func _preparer() -> void:
 		for v: Visiteur in _arr.visiteurs:
 			_compter("voulus", v.envies.size()))
 	_arr.appel.connect(func() -> void: _compter("appels"))
+
+
+func _poser(id: String) -> void:
+	_achats.append("%s j%.1f" % [id, _jour()])
+	_recenser_les_bacs()
+	for classe: String in ["TraitementVue", "RaffinerieVue"]:
+		for vue: Node in _st.get_node(id).find_children("*", classe, true, false):
+			_auto.append(vue.get("logique"))
+	if id.begins_with("quai"):
+		_st.quai.pompe.decroche.connect(func(_livre: float, recette: float) -> void: _compter("recette_cargo", recette))
+		_st.quai.arrive.connect(func() -> void: _compter("cargos"))
 
 
 func _recenser_les_bacs() -> void:
@@ -113,6 +132,8 @@ func _jour() -> float:
 
 func _jouer() -> void:
 	var dernier: int = 0
+	var semaines: Array[int] = []
+	var depart: float = 0.0
 	var avant: Dictionary = {}
 	var mort: float = -1.0
 	var seches: float = 0.0
@@ -141,6 +162,10 @@ func _jouer() -> void:
 			break
 		if int(_jour()) > dernier:
 			dernier = int(_jour())
+			if dernier % 7 == 0:
+				var gagne: float = _recette()
+				semaines.append(roundi((gagne - depart) / 7.0))
+				depart = gagne
 			if _o["detail"] > 0.0:
 				print("J%02d argent %d eau %d usée %d glace %d O2 %.2f H2 %.2f algues %d pâte %d jus %d | vendus %d/%d vaisseaux %d/%d" % [
 					dernier, _s.reserves["argent"], _s.reserves["eau_propre"], _s.reserves["eau_usee"], _s.reserves["glace"],
@@ -149,20 +174,26 @@ func _jouer() -> void:
 					_n.get("accostes", 0.0) - avant.get("accostes", 0.0), _n.get("appels", 0.0) - avant.get("appels", 0.0)])
 			avant = _n.duplicate()
 	var jours: float = _jour()
-	var recette: float = _n.get("recette_plats", 0.0) + _n.get("recette_taxe", 0.0)
+	var recette: float = _recette()
 	var emploi: String = ""
 	for genre: String in _temps_par:
 		emploi += "%s %d%% " % [genre, roundi(100.0 * _temps_par[genre] / _t)]
-	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f) | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d | temps : %s| achats : %s" % [
+	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d | temps : %s| achats : %s" % [
 		" ".join(OS.get_cmdline_user_args()), jours, " MORT" if mort >= 0.0 else "", recette / jours, _n.get("recette_taxe", 0.0) / jours,
-		_n.get("recette_plats", 0.0) / jours, _s.reserves["argent"], _n.get("accostes", 0.0) / jours, _n.get("appels", 0.0) / jours,
+		_n.get("recette_plats", 0.0) / jours, _n.get("recette_plein", 0.0) / jours, _n.get("recette_cargo", 0.0) / jours, _n.get("cargos", 0.0),
+		semaines, _s.reserves["uranium"], _n.get("depense_uranium", 0.0), _n.get("depense_dechets", 0.0), _n.get("depense_carburant", 0.0), _s.reserves["argent"], _n.get("accostes", 0.0) / jours, _n.get("appels", 0.0) / jours,
 		_n.get("clients", 0.0) / jours, roundi(100.0 * _n.get("vendus", 0.0) / maxf(1.0, _n.get("voulus", 0.0))), _n.get("voulus", 0.0), eau_mini, _s.heures(seches),
 		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), emploi, ", ".join(_achats)])
+
+
+func _recette() -> float:
+	return _n.get("recette_plats", 0.0) + _n.get("recette_taxe", 0.0) + _n.get("recette_plein", 0.0) + _n.get("recette_cargo", 0.0)
 
 
 ## Une étape de la station, dans l'ordre du jeu.
 func _monde() -> void:
 	_s.avancer(_pas)
+	_st.combustible.avancer(_pas)
 	_st.fuites.avancer(_pas)
 	_st.commandes.avancer(_pas)
 	_st.ameliorations.avancer(_pas)
@@ -176,7 +207,10 @@ func _monde() -> void:
 	_asc.obstacle = _f.clients.any(func(c: Client) -> bool:
 		return c.niveau == _asc.niveau and absf(c.position.y + 2.25) < 0.35 and absf(c.position.x) < 1.1)
 	_asc.avancer(_pas)
+	_arr.ravitaillement.avancer(_pas)
 	_arr.avancer(_pas)
+	if _st.quai != null:
+		_st.quai.avancer(_pas, _arr.ravitaillement.prix)
 	for machine: RefCounted in _auto:
 		machine.call("avancer", _pas)
 	for bac: BacAlgues in _bacs:
@@ -255,6 +289,11 @@ func _choisir() -> void:
 			_genre = "portail"
 			_reste = 0.5
 		return
+	for pompe: Array in [["baie", _arr.ravitaillement], ["quai", _st.quai.pompe if _st.quai != null else null]]:
+		if pompe[1] != null and (pompe[1] as Ravitaillement).etat() == Ravitaillement.Etat.DEMANDE \
+				and _s.reserves["carburant"] >= minf(20.0, (pompe[1] as Ravitaillement).reste()):
+			_faire("pompe", [[pompe[0], 4.5, func() -> void: (pompe[1] as Ravitaillement).brancher(10.0)]])
+			return
 	if _o["air"] > 0.0 and not _electro.actif and _s.heures_d_air() < 0.35 * _s.heures_d_air_au_plus() and _s.reserves["eau_propre"] > 5.0:
 		_faire("machines", [["technique", 2.0, _electro.basculer]])
 		return
@@ -262,12 +301,27 @@ func _choisir() -> void:
 		_faire("machines", [["hangar", 4.0, func() -> void:
 			for drone: Drone in _st.hangar.drones: drone.autonome = true]])
 		return
+	if _o["drone"] > 0.0 and _regler_les_drones():
+		return
 	if _acheter():
 		return
 	if _cuisiner():
 		return
 	_genre = ""
 	_reste = 0.5
+
+
+## Le deuxième drone va au méthane, le troisième au minerai quand il en manque.
+func _regler_les_drones() -> bool:
+	var drones: Array = _st.hangar.drones
+	for rang: int in range(1, drones.size()):
+		var voulu: String = "methane" if "methane" in _st.hangar.chargements() else "glace"
+		if rang == 2 and "minerai" in _st.hangar.chargements() and _s.reserves["uranium"] < 4.0 and _s.reserves["minerai"] < 60.0:
+			voulu = "minerai"
+		if (drones[rang] as Drone).mission != voulu:
+			_faire("machines", [["hangar", 4.0, func() -> void: (drones[rang] as Drone).mission = voulu]])
+			return true
+	return false
 
 
 func _cuisiner() -> bool:
@@ -302,26 +356,36 @@ func _ranger() -> void:
 		_s.ajouter(pris, 1.0)
 
 
-## Eau en urgence, puis tout ce qui s'achète, du moins cher au plus cher, l'énergie avant la culture.
+## Ce qui manque en urgence, puis les achats, dans l'ordre de ACHATS.
 func _acheter() -> bool:
 	var argent: float = _s.reserves["argent"]
 	if _s.reserves["eau_propre"] < 40.0 and _s.reserves["glace"] < 1.0 and _st.commandes.manque("eau") == "":
 		_faire("bureau", [["bureau", 6.0, func() -> void: _st.commandes.passer("eau"); _compter("eau_achetee")]])
 		return true
+	for besoin: Array in [["uranium", _s.reserves["uranium"] < 0.6], ["dechets", _s.reserves["dechets"] > 3.2],
+			["carburant", _s.reserves["carburant"] < 20.0 and _arr.ravitaillement.en_service() and not _s.possede("raffinerie") and argent > 110.0]]:
+		if besoin[1] and _st.commandes.manque(besoin[0]) == "":
+			_faire("bureau", [["bureau", 6.0, func() -> void:
+				if _st.commandes.passer(besoin[0]): _compter("depense_" + String(besoin[0]), _st.commandes.prix(besoin[0]))]])
+			return true
 	if _o["achats"] == 0.0:
 		return false
-	for article: String in ["recycleur", "drone"]:
-		if _st.ameliorations.manque(article) == "" and argent >= _st.ameliorations.prix(article) + 40.0:
-			_faire("bureau", [["bureau", 8.0, func() -> void: _st.ameliorations.passer(article)]])
-			return true
-	for type: String in ["reserve", "energie", "culture"]:
-		if _st.plan.types.values().count(type) >= (2 if type == "culture" else 1) or not _st.chantier.piece.is_empty():
-			continue
-		if argent < _st.chantier.prix(type) + 40.0:
+	if _prochain == int(_o["sans"]):
+		_prochain += 1
+	if _prochain >= ACHATS.size():
+		return false
+	var achat: String = ACHATS[_prochain]
+	if achat == achat.to_lower():
+		if _st.ameliorations.manque(achat) != "" or argent < _st.ameliorations.prix(achat) + 40.0:
 			return false
-		for niveau: String in ["haut", "bas", "sommet"]:
-			for place: Dictionary in _st.chantier.emplacements(niveau):
-				if _st.chantier.manque(type, place) == "":
-					_faire("bureau", [["bureau", 12.0, func() -> void: _st.chantier.acheter(type, place)]])
-					return true
+		_faire("bureau", [["bureau", 8.0, func() -> void: _prochain += 1 if _st.ameliorations.passer(achat) else 0]])
+		return true
+	var type: String = achat.to_lower()
+	if not _st.chantier.piece.is_empty() or argent < _st.chantier.prix(type) + 40.0:
+		return false
+	for niveau: String in ["haut", "bas", "sommet"] if type != "quai" else ["bas", "haut"]:
+		for place: Dictionary in _st.chantier.emplacements(niveau):
+			if _st.chantier.manque(type, place) == "":
+				_faire("bureau", [["bureau", 12.0, func() -> void: _prochain += 1 if _st.chantier.acheter(type, place) else 0]])
+				return true
 	return false

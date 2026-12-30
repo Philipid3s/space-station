@@ -51,7 +51,7 @@ func lignes() -> Array[Dictionary]:
 
 
 func _electricite() -> Array[Dictionary]:
-	var demande: float = _simulation.demande()
+	var demande: float = _simulation.demande_totale()
 	var produit: float = _simulation.production
 	var uranium: float = _simulation.reserves["uranium"] / _simulation.capacite("uranium")
 	var eteintes: int = _simulation.pieces().filter(func(id: String) -> bool: return not _simulation.est_alimente(id)).size()
@@ -82,10 +82,17 @@ func _quai() -> Array[Dictionary]:
 	var amarre: bool = _arrimage.etat == Arrimage.Etat.A_QUAI
 	return [
 		_ligne("Vaisseau amarré" if amarre else "Vaisseau en approche", _arrimage.vaisseau, false),
-		_ligne("Quai", "occupé" if amarre else "EN ATTENTE", not amarre),
+		_plein() if _arrimage.ravitaillement != null and _arrimage.ravitaillement.voulu > 0.0
+			else _ligne("Quai", "occupé" if amarre else "EN ATTENTE", not amarre),
 		_ligne("Au portail", "%d sur %d" % [_arrimage.visiteurs.size(), _arrimage.clients], not _arrimage.visiteurs.is_empty())
 			if amarre else _ligne("Clients", "%d" % _arrimage.clients, false),
 		_ligne("Départ" if amarre else "Repart sans réponse", "dans %d h" % ceili(_arrimage.attente), false)]
+
+
+## Le carburant que veut ce vaisseau.
+func _plein() -> Dictionary:
+	var pompe: Ravitaillement = _arrimage.ravitaillement
+	return _ligne("Carburant", "%d / %d kg" % [floori(pompe.livre), int(pompe.voulu)], false, pompe.livre / pompe.voulu)
 
 
 ## Suit ces cuves : le titre dit lesquelles.

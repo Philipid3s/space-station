@@ -18,7 +18,9 @@
 		"jus": { "nom": "Jus protéiné", "unite": "verres", "depart": 0.0, "capacite": 40.0 },
 		"uranium": { "nom": "Uranium", "unite": "barres", "depart": 3.2, "capacite": 6.0 },
 		"dechets": { "nom": "Déchets", "unite": "barres", "depart": 0.0, "capacite": 4.0 },
-		"minerai": { "nom": "Minerai", "unite": "kg", "depart": 0.0, "capacite": 180.0 },
+		"minerai": { "nom": "Minerai", "unite": "kg", "depart": 0.0, "capacite": 180.0, "discret": true },
+		"methane": { "nom": "Méthane gelé", "unite": "kg", "depart": 0.0, "capacite": 180.0, "discret": true },
+		"carburant": { "nom": "Carburant", "unite": "kg", "depart": 0.0, "capacite": 120.0, "discret": true },
 		"argent": { "nom": "Argent", "unite": "crédits", "depart": 100.0 }
 	},
 	"alertes": {
@@ -99,7 +101,8 @@
 		"charge_au_retour": 0.1,
 		"chargements": {
 			"glace": { "nom": "Glace", "reserve": "glace", "quantite": 60.0 },
-			"minerai": { "nom": "Minerai d'uranium", "reserve": "minerai", "quantite": 60.0, "module": "traitement" }
+			"minerai": { "nom": "Minerai d'uranium", "reserve": "minerai", "quantite": 60.0, "module": "traitement" },
+			"methane": { "nom": "Méthane gelé", "reserve": "methane", "quantite": 60.0, "module": "raffinerie" }
 		},
 		"niveaux": [
 			{ "appareils": 1, "prix": 0.0 },
@@ -122,6 +125,41 @@
 		"barres_par_kilo": 0.0133,
 		"barres_pour_demarrer": 0.1,
 		"puissance": 5.0
+	},
+	"raffinerie": {
+		"_note": "Fait du carburant : un kilogramme pour un kilogramme de méthane, ou pour un litre d'eau séparé en hydrogène et en oxygène liquides. « kwh_par_kilo » : courant selon la matière. Le méthane passe en premier. « eau_protegee » : litres d'eau propre auxquels elle ne touche jamais. « niveaux » : kilogrammes par heure de la station au plus, et prix pour passer à ce niveau ; le premier vient avec le module. Elle ne prend que le courant dont les autres n'ont pas besoin.",
+		"kwh_par_kilo": { "methane": 2.0, "eau_propre": 6.67 },
+		"eau_protegee": 100.0,
+		"niveaux": [
+			{ "debit": 3.0, "prix": 0.0 },
+			{ "debit": 6.0, "prix": 400.0 },
+			{ "debit": 9.0, "prix": 700.0 }
+		]
+	},
+	"pompe": {
+		"_note": "La pompe à carburant de la baie A1 est en panne au départ. « niveaux » : pompes en état, et prix de la réparation.",
+		"niveaux": [
+			{ "appareils": 0, "prix": 0.0 },
+			{ "appareils": 1, "prix": 60.0 }
+		]
+	},
+	"ravitaillement": {
+		"_note": "Vente de carburant aux vaisseaux. Prix en crédits par kilogramme : normal, bornes du réglage et cran. « refus_par_credit » : part des vaisseaux qui s'en passent, pour un crédit au-dessus du prix normal. Débit de la pompe et durée du branchement en secondes réelles.",
+		"prix": 1.0,
+		"pas": 0.1,
+		"minimum": 0.5,
+		"maximum": 1.6,
+		"refus_par_credit": 1.5,
+		"kilos_par_seconde": 2.0,
+		"duree_branchement": 4.0
+	},
+	"quai_cargo": {
+		"_note": "Cargos automatiques, au quai des cargos. Durées en heures de la station : avant le premier, entre deux, et à quai au plus. « kilos » : carburant voulu, au moins et au plus.",
+		"premier": 6.0,
+		"attente": [12.0, 22.0],
+		"duree_visite": 12.0,
+		"kilos": [100.0, 240.0],
+		"noms": ["Mammouth", "Atlas", "Percheron", "Baleine", "Titan", "Goliath"]
 	},
 	"electrolyseur": {
 		"_note": "Sépare l'eau propre en oxygène et en hydrogène. Oxygène en kilogrammes par heure de la station. Pour un kilogramme d'oxygène : litres d'eau utilisés et kilogrammes d'hydrogène produits. « puissance » : kilowatts demandés en marche, plus que ce qui reste libre avec toutes les pièces allumées.",
@@ -155,7 +193,8 @@
 		"articles": {
 			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 },
 			"uranium": { "nom": "Uranium", "libelle": "Uranium, 1 barre", "reserve": "uranium", "quantite": 1.0, "prix": 100.0 },
-			"dechets": { "nom": "Déchets", "libelle": "Évacuer 1 barre de déchets", "evacue": "dechets", "quantite": 1.0, "prix": 30.0 }
+			"dechets": { "nom": "Déchets", "libelle": "Évacuer 1 barre de déchets", "evacue": "dechets", "quantite": 1.0, "prix": 30.0 },
+			"carburant": { "nom": "Carburant", "reserve": "carburant", "quantite": 100.0, "prix": 70.0 }
 		}
 	},
 	"ameliorations": {
@@ -184,21 +223,36 @@
 				{ "rayon": 0.12, "hauteur": 0.5, "centre": [-0.43, 0.72, -0.1], "neuf": true },
 				{ "rayon": 0.12, "hauteur": 0.5, "centre": [0.43, 0.72, -0.1], "neuf": true },
 				{ "taille": [0.7, 0.03, 0.8], "centre": [0.0, 0.33, 0.0] }
+			] },
+			"pompe": { "nom": "Pompe à carburant", "libelle": "Réparer la pompe", "ameliore": "pompe", "module": "baie", "schema": [
+				{ "taille": [1.1, 1.3, 0.7], "centre": [0.0, 0.65, 0.0] },
+				{ "rayon": 0.3, "hauteur": 0.5, "centre": [0.0, 1.55, 0.0], "neuf": true },
+				{ "taille": [0.8, 0.1, 0.1], "centre": [0.8, 1.1, 0.0], "neuf": true },
+				{ "rayon": 0.18, "hauteur": 0.3, "centre": [1.25, 1.1, 0.0], "neuf": true }
+			] },
+			"raffinerie": { "nom": "Raffinerie", "ameliore": "raffinerie", "module": "raffinerie", "schema": [
+				{ "taille": [1.3, 1.5, 0.7], "centre": [0.0, 0.75, 0.0] },
+				{ "rayon": 0.3, "hauteur": 2.5, "centre": [-1.1, 1.25, 0.0] },
+				{ "rayon": 0.3, "hauteur": 2.5, "centre": [-1.8, 1.25, 0.0], "neuf": true },
+				{ "rayon": 0.22, "hauteur": 0.9, "centre": [0.0, 1.95, 0.0], "neuf": true }
 			] }
 		}
 	},
 	"extensions": {
-		"_note": "Modules achetés depuis le bureau pour agrandir la station, posés sur un raccord libre. Délai en heures de la station, prix en crédits. Ce qu'un module demande et apporte est dans « modules ».",
+		"_note": "Modules achetés depuis le bureau pour agrandir la station, posés sur un raccord libre. Délai en heures de la station, prix en crédits. « unique » : on n'en a qu'un. Ce qu'un module demande et apporte est dans « modules ».",
 		"delai": 12.0,
 		"articles": {
 			"energie": { "prix": 120.0 },
 			"reserve": { "prix": 90.0 },
 			"culture": { "prix": 150.0, "contenu": "6 cuves" },
-			"traitement": { "prix": 300.0, "contenu": "centrifugeuses" }
+			"traitement": { "prix": 300.0, "contenu": "centrifugeuses" },
+			"raffinerie": { "prix": 250.0, "contenu": "3 kg/h", "unique": true },
+			"soute": { "prix": 200.0 },
+			"quai": { "prix": 600.0, "contenu": "1 pompe", "unique": true }
 		}
 	},
 	"arrimage": {
-		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix », au prix normal. « prix_reglage » : bornes du prix que le joueur choisit, et part des clients qui renoncent pour chaque crédit au-dessus du prix normal. « delai_service » : temps entre deux clients à l'armoire.",
+		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix », au prix normal. « prix_reglage » : bornes du prix que le joueur choisit, et part des clients qui renoncent pour chaque crédit au-dessus du prix normal. « delai_service » : temps entre deux clients à l'armoire. « part_carburant » : part des vaisseaux qui veulent du carburant, une fois la pompe réparée, et kilogrammes voulus au moins et au plus.",
 		"taxe": { "depart": 10.0, "pas": 5.0, "minimum": 0.0, "maximum": 30.0 },
 		"vaisseaux_par_jour": 4.0,
 		"vaisseaux_perdus_par_credit": 0.1,
@@ -206,6 +260,8 @@
 		"attente_reponse": 4.0,
 		"duree_visite": 5.0,
 		"delai_service": 0.5,
+		"part_carburant": 0.7,
+		"kilos_carburant": [20.0, 60.0],
 		"clients_min": 1,
 		"clients_max": 3,
 		"prix": { "pate": 4.0, "jus": 5.0 },
@@ -227,6 +283,9 @@
 		"sanitaire": { "puissance": 2.0, "priorite": 11 },
 		"energie": { "puissance": 1.0, "priorite": 2, "production": 25.0 },
 		"traitement": { "puissance": 1.0, "priorite": 9 },
+		"raffinerie": { "puissance": 3.0, "priorite": 12 },
+		"soute": { "puissance": 1.0, "priorite": 9, "cuves": { "carburant": 400.0 } },
+		"quai": { "puissance": 2.0, "priorite": 9 },
 		"reserve": { "puissance": 1.0, "priorite": 9, "cuves": { "eau_propre": 400.0, "eau_usee": 200.0 } }
 	}
 }

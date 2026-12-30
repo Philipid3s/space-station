@@ -69,7 +69,7 @@ func lignes() -> Array[Dictionary]:
 			liste.append(_ligne("Uranium", ("%.1f barres, %d jours" % [_simulation.reserves["uranium"], floori(_simulation.jours_d_uranium())]).replace(".", ",")))
 			liste.append(_ligne("Cuve de déchets", "%d %%" % roundi(100.0 * _simulation.reserves["dechets"] / _simulation.capacite("dechets"))))
 			liste.append(_ligne("Produit", "%.0f kW" % _simulation.production))
-			liste.append(_ligne("Demandé", "%.0f kW" % _simulation.demande()))
+			liste.append(_ligne("Demandé", "%.0f kW" % _simulation.demande_totale()))
 			liste.append(_ligne("Générateur de secours", "en marche" if _simulation.secours_actif else "en veille"))
 		Page.MACHINES:
 			for nom: String in NOMS:
