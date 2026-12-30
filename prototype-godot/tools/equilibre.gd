@@ -1,0 +1,327 @@
+extends SceneTree
+## Joue des semaines de partie en accéléré, avec les vraies règles et les vrais clients, pour juger l'équilibre.
+## Seul le joueur est imité : ses trajets, ses gestes et ses décisions prennent du temps, les autres attendent.
+##
+## Usage : godot --headless --path . --script res://tools/equilibre.gd -- cle=valeur ...
+##   jours=28 graine=1 taxe=10 pate=4 jus=5 minutes=15   réglages de la partie
+##   stock=8       plats de chaque sorte gardés d'avance dans l'armoire
+##   lenteur=1     secondes d'hésitation avant chaque tâche
+##   achats=1      achète les améliorations et les modules dès qu'il le peut
+##   drone=1       envoie les drones (mode autonome)
+##   air=1         relance l'électrolyseur
+##   soude=1       répare les fuites
+##   actif=1       0 : ne fait rien du tout
+##   detail=1      une ligne par jour
+
+## Étape en secondes quand des clients marchent, et quand il n'y a personne.
+const PAS_FIN: float = 1.0 / 15.0
+const PAS_LARGE: float = 0.2
+const PIECES: Dictionary[String, int] = {"controle": 0, "hangar": 0, "palier_0": 0, "cuisine": 1, "culture": 1,
+	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2}
+
+var _o: Dictionary[String, float] = {"jours": 28.0, "graine": 1.0, "taxe": 10.0, "pate": 4.0, "jus": 5.0, "minutes": 15.0,
+	"stock": 8.0, "lenteur": 1.0, "achats": 1.0, "drone": 1.0, "air": 1.0, "soude": 1.0, "actif": 1.0, "detail": 0.0}
+var _st: Station
+var _s: Simulation
+var _arr: Arrimage
+var _f: Clientele
+var _portail: Portail
+var _asc: Ascenseur
+var _machine: MachinePate
+var _bacs: Array[BacAlgues] = []
+var _auto: Array = []
+var _electro: Electrolyseur
+
+# Le joueur : où il est, ce qu'il fait, et ce qu'il fera ensuite : [pièce, durée, action, travail].
+var _ici: String = "bureau"
+var _reste: float = 0.0
+var _suite: Array[Array] = []
+var _action: Callable = Callable()
+var _genre: String = ""
+
+var _temps_par: Dictionary[String, float] = {}
+var _n: Dictionary[String, float] = {}
+var _achats: Array[String] = []
+
+
+func _initialize() -> void:
+	for mot: String in OS.get_cmdline_user_args():
+		_o[mot.get_slice("=", 0)] = float(mot.get_slice("=", 1))
+	Reglages.fichier_choix = "user://choix-essai-%d.cfg" % OS.get_process_id()
+	seed(int(_o["graine"]))
+	_st = (load("res://scenes/station.tscn") as PackedScene).instantiate()
+	root.add_child(_st)
+	for i: int in 4:
+		await physics_frame
+	_preparer()
+	_jouer()
+	quit()
+
+
+func _preparer() -> void:
+	_s = _st.simulation
+	_arr = _st.arrimage
+	_f = _st.clientele.logique
+	for lien: Dictionary in _f.descendu.get_connections() + _f.remonte.get_connections() + _f.au_portail.get_connections() \
+			+ _arr.appel.get_connections():
+		(lien["signal"] as Signal).disconnect(lien["callable"])
+	_portail = (_st.find_children("Portail", "PortailVue", true, false)[0] as PortailVue).logique
+	_asc = (_st.get_node("colonne/Ascenseur_clients") as AscenseurVue).logique
+	_machine = (_st.find_children("*", "MachineVue", true, false)[0] as MachineVue).logique
+	_electro = (_st.find_children("*", "ElectrolyseurVue", true, false)[0] as ElectrolyseurVue).logique
+	_auto = [_electro]
+	for classe: String in ["FiltrationVue", "FondoirVue", "DiffuseurVue"]:
+		_auto.append(_st.find_children("*", classe, true, false)[0].get("logique"))
+	_recenser_les_bacs()
+	_st.chantier.pose.connect(func(id: String) -> void: _achats.append("%s j%.1f" % [id, _jour()]); _recenser_les_bacs())
+	_st.ameliorations.livree.connect(func(article: String) -> void: _achats.append("%s j%.1f" % [article, _jour()]))
+	_s.minutes_par_journee = _o["minutes"]
+	for hasard: RandomNumberGenerator in [_arr._hasard, _f._hasard, _st.fuites._hasard]:
+		hasard.seed = int(_o["graine"]) * 7919
+	_st.fuites.attente = _st.fuites._hasard.randf_range(24.0, 72.0)
+	while _arr.taxe != _o["taxe"] and _arr.peut_changer_taxe(signf(_o["taxe"] - _arr.taxe)):
+		_arr.changer_taxe(signf(_o["taxe"] - _arr.taxe))
+	_arr.prix["pate"] = _o["pate"]
+	_arr.prix["jus"] = _o["jus"]
+	_arr.vendu.connect(func(plat: String) -> void: _compter("vendus"); _compter("recette_plats", _arr.prix_dus[plat]))
+	_arr.amarre.connect(func() -> void:
+		_compter("accostes")
+		_compter("clients", _arr.clients)
+		_compter("recette_taxe", _arr.taxe_due)
+		for v: Visiteur in _arr.visiteurs:
+			_compter("voulus", v.envies.size()))
+	_arr.appel.connect(func() -> void: _compter("appels"))
+
+
+func _recenser_les_bacs() -> void:
+	_bacs.clear()
+	for vue: Node in _st.find_children("*", "BacVue", true, false):
+		_bacs.append((vue as BacVue).logique)
+
+
+func _compter(quoi: String, combien: float = 1.0) -> void:
+	_n[quoi] = _n.get(quoi, 0.0) + combien
+
+
+var _t: float = 0.0
+var _pas: float = PAS_FIN
+
+
+func _jour() -> float:
+	return _t / (_o["minutes"] * 60.0)
+
+
+func _jouer() -> void:
+	var dernier: int = 0
+	var avant: Dictionary = {}
+	var mort: float = -1.0
+	var seches: float = 0.0
+	var noir: float = 0.0
+	var fermee: float = 0.0
+	var fermee_electro: float = 0.0
+	var h2_plein: float = -1.0
+	var eau_mini: float = INF
+	var air_mini: float = INF
+	while _jour() < _o["jours"]:
+		_pas = PAS_LARGE if _f.clients.is_empty() else PAS_FIN
+		_t += _pas
+		_monde()
+		if _o["actif"] > 0.0:
+			_joueur(_pas)
+		eau_mini = minf(eau_mini, _s.reserves["eau_propre"])
+		air_mini = minf(air_mini, _s.taux_oxygene)
+		seches += _pas if _s.reserves["eau_propre"] <= 0.01 else 0.0
+		noir += _pas if _s.pieces().any(func(id: String) -> bool: return not _s.est_alimente(id)) else 0.0
+		fermee += _pas if not _s.est_alimente("cuisine") else 0.0
+		fermee_electro += _pas if not _s.est_alimente("cuisine") and _electro.etat() == Electrolyseur.Etat.EN_MARCHE else 0.0
+		if h2_plein < 0.0 and _s.reserves["hydrogene"] >= _s.capacite("hydrogene") - 0.01:
+			h2_plein = _jour()
+		if _s.souffle <= 0.0:
+			mort = _jour()
+			break
+		if int(_jour()) > dernier:
+			dernier = int(_jour())
+			if _o["detail"] > 0.0:
+				print("J%02d argent %d eau %d usée %d glace %d O2 %.2f H2 %.2f algues %d pâte %d jus %d | vendus %d/%d vaisseaux %d/%d" % [
+					dernier, _s.reserves["argent"], _s.reserves["eau_propre"], _s.reserves["eau_usee"], _s.reserves["glace"],
+					_s.reserves["oxygene"], _s.reserves["hydrogene"], _s.reserves["algues"], _s.reserves["pate"], _s.reserves["jus"],
+					_n.get("vendus", 0.0) - avant.get("vendus", 0.0), _n.get("voulus", 0.0) - avant.get("voulus", 0.0),
+					_n.get("accostes", 0.0) - avant.get("accostes", 0.0), _n.get("appels", 0.0) - avant.get("appels", 0.0)])
+			avant = _n.duplicate()
+	var jours: float = _jour()
+	var recette: float = _n.get("recette_plats", 0.0) + _n.get("recette_taxe", 0.0)
+	var emploi: String = ""
+	for genre: String in _temps_par:
+		emploi += "%s %d%% " % [genre, roundi(100.0 * _temps_par[genre] / _t)]
+	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f) | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d | temps : %s| achats : %s" % [
+		" ".join(OS.get_cmdline_user_args()), jours, " MORT" if mort >= 0.0 else "", recette / jours, _n.get("recette_taxe", 0.0) / jours,
+		_n.get("recette_plats", 0.0) / jours, _s.reserves["argent"], _n.get("accostes", 0.0) / jours, _n.get("appels", 0.0) / jours,
+		_n.get("clients", 0.0) / jours, roundi(100.0 * _n.get("vendus", 0.0) / maxf(1.0, _n.get("voulus", 0.0))), _n.get("voulus", 0.0), eau_mini, _s.heures(seches),
+		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), emploi, ", ".join(_achats)])
+
+
+## Une étape de la station, dans l'ordre du jeu.
+func _monde() -> void:
+	_s.avancer(_pas)
+	_st.fuites.avancer(_pas)
+	_st.commandes.avancer(_pas)
+	_st.ameliorations.avancer(_pas)
+	_st.chantier.avancer(_pas)
+	_st.hangar.avancer(_pas)
+	_arr.acces = _s.est_alimente("cuisine")
+	_f.avancer(_pas)
+	_portail.alimente = _s.est_alimente("controle")
+	_portail.avancer(_pas, _f.clients.any(func(c: Client) -> bool:
+		return c.niveau == 0 and c.position.distance_to(_f.trajet.portail) < 0.6))
+	_asc.obstacle = _f.clients.any(func(c: Client) -> bool:
+		return c.niveau == _asc.niveau and absf(c.position.y + 2.25) < 0.35 and absf(c.position.x) < 1.1)
+	_asc.avancer(_pas)
+	_arr.avancer(_pas)
+	for machine: RefCounted in _auto:
+		machine.call("avancer", _pas)
+	for bac: BacAlgues in _bacs:
+		bac.avancer(_pas)
+	_machine.avancer(_pas)
+
+
+# --- Le joueur ---
+
+## Secondes pour aller d'une pièce à l'autre : 8 m de la pièce à l'ascenseur, à 3,2 m/s, et 9 m par étage à 2 m/s.
+func _trajet(vers: String) -> float:
+	if vers == _ici:
+		return 1.5
+	var etages: int = absi(PIECES[vers] - PIECES[_ici])
+	var marche: float = 5.0 if not (vers.begins_with("palier") or _ici.begins_with("palier")) else 2.5
+	return marche + (4.0 + 4.5 * etages if etages > 0 else 0.0)
+
+
+func _faire(genre: String, etapes: Array[Array]) -> void:
+	_genre = genre
+	_suite = etapes
+	_reste += _o["lenteur"]
+	_action = Callable()
+
+
+func _joueur(delta: float) -> void:
+	# Le joueur garde le portail : ils ne montent pas sans leurs collègues tant qu'il y est.
+	_f.niveau_joueur = 0 if _ici == "controle" else -1
+	_f.joueur = Vector2(2.66, -7.3) if _ici == "controle" else Vector2.INF
+	_temps_par[_genre if _genre != "" else "libre"] = _temps_par.get(_genre if _genre != "" else "libre", 0.0) + delta
+	_reste -= delta
+	if _reste > 0.0:
+		return
+	if _action.is_valid():
+		_action.call()
+		_action = Callable()
+	if _suite.is_empty():
+		_genre = ""
+		_choisir()
+		return
+	var etape: Array = _suite.pop_front()
+	_reste += _trajet(etape[0]) + float(etape[1])
+	_ici = etape[0]
+	_action = etape[2]
+
+
+func _palier() -> String:
+	return "palier_%d" % PIECES[_ici]
+
+
+func _choisir() -> void:
+	var fuites: Fuites = _st.fuites
+	if fuites.piece != "" and _o["soude"] > 0.0:
+		var niveau: String = _st.plan.niveaux[fuites.piece]
+		var etage: String = "palier_%d" % _st.plan.numero_niveau(fuites.piece)
+		_compter("fuites")
+		# Fermer la vanne, trouver la fuite, souder, rouvrir.
+		_faire("fuite", [[etage, 2.0, func() -> void: _s.fermer_vanne(niveau)],
+			[etage, 15.0, func() -> void:
+				while fuites.piece != "" and fuites.souder(1.0):
+					pass],
+			[etage, 6.0, func() -> void: _s.ouvrir_vanne(niveau)]])
+		return
+	if _arr.etat == Arrimage.Etat.APPEL:
+		_faire("vaisseau", [[_palier(), 4.0, _arr.accepter]])
+		return
+	if _arr.etat == Arrimage.Etat.A_QUAI and not _arr.visiteurs.is_empty():
+		if _ici != "controle":
+			_faire("portail", [["controle", 1.0, Callable()]])
+		elif _arr.visiteurs[0].present and not _portail.ouvert:
+			# Lire la fiche et décider.
+			_faire("portail", [["controle", 3.0, func() -> void:
+				if _portail.autoriser():
+					_arr.laisser_entrer()]])
+		else:
+			_genre = "portail"
+			_reste = 0.5
+		return
+	if _o["air"] > 0.0 and not _electro.actif and _s.heures_d_air() < 0.35 * _s.heures_d_air_au_plus() and _s.reserves["eau_propre"] > 5.0:
+		_faire("machines", [["technique", 2.0, _electro.basculer]])
+		return
+	if _o["drone"] > 0.0 and _st.hangar.drones.any(func(d: Drone) -> bool: return not d.autonome):
+		_faire("machines", [["hangar", 4.0, func() -> void:
+			for drone: Drone in _st.hangar.drones: drone.autonome = true]])
+		return
+	if _acheter():
+		return
+	if _cuisiner():
+		return
+	_genre = ""
+	_reste = 0.5
+
+
+func _cuisiner() -> bool:
+	if not _s.est_alimente("cuisine"):
+		return false
+	# Une coupure a pu laisser un plat en route.
+	if _machine.etat() == MachinePate.Etat.PLAT_PRET:
+		_faire("cuisine", [["cuisine", 2.0, _ranger]])
+		return true
+	var plat: String = "pate" if _s.reserves["pate"] <= _s.reserves["jus"] else "jus"
+	if _s.reserves[plat] >= _o["stock"]:
+		return false
+	if _machine.manque(plat) == "algues":
+		for bac: BacAlgues in _bacs:
+			if bac.etat() == BacAlgues.Etat.MUR:
+				_faire("récolte", [["culture", 1.5, func() -> void:
+					if bac.recolter(): _genre = "récolte"],
+					["cuisine", 1.5, func() -> void: _machine.verser(2.0)]])
+				return true
+		return false
+	if _machine.manque(plat) != "" or _machine.etat() != MachinePate.Etat.LIBRE:
+		return false
+	var duree: float = 12.0 if plat == "pate" else 6.0
+	_faire("cuisine", [["cuisine", 0.5, func() -> void: _machine.lancer(plat)], ["cuisine", duree - 1.0, func() -> void: pass],
+		["cuisine", 2.0, _ranger]])
+	return true
+
+
+func _ranger() -> void:
+	var pris: String = _machine.retirer()
+	if pris != "":
+		_s.ajouter(pris, 1.0)
+
+
+## Eau en urgence, puis tout ce qui s'achète, du moins cher au plus cher, l'énergie avant la culture.
+func _acheter() -> bool:
+	var argent: float = _s.reserves["argent"]
+	if _s.reserves["eau_propre"] < 40.0 and _s.reserves["glace"] < 1.0 and _st.commandes.manque("eau") == "":
+		_faire("bureau", [["bureau", 6.0, func() -> void: _st.commandes.passer("eau"); _compter("eau_achetee")]])
+		return true
+	if _o["achats"] == 0.0:
+		return false
+	for article: String in ["recycleur", "drone"]:
+		if _st.ameliorations.manque(article) == "" and argent >= _st.ameliorations.prix(article) + 40.0:
+			_faire("bureau", [["bureau", 8.0, func() -> void: _st.ameliorations.passer(article)]])
+			return true
+	for type: String in ["reserve", "energie", "culture"]:
+		if _st.plan.types.values().count(type) >= (2 if type == "culture" else 1) or not _st.chantier.piece.is_empty():
+			continue
+		if argent < _st.chantier.prix(type) + 40.0:
+			return false
+		for niveau: String in ["haut", "bas", "sommet"]:
+			for place: Dictionary in _st.chantier.emplacements(niveau):
+				if _st.chantier.manque(type, place) == "":
+					_faire("bureau", [["bureau", 12.0, func() -> void: _st.chantier.acheter(type, place)]])
+					return true
+	return false

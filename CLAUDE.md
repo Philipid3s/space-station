@@ -76,6 +76,7 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 - Régler qui vient : `data/personnages.json` (visages, coiffures, tenues, couleurs), `data/visiteurs.json` (identités), `data/clients.json` (trajet et durées).
 - Photographier des personnages dans la station : `godot --path . --position -4000,-4000 --script res://tools/studio.gd -- <dossier> visages 60` ; aussi `corps`, `poses`, `gros`, `cols`, et `trajet <graine> tout|service|table` avec `--fixed-fps 30`.
 - Changer les règles chiffrées des ressources, du courant et de l'air : `data/simulation.json`, expliqué dans `tests/simulation.md`.
+- Vérifier l'équilibre sur des semaines de jeu, à relancer après chaque nouveau module, prix ou client : `"$G" --headless --path . --script res://tools/equilibre.gd -- jours=28 graine=1` (vraies règles, joueur imité ; autres réglages en tête du script ; environ une minute, avec `timeout 170` ; lancer plusieurs parties en même temps).
 - Changer la disposition : `data/station.json` (rien à reconstruire). Changer les dimensions : `data/modules.json`, puis reconstruire les scènes.
 
 Un test est une méthode `test_...` dans un fichier `tests/test_*.gd` qui étend `CasTest`.
