@@ -14,6 +14,7 @@ var titre: String = ""
 ## Ce que la cuve contient, et la précision écrite dessous.
 var valeur: String = ""
 var detail: String = ""
+## -1 si ce n'est pas un gaz comprimé.
 var bars: int = 0
 var message: String = ""
 ## Le message clignote ; en rouge, avec tout le niveau, si c'est un danger.
@@ -35,7 +36,8 @@ func _draw() -> void:
 	_dessiner_cuve(couleur)
 	_centrer(490, valeur, ImageMoniteur.ENORME, couleur)
 	_centrer(526, detail, EcranPoste.PETIT, EcranPoste.SOMBRE)
-	_centrer(592, "%d bar" % bars, ImageMoniteur.ENORME, couleur)
+	if bars >= 0:
+		_centrer(592, "%d bar" % bars, ImageMoniteur.ENORME, couleur)
 	if not alerte:
 		_centrer(660, message, EcranPoste.PETIT, EcranPoste.SOMBRE)
 	elif EcranPoste._clignote():

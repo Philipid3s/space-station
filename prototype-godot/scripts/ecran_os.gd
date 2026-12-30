@@ -72,6 +72,13 @@ func _contenu(place: Rect2) -> void:
 func _fiche(place: Rect2) -> void:
 	var lignes: Array[Dictionary] = _terminal().lignes()
 	var rang: int = _terminal().rang() if assis else -1
+	# Une liste d'offres trop longue défile avec la ligne choisie ; les informations dessous restent.
+	var offres: int = lignes.filter(func(l: Dictionary) -> bool: return l["action"] != "").size()
+	var visibles: int = offres - maxi(0, lignes.size() - floori((place.size.y - 58.0) / LIGNE))
+	if visibles < offres and lignes[0]["action"] != "":
+		var premiere: int = clampi(rang - floori(visibles / 2.0), 0, offres - visibles)
+		lignes = lignes.slice(premiere, premiere + visibles) + lignes.slice(offres)
+		rang -= premiere
 	for i: int in lignes.size():
 		var base: float = place.position.y + 36.0 + i * LIGNE
 		var valeur: String = lignes[i]["valeur"]

@@ -9,7 +9,7 @@ const REGLAGES: Dictionary = {
 		"oxygene": {"depart": 2.0, "capacite": 5.0},
 		"argent": {"depart": 0.0}},
 	"respiration": {"taux_normal": 21.0, "taux_alerte": 19.5, "taux_minimum": 16.0, "kilos_par_point": 0.1, "oxygene_par_heure": 0.0, "duree_asphyxie": 20.0, "duree_recuperation": 5.0},
-	"reacteur": {"puissance": 10.0, "duree_arret": 5.0, "duree_demarrage": 10.0},
+	"reacteur": {"niveaux": [{"production": 10.0}], "duree_arret": 5.0, "duree_demarrage": 10.0},
 	"groupe_electrogene": {"delai_demarrage": 2.0},
 	"modules": {}}
 ## Une heure de la station dure ici 10 secondes.

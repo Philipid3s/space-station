@@ -281,6 +281,8 @@ func test_l_ecran_du_hangar_gere_les_drones() -> void:
 	_s.ameliorer("drone")
 	_hangar.avancer(0.05)
 	pupitre.choisir(1)
+	verifier(not pupitre.valider() and pupitre.message.contains("glace"), "sans module pour le traiter, pas d'autre chargement")
+	pupitre.choisir(1)
 	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer:1", "puis le drone acheté")
 
 

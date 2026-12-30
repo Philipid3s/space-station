@@ -13,12 +13,12 @@ func test_aucune_surface_superposee_ne_clignote() -> void:
 	for piece: Dictionary in Reglages.charger("res://data/station.json")["pieces"]:
 		modeles[piece["id"]] = piece["module"]
 	# Avec les modules à vendre, sur les raccords libres.
-	var rang: int = 0
 	for type: String in Reglages.charger("res://data/simulation.json")["extensions"]["articles"]:
 		var id: String = "neuf_" + type
 		modeles[id] = type
-		verifier_egal(plan.brancher({"id": id, "module": type, "sur": "colonne", "raccord": ["haut_1", "haut_3", "bas_1"][rang]}), "", type)
-		rang += 1
+		verifier(PlanStation.raccords(plan.pieces[PlanStation.COLONNE]).keys().any(func(raccord: String) -> bool:
+			return plan.est_libre(PlanStation.COLONNE, raccord) and plan.brancher(
+				{"id": id, "module": type, "sur": PlanStation.COLONNE, "raccord": raccord}) == ""), "%s trouve sa place" % type)
 	for id: String in plan.pieces:
 		_relever("res://scenes/modules/%s.tscn" % modeles[id], id, plan.poses[id], faces)
 		var raccords: Dictionary[String, Transform3D] = PlanStation.raccords(plan.pieces[id])

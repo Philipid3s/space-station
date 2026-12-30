@@ -37,18 +37,22 @@ func articles() -> Array:
 
 ## Ce qui sera livré, en toutes lettres.
 func designation(nom: String) -> String:
+	if fiche(nom).has("libelle") and not fiche(nom).has("ameliore"):
+		return fiche(nom)["libelle"]
 	if not fiche(nom).has("ameliore"):
-		return "%s, %d L" % [fiche(nom)["nom"], int(fiche(nom)["quantite"])]
+		return "%s, %d %s" % [fiche(nom)["nom"], int(fiche(nom)["quantite"]), _simulation.description(fiche(nom)["reserve"])["unite"]]
 	var suivant: String = performance(nom, 1)
 	return fiche(nom)["nom"] if suivant == "" else String(fiche(nom).get("libelle", fiche(nom)["nom"] + " %s")) % suivant
 
 
 ## Ce que vaut une machine à son niveau actuel, ou plus haut avec « plus » : son rendement, ou son nombre
-## d'appareils. Vide si ce niveau n'existe pas.
+## d'appareils, ou les kilowatts qu'elle produit. Vide si ce niveau n'existe pas.
 func performance(nom: String, plus: int = 0) -> String:
 	var niveau: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], plus)
 	if niveau.has("appareils"):
 		return "%d" % int(niveau["appareils"])
+	if niveau.has("production"):
+		return "%d kW" % int(niveau["production"])
 	return "%d %%" % roundi(niveau["rendement"] * 100.0) if niveau.has("rendement") else ""
 
 
@@ -58,7 +62,7 @@ func gains(nom: String) -> Array[Dictionary]:
 	var actuel: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"])
 	var suivant: Dictionary = _simulation.niveau_machine(fiche(nom)["ameliore"], 1)
 	var liste: Array[Dictionary] = []
-	for genre: Array in [["appareils", "En place", 1.0, ""], ["rendement", "Eau rendue", 100.0, " %"], ["puissance", "Courant", 1.0, " kW"]]:
+	for genre: Array in [["appareils", "En place", 1.0, ""], ["production", "Produit", 1.0, " kW"], ["rendement", "Eau rendue", 100.0, " %"], ["puissance", "Courant", 1.0, " kW"]]:
 		if not actuel.has(genre[0]):
 			continue
 		var valeur: String = "%d" % roundi(actuel[genre[0]] * genre[2])
@@ -75,11 +79,13 @@ func prix(nom: String) -> float:
 	return fiche(nom)["prix"]
 
 
-## Ce qui empêche de commander : « maximum » si la machine est déjà la meilleure, « livraison »,
-## « argent », ou texte vide si c'est possible.
+## Ce qui empêche de commander : « maximum » si la machine est déjà la meilleure, « vide » s'il n'y a pas
+## assez à évacuer, « livraison », « argent », ou texte vide si c'est possible.
 func manque(nom: String) -> String:
 	if fiche(nom).has("ameliore") and _simulation.niveau_machine(fiche(nom)["ameliore"], 1).is_empty():
 		return "maximum"
+	if fiche(nom).has("evacue") and _simulation.reserves[fiche(nom)["evacue"]] < float(fiche(nom)["quantite"]):
+		return "vide"
 	if article != "":
 		return "livraison"
 	return "argent" if _simulation.reserves["argent"] < prix(nom) else ""
@@ -109,6 +115,9 @@ func avancer(delta: float) -> void:
 	# Une machine se pose dès son arrivée.
 	if fiche(article).has("ameliore"):
 		_simulation.ameliorer(fiche(article)["ameliore"])
+	elif fiche(article).has("evacue"):
+		_simulation.prelever(fiche(article)["evacue"], reste)
+		reste = 0.0
 	else:
 		reste -= _simulation.ajouter(fiche(article)["reserve"], reste)
 	if reste <= Simulation.ARRONDI:

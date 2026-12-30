@@ -62,10 +62,12 @@ func lignes() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	match page:
 		Page.ENERGIE:
-			liste.append(_ligne("Réacteur", "en marche" if _simulation.reacteur_actif else "À L'ARRÊT", "reacteur"))
+			liste.append(_ligne("Réacteur", reacteur(_simulation), "reacteur"))
 			for niveau: String in _niveaux:
 				liste.append(_ligne("Courant du niveau %d" % _numeros[niveau],
 					"COUPÉ" if _simulation.etage_coupe(niveau) else "en service", "etage:" + niveau))
+			liste.append(_ligne("Uranium", ("%.1f barres, %d jours" % [_simulation.reserves["uranium"], floori(_simulation.jours_d_uranium())]).replace(".", ",")))
+			liste.append(_ligne("Cuve de déchets", "%d %%" % roundi(100.0 * _simulation.reserves["dechets"] / _simulation.capacite("dechets"))))
 			liste.append(_ligne("Produit", "%.0f kW" % _simulation.production))
 			liste.append(_ligne("Demandé", "%.0f kW" % _simulation.demande()))
 			liste.append(_ligne("Générateur de secours", "en marche" if _simulation.secours_actif else "en veille"))
@@ -88,6 +90,13 @@ func lignes() -> Array[Dictionary]:
 				var allume: String = "ok" if _simulation.est_alimente(id) else "ÉTEINT"
 				liste.append(_ligne(_noms[id], "COUPÉ" if _simulation.module_coupe(id) else allume, "module:" + id))
 	return liste
+
+
+## État du réacteur, en toutes lettres.
+static func reacteur(simulation: Simulation) -> String:
+	if not simulation.reacteur_actif:
+		return "À L'ARRÊT"
+	return "AU RALENTI" if simulation.ralenti else "en marche"
 
 
 func valider() -> bool:

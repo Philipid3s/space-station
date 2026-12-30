@@ -35,6 +35,7 @@ func _init(dimensions: Dictionary) -> void:
 	_lumineux("neon_blanc", Color(0.85, 0.95, 1.0), 3.0)
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_lumineux("algues", Color(0.10, 0.42, 0.12), 0.45)
+	_lumineux("cherenkov", Color(0.25, 0.6, 1.0), 1.6)
 	_lumineux("voyant_vert", Color(0.2, 1.0, 0.3), 2.0)
 	_lumineux("voyant_orange", Color(1.0, 0.5, 0.05), 2.0)
 	_lumineux("voyant_rouge", Color(1.0, 0.15, 0.08), 2.0)

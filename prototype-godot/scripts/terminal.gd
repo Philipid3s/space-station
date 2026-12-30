@@ -11,9 +11,10 @@ const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "ADMINISTRAT
 const PAGES_ETAGE: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
-	"reacteur": "Réacteur arrêté", "secours": "Générateur de secours", "air": "Air irrespirable",
+	"reacteur": "Réacteur arrêté", "ralenti": "Réacteur au ralenti", "secours": "Générateur de secours", "air": "Air irrespirable",
 	"taux": "Taux d'oxygène bas",
-	"oxygene": "Oxygène bas", "eau": "Eau basse"}
+	"oxygene": "Oxygène bas", "eau": "Eau basse",
+	"uranium": "Uranium bas", "dechets": "Trop de déchets"}
 ## Valeurs écrites en rouge.
 const PANNES: Array[String] = ["COUPÉ", "ÉTEINT", "À SOUDER", "TROP GRAND"]
 
@@ -476,6 +477,8 @@ func _refus(manque: String, prix: int, attendue: String) -> String:
 	match manque:
 		"maximum":
 			return "Déjà au maximum"
+		"vide":
+			return "Pas encore assez de déchets à évacuer"
 		"livraison":
 			return "Une %s est déjà en cours" % attendue
 		"chantier":

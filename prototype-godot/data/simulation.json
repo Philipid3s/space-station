@@ -16,6 +16,9 @@
 		"algues": { "nom": "Algues", "unite": "kg", "depart": 0.0, "capacite": 50.0 },
 		"pate": { "nom": "Pâte", "unite": "portions", "depart": 0.0, "capacite": 40.0 },
 		"jus": { "nom": "Jus protéiné", "unite": "verres", "depart": 0.0, "capacite": 40.0 },
+		"uranium": { "nom": "Uranium", "unite": "barres", "depart": 3.2, "capacite": 6.0 },
+		"dechets": { "nom": "Déchets", "unite": "barres", "depart": 0.0, "capacite": 4.0 },
+		"minerai": { "nom": "Minerai", "unite": "kg", "depart": 0.0, "capacite": 180.0 },
 		"argent": { "nom": "Argent", "unite": "crédits", "depart": 100.0 }
 	},
 	"alertes": {
@@ -36,7 +39,15 @@
 		"duree_recuperation": 10.0
 	},
 	"reacteur": {
-		"puissance": 50.0,
+		"_note": "« niveaux » : kilowatts produits, et prix pour passer à ce niveau. Il brûle l'uranium selon le courant vraiment pris : « kwh_par_barre ». Chaque barre brûlée fait une barre de déchets. Sans uranium, ou cuve de déchets pleine, il ne donne plus que « ralenti » kilowatts, jusqu'à retrouver « reprise » barres d'uranium et de place. Durées en secondes réelles.",
+		"niveaux": [
+			{ "production": 50.0, "prix": 0.0 },
+			{ "production": 75.0, "prix": 250.0 },
+			{ "production": 100.0, "prix": 500.0 }
+		],
+		"kwh_par_barre": 5000.0,
+		"ralenti": 35.0,
+		"reprise": 0.05,
 		"duree_arret": 7.0,
 		"duree_demarrage": 10.0
 	},
@@ -82,11 +93,14 @@
 		"litres_pour_demarrer": 5.0
 	},
 	"drone": {
-		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. Glace rapportée par voyage, en kilogrammes. « niveaux » : nombre de drones dans le rack, et prix du dernier ajouté. « sas » : secondes réelles de chaque mouvement.",
+		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. « chargements » : ce qu'il peut rapporter, en kilogrammes par voyage, et le « module » sans lequel c'est inutile. « niveaux » : nombre de drones dans le rack, et prix du dernier ajouté. « sas » : secondes réelles de chaque mouvement.",
 		"duree_vol": 10.0,
 		"duree_charge": 4.0,
 		"charge_au_retour": 0.1,
-		"glace": 60.0,
+		"chargements": {
+			"glace": { "nom": "Glace", "reserve": "glace", "quantite": 60.0 },
+			"minerai": { "nom": "Minerai d'uranium", "reserve": "minerai", "quantite": 60.0, "module": "traitement" }
+		},
 		"niveaux": [
 			{ "appareils": 1, "prix": 0.0 },
 			{ "appareils": 2, "prix": 80.0 },
@@ -99,6 +113,15 @@
 		"kilos_par_heure": 10.0,
 		"rendement": 0.95,
 		"puissance": 1.0
+	},
+	"traitement": {
+		"_note": "Retraite les déchets du réacteur et enrichit le minerai. « dechets_par_heure » : barres de déchets par heure de la station, dont la part « rendu » redevient de l'uranium ; le reste part en cendres. « minerai_par_heure » : kilogrammes, qui donnent chacun « barres_par_kilo ». « puissance » : kilowatts demandés en marche. Elle démarre à partir de « barres_pour_demarrer » barres de déchets, ou dès qu'il y a du minerai.",
+		"dechets_par_heure": 0.06,
+		"rendu": 0.6,
+		"minerai_par_heure": 10.0,
+		"barres_par_kilo": 0.0133,
+		"barres_pour_demarrer": 0.1,
+		"puissance": 5.0
 	},
 	"electrolyseur": {
 		"_note": "Sépare l'eau propre en oxygène et en hydrogène. Oxygène en kilogrammes par heure de la station. Pour un kilogramme d'oxygène : litres d'eau utilisés et kilogrammes d'hydrogène produits. « puissance » : kilowatts demandés en marche, plus que ce qui reste libre avec toutes les pièces allumées.",
@@ -126,11 +149,13 @@
 		"pas": 0.25
 	},
 	"commandes": {
-		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit. « fournisseur » : la compagnie qui approvisionne la station.",
+		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit ; « evacue » : ce que le vaisseau du fournisseur emporte. « fournisseur » : la compagnie qui approvisionne la station.",
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
-			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 }
+			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 },
+			"uranium": { "nom": "Uranium", "libelle": "Uranium, 1 barre", "reserve": "uranium", "quantite": 1.0, "prix": 100.0 },
+			"dechets": { "nom": "Déchets", "libelle": "Évacuer 1 barre de déchets", "evacue": "dechets", "quantite": 1.0, "prix": 30.0 }
 		}
 	},
 	"ameliorations": {
@@ -138,6 +163,13 @@
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
+			"reacteur": { "nom": "Réacteur", "libelle": "Réacteur %s", "ameliore": "reacteur", "module": "technique", "schema": [
+				{ "rayon": 0.95, "hauteur": 2.4, "centre": [0.0, 1.2, 0.0] },
+				{ "rayon": 1.02, "hauteur": 0.18, "centre": [0.0, 1.4, 0.0] },
+				{ "rayon": 0.5, "hauteur": 1.6, "centre": [0.0, 1.2, 0.0], "neuf": true },
+				{ "rayon": 0.16, "hauteur": 0.5, "centre": [0.4, 2.65, 0.0], "neuf": true },
+				{ "rayon": 0.16, "hauteur": 0.5, "centre": [-0.4, 2.65, 0.0], "neuf": true }
+			] },
 			"recycleur": { "nom": "Recycleur", "ameliore": "filtration", "module": "technique", "schema": [
 				{ "taille": [1.6, 0.9, 0.7], "centre": [0.0, 0.45, 0.0] },
 				{ "taille": [1.0, 0.3, 0.02], "centre": [-0.1, 0.62, 0.36] },
@@ -161,7 +193,8 @@
 		"articles": {
 			"energie": { "prix": 120.0 },
 			"reserve": { "prix": 90.0 },
-			"culture": { "prix": 150.0, "contenu": "6 cuves" }
+			"culture": { "prix": 150.0, "contenu": "6 cuves" },
+			"traitement": { "prix": 300.0, "contenu": "centrifugeuses" }
 		}
 	},
 	"arrimage": {
@@ -183,8 +216,8 @@
 		"_note": "Priorité 1 : servi en premier, éteint en dernier. « production » : kilowatts ajoutés à ceux du réacteur. « cuves » : place ajoutée aux réserves.",
 		"colonne": { "puissance": 8.0, "priorite": 1 },
 		"technique": { "puissance": 7.0, "priorite": 2 },
-		"culture": { "puissance": 12.0, "priorite": 3 },
-		"bureau": { "puissance": 3.0, "priorite": 4 },
+		"culture": { "puissance": 12.0, "priorite": 4 },
+		"bureau": { "puissance": 3.0, "priorite": 3 },
 		"controle": { "puissance": 2.0, "priorite": 5 },
 		"baie": { "puissance": 3.0, "priorite": 7 },
 		"hangar": { "puissance": 1.0, "priorite": 9 },
@@ -193,6 +226,7 @@
 		"cuisine": { "puissance": 5.0, "priorite": 6 },
 		"sanitaire": { "puissance": 2.0, "priorite": 11 },
 		"energie": { "puissance": 1.0, "priorite": 2, "production": 25.0 },
+		"traitement": { "puissance": 1.0, "priorite": 9 },
 		"reserve": { "puissance": 1.0, "priorite": 9, "cuves": { "eau_propre": 400.0, "eau_usee": 200.0 } }
 	}
 }

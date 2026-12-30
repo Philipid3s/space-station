@@ -53,12 +53,13 @@ func lignes() -> Array[Dictionary]:
 func _electricite() -> Array[Dictionary]:
 	var demande: float = _simulation.demande()
 	var produit: float = _simulation.production
+	var uranium: float = _simulation.reserves["uranium"] / _simulation.capacite("uranium")
 	var eteintes: int = _simulation.pieces().filter(func(id: String) -> bool: return not _simulation.est_alimente(id)).size()
 	return [
-		_ligne("Réacteur", "en marche" if _simulation.reacteur_actif else "À L'ARRÊT", not _simulation.reacteur_actif),
+		_ligne("Réacteur", PupitreTechnique.reacteur(_simulation), not _simulation.reacteur_actif or _simulation.ralenti),
 		_ligne("Demandé / produit", "%.0f / %.0f kW" % [demande, produit], demande > produit + Simulation.ARRONDI,
 			clampf(demande / maxf(produit, 1.0), 0.0, 1.0)),
-		_ligne("Générateur de secours", "EN MARCHE" if _simulation.secours_actif else "en veille", _simulation.secours_actif),
+		_ligne("Uranium", "%d jours" % floori(_simulation.jours_d_uranium()), uranium < Annonces.RESERVE_BASSE, uranium),
 		_ligne("Pièces sans courant", "%d" % eteintes if eteintes > 0 else "aucune", eteintes > 0)]
 
 

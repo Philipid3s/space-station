@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Un mouvement commence : une clé de DEPART ou RETOUR, et la valeur à atteindre.
 signal mouvement(partie: String, cible: float)
-signal rentre(numero: int, glace: float)
+signal rentre(numero: int, quantite: float, chargement: String)
 signal pret(numero: int)
 
 ## Ce qui bouge, dans l'ordre, et jusqu'où. « hauteur » et « place » sont au drone, le reste au sas.
@@ -47,20 +47,46 @@ func places() -> int:
 	return (_regles["niveaux"] as Array).size()
 
 
-## Vrai si la cuve d'eau ne pourrait pas recevoir un voyage de plus, en comptant la glace en réserve, dans
-## les soutes et en route. Un kilogramme de glace donne au plus un litre. Les drones autonomes attendent.
-func eau_suffisante() -> bool:
-	var attendue: float = _simulation.reserves["glace"] + drones[0].cargaison()
+## Ce qu'un drone peut rapporter : « nom », « quantite » et « reserve ».
+func chargement(nom: String) -> Dictionary:
+	return _regles["chargements"][nom]
+
+
+## Chargements utiles : la glace, et ce que savent traiter les modules que possède la station.
+func chargements() -> Array[String]:
+	var liste: Array[String] = []
+	for nom: String in _regles["chargements"]:
+		if not chargement(nom).has("module") or _simulation.possede(chargement(nom)["module"]):
+			liste.append(nom)
+	return liste
+
+
+## Donne au drone le chargement utile suivant. Renvoie faux s'il n'y en a qu'un.
+func changer_mission(rang: int) -> bool:
+	var choix: Array[String] = chargements()
+	drones[rang].mission = choix[posmod(choix.find(drones[rang].mission) + 1, choix.size())]
+	return choix.size() > 1
+
+
+## Vrai si la réserve ne pourrait pas recevoir un voyage de plus de ce chargement, en comptant ce qui est
+## dans les soutes et en route. La glace remplit la cuve d'eau : un kilogramme donne au plus un litre. Les
+## drones autonomes attendent.
+func reserve_suffisante(nom: String) -> bool:
+	var reserve: String = chargement(nom)["reserve"]
+	var attendue: float = _simulation.reserves[reserve] + float(chargement(nom)["quantite"])
 	for drone: Drone in drones:
-		attendue += drone.soute if drone.lieu == Drone.Lieu.RACK else drone.cargaison()
-	return _simulation.reserves["eau_propre"] + attendue > _simulation.capacite("eau_propre")
+		if drone.chargement == nom:
+			attendue += drone.soute if drone.lieu == Drone.Lieu.RACK else drone.cargaison()
+	if reserve == "glace":
+		return _simulation.reserves["eau_propre"] + attendue > _simulation.capacite("eau_propre")
+	return attendue > _simulation.capacite(reserve)
 
 
 ## Demande le départ d'un drone, compté à partir de 0. Renvoie faux s'il n'est pas prêt.
 func envoyer(rang: int) -> bool:
 	if rang >= drones.size() or drones[rang].etat() != Drone.Etat.PRET:
 		return false
-	drones[rang].lieu = Drone.Lieu.DEPART
+	drones[rang].partir()
 	_file.append(drones[rang])
 	return true
 
@@ -82,7 +108,7 @@ func avancer(delta: float) -> void:
 		drone.avancer(delta)
 		if drone.lieu == Drone.Lieu.RETOUR and drone != en_manoeuvre and drone not in _file:
 			_file.append(drone)
-		if drone.autonome and not eau_suffisante():
+		if drone.autonome and not reserve_suffisante(drone.mission):
 			envoyer(drones.find(drone))
 	if _simulation.est_alimente(_piece):
 		_manoeuvrer(delta)
@@ -98,8 +124,8 @@ func _completer() -> void:
 		drone.pret.connect(_signaler_pret.bind(drones.size()))
 
 
-func _signaler_retour(glace: float, numero: int) -> void:
-	rentre.emit(numero, glace)
+func _signaler_retour(quantite: float, chargement_rentre: String, numero: int) -> void:
+	rentre.emit(numero, quantite, chargement_rentre)
 
 
 func _signaler_pret(numero: int) -> void:

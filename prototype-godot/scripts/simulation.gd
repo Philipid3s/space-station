@@ -8,6 +8,8 @@ const ARRONDI: float = 0.0001
 ## Nom de la ressource -> quantité en réserve.
 var reserves: Dictionary[String, float] = {}
 var reacteur_actif: bool = true
+## Vrai quand le réacteur manque d'uranium, ou de place pour ses déchets : voir Combustible.
+var ralenti: bool = false
 ## Courant produit en ce moment, en kilowatts.
 var production: float = 0.0
 ## Vrai quand le groupe électrogène tourne : il n'alimente que les lampes de secours.
@@ -18,14 +20,14 @@ var taux_oxygene: float = 0.0
 var souffle: float = 1.0
 
 ## Machine -> rang de son niveau, 0 pour la première. Les niveaux sont dans les réglages de la machine.
-var niveaux_machines: Dictionary[String, int] = {"filtration": 0, "drone": 0}
+var niveaux_machines: Dictionary[String, int] = {"reacteur": 0, "filtration": 0, "drone": 0}
 
 ## Minutes réelles pour une journée de 24 heures dans la station.
 var minutes_par_journee: float = 0.0
 
 var _reglages: Dictionary
 var _sans_reacteur: float = 0.0
-## Identifiant de pièce -> {puissance, machines, priorite, coupe, alimente}. « machines » : ce que
+## Identifiant de pièce -> {type, puissance, machines, priorite, coupe, alimente}. « machines » : ce que
 ## demande en plus chaque machine en marche.
 var _modules: Dictionary[String, Dictionary] = {}
 ## Ressource -> place ajoutée par les cuves des modules achetés.
@@ -70,11 +72,16 @@ func ajouter_module(id: String, type: String, niveau: String) -> void:
 
 func _inscrire(id: String, type: String) -> void:
 	var valeurs: Dictionary = fiche_module(type)
-	_modules[id] = {"puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
+	_modules[id] = {"type": type, "puissance": float(valeurs["puissance"]), "priorite": int(valeurs["priorite"]),
 		"production": float(valeurs.get("production", 0.0)), "machines": {}, "coupe": false, "alimente": false}
 	_ordre.append(id)
 	for ressource: String in valeurs.get("cuves", {}):
 		_cuves[ressource] = _cuves.get(ressource, 0.0) + float(valeurs["cuves"][ressource])
+
+
+## Vrai si la station a au moins un module de cette sorte.
+func possede(type: String) -> bool:
+	return _modules.values().any(func(module: Dictionary) -> bool: return module["type"] == type)
 
 
 ## À priorité égale, l'ordre de pose départage.
@@ -251,13 +258,20 @@ func regler_machine(id: String, machine: String, puissance: float) -> void:
 		_distribuer()
 
 
-## Le réacteur, et ce qu'ajoutent les modules d'énergie qui ne sont pas coupés à la main.
+## Le réacteur, et ce qu'ajoutent les modules d'énergie qui ne sont pas coupés à la main. Au ralenti, il
+## reste de quoi garder l'air et le bureau.
 func _puissance_reacteur() -> float:
-	var total: float = _reglages["reacteur"]["puissance"]
+	var total: float = niveau_machine("reacteur")["production"]
 	for id: String in _ordre:
 		if not _est_coupee(id):
 			total += float(_modules[id]["production"])
-	return total
+	return minf(total, _reglages["reacteur"]["ralenti"]) if ralenti else total
+
+
+## Jours que tient l'uranium, au courant demandé en ce moment.
+func jours_d_uranium() -> float:
+	var courant: float = maxf(1.0, minf(demande(), _puissance_reacteur()))
+	return reserves["uranium"] * float(_reglages["reacteur"]["kwh_par_barre"]) / courant / 24.0
 
 
 ## Sert les pièces par priorité. Dès que l'une ne peut pas être servie, les suivantes s'éteignent

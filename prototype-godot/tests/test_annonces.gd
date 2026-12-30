@@ -107,7 +107,7 @@ func test_chaque_phrase_a_son_fichier_son() -> void:
 func test_chaque_alerte_de_la_station_a_son_texte() -> void:
 	var regles: Dictionary = Reglages.charger("res://data/annonces.json")
 	var plan: PlanStation = PlanStation.depuis_fichiers()
-	var attendues: Array[String] = ["reacteur", "secours", "air", "taux", "oxygene", "eau"]
+	var attendues: Array[String] = ["reacteur", "secours", "air", "taux", "oxygene", "eau", "ralenti", "uranium", "dechets"]
 	for id: String in plan.niveaux:
 		attendues.append("fuite_%d" % plan.numero_niveau(id))
 	var simulation: Dictionary = Reglages.charger("res://data/simulation.json")

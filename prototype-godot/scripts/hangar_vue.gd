@@ -33,7 +33,7 @@ func _ready() -> void:
 func relier(hangar: Hangar) -> void:
 	_hangar = hangar
 	hangar.mouvement.connect(_accompagner)
-	hangar.rentre.connect(func(_numero: int, _glace: float) -> void: _jouer(Sons.pret()))
+	hangar.rentre.connect(func(_numero: int, _quantite: float, _chargement: String) -> void: _jouer(Sons.pret()))
 
 
 func _accompagner(partie: String, cible: float) -> void:

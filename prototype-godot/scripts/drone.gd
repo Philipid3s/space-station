@@ -1,10 +1,10 @@
 class_name Drone
 extends RefCounted
-## Règles d'un drone qui rapporte la glace des anneaux, sans affichage. Expliquées dans
+## Règles d'un drone qui rapporte la glace ou le minerai des anneaux, sans affichage. Expliquées dans
 ## tests/simulation.md, chiffrées dans data/simulation.json. Le Hangar lui fait passer le sas.
 
-## Le drone est revenu à sa place, avec tant de kilogrammes de glace.
-signal rentre(glace: float)
+## Le drone est revenu à sa place, avec tant de kilogrammes de ce chargement.
+signal rentre(quantite: float, chargement: String)
 ## Batterie pleine et soute vide : il peut repartir.
 signal pret
 
@@ -18,7 +18,11 @@ var autonome: bool = false
 var attente: float = 0.0
 ## Batterie, de 0 à 1.
 var charge: float = 1.0
-## Glace encore dans la soute, en kilogrammes.
+## Ce que le joueur lui demande de rapporter, à partir du prochain départ : voir « chargements ».
+var mission: String = "glace"
+## Ce qu'il rapporte en ce moment, ou garde en soute.
+var chargement: String = "glace"
+## Chargement encore dans la soute, en kilogrammes.
 var soute: float = 0.0
 ## Hauteur dans le rack : 1 à sa place, 0 au niveau du sas.
 var hauteur: float = 1.0
@@ -52,9 +56,15 @@ func etat() -> Etat:
 	return Etat.PRET if charge >= 1.0 else Etat.EN_CHARGE
 
 
-## Glace rapportée par voyage, en kilogrammes.
+## Chargement rapporté par voyage, en kilogrammes.
 func cargaison() -> float:
-	return _regles["glace"]
+	return _regles["chargements"][chargement]["quantite"]
+
+
+## Il quitte sa place, avec la mission du moment.
+func partir() -> void:
+	lieu = Lieu.DEPART
+	chargement = mission
 
 
 func duree_vol() -> float:
@@ -71,10 +81,10 @@ func s_envoler() -> void:
 func se_ranger() -> void:
 	lieu = Lieu.RACK
 	soute = cargaison()
-	rentre.emit(soute)
+	rentre.emit(soute, chargement)
 
 
-## Fait passer le temps, en secondes réelles. La glace qui ne tient pas dans la réserve reste en soute.
+## Fait passer le temps, en secondes réelles. Ce qui ne tient pas dans la réserve reste en soute.
 func avancer(delta: float) -> void:
 	var heures: float = _simulation.heures(delta)
 	if lieu == Lieu.VOL:
@@ -85,7 +95,7 @@ func avancer(delta: float) -> void:
 	if lieu != Lieu.RACK:
 		return
 	var avant: Etat = etat()
-	soute -= _simulation.ajouter("glace", soute)
+	soute -= _simulation.ajouter(_regles["chargements"][chargement]["reserve"], soute)
 	if _simulation.est_alimente(_piece):
 		charge = minf(1.0, charge + _consommation() * heures / float(_regles["duree_charge"]))
 	if avant != Etat.PRET and etat() == Etat.PRET:
