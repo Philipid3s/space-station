@@ -165,9 +165,13 @@ Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres
 Règles dans `scripts/clientele.gd` et `scripts/client.gd`, chemins dans `scripts/chemins.gd`, vérifiées par `test_clientele.gd`. Chiffres dans `data/clients.json`.
 
 - Sas, guichet du portail, ascenseur des clients, armoire froide du réfectoire, table, puis retour au vaisseau. Le premier va au guichet, les autres attendent sur les bancs.
-- Un équipage monte ensemble : les premiers entrés dans la cabine attendent les autres, encore au portail, 45 secondes au plus. Il redescend de la même façon.
+- Dans le bras d'arrimage, ils marchent en file, sans se doubler, et passent au large des murs.
+- Un équipage monte ensemble : les premiers entrés dans la cabine attendent les autres, encore au portail, 30 secondes au plus après la dernière entrée, 90 si le joueur est au portail pour s'en occuper. Le panneau de l'ascenseur dit « attend l'équipage ». Les portes ne se ferment sur personne. Si le joueur n'a pas répondu d'ici là, ils montent sans eux. Il redescend de la même façon.
 - Les places où l'on peut marcher sont relevées dans la station au démarrage. Un module acheté en jeu ne les change pas : les clients n'y vont pas encore. Chacun prend le chemin le plus court et contourne le joueur, les autres et les meubles.
 - Devant l'armoire, on passe un par un. Le client ouvre, se penche, prend un plat à la fois et paie à ce moment-là. Avec un repas, il s'assoit à une table libre, mange et boit, puis se relève.
+- La cabine a cinq places. Pleine, elle part ; les autres attendent devant les portes et prennent le voyage suivant, à la montée comme à la descente.
+- On sort de la cabine un par un, le plus près des portes d'abord, et on passe à l'armoire dans l'ordre de sortie. Deux personnes debout trop proches s'écartent d'un pas.
+- Celui qui a fini avant ses équipiers va s'asseoir au bar et regarde Canal K-M. S'ils finissent dans moins de 12 secondes, il les attend à table.
 - Un client gêné plus d'une seconde cherche un autre chemin et fait un pas de côté.
 - Chaque visage est tiré au hasard : traits mélangés entre plusieurs modèles, teint, cheveux, barbe, lunettes, cicatrices, tenue. Le même tirage donne la même personne, au portail comme dans la station.
 

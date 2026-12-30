@@ -4,7 +4,7 @@ extends RefCounted
 ## le groupe, ClientVue montre la personne. Règles expliquées dans tests/simulation.md, chiffres dans
 ## data/clients.json.
 
-enum Etat { DEHORS, ARRIVE, BANC, GUICHET, PORTAIL, MONTE, SE_SERT, VERS_TABLE, MANGE, DESCEND, SORT, EMBARQUE, PARTI }
+enum Etat { DEHORS, ARRIVE, BANC, GUICHET, PORTAIL, MONTE, SE_SERT, VERS_TABLE, MANGE, AU_BAR, DESCEND, SORT, EMBARQUE, PARTI }
 ## Ce que fait son corps.
 enum Geste { DEBOUT, MARCHE, S_ASSOIT, ASSIS, MANGE, BOIT, SE_LEVE, SE_SERT }
 
@@ -21,12 +21,18 @@ var face: Vector2 = Vector2(0, 1)
 var allure: float = 0.0
 ## Siège où il est, ou va s'asseoir : rang du banc ou du tabouret, -1 sans siège.
 var siege: int = -1
+## Son numéro dans la file de l'armoire : le plus petit passe d'abord.
+var tour: int = 0
 var assise: Transform3D
+## Côté par lequel il monte sur un tabouret de bar : 1 à droite, -1 à gauche. 0 pour un siège de table.
+var cote: float = 0.0
 ## Plats pris dans l'armoire, tenus ou posés sur la table.
 var plats: Array[String] = []
 ## Plat qu'il est en train de prendre dans l'armoire.
 var choix: String = ""
 var dans_cabine: bool = false
+## Ce qu'il regarde, dans la station, ou rien.
+var regarde: Vector3 = Vector3.INF
 ## Vrai quand il a fini ce qu'il avait à faire là-haut.
 var fini: bool = false
 ## Secondes passées dans l'étape en cours.

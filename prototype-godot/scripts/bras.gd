@@ -6,6 +6,8 @@ extends SkeletonModifier3D
 ## Où va chaque main (0 gauche, 1 droite), dans le monde, et avec quelle force, de 0 à 1.
 var cibles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var forces: Array[float] = [0.0, 0.0]
+## Ce qu'on amène au but : 0 la paume, 1 le bout des doigts.
+var bouts: Array[float] = [0.0, 0.0]
 ## Buste penché en avant, en radians.
 var penche: float = 0.0
 ## Où sont les paumes une fois tout calculé, dans le squelette.
@@ -22,7 +24,8 @@ var _arriere: Vector3
 func preparer(squelette: Skeleton3D, repere: Basis) -> void:
 	for cote: String in ["L", "R"]:
 		_os.append(PackedInt32Array([squelette.find_bone("Bip01 %s UpperArm" % cote), squelette.find_bone("Bip01 %s Forearm" % cote),
-			squelette.find_bone("Bip01 %s Hand" % cote), squelette.find_bone("Bip01 %s Finger2" % cote)]))
+			squelette.find_bone("Bip01 %s Hand" % cote), squelette.find_bone("Bip01 %s Finger2" % cote),
+			squelette.find_bone("Bip01 %s Finger21" % cote), squelette.find_bone("Bip01 %s Finger22" % cote)]))
 	_dos.assign([squelette.find_bone("Bip01 Spine1"), squelette.find_bone("Bip01 Spine2")])
 	var inverse: Basis = repere.inverse()
 	_bas = (inverse * Vector3.DOWN).normalized()
@@ -49,9 +52,8 @@ func _tendre(squelette: Skeleton3D, k: int) -> void:
 	var os: PackedInt32Array = _os[k]
 	var bras: Transform3D = squelette.get_bone_global_pose(os[0])
 	var avant_bras: Transform3D = squelette.get_bone_global_pose(os[1])
-	var main: Transform3D = squelette.get_bone_global_pose(os[2])
 	# C'est la paume qui arrive au but, pas le poignet.
-	var paume: Vector3 = main.origin.lerp(squelette.get_bone_global_pose(os[3]).origin, 0.8)
+	var paume: Vector3 = _bout(squelette, k)
 	var a: float = bras.origin.distance_to(avant_bras.origin)
 	var b: float = avant_bras.origin.distance_to(paume)
 	var but: Vector3 = paume.lerp(squelette.global_transform.affine_inverse() * cibles[k], forces[k])
@@ -66,10 +68,16 @@ func _tendre(squelette: Skeleton3D, k: int) -> void:
 	bras.basis = _amener(avant_bras.origin - bras.origin, coude - bras.origin) * bras.basis
 	squelette.set_bone_global_pose(os[0], bras)
 	avant_bras = squelette.get_bone_global_pose(os[1])
-	main = squelette.get_bone_global_pose(os[2])
-	paume = main.origin.lerp(squelette.get_bone_global_pose(os[3]).origin, 0.8)
+	paume = _bout(squelette, k)
 	avant_bras.basis = _amener(paume - avant_bras.origin, bras.origin + vers * loin - avant_bras.origin) * avant_bras.basis
 	squelette.set_bone_global_pose(os[1], avant_bras)
+
+
+func _bout(squelette: Skeleton3D, k: int) -> Vector3:
+	var os: PackedInt32Array = _os[k]
+	var paume: Vector3 = squelette.get_bone_global_pose(os[2]).origin.lerp(squelette.get_bone_global_pose(os[3]).origin, 0.8)
+	var doigt: Vector3 = squelette.get_bone_global_pose(os[5]).origin
+	return paume.lerp(doigt + (doigt - squelette.get_bone_global_pose(os[4]).origin) * 0.7, bouts[k])
 
 
 static func _amener(de: Vector3, vers: Vector3) -> Basis:

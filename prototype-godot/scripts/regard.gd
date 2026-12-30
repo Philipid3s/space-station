@@ -10,6 +10,9 @@ var parole: float = 0.0
 ## Paupières fermées, de 0 à 1, en plus des clignements.
 var sommeil: float = 0.0
 
+## Milieu des lèvres une fois tout calculé, dans le squelette.
+var levres: Vector3 = Vector3.ZERO
+
 var _regles: Dictionary
 var _angles: Vector2 = Vector2.ZERO
 var _attente: float = 1.0
@@ -18,6 +21,7 @@ var _tete: int = -1
 var _cou: int = -1
 var _machoire: int = -1
 var _yeux: Array[int] = []
+var _bouche: Array[int] = []
 var _paupieres: Dictionary[int, float] = {}
 ## Directions du modèle vues du squelette : côté gauche, haut, avant. « _metre » : longueur d'un mètre.
 var _cote: Vector3 = Vector3.RIGHT
@@ -41,6 +45,7 @@ func preparer(squelette: Skeleton3D, repere: Basis) -> void:
 	_cou = squelette.find_bone("Bip01 Neck")
 	_machoire = squelette.find_bone("Bip01 MJaw")
 	_yeux.assign([squelette.find_bone("Bip01 LEye"), squelette.find_bone("Bip01 REye")])
+	_bouche.assign([squelette.find_bone("Bip01 MUpperLip"), squelette.find_bone("Bip01 MBottomLip")])
 	for cote: String in ["L", "R"]:
 		_paupieres[squelette.find_bone("Bip01 %sEyeBlinkTop" % cote)] = -0.0095
 		_paupieres[squelette.find_bone("Bip01 %sEyeBlinkBottom" % cote)] = 0.0015
@@ -88,6 +93,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var pose: Transform3D = squelette.get_bone_global_pose(_machoire)
 		pose.basis = Basis((tourne * _cote).normalized(), 0.16 * parole) * pose.basis
 		squelette.set_bone_global_pose(_machoire, pose)
+	levres = (squelette.get_bone_global_pose(_bouche[0]).origin + squelette.get_bone_global_pose(_bouche[1]).origin) / 2.0
 
 
 func _tourner(squelette: Skeleton3D, os: int, part: float) -> void:

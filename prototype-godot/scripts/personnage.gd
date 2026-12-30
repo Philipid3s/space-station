@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 ## « depart » : où commencer dans l'animation, de 0 à 1, pour que deux personnes ne bougent pas ensemble.
 func jouer(nom: String, vitesse: float = 1.0, depart: float = 0.0) -> void:
 	if not _joue.has_animation(nom):
-		nom = "attente"
+		nom = "assis" if nom.begins_with("assis") else "attente"
 	if _joue.current_animation == nom:
 		_joue.speed_scale = vitesse
 		return
@@ -98,7 +98,7 @@ func recaler(part: float, siege: float) -> void:
 	var os: Vector3 = squelette.get_bone_global_pose(squelette.find_bone("Bip01 Pelvis")).origin
 	var bassin: Vector3 = to_local(squelette.to_global(os)) - modele.position
 	# Du bassin au siège : l'épaisseur de la cuisse et du tissu.
-	var ecart: float = clampf(siege / scale.x + 0.1 - bassin.y, -0.02, 0.25) if bassin.y < 0.75 else 0.0
+	var ecart: float = clampf(siege / scale.x + 0.1 - bassin.y, -0.02 * smoothstep(0.85, 0.7, bassin.y), 0.4)
 	modele.position = Vector3(-bassin.x, ecart, -bassin.z) * part
 
 
@@ -121,8 +121,9 @@ func paume(cote: String) -> Vector3:
 	return squelette.global_transform * bras.paumes[0 if cote == "L" else 1]
 
 
+## Milieu des lèvres, là où elles sont vraiment, tête tournée comprise.
 func bouche() -> Vector3:
-	return squelette.global_transform * squelette.get_bone_global_pose(squelette.find_bone("Bip01 MJaw")).origin
+	return squelette.global_transform * regard.levres
 
 
 func tenir(cote: String, objet: Node3D) -> void:

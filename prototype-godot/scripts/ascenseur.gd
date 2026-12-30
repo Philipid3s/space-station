@@ -18,6 +18,8 @@ var hauteur: float = 0.0
 var portes: float = 1.0
 var en_service: bool = true
 var obstacle: bool = false
+## Des clients sont dans la cabine et attendent leurs collègues.
+var attend_equipage: bool = false
 
 var _niveaux: PackedFloat32Array
 var _reglages: Dictionary

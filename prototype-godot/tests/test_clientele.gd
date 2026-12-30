@@ -11,6 +11,7 @@ var _ascenseur: Ascenseur = Ascenseur.new([0.0, 9.0], Reglages.charger("res://da
 var _c: Clientele
 var _proches: float = INF
 var _dehors_du_sol: bool = false
+var _coince: bool = false
 
 
 ## Un niveau d'arrimage tout en longueur, un réfectoire avec une table au milieu.
@@ -44,6 +45,8 @@ func _init() -> void:
 	for z: float in [-6.5, -5.5]:
 		for x: float in [-2.0, 2.0]:
 			t.places.append(Transform3D(Basis(Vector3.UP, PI / 2.0 * signf(x)), Vector3(x, 0.5, z)))
+	t.bar.assign([Transform3D(Basis(), Vector3(-4.0, 0.78, -9.0)), Transform3D(Basis(), Vector3(-2.7, 0.78, -9.0))])
+	t.ecran = Vector3(-4, 2, -11)
 	_c = Clientele.new(Reglages.charger("res://data/clients.json"), t, _arrimage, _portail, _ascenseur, 3)
 	_s.reserves["pate"] = 10.0
 	_s.reserves["jus"] = 10.0
@@ -65,6 +68,8 @@ func _avancer() -> void:
 	_ascenseur.avancer(PAS)
 	_c.avancer(PAS)
 	_arrimage.avancer(PAS)
+	_coince = _coince or (_ascenseur.portes < 0.9 and _c.clients.any(func(c: Client) -> bool:
+		return c.niveau == _ascenseur.niveau and absf(c.position.y + 2.25) < 0.3 and absf(c.position.x) < 1.1))
 	for a: Client in _c.clients:
 		if a.etat != Client.Etat.DEHORS and not a.est_assis() and not a.dans_cabine and absf(a.position.y - _c.trajet.portail.y) > 1.0:
 			_dehors_du_sol = _dehors_du_sol or not _c.trajet.chemins[a.niveau].libre(_c.trajet.chemins[a.niveau].proche(a.position, 0.4))
@@ -123,6 +128,7 @@ func test_l_equipage_monte_ensemble() -> void:
 	_jusqua(func() -> bool: return premier.dans_cabine, 30.0)
 	_jusqua(func() -> bool: return false, 4.0)
 	verifier(premier.dans_cabine and _ascenseur.niveau == 0, "le premier attend dans la cabine")
+	verifier(_ascenseur.attend_equipage, "et l'ascenseur le dit")
 	for k: int in 2:
 		_jusqua(func() -> bool: return _arrimage.visiteurs[0].present and not _portail.ouvert, 30.0)
 		_autoriser()
@@ -134,6 +140,7 @@ func test_l_equipage_monte_ensemble() -> void:
 	verifier(_c.clients.all(func(c: Client) -> bool: return c.dans_cabine), "et redescendent ensemble")
 	_jusqua(func() -> bool: return _c.clients.is_empty(), 120.0)
 	verifier(_c.clients.is_empty(), "tous remontés à bord")
+	verifier(not _coince, "les portes ne se ferment sur personne")
 
 
 func test_on_n_attend_pas_eternellement_le_dernier() -> void:
@@ -142,6 +149,56 @@ func test_on_n_attend_pas_eternellement_le_dernier() -> void:
 	_autoriser()
 	_jusqua(func() -> bool: return _c.clients[0].niveau == 1, 90.0)
 	verifier(_c.clients[0].niveau == 1 and _c.clients[1].niveau == 0, "le premier est monté sans lui")
+
+
+func test_ascenseur_plein_part_et_revient() -> void:
+	# La cabine de l'essai a trois places, l'équipage compte quatre personnes.
+	_debarquer(4)
+	for k: int in 3:
+		_jusqua(func() -> bool: return _arrimage.visiteurs[0].present and not _portail.ouvert, 40.0)
+		_autoriser()
+	_jusqua(func() -> bool: return _ascenseur.etat == Ascenseur.Etat.TRAJET, 40.0)
+	verifier_egal(_c.clients.filter(func(c: Client) -> bool: return c.dans_cabine).size(), 3, "plein, il monte avec trois personnes")
+	var reste: Client = _c.clients.filter(func(c: Client) -> bool: return not c.dans_cabine)[0]
+	_autoriser()
+	_jusqua(func() -> bool: return reste.position.distance_to(_c.trajet.palier) < 1.6, 40.0)
+	verifier(reste.niveau == 0 and not reste.dans_cabine and reste.position.distance_to(_c.trajet.palier) < 1.6, "le dernier attend en bas, devant les portes")
+	_jusqua(func() -> bool: return reste.niveau == 1 and not reste.dans_cabine, 60.0)
+	verifier(reste.niveau == 1 and not reste.dans_cabine, "et prend le voyage suivant")
+	_jusqua(func() -> bool: return _c.clients.is_empty(), 400.0)
+	verifier(_c.clients.is_empty() and not _coince, "tous repartent, en deux voyages")
+
+
+func test_les_poches_fermees_ne_comptent_pas() -> void:
+	var plan: Chemins = Chemins.new(Rect2(0, 0, 6, 6))
+	for x: int in range(2, 38):
+		for y: int in range(2, 38):
+			# Un comptoir coupe la pièce en deux.
+			plan.liberer(Vector2i(x, y), absi(y - 28) > 1)
+	plan.terminer()
+	var derriere: Vector2 = Vector2(3, 5)
+	verifier(plan.libre(derriere), "il y a de la place derrière le comptoir")
+	plan.garder_relie(Vector2(3, 1))
+	verifier(not plan.libre(derriere), "mais on ne peut pas y aller à pied")
+	verifier(not plan.chemin(plan.proche(derriere, 3.0), Vector2(3, 1)).is_empty(), "et le point le plus proche a une issue")
+
+
+func test_celui_qui_a_fini_attend_au_bar() -> void:
+	_debarquer(2)
+	for k: int in 2:
+		_jusqua(func() -> bool: return _arrimage.visiteurs[0].present and not _portail.ouvert, 40.0)
+		_autoriser()
+	_jusqua(func() -> bool: return _tous(Client.Etat.MANGE), 120.0)
+	verifier(_tous(Client.Etat.MANGE), "les deux sont à table")
+	var lent: Client = _c.clients[1]
+	_jusqua(func() -> bool: return lent.geste in [Client.Geste.MANGE, Client.Geste.BOIT], 20.0)
+	lent.temps = -60.0
+	_jusqua(func() -> bool: return _c.clients[0].etat == Client.Etat.AU_BAR and _c.clients[0].geste == Client.Geste.ASSIS, 80.0)
+	verifier(_c.clients[0].etat == Client.Etat.AU_BAR and _c.clients[0].est_assis(), "le premier s'assoit au bar")
+	verifier(_c.clients[0].regarde == _c.trajet.ecran, "et regarde la télévision")
+	_jusqua(func() -> bool: return lent.fini, 80.0)
+	_jusqua(func() -> bool: return _ascenseur.etat == Ascenseur.Etat.TRAJET, 40.0)
+	verifier(_c.clients.all(func(c: Client) -> bool: return c.dans_cabine), "ils redescendent ensemble")
 
 
 func test_refuse_il_retourne_au_vaisseau() -> void:

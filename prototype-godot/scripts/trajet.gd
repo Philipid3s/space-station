@@ -27,3 +27,6 @@ var armoire: Vector2
 var rayon: Vector2
 ## Tabourets des tables : origine sur l'assise, -Z vers la table.
 var places: Array[Transform3D] = []
+## Tabourets du bar, -Z vers le comptoir, et la télévision qu'on y regarde.
+var bar: Array[Transform3D] = []
+var ecran: Vector3

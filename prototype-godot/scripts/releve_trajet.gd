@@ -4,7 +4,7 @@ extends RefCounted
 ## ascenseur, bancs, armoire et tabourets. À appeler pendant une étape de physique.
 
 ## Corps d'un passant : rayon et hauteur, en mètres.
-const RAYON: float = 0.24
+const RAYON: float = 0.3
 const HAUTEUR: float = 1.6
 const MARGE: float = 5.0
 
@@ -50,6 +50,10 @@ static func relever(station: Node3D, plan: PlanStation) -> Trajet:
 			var pose: Transform3D = Transform3D(Basis(Vector3.UP, -sens * PI / 2.0), (tabouret as Node3D).position + Vector3(0, 0.04, 0))
 			t.places.append((groupe as Node3D).global_transform * pose)
 
+	for tabouret: Node in refectoire.find_children("Tabouret*", "StaticBody3D", false, false):
+		t.bar.append((tabouret as Node3D).global_transform.translated(Vector3.UP * 0.04))
+	t.ecran = (refectoire.find_children("Ecran_salle", "", true, false)[0] as Node3D).global_position
+
 	for niveau: int in 2:
 		var reperes: Array[Vector2] = [t.palier]
 		reperes.append_array([t.vaisseau, t.portail] if niveau == 0 else [t.armoire])
@@ -60,6 +64,7 @@ static func relever(station: Node3D, plan: PlanStation) -> Trajet:
 		for repere: Vector2 in reperes:
 			zone = zone.expand(repere)
 		t.chemins.append(_explorer(station, zone.grow(MARGE if niveau == 1 else 4.0), t.hauteurs[niveau]))
+		t.chemins[niveau].garder_relie(t.palier)
 	return t
 
 

@@ -41,9 +41,27 @@ func terminer() -> void:
 			var case: Vector2i = Vector2i(x, y)
 			if _grille.is_point_solid(case):
 				continue
-			for voisin: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			for voisin: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
 				if _grille.is_point_solid(case + voisin):
 					_grille.set_point_weight_scale(case, 2.5)
+
+
+## Ferme les poches où l'on ne peut pas aller à pied depuis « depart » : derrière un comptoir, sous une table.
+func garder_relie(depart: Vector2) -> void:
+	var region: Rect2i = _grille.region
+	var vues: Dictionary[Vector2i, bool] = {case_de(proche(depart)): true}
+	var pile: Array[Vector2i] = vues.keys()
+	while not pile.is_empty():
+		var case: Vector2i = pile.pop_back()
+		for pas: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var suite: Vector2i = case + pas
+			if region.has_point(suite) and not vues.has(suite) and not _grille.is_point_solid(suite):
+				vues[suite] = true
+				pile.append(suite)
+	for x: int in range(region.position.x, region.end.x):
+		for y: int in range(region.position.y, region.end.y):
+			if not vues.has(Vector2i(x, y)):
+				_grille.set_point_solid(Vector2i(x, y), true)
 
 
 func libre(point: Vector2) -> bool:

@@ -607,6 +607,10 @@ func _cuisine() -> Node3D:
 	# Le bout gauche du comptoir reste libre : la grande table est derrière, et on doit pouvoir s'y asseoir.
 	for k: int in range(1, 6):
 		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
+	# Barre de repose-pieds, tout le long.
+	a.boite(r, "Repose_pieds", Vector3(8.3, 0.045, 0.045), Vector3(-1.25, 0.27, -7.36), "inox", false)
+	for x: float in [-5.2, -2.6, 0.0, 2.7]:
+		a.boite(r, "Patte", Vector3(0.05, 0.03, 0.24), Vector3(x, 0.27, -7.48), "sombre", false)
 	# Derrière le bar : le rangement, et l'écran face aux clients.
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.0)
 	_etagere(gauche, "Rangement_haut", -1.55, 1.2, [0.1, 0.6, 1.1, 1.6, 2.1], 0)

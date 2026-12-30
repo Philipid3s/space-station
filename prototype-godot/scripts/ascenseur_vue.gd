@@ -99,6 +99,9 @@ func _afficher() -> void:
 		if not logique.en_service:
 			etat.text = "HORS SERVICE"
 			etat.modulate = Color(1.0, 0.25, 0.15)
+		elif logique.attend_equipage and n == logique.niveau:
+			etat.text = "ATTEND\nL'ÉQUIPAGE"
+			etat.modulate = Color(1.0, 0.65, 0.2)
 		elif logique.arrive_a(n):
 			etat.text = "ARRIVE"
 			etat.modulate = Color(1.0, 0.65, 0.2)
