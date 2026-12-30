@@ -16,6 +16,9 @@ var trajet: Trajet
 var joueur: Vector2 = Vector2.INF
 var niveau_joueur: int = -1
 
+## La machine à pâte du réfectoire, ou rien : les clients la lancent quand l'armoire est vide.
+var machine: MachinePate = null
+
 var _regles: Dictionary
 var _arrimage: Arrimage
 var _portail: Portail
@@ -108,6 +111,8 @@ func _vivre(c: Client, delta: float) -> void:
 				_renoncer(c)
 		Client.Etat.SE_SERT:
 			_se_servir(c, delta)
+		Client.Etat.A_LA_MACHINE:
+			_cuisiner(c, delta)
 		Client.Etat.VERS_TABLE:
 			if _aller(c, _devant_siege(c, trajet.places), delta):
 				c.passer_a(Client.Etat.MANGE)
@@ -518,6 +523,10 @@ func _se_servir(c: Client, delta: float) -> void:
 	if _rappeles() and c.plats.is_empty():
 		_renoncer(c)
 		return
+	# Rien pour lui dans l'armoire : il se fait son plat à la machine, si elle peut.
+	if c.choix == "" and not c.visiteur.envies.is_empty() and _arrimage.plat_pour(c.visiteur) == "" and _peut_cuisiner(c):
+		c.passer_a(Client.Etat.A_LA_MACHINE)
+		return
 	# Un seul devant l'armoire, les autres font la queue derrière lui.
 	var rang: int = 0
 	for autre: Client in clients:
@@ -540,11 +549,7 @@ func _se_servir(c: Client, delta: float) -> void:
 	if c.choix != "":
 		_prendre(c)
 	elif c.visiteur.envies.is_empty() or not c.plats.is_empty() or c.temps > float(_regles["patience"]):
-		_arrimage.oublier(c.visiteur)
-		if c.plats.is_empty():
-			_renoncer(c)
-		else:
-			c.passer_a(Client.Etat.VERS_TABLE)
+		_passer_a_table(c)
 	else:
 		c.geste = Client.Geste.DEBOUT
 
@@ -562,6 +567,109 @@ func _prendre(c: Client) -> void:
 	if c.temps >= float(_regles["service"]):
 		c.temps = 0.0
 		c.choix = ""
+
+
+## Avec ce qu'il a pu avoir, ou rien.
+func _passer_a_table(c: Client) -> void:
+	_arrimage.oublier(c.visiteur)
+	if c.plats.is_empty():
+		_renoncer(c)
+	else:
+		c.passer_a(Client.Etat.VERS_TABLE)
+
+
+# --- À la machine à pâte ---
+
+func _peut_cuisiner(c: Client) -> bool:
+	return machine != null and machine.etat() != MachinePate.Etat.SANS_COURANT and c.visiteur.envies.any(
+		func(plat: String) -> bool: return machine.manque(plat) == "")
+
+
+## Il lance sa recette, attend, prend son plat et paie. Un seul à la fois, les autres derrière lui.
+func _cuisiner(c: Client, delta: float) -> void:
+	if _rappeles() and not c.choix in c.plats:
+		_laisser_la_machine(c)
+		_passer_a_table(c)
+		return
+	if c.commande == "" and _arrimage.plat_pour(c.visiteur) != "":
+		# Le joueur vient de remplir l'armoire.
+		c.passer_a(Client.Etat.SE_SERT)
+		return
+	var rang: int = 0
+	for autre: Client in clients:
+		if autre != c and autre.etat == Client.Etat.A_LA_MACHINE and _passe_avant(autre, c):
+			rang += 1
+	var file: Vector2 = (trajet.machine - trajet.appareil).normalized()
+	var place: Vector2 = trajet.chemins[c.niveau].proche(trajet.machine + file * 0.95 * rang)
+	# Gêné par quelqu'un à deux pas, il tend le bras au lieu d'attendre.
+	var a_portee: bool = c.commande != "" or (c.position.distance_to(place) < 0.7 and c.allure < 0.1)
+	if (not a_portee and not _aller(c, place, delta)) or rang > 0:
+		c.temps = 0.0
+		if c.geste == Client.Geste.DEBOUT:
+			_regarder(c, trajet.appareil, delta)
+		return
+	_regarder(c, trajet.appareil, delta)
+	c.geste = Client.Geste.DEBOUT
+	if c.lancee:
+		_attendre_son_plat(c)
+	elif c.visiteur.envies.is_empty():
+		_passer_a_table(c)
+	else:
+		_commander(c)
+
+
+## Celui qui a commencé d'abord, puis le plus près : personne ne barre la route à celui de devant.
+func _passe_avant(a: Client, b: Client) -> bool:
+	if (a.commande != "") != (b.commande != ""):
+		return a.commande != ""
+	var ecart: float = a.position.distance_to(trajet.machine) - b.position.distance_to(trajet.machine)
+	return a.tour < b.tour if absf(ecart) < 0.05 else ecart < 0.0
+
+
+## Il appuie sur le bouton de sa recette.
+func _commander(c: Client) -> void:
+	if c.commande == "":
+		var possibles: Array = c.visiteur.envies.filter(func(plat: String) -> bool: return machine.manque(plat) == "")
+		if machine.etat() == MachinePate.Etat.LIBRE and not possibles.is_empty():
+			c.commande = possibles[0]
+			c.temps = 0.0
+		elif c.temps > float(_regles["patience"]):
+			_passer_a_table(c)
+		return
+	c.geste = Client.Geste.APPUIE
+	if c.temps < float(_regles["appui"]):
+		return
+	# Le joueur a pu la lancer avant lui.
+	c.lancee = machine.lancer(c.commande, true)
+	c.commande = c.commande if c.lancee else ""
+	c.temps = 0.0
+
+
+func _attendre_son_plat(c: Client) -> void:
+	if c.choix != "":
+		c.geste = Client.Geste.SE_SERT
+		if not c.choix in c.plats and c.part_du_service(_regles) >= float(_regles["prise"]):
+			c.plats.append(machine.retirer())
+			_arrimage.servir_a_la_machine(c.visiteur, c.choix)
+			servi.emit(c, c.choix)
+		if c.temps >= float(_regles["service"]):
+			_laisser_la_machine(c)
+	elif machine.etat() == MachinePate.Etat.PLAT_PRET:
+		c.choix = c.commande
+		c.temps = 0.0
+	elif c.temps > float(_regles["patience"]):
+		_laisser_la_machine(c)
+		_passer_a_table(c)
+
+
+## Le plat qu'il abandonne reste sur le plateau, pour le joueur.
+func _laisser_la_machine(c: Client) -> void:
+	if c.lancee and not c.choix in c.plats:
+		machine.pour_client = false
+	c.commande = ""
+	c.lancee = false
+	c.choix = ""
+	c.temps = 0.0
 
 
 func _manger(c: Client, delta: float) -> void:

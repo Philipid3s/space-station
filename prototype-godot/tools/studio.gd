@@ -100,7 +100,7 @@ func _poses(dossier: String, graine: int) -> void:
 
 
 ## Un équipage de trois, du sas au réfectoire et retour, photographié à chaque étape. À lancer avec --fixed-fps 30.
-## « moment » : service, table ou tout.
+## « moment » : service, table, machine (armoire vide) ou tout.
 func _trajet(dossier: String, graine: int, moment: String) -> void:
 	var taille: Vector2i = Vector2i(480, 360)
 	root.size = taille
@@ -109,8 +109,9 @@ func _trajet(dossier: String, graine: int, moment: String) -> void:
 		await physics_frame
 	var foule: Clientele = _station.clientele.logique
 	_station.arrimage.preparer_visite(3, graine)
-	_station.simulation.reserves["pate"] = 8.0
-	_station.simulation.reserves["jus"] = 8.0
+	_station.simulation.reserves["pate"] = 0.0 if moment == "machine" else 8.0
+	_station.simulation.reserves["jus"] = 0.0 if moment == "machine" else 8.0
+	_station.simulation.reserves["algues"] = 10.0
 	var images: Array[Image] = []
 	var depuis: Dictionary[String, int] = {}
 	var montre: Client = null
@@ -132,6 +133,8 @@ func _trajet(dossier: String, graine: int, moment: String) -> void:
 					a_prendre = range(6, 400, 9)
 				elif moment == "table" and client.etat == Client.Etat.MANGE:
 					a_prendre = [4, 14, 24, 34, 44, 54, 64, 74, 84, 94, 104, 114, 124, 134, 144, 154, 164, 174, 184, 200, 230, 260, 290]
+				elif moment == "machine" and client.etat == Client.Etat.A_LA_MACHINE:
+					a_prendre = range(3, 60, 8) if client.geste == Client.Geste.APPUIE else (range(6, 120, 12) if client.geste == Client.Geste.SE_SERT else [40, 200])
 				if depuis[cle] in a_prendre:
 					var vue: Node3D = _station.clientele.vue_de(client)
 					if vue != null:

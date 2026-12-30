@@ -91,7 +91,7 @@ func _preparer() -> void:
 		_arr.changer_taxe(signf(_o["taxe"] - _arr.taxe))
 	_arr.prix["pate"] = _o["pate"]
 	_arr.prix["jus"] = _o["jus"]
-	_arr.vendu.connect(func(plat: String) -> void: _compter("vendus"); _compter("recette_plats", _arr.prix_dus[plat]))
+	_arr.vendu.connect(func(plat: String, a_la_machine: bool) -> void: _compter("machine", 1.0 if a_la_machine else 0.0); _compter("vendus"); _compter("recette_plats", _arr.prix_dus[plat]))
 	_arr.amarre.connect(func() -> void:
 		_compter("accostes")
 		_compter("clients", _arr.clients)
@@ -178,11 +178,11 @@ func _jouer() -> void:
 	var emploi: String = ""
 	for genre: String in _temps_par:
 		emploi += "%s %d%% " % [genre, roundi(100.0 * _temps_par[genre] / _t)]
-	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d | temps : %s| achats : %s" % [
+	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d, dont %d à la machine | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d | temps : %s| achats : %s" % [
 		" ".join(OS.get_cmdline_user_args()), jours, " MORT" if mort >= 0.0 else "", recette / jours, _n.get("recette_taxe", 0.0) / jours,
 		_n.get("recette_plats", 0.0) / jours, _n.get("recette_plein", 0.0) / jours, _n.get("recette_cargo", 0.0) / jours, _n.get("cargos", 0.0),
 		semaines, _s.reserves["uranium"], _n.get("depense_uranium", 0.0), _n.get("depense_dechets", 0.0), _n.get("depense_carburant", 0.0), _s.reserves["argent"], _n.get("accostes", 0.0) / jours, _n.get("appels", 0.0) / jours,
-		_n.get("clients", 0.0) / jours, roundi(100.0 * _n.get("vendus", 0.0) / maxf(1.0, _n.get("voulus", 0.0))), _n.get("voulus", 0.0), eau_mini, _s.heures(seches),
+		_n.get("clients", 0.0) / jours, roundi(100.0 * _n.get("vendus", 0.0) / maxf(1.0, _n.get("voulus", 0.0))), _n.get("voulus", 0.0), _n.get("machine", 0.0), eau_mini, _s.heures(seches),
 		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), emploi, ", ".join(_achats)])
 
 
@@ -328,7 +328,7 @@ func _cuisiner() -> bool:
 	if not _s.est_alimente("cuisine"):
 		return false
 	# Une coupure a pu laisser un plat en route.
-	if _machine.etat() == MachinePate.Etat.PLAT_PRET:
+	if _machine.etat() == MachinePate.Etat.PLAT_PRET and not _machine.pour_client:
 		_faire("cuisine", [["cuisine", 2.0, _ranger]])
 		return true
 	var plat: String = "pate" if _s.reserves["pate"] <= _s.reserves["jus"] else "jus"

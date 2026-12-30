@@ -25,6 +25,9 @@ var cabine: Array[Vector2] = []
 ## Où l'on se tient devant l'armoire froide, et ce qu'on y regarde.
 var armoire: Vector2
 var rayon: Vector2
+## Où l'on se tient devant la machine à pâte, et son milieu.
+var machine: Vector2
+var appareil: Vector2
 ## Tabourets des tables : origine sur l'assise, -Z vers la table.
 var places: Array[Transform3D] = []
 ## Tabourets du bar, -Z vers le comptoir, et la télévision qu'on y regarde.

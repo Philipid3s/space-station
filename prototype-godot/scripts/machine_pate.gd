@@ -9,6 +9,8 @@ enum Etat { LIBRE, EN_COURS, PLAT_PRET, SANS_COURANT }
 var avancement: float = 0.0
 ## Recette en préparation ou posée sur le plateau, sinon texte vide.
 var recette: String = ""
+## Vrai si un client l'a lancée : le plat est à lui.
+var pour_client: bool = false
 
 var _recettes: Dictionary
 var _eau_rendue: float
@@ -48,12 +50,13 @@ func verser(quantite: float) -> float:
 
 
 ## Prend les ingrédients et démarre. Renvoie faux si la machine n'est pas libre ou s'il manque quelque chose.
-func lancer(nom: String) -> bool:
+func lancer(nom: String, client: bool = false) -> bool:
 	if etat() != Etat.LIBRE or manque(nom) != "":
 		return false
 	_simulation.prelever("algues", _recettes[nom]["algues"])
 	_simulation.utiliser_eau(_recettes[nom]["eau"], _eau_rendue)
 	recette = nom
+	pour_client = client
 	avancement = 0.0
 	return true
 
@@ -73,4 +76,5 @@ func retirer() -> String:
 	var plat: String = recette
 	_pret = false
 	recette = ""
+	pour_client = false
 	return plat

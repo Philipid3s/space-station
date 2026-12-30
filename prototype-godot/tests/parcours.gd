@@ -49,6 +49,8 @@ func _initialize() -> void:
 		await _agrandir_la_station()
 	if parties.is_empty() or "carburant" in parties:
 		await _vendre_du_carburant()
+	if parties.is_empty() or "machine" in parties:
+		await _servir_a_la_machine()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -799,6 +801,33 @@ func _vendre_du_carburant() -> void:
 	_verifier(_station.quai.cargo == "" and s.reserves["argent"] >= argent + voulu - 1.0, "servi, il paie %d crédits et repart (%s, %.1f kg livrés, %d cr reçus)" % [
 		int(voulu), _station.quai.cargo, _station.quai.pompe.livre, int(s.reserves["argent"] - argent)])
 	await _aller_dans(quai, [Vector2(0, -2.0), Vector2(0, 0.8)])
+
+
+## Armoire vide : les clients montent, lancent la machine eux-mêmes et vont s'asseoir.
+func _servir_a_la_machine() -> void:
+	var s: Simulation = _station.simulation
+	var foule: Clientele = _station.clientele.logique
+	s.reserves["pate"] = 0.0
+	s.reserves["jus"] = 0.0
+	s.reserves["algues"] = 10.0
+	_station.arrimage.preparer_visite(2, 4)
+	var debut: Array[int] = [0]
+	_station.arrimage.vendu.connect(func(_plat: String, a_la_machine: bool) -> void: debut[0] += 1 if a_la_machine else 100)
+	await _attendre_que(func() -> bool:
+		if not _station.arrimage.visiteurs.is_empty() and _station.arrimage.visiteurs[0].present:
+			_station.arrimage.laisser_entrer()
+		return foule.clients.any(func(c: Client) -> bool: return c.lancee), 120.0)
+	_verifier(foule.clients.any(func(c: Client) -> bool: return c.lancee), "un client lance la machine : %s" % " / ".join(
+		foule.clients.map(func(c: Client) -> String: return "%s %s en %s, niveau %d, cabine %s, envies %s, temps %.0f, ascenseur %d %s" % [
+			Client.Etat.keys()[c.etat], Client.Geste.keys()[c.geste], c.position, c.niveau, c.dans_cabine, c.visiteur.envies, c.temps,
+			_station.clientele.logique._ascenseur.niveau, Ascenseur.Etat.keys()[_station.clientele.logique._ascenseur.etat]])))
+	_joueur.global_position = _station.plan.poses["cuisine"] * Vector3(0, 0.05, -4.0)
+	await _attendre(0.3)
+	_verifier(not (_station.get_node("cuisine").find_child("Commande_jus", true, false) as Interactif).actif, "le joueur attend son tour")
+	await _attendre_que(func() -> bool: return debut[0] >= 4, 120.0)
+	_verifier(debut[0] == 4, "deux pâtes et deux jus, tous faits à la machine, ici %d" % debut[0])
+	await _attendre_que(func() -> bool: return foule.clients.is_empty(), 160.0)
+	_verifier(foule.clients.is_empty(), "puis ils repartent")
 
 
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.

@@ -60,11 +60,17 @@ func _verser() -> void:
 
 
 func _prendre() -> void:
-	if not _mains.libres():
+	if not _mains.libres() or logique.pour_client:
 		return
 	var plat: String = logique.retirer()
 	if plat != "":
 		_mains.prendre(plat)
+
+
+## Un client a pris son plat ici et a payé.
+func encaisser() -> void:
+	_son.stream = Sons.caisse()
+	_son.play()
 
 
 func _physics_process(delta: float) -> void:
@@ -109,7 +115,9 @@ func _afficher() -> void:
 
 	for plat: String in RECETTES:
 		(_sortie.get_node(plat) as Node3D).visible = pret and logique.recette == plat
-	if pret and _mains.libres():
+	if pret and logique.pour_client:
+		_sortie.informer("La commande d'un client")
+	elif pret and _mains.libres():
 		_sortie.proposer("Prendre la portion de pâte" if logique.recette == Mains.PATE else "Prendre le verre de jus")
 	else:
 		_sortie.informer("C'est prêt, mais vous avez les mains pleines" if pret else "Plateau vide")

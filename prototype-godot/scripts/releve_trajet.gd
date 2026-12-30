@@ -37,6 +37,9 @@ static func relever(station: Node3D, plan: PlanStation) -> Trajet:
 	var armoire: Node3D = refectoire.find_children("*", "ArmoireFroide", true, false)[0]
 	t.armoire = plat(armoire.to_global(Vector3(0, 0, 1.12)))
 	t.rayon = plat(armoire.to_global(Vector3(0, 0, 0.3)))
+	var machine: Node3D = refectoire.find_children("*", "MachineVue", true, false)[0]
+	t.machine = plat(machine.to_global(Vector3(0.3, 0, 1.75)))
+	t.appareil = plat(machine.to_global(Vector3(0.3, 0, 0.5)))
 	for groupe: Node in refectoire.get_children():
 		if not String(groupe.name).begins_with("Tables_"):
 			continue
@@ -56,7 +59,7 @@ static func relever(station: Node3D, plan: PlanStation) -> Trajet:
 
 	for niveau: int in 2:
 		var reperes: Array[Vector2] = [t.palier]
-		reperes.append_array([t.vaisseau, t.portail] if niveau == 0 else [t.armoire])
+		reperes.append_array([t.vaisseau, t.portail] if niveau == 0 else [t.armoire, t.machine])
 		if niveau == 1:
 			for place: Transform3D in t.places:
 				reperes.append(plat(place.origin))

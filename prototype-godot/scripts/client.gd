@@ -4,9 +4,9 @@ extends RefCounted
 ## le groupe, ClientVue montre la personne. Règles expliquées dans tests/simulation.md, chiffres dans
 ## data/clients.json.
 
-enum Etat { DEHORS, ARRIVE, BANC, GUICHET, PORTAIL, MONTE, SE_SERT, VERS_TABLE, MANGE, AU_BAR, DESCEND, SORT, EMBARQUE, PARTI }
+enum Etat { DEHORS, ARRIVE, BANC, GUICHET, PORTAIL, MONTE, SE_SERT, A_LA_MACHINE, VERS_TABLE, MANGE, AU_BAR, DESCEND, SORT, EMBARQUE, PARTI }
 ## Ce que fait son corps.
-enum Geste { DEBOUT, MARCHE, S_ASSOIT, ASSIS, MANGE, BOIT, SE_LEVE, SE_SERT }
+enum Geste { DEBOUT, MARCHE, S_ASSOIT, ASSIS, MANGE, BOIT, SE_LEVE, SE_SERT, APPUIE }
 
 var visiteur: Visiteur
 var etat: Etat = Etat.DEHORS
@@ -30,6 +30,9 @@ var cote: float = 0.0
 var plats: Array[String] = []
 ## Plat qu'il est en train de prendre dans l'armoire.
 var choix: String = ""
+## Plat qu'il commande à la machine, et vrai une fois la recette lancée.
+var commande: String = ""
+var lancee: bool = false
 var dans_cabine: bool = false
 ## Ce qu'il regarde, dans la station, ou rien.
 var regarde: Vector3 = Vector3.INF

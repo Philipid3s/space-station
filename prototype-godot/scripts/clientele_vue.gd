@@ -10,6 +10,7 @@ var _regles: Dictionary
 var _vues: Dictionary[Client, ClientVue] = {}
 var _porte: Porte
 var _armoire: ArmoireFroide
+var _machine: MachineVue
 ## Vrai si un client a ouvert le sas : il se referme derrière eux.
 var _ouvert_par_eux: bool = false
 
@@ -29,8 +30,13 @@ func demarrer() -> void:
 		(_station.get_node("colonne/Ascenseur_clients") as AscenseurVue).logique)
 	_porte = _station.find_children("Porte_sas", "Porte", true, false)[0]
 	_armoire = _station.find_children("*", "ArmoireFroide", true, false)[0]
+	_machine = _station.find_children("*", "MachineVue", true, false)[0]
+	logique.machine = _machine.logique
+	_station.arrimage.vendu.connect(func(_plat: String, a_la_machine: bool) -> void:
+		if a_la_machine:
+			_machine.encaisser())
 	logique.descendu.connect(func(client: Client) -> void:
-		var vue: ClientVue = ClientVue.new(client, _joueur, _armoire, _regles)
+		var vue: ClientVue = ClientVue.new(client, _joueur, _armoire, _machine, _regles)
 		_vues[client] = vue
 		add_child(vue))
 	logique.remonte.connect(func(client: Client) -> void:

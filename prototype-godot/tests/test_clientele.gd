@@ -40,6 +40,8 @@ func _init() -> void:
 	t.cabine = [Vector2(-0.8, -0.9), Vector2(0.8, -0.9), Vector2(0, -1.1)]
 	t.armoire = Vector2(3.5, -11.5)
 	t.rayon = Vector2(3.5, -12.6)
+	t.machine = Vector2(-4.5, -3.0)
+	t.appareil = Vector2(-5.7, -3.0)
 	for x: float in [-2.3, 2.3]:
 		t.bancs.append(Transform3D(Basis(), Vector3(x, 0.45, -12)))
 	for z: float in [-6.5, -5.5]:
@@ -220,6 +222,66 @@ func test_armoire_vide_il_attend_puis_renonce() -> void:
 	verifier(_c.clients[0].etat == Client.Etat.SE_SERT, "il patiente")
 	_jusqua(func() -> bool: return _c.clients[0].etat == Client.Etat.DESCEND, 90.0)
 	verifier(_c.clients[0].plats.is_empty() and _arrimage.envies.is_empty(), "puis repart sans rien")
+
+
+## Branche une machine, armoire vide, et fait monter ces clients.
+func _monter_a_la_machine(combien: int) -> void:
+	_s = Simulation.new(Reglages.charger("res://data/simulation.json"), {"cuisine": "cuisine"})
+	_arrimage._simulation = _s
+	_c.machine = MachinePate.new(Reglages.charger("res://data/simulation.json")["machine_a_pate"], _s, "cuisine")
+	_debarquer(combien)
+	for visiteur: Visiteur in _arrimage.visiteurs:
+		visiteur.envies.assign(["pate", "jus"])
+	for k: int in combien:
+		_jusqua(func() -> bool: return _arrimage.visiteurs[0].present and not _portail.ouvert, 40.0)
+		_autoriser()
+
+
+func test_armoire_vide_ils_lancent_la_machine() -> void:
+	_monter_a_la_machine(2)
+	_s.reserves["algues"] = 10.0
+	var argent: float = _s.reserves["argent"]
+	var ensemble: Array[int] = [0]
+	var t: float = 0.0
+	while t < 200.0 and not _tous(Client.Etat.MANGE):
+		_avancer()
+		_c.machine.avancer(PAS)
+		t += PAS
+		var devant: int = _c.clients.filter(func(c: Client) -> bool: return c.niveau == 1 and c.commande != "").size()
+		ensemble[0] = maxi(ensemble[0], devant)
+	verifier(_tous(Client.Etat.MANGE), "ils se sont tous servis")
+	verifier_egal(ensemble[0], 1, "un seul à la fois devant la machine")
+	verifier(_c.clients.all(func(c: Client) -> bool: return c.plats.size() == 2), "une pâte et un jus chacun")
+	verifier_egal(_s.reserves["argent"], argent + 2.0 * (_arrimage.prix_dus["pate"] + _arrimage.prix_dus["jus"]), "au même prix")
+	verifier_egal(_s.reserves["algues"], 7.0, "avec les algues de la station")
+	verifier(is_equal_approx(_arrimage.satisfaction(), 0.6), "moins contents que servis à l'armoire")
+	verifier_egal(_c.machine.etat(), MachinePate.Etat.LIBRE, "la machine est rendue au joueur")
+
+
+func test_machine_vide_ils_attendent_puis_l_armoire_passe_devant() -> void:
+	_monter_a_la_machine(1)
+	_s.reserves["algues"] = 0.0
+	_jusqua(func() -> bool: return _c.clients[0].etat == Client.Etat.SE_SERT, 60.0)
+	_jusqua(func() -> bool: return false, 20.0)
+	verifier(_c.clients[0].etat == Client.Etat.SE_SERT, "sans algues, il attend à l'armoire")
+	_s.reserves["algues"] = 5.0
+	_avancer()
+	verifier(_c.clients[0].etat == Client.Etat.A_LA_MACHINE, "des algues arrivent : il va à la machine")
+	_s.reserves["pate"] = 1.0
+	_s.reserves["jus"] = 1.0
+	_jusqua(func() -> bool: return _c.clients[0].etat == Client.Etat.MANGE, 60.0)
+	verifier(_c.clients[0].plats.size() == 2 and _s.reserves["algues"] == 5.0, "l'armoire remplie, il y revient")
+	verifier(is_equal_approx(_arrimage.satisfaction(), 0.8), "et il est plus content")
+
+
+func test_le_plat_d_un_client_n_est_pas_au_joueur() -> void:
+	_monter_a_la_machine(1)
+	_s.reserves["algues"] = 5.0
+	_jusqua(func() -> bool: return _c.clients[0].lancee, 90.0)
+	verifier(_c.machine.pour_client and not _c.machine.lancer("jus"), "la machine est prise")
+	_arrimage.attente = 0.0
+	_avancer()
+	verifier(not _c.machine.pour_client and _c.clients[0].etat == Client.Etat.DESCEND, "rappelé à bord, il laisse son plat")
 
 
 func test_ascenseur_coupe_le_vaisseau_attend_ses_gens() -> void:

@@ -12,6 +12,7 @@ const PRISE: Vector3 = Vector3(0.04, -0.015, -0.01)
 var client: Client
 var personnage: Personnage
 var armoire: Node3D
+var machine: Node3D
 
 var _regles: Dictionary
 var _joueur: Joueur
@@ -28,9 +29,10 @@ var _marche: String = "marche"
 var _songe: float = 0.0
 
 
-func _init(suivi: Client, joueur: Joueur, frigo: Node3D, regles: Dictionary) -> void:
+func _init(suivi: Client, joueur: Joueur, frigo: Node3D, appareil: Node3D, regles: Dictionary) -> void:
 	client = suivi
 	armoire = frigo
+	machine = appareil
 	_joueur = joueur
 	_regles = regles
 	name = "Client"
@@ -112,6 +114,8 @@ func _montrer_les_plats(delta: float) -> void:
 	var forces: Array[float] = [1.0 if _barquette.visible else 0.0, 1.0 if _gobelet.visible else 0.0]
 	if c.geste == Client.Geste.SE_SERT:
 		_prendre(buts, forces)
+	elif c.geste == Client.Geste.APPUIE:
+		_appuyer(buts, forces)
 	elif pose:
 		var assiette: Vector3 = c.assise * Vector3(0.0, 0.0, -0.44) + Vector3.UP * 0.275
 		_barquette.global_transform = Transform3D(droit, assiette)
@@ -183,16 +187,29 @@ func _prendre(buts: Array[Vector3], forces: Array[float]) -> void:
 	var jus: bool = client.choix == "jus"
 	var prend: int = 1 if jus else 0
 	var ouvre: int = 1 - prend
-	if part < prise * 0.55 and not (client.plats.size() > 0):
+	var a_l_armoire: bool = client.etat == Client.Etat.SE_SERT
+	if a_l_armoire and part < prise * 0.55 and not (client.plats.size() > 0):
 		buts[ouvre] = armoire.to_global(Vector3(0.1 if ouvre == 1 else -0.1, 1.4, 0.84))
 		forces[ouvre] = smoothstep(0.0, 0.15, part)
 	var etage: Vector3 = armoire.to_global(Vector3(0.12 if prend == 1 else -0.12, 1.52 if jus else 0.99, 0.55))
+	if not a_l_armoire:
+		etage = machine.to_global(Vector3(0.5 if jus else 0.1, 0.9, 1.14))
 	var porte: Vector3 = buts[prend]
 	var avance: float = smoothstep(prise * 0.4, prise * 0.92, part) * (1.0 - smoothstep(prise * 1.08, 0.95, part))
 	buts[prend] = porte.lerp(etage, avance)
 	forces[prend] = 1.0 if part > prise * 0.3 else forces[prend]
 	# Il se penche un peu et regarde ce qu'il prend.
 	personnage.regard.cible = etage
+
+
+## D'un doigt, sur le bouton de sa recette, de la main qui ne porte rien.
+func _appuyer(buts: Array[Vector3], forces: Array[float]) -> void:
+	var main: int = 0 if _gobelet.visible else 1
+	var bouton: Vector3 = machine.to_global(Vector3(0.5 if client.commande == "jus" else 0.1, 1.2, 1.0))
+	var part: float = client.temps / float(_regles["appui"])
+	buts[main] = _devant(-0.2 if main == 0 else 0.2, 1.05, 0.3).lerp(bouton, smoothstep(0.1, 0.7, part))
+	forces[main] = 1.0
+	personnage.regard.cible = bouton
 
 
 ## Un point devant lui : vers sa droite, en hauteur, vers l'avant.

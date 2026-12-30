@@ -7,8 +7,8 @@ extends RefCounted
 signal appel
 ## Le vaisseau est à quai, ses clients se présentent au portail.
 signal amarre
-## Un client s'est servi, et a payé.
-signal vendu(plat: String)
+## Un client s'est servi, et a payé : dans l'armoire, ou à la machine qu'il a lancée lui-même.
+signal vendu(plat: String, a_la_machine: bool)
 ## Le vaisseau s'en va : accepté ou non, avec ce que ses clients ont dépensé au réfectoire.
 signal parti(accepte: bool)
 
@@ -37,6 +37,8 @@ var attente: float = 0.0
 var envies: Array[String] = []
 ## Crédits dépensés au réfectoire par le vaisseau présent, ou le dernier venu.
 var ventes: float = 0.0
+## Une note de 0 à 1 par plat voulu à bord du vaisseau présent, ou du dernier venu.
+var notes: Array[float] = []
 ## Faux quand les clients ne peuvent pas atteindre l'armoire : ils patientent en bas.
 var acces: bool = true
 ## Vrai sans décor, comme dans les tests : les clients admis se servent tout seuls, à intervalle régulier.
@@ -199,10 +201,26 @@ func _servir() -> void:
 
 func _vendre(plat: String) -> void:
 	_simulation.prelever(plat, 1.0)
+	_encaisser(plat, "armoire")
+
+
+## Le client a lancé la recette lui-même et prend son plat à la machine : même prix, mais il est moins content.
+func servir_a_la_machine(visiteur: Visiteur, plat: String) -> void:
+	visiteur.envies.erase(plat)
+	_encaisser(plat, "machine")
+
+
+## Contentement moyen des clients du vaisseau, de 0 à 1, ou -1 s'ils ne voulaient rien.
+func satisfaction() -> float:
+	return -1.0 if notes.is_empty() else notes.reduce(func(total: float, note: float) -> float: return total + note, 0.0) / notes.size()
+
+
+func _encaisser(plat: String, moyen: String) -> void:
+	notes.append(_regles["satisfaction"][moyen])
 	_simulation.ajouter("argent", prix_dus[plat])
 	ventes += prix_dus[plat]
 	envies.erase(plat)
-	vendu.emit(plat)
+	vendu.emit(plat, moyen == "machine")
 
 
 ## Le premier plat que cette personne veut et que l'armoire contient, ou rien.
@@ -226,6 +244,7 @@ func servir(visiteur: Visiteur) -> String:
 func oublier(visiteur: Visiteur) -> void:
 	for plat: String in visiteur.envies:
 		envies.erase(plat)
+		notes.append(_regles["satisfaction"]["rien"])
 	visiteur.envies.clear()
 
 
@@ -247,6 +266,7 @@ func _appeler() -> void:
 	attente = _regles["attente_reponse"]
 	_depuis_appel = 0.0
 	ventes = 0.0
+	notes.clear()
 	clients = _hasard.randi_range(_regles["clients_min"], _regles["clients_max"])
 	var noms: Array = _regles["noms"].filter(func(nom: String) -> bool: return nom != vaisseau)
 	vaisseau = noms[_hasard.randi_range(0, noms.size() - 1)]

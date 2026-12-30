@@ -291,7 +291,8 @@ func _relier_arrimage() -> void:
 		_voix.annuler("vaisseau")
 		_voix.annuler("portail")
 		_voix.annuler("ravitaillement")
-		journal.ajouter(("%s repart, ventes : %d cr" % [arrimage.vaisseau, int(arrimage.ventes)]) if accepte
+		var avis: String = "" if arrimage.satisfaction() < 0.0 else ", clients contents à %d %%" % roundi(arrimage.satisfaction() * 100.0)
+		journal.ajouter(("%s repart, ventes : %d cr%s" % [arrimage.vaisseau, int(arrimage.ventes), avis]) if accepte
 			else "%s repart sans s'arrimer" % arrimage.vaisseau)
 		if accepte:
 			_voix.montrer("%s repart. Ventes au réfectoire : %d crédits." % [arrimage.vaisseau, int(arrimage.ventes)]))
@@ -301,7 +302,9 @@ func _relier_arrimage() -> void:
 		arrimage.amarre.connect(func() -> void: (texte as Label3D).text = "%s\nÀ QUAI" % arrimage.vaisseau.to_upper())
 		arrimage.parti.connect(func(_accepte: bool) -> void: (texte as Label3D).text = vide)
 	for armoire: Node in find_children("*", "ArmoireFroide", true, false):
-		arrimage.vendu.connect(func(_plat: String) -> void: (armoire as ArmoireFroide).encaisser())
+		arrimage.vendu.connect(func(_plat: String, a_la_machine: bool) -> void:
+			if not a_la_machine:
+				(armoire as ArmoireFroide).encaisser())
 
 
 ## Les murs et les meubles ne se relèvent qu'une fois la physique en route.

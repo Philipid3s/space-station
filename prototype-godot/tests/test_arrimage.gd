@@ -14,6 +14,7 @@ const REGLAGES: Dictionary = {
 	"modules": {}}
 ## Une heure de la station dure ici 10 secondes.
 const REGLES: Dictionary = {
+	"satisfaction": {"rien": 0.0, "machine": 0.6, "armoire": 0.8, "servi": 1.0},
 	"taxe": {"depart": 10.0, "pas": 5.0, "minimum": 0.0, "maximum": 20.0},
 	"vaisseaux_par_jour": 4.0, "vaisseaux_perdus_par_credit": 0.1, "premier_appel": 1.0,
 	"attente_reponse": 2.0, "duree_visite": 3.0, "delai_service": 0.5, "clients_min": 2, "clients_max": 2,
