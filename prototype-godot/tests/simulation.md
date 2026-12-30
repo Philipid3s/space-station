@@ -56,7 +56,7 @@ Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.
 - Le fondoir travaille seul : 10 kg de glace par heure, 95 % rendus en eau propre, 1 kW en marche. Le réacteur suffit au fondoir et au meilleur recycleur ensemble, toutes les pièces allumées.
 - L'électrolyseur se démarre et s'arrête à la main, sur place. Il fait 0,25 kg d'oxygène par heure, soit un jour de respiration en 3 h 20, avec très peu d'eau. L'hydrogène part dans sa cuve, sans usage pour l'instant ; le trop-plein part dans l'espace.
 - L'oxygène s'affiche en heures d'air, jamais en kilogrammes : ce qui reste, sur ce que la réserve peut contenir. L'écran de l'électrolyseur ne le répète pas : il montre l'eau disponible, les jours d'air qu'elle donnerait en entier (« Oxygène à en tirer ») et l'hydrogène stocké. Il reste allumé sans courant.
-- Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle.
+- Il demande 6 kW, plus que ce qui reste libre : les modules les moins importants s'éteignent, sauf si le joueur en coupe d'autres avant. C'est le choix de cette boucle. Les pièces de confort s'éteignent d'abord, sanitaire puis chambre ; le réfectoire, qui fait vivre la station, garde son courant.
 - Il s'arrête seul quand la réserve d'oxygène est pleine. Après une coupure de courant, il faut le relancer.
 - Sans drone ni commande, l'eau finit par manquer, puis l'oxygène. Un voyage suffit à repartir.
 

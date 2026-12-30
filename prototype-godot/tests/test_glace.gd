@@ -206,6 +206,16 @@ func test_l_electrolyseur_prend_le_courant_des_autres() -> void:
 	verifier(not _electrolyseur.manque_de_courant(), "ou le joueur choisit lui-même quoi couper")
 
 
+func test_le_refectoire_garde_son_courant() -> void:
+	# Même avec la meilleure machine de recyclage, le fondoir et le diffuseur en marche en même temps.
+	_electrolyseur.basculer()
+	_s.regler_machine("technique", "filtration", 3.0)
+	_s.regler_machine("technique", "fondoir", 1.0)
+	_s.regler_machine("technique", "diffuseur", 1.0)
+	verifier(_s.est_alimente("cuisine"), "les clients peuvent toujours se servir")
+	verifier(not _s.est_alimente("sanitaire") and not _s.est_alimente("chambre"), "les pièces de confort s'éteignent d'abord")
+
+
 func test_l_electrolyseur_s_arrete_sans_eau_ou_sans_courant() -> void:
 	_electrolyseur.basculer()
 	_s.prelever("eau_propre", 1000.0)
