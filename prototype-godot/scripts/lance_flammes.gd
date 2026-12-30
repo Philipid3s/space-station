@@ -31,6 +31,11 @@ func tirer(delta: float) -> bool:
 	return true
 
 
+## Le plein d'un coup, sans hydrogène. Pour les essais.
+func remplir() -> void:
+	charge = _regles["capacite"]
+
+
 ## Sur son râtelier, il se remplit à la cuve d'hydrogène de la station.
 func recharger(delta: float) -> void:
 	var voulu: float = float(_regles["capacite"]) * delta / float(_regles["secondes_de_plein"])

@@ -16,6 +16,7 @@ var _echecs: PackedStringArray = []
 func _initialize() -> void:
 	# Ne pas lire ni changer les choix de Julien.
 	Reglages.fichier_choix = "user://choix-essai-%d.cfg" % OS.get_process_id()
+	Ajustements.fichier = "user://lumieres-essai-%d.json" % OS.get_process_id()
 	_station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
 	root.add_child(_station)
 	await _attendre(0.5)
@@ -54,6 +55,8 @@ func _initialize() -> void:
 		await _servir_a_la_machine()
 	if parties.is_empty() or "intrus" in parties:
 		await _chasser_le_blob()
+	if parties.is_empty() or "essais" in parties:
+		await _jouer_les_scenarios()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -1086,6 +1089,87 @@ func _faire_une_portion() -> void:
 
 
 ## Échap arrête le temps ; la durée choisie s'applique tout de suite et reste pour la partie suivante.
+## Le panneau de test : chaque scénario met vraiment la station dans la situation annoncée.
+func _jouer_les_scenarios() -> void:
+	var s: Simulation = _station.simulation
+	var a: Arrimage = _station.arrimage
+	var c: Clientele = _station.clientele.logique
+	var intrus: Intrus = _station.defense.intrus
+	var panneau: PanneauEssais = _station.essais
+	var ici: Callable = func(type: String) -> bool: return _station.plan.types.get(_station.piece_du_joueur(), "") == type
+	var tous: Callable = func(nombre: int, etats: Array) -> bool:
+		return c.clients.size() == nombre and c.clients.all(func(x: Client) -> bool: return x.etat in etats)
+	# Scénario -> [secondes à attendre au plus, ce qui doit être vrai].
+	var attendus: Dictionary[String, Array] = {
+		"fuite": [2.0, func() -> bool: return _station.fuites.coule() and ici.call("cuisine")],
+		"reacteur": [25.0, func() -> bool: return s.secours_actif and not s.est_alimente("cuisine") and ici.call("technique")],
+		"uranium": [20.0, func() -> bool: return s.ralenti and not s.est_alimente("cuisine")],
+		"reserves_basses": [2.0, func() -> bool: return ["oxygene", "eau", "uranium", "dechets"].all(func(x: String) -> bool: return x in Annonces.alertes(s))],
+		"oxygene": [2.0, func() -> bool: return _joueur.vertige > 0.2 and s.air_respirable()],
+		"air": [2.0, func() -> bool: return not s.air_respirable() and s.souffle < 1.0],
+		"blob_combat": [2.0, func() -> bool: return _station.plan.types.get(intrus.piece, "") == "bras" and _joueur.mains.objet == Mains.LANCE_FLAMMES and s.sante == 1.0],
+		"blob_bureau": [2.0, func() -> bool: return _station.plan.types.get(intrus.piece, "") == "hangar" and ici.call("bureau")],
+		"blesse": [2.0, func() -> bool: return "sante" in Annonces.alertes(s)],
+		"soins": [2.0, func() -> bool: return ici.call("chambre") and s.sante >= 0.5],
+		"appel": [2.0, func() -> bool: return a.etat == Arrimage.Etat.APPEL and ici.call("bureau")],
+		"portail": [25.0, func() -> bool: return c.clients.size() == 3 and a.visiteurs.size() == 3 and a.visiteurs[0].present and ici.call("controle")],
+		"ascenseur": [40.0, func() -> bool: return c.clients.size() == 4 and c.clients.all(func(x: Client) -> bool: return x.dans_cabine)],
+		"armoire": [40.0, func() -> bool: return a.ventes > 0.0 and c.clients.size() == 3 and ici.call("cuisine")],
+		"machine": [60.0, func() -> bool: return a.ventes > 0.0 and c.clients.any(func(x: Client) -> bool: return x.etat == Client.Etat.A_LA_MACHINE)],
+		"table": [45.0, func() -> bool: return tous.call(5, [Client.Etat.MANGE]) and c.clients.all(func(x: Client) -> bool: return x.est_assis())],
+		"depart": [90.0, func() -> bool: return c.clients.is_empty() and a.etat == Arrimage.Etat.LIBRE],
+		"plein": [2.0, func() -> bool: return a.ravitaillement.etat() == Ravitaillement.Etat.DEMANDE and a.ravitaillement.voulu == 40.0 and ici.call("baie")],
+		"cargo": [2.0, func() -> bool: return _station.quai.pompe.etat() == Ravitaillement.Etat.DEMANDE and ici.call("quai")],
+		"achats": [2.0, func() -> bool: return s.reserves["argent"] >= 2000.0],
+		"reserves_pleines": [2.0, func() -> bool: return s.reserves["pate"] == 40.0 and s.reserves["carburant"] >= 119.0],
+		"ordre": [2.0, func() -> bool: return Annonces.alertes(s).is_empty() and c.clients.is_empty() and intrus.piece == "" and _station.fuites.piece == ""],
+	}
+	await _toucher("essais")
+	_verifier(panneau.visible and paused, "F1 ouvre le panneau de test et arrête le temps")
+	await _toucher("ui_cancel")
+	_verifier(not panneau.visible and not paused and not (_station.get_node("Menu") as Menu).visible, "Échap le ferme sans ouvrir le menu")
+	for scenario: Dictionary in panneau.essais.scenarios():
+		var id: String = scenario["id"]
+		await _choisir_le_scenario(panneau, id)
+		_verifier(not panneau.visible and not paused, "%s : le panneau se ferme, le temps repart" % id)
+		_verifier(attendus.has(id), "%s : la visite sait quoi vérifier" % id)
+		if attendus.has(id):
+			await _attendre_que(attendus[id][1], attendus[id][0])
+			_verifier(attendus[id][1].call(), "scénario « %s »" % scenario["nom"])
+		_verifier(_joueur.is_on_floor(), "%s : le joueur a les pieds au sol" % id)
+	# Depuis un écran, F1 marche aussi, et un scénario fait lever le joueur.
+	await _choisir_le_scenario(panneau, "appel")
+	await _s_asseoir(_station.find_children("Terminal", "PosteVue", true, false)[0])
+	await _toucher("essais")
+	_verifier(panneau.visible and _joueur.terminal != null, "assis à un écran, F1 ouvre le panneau")
+	await _toucher("essais")
+	await _choisir_le_scenario(panneau, "portail")
+	await _attendre(1.0)
+	_verifier(_joueur.terminal == null and ici.call("controle"), "le scénario le fait lever et le place")
+	await _regler_la_lumiere(panneau)
+
+
+## Au clavier, comme le joueur : le temps ne doit pas repartir au milieu d'une étape physique.
+func _choisir_le_scenario(panneau: PanneauEssais, id: String) -> void:
+	await _toucher("essais")
+	(panneau.find_child(id, true, false) as Button).grab_focus()
+	await _toucher("ui_accept")
+
+
+func _regler_la_lumiere(panneau: PanneauEssais) -> void:
+	var lampe: Light3D = _station.get_node("controle").find_children("Lampe", "OmniLight3D", false, false)[0]
+	var ailleurs: Light3D = _station.get_node("cuisine").find_children("Lampe", "OmniLight3D", false, false)[0]
+	var avant: float = lampe.light_energy
+	var la_bas: float = ailleurs.light_energy
+	await _toucher("essais")
+	(panneau.find_child("force", true, false) as HSlider).value = 2.0
+	_verifier(is_equal_approx(lampe.light_energy, avant * 2.0), "la lumière de la pièce change aussitôt")
+	_verifier(ailleurs.light_energy == la_bas, "celle des autres pièces ne bouge pas")
+	await _toucher("ui_cancel")
+	_verifier(Ajustements.new().de("controle")["force"] == 2.0, "le réglage est gardé dans le fichier")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ajustements.fichier))
+
+
 func _regler_la_journee() -> void:
 	var s: Simulation = _station.simulation
 	var menu: Menu = _station.get_node("Menu")

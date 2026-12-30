@@ -56,6 +56,62 @@ func _debarquer() -> void:
 	_arrimage.dehors = clients.size()
 
 
+## Tout le monde disparaît, où qu'il soit. Pour les essais.
+func vider() -> void:
+	for client: Client in clients.duplicate():
+		remonte.emit(client)
+	clients.clear()
+	_passe = null
+	if machine != null:
+		machine.pour_client = false
+
+
+## Place l'équipage qui vient d'arriver à cette étape de son trajet, les uns derrière les autres. Au-delà du
+## portail, tout le monde est admis ; à table et au départ, tout le monde est servi. Pour les essais.
+func placer_a(etape: Client.Etat) -> void:
+	for rang: int in clients.size():
+		var c: Client = clients[rang]
+		descendu.emit(c)
+		if etape >= Client.Etat.PORTAIL:
+			_arrimage.laisser_entrer()
+		while etape in [Client.Etat.VERS_TABLE, Client.Etat.DESCEND] and _arrimage.servir(c.visiteur) != "":
+			if etape == Client.Etat.VERS_TABLE:
+				c.plats.assign(["pate", "jus"])
+		c.fini = etape == Client.Etat.DESCEND
+		_tours += 1
+		c.tour = _tours
+		c.niveau = Trajet.ARRIMAGE if etape <= Client.Etat.MONTE else Trajet.REFECTOIRE
+		c.hauteur = trajet.hauteurs[c.niveau]
+		var arrivee: Vector2 = trajet.palier
+		var depuis: Vector2 = trajet.portail + trajet.entree
+		match etape:
+			Client.Etat.ARRIVE:
+				arrivee = trajet.guichet
+				depuis = trajet.sas
+			Client.Etat.SE_SERT, Client.Etat.VERS_TABLE:
+				arrivee = trajet.armoire
+				depuis = trajet.palier
+			Client.Etat.A_LA_MACHINE:
+				arrivee = trajet.machine
+				depuis = trajet.palier
+			Client.Etat.DESCEND:
+				depuis = trajet.armoire
+		c.position = _en_chemin(c.niveau, arrivee, depuis, 1.4 + 1.1 * rang)
+		c.face = (arrivee - c.position).normalized()
+		c.passer_a(etape)
+
+
+## À cette distance de l'arrivée, sur le chemin qui y mène.
+func _en_chemin(niveau: int, arrivee: Vector2, depuis: Vector2, distance: float) -> Vector2:
+	var ici: Vector2 = arrivee
+	for etape: Vector2 in trajet.chemins[niveau].chemin(arrivee, depuis):
+		if ici.distance_to(etape) >= distance:
+			return ici.move_toward(etape, distance)
+		distance -= ici.distance_to(etape)
+		ici = etape
+	return ici
+
+
 ## Fait passer le temps, en secondes réelles.
 func avancer(delta: float) -> void:
 	_ascenseur.attend_equipage = false

@@ -134,13 +134,27 @@ func souffrir(sante: float, touche_en_ce_moment: bool) -> void:
 
 ## Il rouvre les yeux ailleurs.
 func se_reveiller(endroit: Vector3) -> void:
+	placer(endroit)
+	_voile.rouvrir_les_yeux()
+
+
+## Le met debout à cet endroit, où qu'il soit : assis, sur l'échelle ou en marche.
+func placer(endroit: Vector3) -> void:
 	if terminal != null:
 		terminal.quitter()
+	if _en_mouvement():
+		_mouvement.kill()
+		_camera.transform = _debout
 	echelle = null
 	global_position = endroit
 	_dernier_sol = endroit
 	velocity = Vector3.ZERO
-	_voile.rouvrir_les_yeux()
+
+
+func regarder(point: Vector3) -> void:
+	var ecart: Vector3 = point - _camera.global_position
+	rotation.y = atan2(-ecart.x, -ecart.z)
+	_camera.rotation.x = clampf(atan2(ecart.y, Vector2(ecart.x, ecart.z).length()), -REGARD_MAX, REGARD_MAX)
 
 
 ## Le lance-flammes qu'il a en main.

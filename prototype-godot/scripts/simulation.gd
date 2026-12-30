@@ -113,6 +113,23 @@ func avancer(delta: float) -> void:
 		sante = minf(1.0, sante + heures(delta) / float(_reglages["sante"]["heures_de_repos" if repos else "heures_debout"]))
 
 
+## Fin de toutes les pannes, d'un coup : réacteur, disjoncteurs, vannes, air et vie du joueur. Pour les essais.
+func tout_retablir() -> void:
+	reacteur_actif = true
+	ralenti = false
+	secours_actif = false
+	_sans_reacteur = 0.0
+	_etages_coupes.clear()
+	_vannes_fermees.clear()
+	for id: String in _modules:
+		_modules[id]["coupe"] = false
+	taux_oxygene = taux_normal()
+	souffle = 1.0
+	sante = 1.0
+	production = _puissance_reacteur()
+	_distribuer()
+
+
 ## Convertit des secondes réelles en heures de la station.
 func heures(secondes: float) -> float:
 	return secondes * 24.0 / (minutes_par_journee * 60.0)

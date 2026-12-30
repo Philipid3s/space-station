@@ -47,12 +47,28 @@ func avancer(delta: float, prix: float) -> void:
 		attente = _hasard.randf_range(_regles["attente"][0], _regles["attente"][1])
 
 
+## Un cargo qui veut du carburant se présente tout de suite, à la place de celui qui est là. Pour les essais.
+func appeler() -> void:
+	if cargo != "":
+		parti.emit(pompe.livre)
+		cargo = ""
+	pompe.finir()
+	while pompe.voulu <= 0.0:
+		pompe.prix = 0.0
+		pompe.demander(1.0, _regles["kilos"])
+	_amarrer()
+
+
 ## Sans courant au quai, ou si le prix ne lui convient pas, le cargo passe son chemin.
 func _accueillir() -> void:
 	pompe.demander(1.0, _regles["kilos"])
 	if pompe.voulu <= 0.0 or not _simulation.est_alimente(_piece):
 		attente = _hasard.randf_range(_regles["attente"][0], _regles["attente"][1])
 		return
+	_amarrer()
+
+
+func _amarrer() -> void:
 	pompe.a_quai = true
 	cargo = "%s-%d" % [_regles["noms"][_hasard.randi_range(0, _regles["noms"].size() - 1)], _hasard.randi_range(10, 99)]
 	attente = _regles["duree_visite"]

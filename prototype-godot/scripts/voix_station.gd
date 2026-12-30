@@ -91,6 +91,17 @@ func annuler(evenement: String) -> void:
 	_annonces.annuler(evenement)
 
 
+## Se tait et oublie tout ce qui attendait d'être dit. Pour les essais.
+func taire() -> void:
+	stop()
+	_suite.clear()
+	_messages.clear()
+	_annonces = Annonces.new(_regles)
+	_fuite_connue = false
+	dite = ""
+	_affichage = 0.0
+
+
 func _enchainer() -> void:
 	if not _suite.is_empty():
 		stream = load(DOSSIER % _suite.pop_front())

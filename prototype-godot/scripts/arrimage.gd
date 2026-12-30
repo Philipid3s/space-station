@@ -253,14 +253,23 @@ func oublier(visiteur: Visiteur) -> void:
 
 
 ## Fait arriver tout de suite un vaisseau accepté, avec ce nombre de clients qui veulent chacun de tout. Pour les
-## photos et les essais.
-func preparer_visite(nombre: int, graine: int) -> void:
+## photos et les essais. « kilos » : carburant voulu, si la pompe marche ; au hasard sinon.
+func preparer_visite(nombre: int, graine: int, kilos: float = -1.0) -> void:
 	_hasard.seed = graine
 	_appeler()
 	clients = nombre
+	if kilos >= 0.0:
+		ravitaillement.voulu = kilos
 	accepter()
 	for visiteur: Visiteur in visiteurs:
 		visiteur.envies.assign(prix_dus.keys())
+
+
+## Le vaisseau présent s'en va tout de suite, sans attendre personne. Pour les essais.
+func renvoyer() -> void:
+	dehors = 0
+	if etat != Etat.LIBRE:
+		_partir(false)
 
 
 func _appeler() -> void:

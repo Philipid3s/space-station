@@ -2,6 +2,7 @@ extends SceneTree
 ## Photographie la station sous plusieurs angles, pour contrôler le rendu.
 ## Usage : godot --path . --script res://tools/captures.gd -- <dossier> [modules]
 ## « modules » : seulement les modules à vendre, posés pour la photo.
+## « essais » : le panneau de test et ce que montrent ses scénarios.
 ## « intrus » : la salle d'armes, puis le blob, petit, grand et sous le feu.
 
 ## Nom -> [pièce, position de l'œil, point regardé], dans le repère de la pièce.
@@ -82,6 +83,32 @@ func _photographier_l_intrus(station: Station, dossier: String) -> void:
 	await _photographier(dossier.path_join("g-sas.png"), 20)
 
 
+## Scénario -> secondes avant la photo.
+const ESSAIS: Dictionary[String, float] = {"fuite": 1.5, "reacteur": 1.0, "blob_combat": 1.0, "blob_bureau": 1.0, "portail": 7.0,
+	"ascenseur": 3.0, "armoire": 3.0, "machine": 3.5, "table": 14.0, "depart": 2.0, "plein": 1.0, "cargo": 1.0}
+
+
+func _photographier_les_essais(station: Station, dossier: String) -> void:
+	await create_timer(0.5).timeout
+	for id: String in ESSAIS:
+		station.essais.essais.lancer(id)
+		await create_timer(ESSAIS[id]).timeout
+		await _photographier(dossier.path_join("e-%s.png" % id), 3)
+	_planche(dossier, ESSAIS.keys().map(func(id: String) -> String: return "e-" + id), "planche-essais.png")
+	station.essais.essais.lancer("armoire")
+	await create_timer(3.0).timeout
+	station.essais.ouvrir(true)
+	(station.essais.find_child("armoire", true, false) as Button).grab_focus()
+	await _photographier(dossier.path_join("panneau-scenarios.png"), 5)
+	(station.essais.find_child("Onglets", true, false) as TabContainer).current_tab = 1
+	await _photographier(dossier.path_join("panneau-lumiere.png"), 10)
+	# Sans rien écrire dans data/eclairages.json.
+	Ajustements.fichier = "user://lumieres-photo.json"
+	(station.essais.find_child("force", true, false) as HSlider).value = 1.6
+	(station.essais.find_child("teinte", true, false) as HSlider).value = -0.7
+	await _photographier(dossier.path_join("panneau-lumiere-reglee.png"), 10)
+
+
 func _initialize() -> void:
 	var dossier: String = OS.get_cmdline_user_args()[0]
 	var station: Station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
@@ -91,6 +118,10 @@ func _initialize() -> void:
 	station.defense.intrus.attente = INF
 	if "intrus" in OS.get_cmdline_user_args():
 		await _photographier_l_intrus(station, dossier)
+		quit()
+		return
+	if "essais" in OS.get_cmdline_user_args():
+		await _photographier_les_essais(station, dossier)
 		quit()
 		return
 	if "modules" in OS.get_cmdline_user_args():

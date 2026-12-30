@@ -336,6 +336,14 @@ Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiff
 - Le joueur porte un seul objet à la fois : une récolte d'algues, une portion de pâte ou un verre de jus.
 - Les pâtes et les jus se rangent chacun à leur étage de l'armoire froide, derrière le bar, où ils forment leur réserve. On peut les reprendre. Le joueur ouvre l'armoire avec la touche d'interaction ; elle se referme quand il s'éloigne. Le comptoir reste libre pour les clients.
 
+## Panneau de test
+
+Ouvert par F1, seulement dans les versions de travail du jeu. Il arrête le temps. Vérifié par `test_essais.gd` et la partie « essais » de la visite.
+
+- Onglet Scénarios : la liste est dans `data/essais.json`, les effets dans `scripts/essais.gd`. Un scénario remet d'abord toute la station en ordre, place le joueur au bon endroit, puis déclenche la situation. L'argent, les modules achetés et les plats en réserve restent, sauf quand le scénario en a besoin.
+- Chaque nouvelle boucle de jeu, alerte ou événement doit y avoir son scénario : un test échoue si une alerte ou un événement de `data/annonces.json` n'est couvert par aucun.
+- Onglet Lumière : force des lampes, teinte et clarté des ombres du module où se trouve le joueur, et une remarque écrite. Les modules du même type changent ensemble. Tout est gardé dans `data/eclairages.json`, relu à la partie suivante.
+
 ## Voix de la station
 
 Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes et durées dans `data/annonces.json`.

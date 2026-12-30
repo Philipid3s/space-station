@@ -1,0 +1,42 @@
+{
+	"_note": "Scénarios du panneau de test, ouvert par F1. Chaque nouvelle boucle de jeu, alerte ou événement doit y avoir le sien ; son effet est dans scripts/essais.gd. « module » : où le joueur est placé, « place » : à quel endroit, « vers » : ce qu'il regarde, en mètres dans le repère du module. Sans place, il reste où il est. « couvre » : alertes et événements de data/annonces.json que le scénario permet d'essayer ; un test vérifie que rien n'est oublié.",
+	"groupes": [
+		{
+			"nom": "Alertes",
+			"scenarios": [
+				{ "id": "fuite", "nom": "Fuite d'eau", "detail": "Un raccord du réfectoire fuit devant toi. Ferme la vanne du niveau 1, puis soude.", "module": "cuisine", "place": [-1.5, 0.05, -3.2], "vers": [-3.2, 0.6, -2.35], "couvre": ["fuite_0", "fuite_1", "fuite_2", "reparee"] },
+				{ "id": "reacteur", "nom": "Réacteur arrêté", "detail": "Tout s'éteint, puis les lampes de secours s'allument. Relance le réacteur au poste devant toi.", "module": "technique", "place": [-0.9, 0.05, -2.7], "vers": [-3.0, 1.4, -1.7], "couvre": ["reacteur", "secours"] },
+				{ "id": "uranium", "nom": "Plus d'uranium", "detail": "Le réacteur tourne au ralenti : le courant manque et des modules s'éteignent.", "module": "technique", "place": [-0.9, 0.05, -2.7], "vers": [-3.0, 1.4, -1.7], "couvre": ["ralenti"] },
+				{ "id": "reserves_basses", "nom": "Réserves presque vides", "detail": "Eau, oxygène et uranium au plus bas, cuve de déchets presque pleine.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": ["oxygene", "eau", "uranium", "dechets"] },
+				{ "id": "oxygene", "nom": "Manque d'oxygène", "detail": "L'air est à 18,5 % et le réservoir est vide : la vue se trouble et tu ralentis.", "couvre": ["taux"] },
+				{ "id": "air", "nom": "Air irrespirable", "detail": "L'air est sous le minimum : tu perds connaissance si rien ne change.", "couvre": ["air"] },
+				{ "id": "blob_combat", "nom": "Blob : au lance-flammes", "detail": "Il a déjà envahi le bras d'arrimage. Tu es à l'entrée, l'arme pleine en main.", "module": "controle", "place": [0.0, 0.05, -6.2], "vers": [0.0, 1.0, -14.0], "couvre": ["intrus_0", "intrus_1", "intrus_2", "intrus_fini"] },
+				{ "id": "blob_bureau", "nom": "Blob : l'isoler", "detail": "Il vient d'apparaître au hangar. Tu es au bureau : page Modules, ferme les sas, puis coupe l'oxygène.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": ["isolement", "isolement_fini"] },
+				{ "id": "blesse", "nom": "Blessé", "detail": "Il te reste 20 % de vie. Elle revient plus vite dans la chambre.", "couvre": ["sante"] },
+				{ "id": "soins", "nom": "Perte de connaissance", "detail": "Ta vie tombe à zéro : tu te réveilles dans ta chambre.", "couvre": ["soins"] }
+			]
+		},
+		{
+			"nom": "Clients",
+			"scenarios": [
+				{ "id": "appel", "nom": "Un vaisseau appelle", "detail": "Il demande à s'arrimer. Réponds au bureau, page Arrimage.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": ["vaisseau"] },
+				{ "id": "portail", "nom": "Visiteurs au portail", "detail": "Trois personnes arrivent au portail de sécurité. Tu es devant l'écran de contrôle.", "module": "controle", "place": [2.1, 0.05, -2.2], "vers": [1.7, 1.5, -5.0], "couvre": ["portail"] },
+				{ "id": "ascenseur", "nom": "Équipage à l'ascenseur", "detail": "Quatre personnes admises prennent l'ascenseur ensemble, au niveau 0.", "module": "colonne", "place": [2.7, 0.05, -3.2], "vers": [0.0, 1.3, -3.2], "couvre": [] },
+				{ "id": "armoire", "nom": "Au réfectoire : ils se servent", "detail": "Trois clients devant l'armoire froide pleine, puis à table.", "module": "cuisine", "place": [0.6, 0.05, -9.2], "vers": [3.6, 1.2, -11.0], "couvre": [] },
+				{ "id": "machine", "nom": "Au réfectoire : à la machine", "detail": "L'armoire est vide : trois clients lancent eux-mêmes la machine à pâte.", "module": "cuisine", "place": [1.8, 0.05, -3.6], "vers": [-2.4, 1.2, -1.6], "couvre": [] },
+				{ "id": "table", "nom": "Au réfectoire : à table", "detail": "Cinq clients servis vont s'asseoir, mangent, puis attendent au bar.", "module": "cuisine", "place": [0.2, 0.05, -2.8], "vers": [3.6, 0.7, -4.8], "couvre": [] },
+				{ "id": "depart", "nom": "Départ des clients", "detail": "Trois clients qui ont mangé redescendent et rembarquent.", "module": "colonne", "place": [2.7, 9.05, -3.2], "vers": [0.0, 10.3, -3.2], "couvre": [] }
+			]
+		},
+		{
+			"nom": "Station",
+			"scenarios": [
+				{ "id": "plein", "nom": "Plein d'un vaisseau", "detail": "Un vaisseau à quai veut 40 kg de carburant. Branche la pompe de la baie.", "module": "baie", "place": [2.2, 0.05, -6.9], "vers": [3.25, 1.2, -8.8], "couvre": ["ravitaillement"] },
+				{ "id": "cargo", "nom": "Cargo automatique", "detail": "Pose le quai s'il manque, puis fait arriver un cargo à ravitailler.", "module": "quai", "place": [1.9, 0.05, -4.6], "vers": [2.2, 0.9, -6.8], "couvre": ["cargo"] },
+				{ "id": "achats", "nom": "Argent et chantiers rapides", "detail": "2 000 crédits de plus, et chaque module acheté se pose en 30 secondes.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": [] },
+				{ "id": "reserves_pleines", "nom": "Remplir les réserves", "detail": "Eau, oxygène, hydrogène, plats, algues, uranium et carburant au plus haut.", "couvre": [] },
+				{ "id": "ordre", "nom": "Tout remettre en ordre", "detail": "Plus de panne, de fuite, de blob ni de clients. La partie continue.", "couvre": [] }
+			]
+		}
+	]
+}

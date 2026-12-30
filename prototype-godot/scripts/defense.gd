@@ -132,7 +132,7 @@ func vivre(delta: float) -> void:
 	simulation.repos = _station.plan.types.get(_station.plan.piece_au_point(_joueur.global_position + Vector3.UP * 0.5), "") == "chambre"
 	_joueur.souffrir(simulation.sante, blesse)
 	if simulation.sante <= 0.0:
-		_soigner()
+		soigner()
 
 
 func _tirer(delta: float) -> void:
@@ -164,7 +164,7 @@ func _tirer(delta: float) -> void:
 
 
 ## Trop blessé, le joueur se réveille dans sa chambre, à moitié remis. L'arme est revenue à son râtelier.
-func _soigner() -> void:
+func soigner() -> void:
 	_station.simulation.sante = _regles["sante"]["au_reveil"]
 	_joueur.mains.objet = ""
 	var chambre: String = _station.plan.types.find_key("chambre")

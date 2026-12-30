@@ -134,6 +134,12 @@ func avancer(delta: float) -> void:
 	pose.emit(posee["id"])
 
 
+## Pose tout de suite le module en chantier, s'il y en a un. Pour les essais.
+func finir() -> void:
+	attente = 0.0
+	avancer(0.0)
+
+
 func _en_travaux(place: Dictionary) -> bool:
 	return not piece.is_empty() and piece["sur"] == place["sur"] and piece["raccord"] == place["raccord"]
 

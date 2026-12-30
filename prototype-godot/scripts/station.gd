@@ -25,7 +25,11 @@ var visiteurs: PupitreVisiteurs
 ## Le blob, l'arme, les sas et la vie du joueur.
 var defense: Defense
 
+## Le panneau de test ouvert par F1, ou rien dans une version finie du jeu.
+var essais: PanneauEssais = null
+
 var _eclairages: Dictionary[String, Eclairage] = {}
+var _ajustements: Ajustements = Ajustements.new()
 ## Portail de sécurité -> la pièce où il se trouve.
 var _portails: Dictionary[PortailVue, String] = {}
 var _noms: Dictionary[String, String]
@@ -77,6 +81,9 @@ func _ready() -> void:
 	for poste: Node in find_children("Terminal", "PosteVue", true, false):
 		((poste as PosteVue).logique as Terminal).isolement = defense.isolement
 		((poste as PosteVue).logique as Terminal).intrus = defense.intrus
+	if OS.is_debug_build():
+		essais = PanneauEssais.new(self, _joueur, $Menu, _ajustements)
+		add_child(essais)
 
 
 ## Monte une pièce du plan à sa place, avec ses lumières et ses raccords.
@@ -89,6 +96,7 @@ func _batir(id: String) -> void:
 	plan.meubles[id] = Maquette.aretes(module)
 	var eclairage: Eclairage = Eclairage.new(module, _reglages)
 	_eclairages[id] = eclairage
+	eclairage.ajuster(_ajustements.de(plan.types[id]))
 	module.add_child(eclairage)
 	for portail: Node in module.find_children("*", "PortailVue", true, false):
 		_portails[portail as PortailVue] = id
@@ -405,14 +413,33 @@ func _physics_process(delta: float) -> void:
 
 ## Sans courant dans la pièce du joueur, il ne reste presque aucune lumière ambiante.
 func _regler_ambiante(delta: float) -> void:
-	var piece: String = plan.piece_au_point(_joueur.global_position + Vector3.UP * 0.5)
+	var piece: String = piece_du_joueur()
 	if piece == "":
 		return
-	var claire: float = _reglages["ambiante"]
+	var claire: float = _ambiante(piece)
 	var sombre: float = _reglages["ambiante_coupee"]
 	_environnement.ambient_light_energy = move_toward(_environnement.ambient_light_energy,
 		claire if simulation.est_alimente(piece) else sombre,
-		(claire - sombre) * delta / float(_reglages["duree_transition"]))
+		(float(_reglages["ambiante"]) - sombre) * delta / float(_reglages["duree_transition"]))
+
+
+## Lumière ambiante d'une pièce qui a du courant.
+func _ambiante(piece: String) -> float:
+	return float(_reglages["ambiante"]) * float(_ajustements.de(plan.types[piece])["ambiante"])
+
+
+func piece_du_joueur() -> String:
+	return plan.piece_au_point(_joueur.global_position + Vector3.UP * 0.5)
+
+
+## La lumière de ces modules vient d'être réglée : la montrer aussitôt, même si le temps est arrêté.
+func eclairer(type: String) -> void:
+	for id: String in _eclairages:
+		if plan.types[id] == type:
+			_eclairages[id].ajuster(_ajustements.de(type))
+	var ici: String = piece_du_joueur()
+	if ici != "" and plan.types[ici] == type and simulation.est_alimente(ici):
+		_environnement.ambient_light_energy = _ambiante(ici)
 
 
 ## Ferme un raccord libre, ou indique au-dessus où il mène.

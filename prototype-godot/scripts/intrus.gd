@@ -69,6 +69,13 @@ func declencher(nouvelle: String) -> void:
 	apparu.emit(piece)
 
 
+## Il disparaît sans bruit. Pour les essais.
+func retirer() -> void:
+	piece = ""
+	amas.clear()
+	attente = _hasard.randf_range(_regles["attente_min"], _regles["attente_max"])
+
+
 ## Le plus d'amas possible : il ne remplit jamais toute la pièce, et n'en sort pas.
 func amas_au_plus() -> int:
 	return mini(int(_regles["amas_au_plus"]), floori(_points[piece].size() * float(_regles["part_au_plus"])))

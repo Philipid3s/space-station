@@ -73,6 +73,13 @@ func basculer_air(id: String) -> String:
 	return ""
 
 
+## Tous les sas ouverts et l'air revenu, sans attendre. Pour les essais.
+func rouvrir_tout() -> void:
+	_fermees.clear()
+	_coupees.clear()
+	_taux.clear()
+
+
 ## Fait passer le temps, en secondes réelles.
 func avancer(delta: float) -> void:
 	var pas: float = _simulation.taux_normal() * _simulation.heures(delta) / float(_regles["heures_vidange"])

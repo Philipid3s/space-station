@@ -4,6 +4,9 @@ extends Node
 ## Les voyants des boutons et les panneaux des issues de secours restent visibles dans le noir. Les
 ## écrans CRT gèrent eux-mêmes leur courant. Les lampes de secours dépendent du groupe électrogène.
 
+const CHAUDE: Color = Color(1.0, 0.55, 0.22)
+const FROIDE: Color = Color(0.5, 0.75, 1.0)
+
 var allume: bool = true
 
 var _reglages: Dictionary
@@ -15,6 +18,10 @@ var _tubes: Dictionary[MeshInstance3D, Material] = {}
 var _eteintes: Dictionary[Material, Material] = {}
 ## Texte lumineux -> sa couleur allumée.
 var _textes: Dictionary[Label3D, Color] = {}
+## Matière d'un tube -> la même, à la force et à la teinte réglées dans le panneau de test.
+var _reglees: Dictionary[Material, Material] = {}
+## Lampe -> [couleur, force] dans la scène.
+var _origines: Dictionary[Light3D, Array] = {}
 var _gresillement: float = 0.0
 var _visible: bool = true
 
@@ -32,7 +39,9 @@ func _relever(noeud: Node) -> void:
 		_secours.append(noeud)
 		return
 	if noeud is Light3D:
-		_lampes.append(noeud)
+		var lampe: Light3D = noeud
+		_lampes.append(lampe)
+		_origines[lampe] = [lampe.light_color, lampe.light_energy]
 	elif noeud is MeshInstance3D:
 		var tube: MeshInstance3D = noeud
 		var matiere: StandardMaterial3D = tube.material_override as StandardMaterial3D
@@ -67,6 +76,28 @@ func regler(alimente: bool, secours: bool, alerte: bool = false) -> void:
 	_gresillement = _reglages["duree_gresillement"]
 
 
+## Règle la lumière de la pièce par rapport à la scène : voir Ajustements.
+func ajuster(valeurs: Dictionary) -> void:
+	for lampe: Light3D in _lampes:
+		lampe.light_color = _teinter(_origines[lampe][0], valeurs["teinte"])
+		lampe.light_energy = float(_origines[lampe][1]) * float(valeurs["force"])
+	for tube: MeshInstance3D in _tubes:
+		if not String(tube.name).begins_with("Tube"):
+			continue
+		var origine: StandardMaterial3D = _tubes[tube]
+		if not _reglees.has(origine):
+			_reglees[origine] = origine.duplicate()
+		var reglee: StandardMaterial3D = _reglees[origine]
+		reglee.emission = _teinter(origine.emission, valeurs["teinte"])
+		reglee.emission_energy_multiplier = origine.emission_energy_multiplier * float(valeurs["force"])
+		if _visible:
+			tube.material_override = reglee
+
+
+func _teinter(couleur: Color, teinte: float) -> Color:
+	return couleur.lerp(CHAUDE if teinte > 0.0 else FROIDE, absf(teinte))
+
+
 func _process(delta: float) -> void:
 	if _gresillement > 0.0:
 		_gresillement -= delta
@@ -82,7 +113,7 @@ func _montrer(clair: bool) -> void:
 	for lampe: Light3D in _lampes:
 		lampe.visible = clair
 	for tube: MeshInstance3D in _tubes:
-		tube.material_override = _tubes[tube] if clair else _eteintes[_tubes[tube]]
+		tube.material_override = _reglees.get(_tubes[tube], _tubes[tube]) if clair else _eteintes[_tubes[tube]]
 	for texte: Label3D in _textes:
 		texte.modulate = _textes[texte] if clair else _eteindre(_textes[texte])
 

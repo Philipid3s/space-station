@@ -74,7 +74,12 @@ func souder(delta: float, outil: bool = false) -> bool:
 		return false
 	soudure += delta / float(_regles["duree_avec_outil" if outil else "duree_soudure"])
 	if soudure >= 1.0 - Simulation.ARRONDI:
-		piece = ""
-		soudure = 0.0
-		attente = _hasard.randf_range(_regles["attente_min"], _regles["attente_max"])
+		arreter()
 	return true
+
+
+## La fuite n'est plus là. La suivante viendra plus tard.
+func arreter() -> void:
+	piece = ""
+	soudure = 0.0
+	attente = _hasard.randf_range(_regles["attente_min"], _regles["attente_max"])
