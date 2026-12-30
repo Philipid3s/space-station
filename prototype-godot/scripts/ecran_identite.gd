@@ -76,7 +76,7 @@ func _mire() -> void:
 
 func _fiche(pupitre: PupitreVisiteurs, personne: Visiteur) -> void:
 	var temps: float = pupitre.depuis
-	_portrait.montrer(personne.visage, temps / BALAYAGE, 0.62 * sin(temps * 0.55 + 0.45))
+	_portrait.montrer(personne.apparence, temps / BALAYAGE, 0.62 * sin(temps * 0.55 + 0.45))
 	_code_barres(Rect2(PHOTO.position.x, 572, PHOTO.size.x, 34), personne.matricule)
 	_ecrire(PHOTO.position.x, 632, personne.matricule, PETIT, CLAIR, PHOTO.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_ecrire(FICHE, 102, "SUJET", PETIT, SOMBRE)

@@ -25,6 +25,11 @@ func _ready() -> void:
 	_commande.utilise.connect(func(_joueur: Joueur) -> void: _basculer(true))
 
 
+## Un client se sert.
+func ouvrir() -> void:
+	_basculer(true)
+
+
 ## Portes ouvertes, la commande s'efface : le joueur vise les étages derrière elle.
 func _basculer(ouvrir: bool) -> void:
 	_demandee = ouvrir

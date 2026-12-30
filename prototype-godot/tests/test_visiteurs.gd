@@ -27,7 +27,7 @@ func _passer(secondes: float) -> void:
 func test_la_meme_graine_donne_la_meme_personne() -> void:
 	var a: Visiteur = Visiteur.au_hasard(_identites, 12)
 	var b: Visiteur = Visiteur.au_hasard(_identites, 12)
-	verifier(a.nom_complet() == b.nom_complet() and a.matricule == b.matricule and a.visage == b.visage, "identique")
+	verifier(a.nom_complet() == b.nom_complet() and a.matricule == b.matricule and a.apparence.signature() == b.apparence.signature(), "identique")
 	verifier(a.matricule != Visiteur.au_hasard(_identites, 13).matricule, "une autre graine, une autre personne")
 
 

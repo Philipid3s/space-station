@@ -593,13 +593,19 @@ func _cuisine() -> Node3D:
 	_conduite_murale(r, "cuisine", [[0, -5.65], [0, -3.2]])
 	_arrivee(r, "cuisine", "Arrivee_machine", 0, -3.2, [Vector3(-0.4, 0.4, 0.08)])
 	# Tables alignées sur les murs latéraux, qui s'écartent. Le fond est vers +X à gauche, vers -X à droite.
-	for cote: Array in [["Tables_gauche", 0, -2.05, -0.15], ["Tables_droite", 4, 3.5, 0.85]]:
+	for cote: Array in [["Tables_gauche", 0, -2.3, 0.25], ["Tables_droite", 4, 3.5, 0.85]]:
 		var mur: Node3D = _appui(r, "cuisine", cote[0], cote[1], 0.0)
 		_table(mur, "Table_2", cote[2], 2)
 		_table(mur, "Table_4", cote[3], 4)
+		# Une petite lampe au mur au-dessus de chaque table : on y voit les visages de ceux qui mangent.
+		for table: Array in [[cote[2], 0.35], [cote[3], 0.65]]:
+			a.boite(mur, "Applique", Vector3(0.34, 0.1, 0.14), Vector3(table[0], 1.95, 0.07), "sombre", false)
+			a.boite(mur, "Tube", Vector3(0.28, 0.03, 0.1), Vector3(table[0], 1.89, 0.08), "neon_chaud", false)
+			_lampe(mur, "Lampe_table", Vector3(table[0], 1.75, float(table[1]) + 0.1), 0.55, 2.6, CHAUD)
 	a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine")
 	a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox")
-	for k: int in 6:
+	# Le bout gauche du comptoir reste libre : la grande table est derrière, et on doit pouvoir s'y asseoir.
+	for k: int in range(1, 6):
 		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
 	# Derrière le bar : le rangement, et l'écran face aux clients.
 	var gauche: Node3D = _appui(r, "cuisine", "Appui_gauche", 1, 0.0)

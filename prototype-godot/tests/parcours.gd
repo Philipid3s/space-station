@@ -212,22 +212,26 @@ func _passer_le_portail() -> void:
 	arrimage.accepter()
 	_verifier(panneau.text.contains("À QUAI"), "la porte du sas porte le nom du vaisseau")
 	await _s_asseoir(poste)
+	_verifier(pupitre.visiteur() == null, "pas de fiche tant que personne n'est au guichet")
+	await _attendre_que(func() -> bool: return pupitre.visiteur() != null, 40.0)
 	_verifier(_joueur.terminal == poste and pupitre.visiteur() == arrimage.visiteurs[0], "la fiche du premier visiteur s'affiche")
 	await _toucher("droite")
 	await _toucher("interagir")
 	_verifier(arrimage.visiteurs.size() == 1 and not pupitre.accorde and not portail.logique.ouvert, "refusé, il n'entre pas")
-	await _attendre(2.0)
+	await _attendre_que(func() -> bool: return pupitre.visiteur() == arrimage.visiteurs[0], 30.0)
 	_verifier((_station.get_node("Voix") as VoixStation).dite.begins_with("Visiteurs au portail"), "la voix annonce les visiteurs")
 	_verifier(pupitre.visiteur() == arrimage.visiteurs[0], "la fiche du suivant la remplace")
 	await _toucher("interagir")
-	await _attendre(1.2)
+	await _attendre_que(func() -> bool: return porte.est_ouverte(), 6.0)
 	_verifier(porte.est_ouverte() and arrimage.visiteurs.is_empty(), "autorisé, le portail s'ouvre pour lui")
-	await _attendre(4.0)
+	await _attendre_que(func() -> bool: return porte.est_fermee() and portail.logique.passages == 1, 12.0)
 	_verifier(porte.est_fermee() and portail.logique.passages == 1, "le portail se verrouille après une personne")
 	_verifier(pupitre.visiteur() == null, "l'écran attend le prochain")
 	await _toucher("ui_cancel")
 	await _attendre(0.6)
 	arrimage.attente = 0.0
+	# Le vaisseau attend que son client soit revenu à bord.
+	await _attendre_que(func() -> bool: return arrimage.etat == Arrimage.Etat.LIBRE, 120.0)
 	await _attendre(0.2)
 	_verifier(panneau.text == "AUCUN VAISSEAU", "le vaisseau parti, le sas l'indique")
 	var personnel: Porte = _station.get_node("controle/Porte_personnel")
@@ -374,8 +378,13 @@ func _recevoir_un_vaisseau() -> void:
 	_verifier(arrimage.visiteurs.size() == arrimage.clients and arrimage.envies.is_empty(), "ses clients attendent au portail")
 	while arrimage.laisser_entrer():
 		pass
-	await _attendre(20.0)
-	_verifier(s.reserves["pate"] < 5.0 and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
+	var foule: Clientele = _station.clientele.logique
+	var assis: Array[bool] = [false]
+	await _attendre_que(func() -> bool:
+		assis[0] = assis[0] or foule.clients.any(func(c: Client) -> bool: return c.etat == Client.Etat.MANGE and c.est_assis())
+		return assis[0], 150.0)
+	_verifier(assis[0], "un client s'assoit à table pour manger")
+	_verifier((s.reserves["pate"] < 5.0 or s.reserves["jus"] < 5.0) and s.reserves["argent"] > argent + 10.0, "un client se sert et paie")
 	_verifier(_station.journal.messages.any(func(m: Dictionary) -> bool: return String(m["texte"]).contains(arrimage.vaisseau)),
 		"sa demande est dans les messages")
 	_surveiller()
@@ -556,8 +565,9 @@ func _repondre_depuis_les_etages() -> void:
 		await _attendre(0.3)
 		await _aller([(poste.get_parent() as Node3D).global_transform * Vector3(0, 0, 1.2)])
 		if arrimage.etat == Arrimage.Etat.A_QUAI:
+			# L'heure passée, ses clients remontent à bord avant qu'il parte.
 			arrimage.attente = 0.0
-			await _attendre(0.3)
+			await _attendre_que(func() -> bool: return arrimage.etat == Arrimage.Etat.LIBRE, 60.0)
 		arrimage.attente = 0.0
 		await _attendre(0.3)
 		_verifier(arrimage.etat == Arrimage.Etat.APPEL and _station.journal.non_lus > 0, "niveau %d : un vaisseau appelle" % numero)
@@ -1007,6 +1017,14 @@ func _bousculer() -> void:
 
 
 # --- Gestes du joueur ---
+
+## Attend que « fait » soit vrai, au plus ce nombre de secondes.
+func _attendre_que(fait: Callable, au_plus: float) -> void:
+	var reste: float = au_plus
+	while reste > 0.0 and not fait.call():
+		await _attendre(0.25)
+		reste -= 0.25
+
 
 func _attendre(secondes: float) -> void:
 	for i: int in roundi(secondes * IMAGES):

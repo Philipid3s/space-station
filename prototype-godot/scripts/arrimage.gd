@@ -39,6 +39,11 @@ var envies: Array[String] = []
 var ventes: float = 0.0
 ## Faux quand les clients ne peuvent pas atteindre l'armoire : ils patientent en bas.
 var acces: bool = true
+## Vrai sans décor, comme dans les tests : les clients admis se servent tout seuls, à intervalle régulier.
+## Dans la station, Clientele les fait marcher jusqu'à l'armoire et appelle servir().
+var autonome: bool = true
+## Personnes descendues du vaisseau et pas encore remontées : il ne part pas sans elles.
+var dehors: int = 0
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -127,6 +132,7 @@ func laisser_entrer() -> bool:
 	if visiteurs.is_empty():
 		return false
 	dernier_admis = visiteurs.pop_front()
+	dernier_admis.admis = true
 	admis += 1
 	envies.append_array(dernier_admis.envies)
 	attente = _regles["duree_visite"]
@@ -155,13 +161,17 @@ func avancer(delta: float) -> void:
 	var heures: float = _simulation.heures(delta)
 	attente -= heures
 	_depuis_appel += heures
-	if etat == Etat.A_QUAI:
+	if etat == Etat.A_QUAI and autonome:
 		_avant_service -= heures
 		if _avant_service <= 0.0:
 			_avant_service = _regles["delai_service"]
 			_servir()
 	if etat == Etat.A_QUAI and (attente <= 0.0 or (envies.is_empty() and visiteurs.is_empty())):
-		_partir(true)
+		# L'heure passée, ceux qui attendaient au portail remontent, et on n'attend plus que les autres.
+		if attente <= 0.0:
+			visiteurs.clear()
+		if dehors == 0:
+			_partir(true)
 	elif etat == Etat.APPEL and attente <= 0.0:
 		_partir(false)
 	elif etat == Etat.LIBRE and attente <= 0.0:
@@ -174,12 +184,51 @@ func _servir() -> void:
 		return
 	for plat: String in envies:
 		if _simulation.reserves[plat] >= 1.0:
-			_simulation.prelever(plat, 1.0)
-			_simulation.ajouter("argent", prix_dus[plat])
-			ventes += prix_dus[plat]
-			envies.erase(plat)
-			vendu.emit(plat)
+			_vendre(plat)
 			return
+
+
+func _vendre(plat: String) -> void:
+	_simulation.prelever(plat, 1.0)
+	_simulation.ajouter("argent", prix_dus[plat])
+	ventes += prix_dus[plat]
+	envies.erase(plat)
+	vendu.emit(plat)
+
+
+## Le premier plat que cette personne veut et que l'armoire contient, ou rien.
+func plat_pour(visiteur: Visiteur) -> String:
+	for plat: String in visiteur.envies:
+		if acces and _simulation.reserves[plat] >= 1.0:
+			return plat
+	return ""
+
+
+## Cette personne, devant l'armoire, prend le premier plat qu'elle y trouve et le paie. Rien sinon.
+func servir(visiteur: Visiteur) -> String:
+	var plat: String = plat_pour(visiteur)
+	if plat != "":
+		visiteur.envies.erase(plat)
+		_vendre(plat)
+	return plat
+
+
+## Cette personne renonce à ce qu'elle n'a pas trouvé.
+func oublier(visiteur: Visiteur) -> void:
+	for plat: String in visiteur.envies:
+		envies.erase(plat)
+	visiteur.envies.clear()
+
+
+## Fait arriver tout de suite un vaisseau accepté, avec ce nombre de clients qui veulent chacun de tout. Pour les
+## photos et les essais.
+func preparer_visite(nombre: int, graine: int) -> void:
+	_hasard.seed = graine
+	_appeler()
+	clients = nombre
+	accepter()
+	for visiteur: Visiteur in visiteurs:
+		visiteur.envies.assign(prix_dus.keys())
 
 
 func _appeler() -> void:

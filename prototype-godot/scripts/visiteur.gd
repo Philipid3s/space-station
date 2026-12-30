@@ -4,11 +4,9 @@ extends RefCounted
 ## Tirée au hasard dans data/visiteurs.json.
 
 const VIERGE: String = "Vierge"
-## Formes que le portrait sait dessiner, voir shaders/portrait.gdshader.
-const COIFFURES: int = 6
-const BARBES: int = 2
-const LUNETTES: int = 3
-const COLS: int = 3
+
+## Réglages des visages, lus une seule fois.
+static var _allures: Dictionary = {}
 
 var prenom: String = ""
 var nom: String = ""
@@ -21,8 +19,14 @@ var casier: String = VIERGE
 var age: int = 0
 var taille: int = 0
 var pouls: int = 0
-## Réglage du portrait -> valeur.
-var visage: Dictionary[String, float] = {}
+## Faux tant que la personne n'est pas arrivée au portail : sa fiche ne s'affiche pas encore.
+var present: bool = true
+## Vrai une fois autorisée à entrer.
+var admis: bool = false
+## « homme » ou « femme ».
+var sexe: String = ""
+## Son visage et sa tenue : les mêmes sur sa fiche, sur Canal K-M et dans la station.
+var apparence: Apparence
 ## Plats que cette personne achètera au réfectoire, si elle entre.
 var envies: Array[String] = []
 
@@ -35,7 +39,9 @@ static func au_hasard(regles: Dictionary, graine: int) -> Visiteur:
 		return regles[liste][hasard.randi_range(0, regles[liste].size() - 1)]
 	var entre: Callable = func(bornes: String) -> int:
 		return hasard.randi_range(regles[bornes][0], regles[bornes][1])
-	v.prenom = tirer.call("prenoms")
+	v.sexe = "femme" if hasard.randf() < float(regles["femmes"]) else "homme"
+	var prenoms: Array = regles["prenoms"][v.sexe]
+	v.prenom = prenoms[hasard.randi_range(0, prenoms.size() - 1)]
 	v.nom = tirer.call("noms")
 	v.origine = tirer.call("origines")
 	v.profession = tirer.call("professions")
@@ -44,17 +50,13 @@ static func au_hasard(regles: Dictionary, graine: int) -> Visiteur:
 	if hasard.randf() < float(regles["casiers_charges"]):
 		v.casier = tirer.call("casiers")
 	v.age = entre.call("age")
-	v.taille = entre.call("taille")
+	v.taille = hasard.randi_range(regles["taille"][v.sexe][0], regles["taille"][v.sexe][1])
 	v.pouls = entre.call("pouls")
 	v.matricule = "%s%d-%04d-%s" % [char(65 + hasard.randi_range(0, 25)), hasard.randi_range(1, 9),
 		hasard.randi_range(0, 9999), char(65 + hasard.randi_range(0, 25))]
-	for trait_visage: String in regles["visage"]:
-		v.visage[trait_visage] = hasard.randf_range(regles["visage"][trait_visage][0], regles["visage"][trait_visage][1])
-	v.visage["cheveux"] = float(hasard.randi_range(0, COIFFURES - 1))
-	v.visage["barbe"] = float(hasard.randi_range(0, BARBES - 1))
-	v.visage["lunettes"] = float(maxi(0, hasard.randi_range(-2, LUNETTES - 1)))
-	v.visage["col"] = float(hasard.randi_range(0, COLS - 1))
-	v.visage["clairs"] = 1.0 if v.age > 55 or hasard.randf() < 0.25 else 0.0
+	if _allures.is_empty():
+		_allures = Reglages.charger(Apparence.FICHIER)
+	v.apparence = Apparence.au_hasard(_allures, graine, v.sexe, v.age, v.taille)
 	return v
 
 

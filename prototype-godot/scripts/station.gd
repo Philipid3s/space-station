@@ -15,6 +15,8 @@ var journal: Journal = Journal.new()
 var arrimage: Arrimage
 ## Ce que passent tous les écrans de Canal K-M.
 var chaine: Chaine
+## Les clients qu'on voit marcher. Prête après la première étape de physique.
+var clientele: ClienteleVue
 ## Écran du portail : la fiche de chaque visiteur.
 var visiteurs: PupitreVisiteurs
 
@@ -62,6 +64,8 @@ func _ready() -> void:
 	chaine = Chaine.new(Reglages.charger("res://data/programmes.json"), simulation, arrimage, fuites, journal, hasard)
 	for id: String in plan.pieces:
 		_relier_piece(id)
+	clientele = ClienteleVue.new(self, _joueur)
+	add_child(clientele)
 
 
 ## Monte une pièce du plan à sa place, avec ses lumières et ses raccords.
@@ -172,14 +176,12 @@ func _relier_poste(poste: PosteVue, piece: String) -> void:
 ## Les clients d'un vaisseau se présentent un par un à l'écran du portail.
 func _relier_visiteurs(poste: PosteVue, piece: String) -> void:
 	var portail: PortailVue = _portails.find_key(piece)
-	visiteurs = PupitreVisiteurs.new(arrimage, portail.logique, Reglages.charger("res://data/visiteurs.json")["verdict"],
-		Reglages.charger("res://data/prototype.json")["portail"]["duree_passage"])
+	visiteurs = PupitreVisiteurs.new(arrimage, portail.logique, Reglages.charger("res://data/visiteurs.json")["verdict"])
 	poste.relier(visiteurs, simulation, piece)
 	arrimage.amarre.connect(func() -> void:
-		poste.prevenir()
 		var pluriel: String = "s" if arrimage.clients > 1 else ""
-		_voix.montrer("%s est à quai. %d visiteur%s au portail du contrôle." % [arrimage.vaisseau, arrimage.clients, pluriel])
-		journal.ajouter("%s à quai, %d visiteur%s au portail" % [arrimage.vaisseau, arrimage.clients, pluriel]))
+		_voix.montrer("%s est à quai. %d visiteur%s en route vers le portail." % [arrimage.vaisseau, arrimage.clients, pluriel])
+		journal.ajouter("%s à quai, %d visiteur%s à contrôler" % [arrimage.vaisseau, arrimage.clients, pluriel]))
 
 
 func _relier_terminal(terminal: PosteVue, piece: String) -> void:
@@ -237,9 +239,6 @@ func _relier_arrimage() -> void:
 		await get_tree().create_timer(_appel.stream.get_length(), false).timeout
 		if arrimage.etat == Arrimage.Etat.APPEL:
 			_voix.annoncer("vaisseau", message))
-	arrimage.amarre.connect(func() -> void:
-		_voix.annoncer("portail", "%s : %d visiteur%s au portail de sécurité." % [
-			arrimage.vaisseau, arrimage.clients, "s" if arrimage.clients > 1 else ""]))
 	arrimage.parti.connect(func(accepte: bool) -> void:
 		_voix.annuler("vaisseau")
 		_voix.annuler("portail")
@@ -256,10 +255,17 @@ func _relier_arrimage() -> void:
 		arrimage.vendu.connect(func(_plat: String) -> void: (armoire as ArmoireFroide).encaisser())
 
 
-## Les clients montent par leur ascenseur et se servent dans l'armoire froide.
-func _clients_peuvent_monter() -> bool:
-	if not ($colonne/Ascenseur_clients as AscenseurVue).logique.en_service:
-		return false
+## Les murs et les meubles ne se relèvent qu'une fois la physique en route.
+func _ouvrir_aux_clients() -> void:
+	clientele.demarrer()
+	clientele.logique.au_portail.connect(func() -> void:
+		(find_children("Pupitre_portail", "PosteVue", true, false)[0] as PosteVue).prevenir()
+		_voix.annoncer("portail", "%s : %d visiteur%s au portail de sécurité." % [
+			arrimage.vaisseau, arrimage.visiteurs.size(), "s" if arrimage.visiteurs.size() > 1 else ""]))
+
+
+## Les clients ne se servent dans l'armoire froide que si elle a du courant.
+func _refectoire_ouvert() -> bool:
 	for id: String in plan.pieces:
 		if not get_node(id).find_children("*", "ArmoireFroide", true, false).is_empty():
 			return simulation.est_alimente(id)
@@ -308,7 +314,10 @@ func _physics_process(delta: float) -> void:
 	ameliorations.avancer(delta)
 	chantier.avancer(delta)
 	hangar.avancer(delta)
-	arrimage.acces = _clients_peuvent_monter()
+	arrimage.acces = _refectoire_ouvert()
+	if clientele.logique == null:
+		_ouvrir_aux_clients()
+	clientele.avancer(delta)
 	arrimage.avancer(delta)
 	visiteurs.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))

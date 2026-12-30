@@ -31,6 +31,7 @@ const NOMS: Dictionary[String, String] = {"indicatif": "Votre chaîne", "station
 var chaine: Chaine
 
 var _portrait: PortraitPoints
+var _presentateurs: Dictionary[String, Apparence] = {}
 var _depeches: String = ""
 var _decalage: float = 0.0
 
@@ -141,11 +142,19 @@ func _station() -> void:
 	_ecrire(Vector2(60, 530), chaine.air(), MOYEN, VIF)
 
 
+## Le même visage à chaque journal.
+func _presentateur() -> Apparence:
+	var nom: String = chaine.presentateur["nom"]
+	if not _presentateurs.has(nom):
+		_presentateurs[nom] = Apparence.decrite(Reglages.charger(Apparence.FICHIER), chaine.presentateur["apparence"])
+	return _presentateurs[nom]
+
+
 func _journal(temps: float) -> void:
 	# La bouche suit les mots tant que le texte s'écrit.
 	var ecrit: int = int((temps - 0.8) * 22.0)
 	var parle: bool = ecrit > 0 and ecrit < String(chaine.contenu["texte"]).length()
-	_portrait.montrer(chaine.presentateur["visage"], temps / 0.7, 0.18 * sin(temps * 0.9) - 0.1,
+	_portrait.montrer(_presentateur(), temps / 0.7, 0.18 * sin(temps * 0.9) - 0.1,
 		absf(sin(temps * 9.0) * sin(temps * 3.7)) if parle else 0.0)
 	draw_rect(PHOTO.grow(4.0), VIF, false, 3.0)
 	draw_rect(Rect2(PHOTO.position.x, PHOTO.end.y - 50, PHOTO.size.x, 50), VIF)
@@ -211,7 +220,7 @@ func _client(temps: float) -> void:
 	var personne: Visiteur = chaine.contenu["visiteur"]
 	var recherche: bool = chaine.contenu["prime"] != ""
 	var couleur: Color = ROUGE if recherche else VIF
-	_portrait.montrer(personne.visage, temps / 0.9, 0.5 * sin(temps * 0.6 + 0.4))
+	_portrait.montrer(personne.apparence, temps / 0.9, 0.5 * sin(temps * 0.6 + 0.4))
 	draw_rect(PHOTO.grow(4.0), couleur, false, 3.0)
 	draw_rect(Rect2(TEXTE.position.x, 104, TEXTE.size.x, 56), couleur)
 	_ecrire(Vector2(TEXTE.position.x, 148), "AVIS DE RECHERCHE" if recherche else "CLIENT DU JOUR", MOYEN, FOND, TEXTE.size.x,

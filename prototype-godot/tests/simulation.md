@@ -132,6 +132,7 @@ Règles dans `scripts/regie_cameras.gd`, vérifiées par `test_regie_cameras.gd`
 - Quatre écrans du bureau les montrent. Un petit écran à côté choisit laquelle suit chaque écran.
 - Leur image est bleutée, alors que les écrans de texte sont verts. Une ligne claire la traverse de temps en temps, sur un écran ou un autre, jamais à la même vitesse (« cameras » dans `data/prototype.json`).
 - Une pièce sans courant ne se voit plus : son écran affiche « signal perdu ».
+- Les clients et le joueur s'y voient. Le corps du joueur (`scripts/corps_joueur.gd`, « corps » dans `data/prototype.json`) marche, s'arrête, porte et tend la main comme lui. Dans sa propre vue, il ne voit pas sa tête, mais ses mains, ses bras et ses pieds.
 
 ## Commandes
 
@@ -152,18 +153,29 @@ Règles dans `scripts/arrimage.gd`, vérifiées par `test_arrimage.gd`, chiffres
 - Accepté, il s'arrime : la porte du sas porte son nom, et ses clients se présentent au portail (section suivante).
 - Il paie alors tout de suite la taxe affichée quand il a fait sa demande. La changer ensuite ne vaut que pour les vaisseaux suivants. Refusé, il ne paie rien et repart.
 - Le joueur règle la taxe au terminal, de 0 à 30 crédits. Elle change le nombre de vaisseaux : quatre par jour sans taxe, un de moins tous les 10 crédits.
-- Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Une fois autorisés au portail, ils se servent seuls dans l'armoire froide, un plat toutes les demi-heures de la station, et paient en se servant.
+- Un vaisseau amène un à trois clients. Chacun veut une pâte (4 crédits) et un jus (5 crédits). Une fois autorisés au portail, ils montent se servir eux-mêmes dans l'armoire froide, et paient chaque plat au moment où ils le prennent (« Trajet des clients »).
 - Le joueur choisit le prix de chaque produit, de 1 à 10 crédits. Au prix normal ou en dessous, tous les clients achètent ; chaque crédit de plus en fait renoncer 15 %. Comme la taxe, un nouveau prix ne vaut que pour les vaisseaux qui appellent ensuite.
-- S'il manque un plat, ils l'attendent, jusqu'au départ du vaisseau, 5 heures (un peu plus de 3 minutes réelles) après son arrivée ou après la dernière entrée. Remplir l'armoire à temps sauve la vente. Servis, ils repartent plus tôt.
+- S'il manque un plat, ils l'attendent devant l'armoire, 70 secondes réelles au plus. Remplir l'armoire à temps sauve la vente. Le vaisseau part 5 heures (un peu plus de 3 minutes réelles) après son arrivée ou après la dernière entrée, mais jamais sans ses clients : l'heure passée, ils rentrent à bord. Servis, ils repartent plus tôt.
 - Ils montent par le grand ascenseur, qui ne va pas au niveau 2. Celui du personnel est indépendant. Si le leur est coupé, ou si le réfectoire n'a plus de courant, ils ne prennent rien.
 - Avec la taxe de départ et une armoire toujours pleine, la station gagne environ 85 crédits par jour. Une taxe trop basse ou trop haute rapporte moins.
-- Les clients ne se voient pas encore. Un serveur pourra plus tard remplir l'armoire d'avance et servir à table.
+- Un serveur pourra plus tard remplir l'armoire d'avance et servir à table.
+
+## Trajet des clients
+
+Règles dans `scripts/clientele.gd` et `scripts/client.gd`, chemins dans `scripts/chemins.gd`, vérifiées par `test_clientele.gd`. Chiffres dans `data/clients.json`.
+
+- Sas, guichet du portail, ascenseur des clients, armoire froide du réfectoire, table, puis retour au vaisseau. Le premier va au guichet, les autres attendent sur les bancs.
+- Un équipage monte ensemble : les premiers entrés dans la cabine attendent les autres, encore au portail, 45 secondes au plus. Il redescend de la même façon.
+- Les places où l'on peut marcher sont relevées dans la station au démarrage. Un module acheté en jeu ne les change pas : les clients n'y vont pas encore. Chacun prend le chemin le plus court et contourne le joueur, les autres et les meubles.
+- Devant l'armoire, on passe un par un. Le client ouvre, se penche, prend un plat à la fois et paie à ce moment-là. Avec un repas, il s'assoit à une table libre, mange et boit, puis se relève.
+- Un client gêné plus d'une seconde cherche un autre chemin et fait un pas de côté.
+- Chaque visage est tiré au hasard : traits mélangés entre plusieurs modèles, teint, cheveux, barbe, lunettes, cicatrices, tenue. Le même tirage donne la même personne, au portail comme dans la station.
 
 ## Contrôle des visiteurs
 
 Règles dans `scripts/pupitre_visiteurs.gd` et `scripts/portail.gd`, vérifiées par `test_visiteurs.gd` et `test_portail.gd`. Identités dans `data/visiteurs.json`.
 
-- Autoriser un vaisseau ne fait pas entrer ses clients : ils attendent au portail du contrôle. Un écran y montre la fiche de la première personne, avec son portrait, et deux choix : autoriser ou refuser.
+- Autoriser un vaisseau ne fait pas entrer ses clients : ils attendent au portail du contrôle. Quand la première personne arrive au guichet, un écran montre sa fiche et deux choix : autoriser ou refuser. Le portrait est son vrai visage, celui qu'on voit derrière la vitre.
 - Autorisée, elle passe le portail, qui se verrouille derrière elle, puis elle achète au réfectoire. Refusée, elle retourne au vaisseau et n'achète rien ; la taxe reste payée.
 - L'identité, le visage et le casier sont tirés au hasard. Un casier chargé s'affiche en rouge : pour l'instant, c'est une information, sans conséquence si le joueur laisse entrer la personne.
 - Sans réponse au portail, le vaisseau repart avec ses clients, 5 heures après son arrivée. Si tous sont refusés, il repart aussitôt.
@@ -182,7 +194,7 @@ Règles dans `scripts/chaine.gd`, vérifiées par `test_chaine.gd`. Textes et du
 
 - Le grand écran du réfectoire et celui de la chambre, face au lit, passent en boucle la chaîne du conglomérat, un peu plus de deux minutes et demie : indicatif, informations de la station, journal présenté, propagande, publicités, consignes de sécurité, météo des anneaux avec la place de la station, client du jour, classement des stations, horoscope, marchés et ciné-club. Dans chaque genre, tout passe avant de se répéter.
 - Une partie est vraie : le menu avec les prix et les portions qui restent, le vaisseau à quai et son départ, le taux d'oxygène, ce que le dernier vaisseau a dépensé, et le nombre de personnes admises et refusées au portail. Ces nouvelles reviennent dans le bandeau qui défile, entre deux dépêches.
-- Le client du jour est la dernière personne admise au portail. Tant qu'il n'y en a pas, la chaîne diffuse un avis de recherche inventé, sans effet au portail.
+- Les présentateurs sont des personnages comme les autres, toujours les mêmes, et leur bouche bouge quand ils parlent. Le client du jour est la dernière personne admise au portail, avec son visage. Tant qu'il n'y en a pas, la chaîne diffuse un avis de recherche inventé, sans effet au portail.
 - Le classement range la station parmi six autres selon ses crédits. Les autres ne bougent pas : c'est un repère, pas un concurrent.
 - Quand la station a un problème, un flash remplace les affiches : le conglomérat assure que tout va bien.
 - Les deux écrans montrent la même émission au même moment. Sans courant dans sa pièce, un écran s'éteint, et la chaîne continue sans lui.

@@ -17,7 +17,7 @@ var _reste: float = 0.0
 var _affiche: Visiteur = null
 
 
-func _init(quai: Arrimage, portail_garde: Portail, duree_verdict: float, duree_passage: float) -> void:
+func _init(quai: Arrimage, portail_garde: Portail, duree_verdict: float, duree_passage: float = 0.0) -> void:
 	arrimage = quai
 	portail = portail_garde
 	_duree_verdict = duree_verdict
@@ -41,7 +41,7 @@ func avancer(delta: float) -> void:
 func visiteur() -> Visiteur:
 	if juge != null:
 		return juge
-	return null if arrimage.visiteurs.is_empty() else arrimage.visiteurs[0]
+	return null if arrimage.visiteurs.is_empty() or not arrimage.visiteurs[0].present else arrimage.visiteurs[0]
 
 
 func systeme() -> PackedStringArray:

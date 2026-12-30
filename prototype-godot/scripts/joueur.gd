@@ -19,6 +19,7 @@ var mains: Mains = Mains.new()
 var evanoui: bool = false
 ## Manque d'oxygène, de 0 à 1 : le joueur ralentit, sa tête tourne et sa vue se trouble.
 var vertige: float = 0.0
+var corps: CorpsJoueur
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -45,6 +46,9 @@ func _ready() -> void:
 	_camera.fov = _reglages["champ_de_vision"]
 	_visee.target_position = Vector3.FORWARD * float(_reglages["portee_interaction"])
 	_dernier_sol = global_position
+	_camera.cull_mask &= ~CorpsJoueur.CACHE
+	corps = CorpsJoueur.new(self, _reglages["corps"])
+	add_child(corps)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -70,7 +74,12 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		elif echelle != null:
 			_quitter_si_proche()
 		elif cible != null:
+			corps.toucher(_visee.get_collision_point())
 			cible.utiliser(self)
+
+
+func camera() -> Camera3D:
+	return _camera
 
 
 func tourner(lacet: float, tangage: float) -> void:
