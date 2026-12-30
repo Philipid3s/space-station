@@ -1103,7 +1103,8 @@ func _jouer_les_scenarios() -> void:
 	var attendus: Dictionary[String, Array] = {
 		"fuite": [2.0, func() -> bool: return _station.fuites.coule() and ici.call("cuisine")],
 		"reacteur": [25.0, func() -> bool: return s.secours_actif and not s.est_alimente("cuisine") and ici.call("technique")],
-		"uranium": [20.0, func() -> bool: return s.ralenti and not s.est_alimente("cuisine")],
+		"uranium": [40.0, func() -> bool: return s.a_sec and s.production > 30.0 and not s.est_alimente("sanitaire") and s.est_alimente("bureau")],
+		"uranium_fin": [60.0, func() -> bool: return s.production == 0.0 and s.secours_actif and _terminal()._allume() and _station.commandes.manque("uranium") == ""],
 		"reserves_basses": [2.0, func() -> bool: return ["oxygene", "eau", "uranium", "dechets"].all(func(x: String) -> bool: return x in Annonces.alertes(s))],
 		"oxygene": [2.0, func() -> bool: return _joueur.vertige > 0.2 and s.air_respirable()],
 		"air": [2.0, func() -> bool: return not s.air_respirable() and s.souffle < 1.0],

@@ -29,7 +29,7 @@ static func alertes(simulation: Simulation) -> Array[String]:
 		liste.append("intrus_%d" % simulation.intrusion)
 	if simulation.sante < SANTE_BASSE:
 		liste.append("sante")
-	if not simulation.reacteur_actif:
+	if simulation.reacteur_eteint():
 		liste.append("reacteur")
 	elif simulation.ralenti:
 		liste.append("ralenti")

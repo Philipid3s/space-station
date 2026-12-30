@@ -315,7 +315,8 @@ func _emplacement() -> Dictionary:
 func _acheter(vendeur: Commandes, article: String) -> bool:
 	var prix: int = int(vendeur.prix(article))
 	var refus: String = _refus(vendeur.manque(article), prix, "installation" if vendeur == _ameliorations else "livraison")
-	return _repondre(vendeur.passer(article), "Payé, %d crédits" % prix, refus)
+	var accord: String = "Livré à crédit, %d crédits à rendre" if vendeur.a_credit(article) else "Payé, %d crédits"
+	return _repondre(vendeur.passer(article), accord % prix, refus)
 
 
 func _batir(type: String) -> bool:

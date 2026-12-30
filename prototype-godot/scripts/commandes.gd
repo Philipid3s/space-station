@@ -94,14 +94,20 @@ func manque(nom: String) -> String:
 		return "vide"
 	if article != "":
 		return "livraison"
-	return "argent" if _simulation.reserves["argent"] < prix(nom) else ""
+	return "argent" if _simulation.reserves["argent"] < prix(nom) and not a_credit(nom) else ""
+
+
+## Vrai si le fournisseur livre même sans l'argent : de l'uranium, quand le réacteur n'en a plus. Sinon la
+## station, sans courant ni clients, ne pourrait jamais repartir. Le compte passe sous zéro.
+func a_credit(nom: String) -> bool:
+	return _simulation.a_sec and fiche(nom).get("reserve", "") == "uranium" and _simulation.reserves["argent"] < prix(nom)
 
 
 ## Paie et lance la livraison. Renvoie faux si ce n'est pas possible.
 func passer(nom: String) -> bool:
 	if manque(nom) != "":
 		return false
-	_simulation.prelever("argent", prix(nom))
+	_simulation.reserves["argent"] -= prix(nom)
 	article = nom
 	attente = _regles["delai"]
 	reste = fiche(nom).get("quantite", 0.0)

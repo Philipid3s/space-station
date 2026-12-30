@@ -12,8 +12,9 @@ func _init(regles: Dictionary, simulation: Simulation) -> void:
 	_simulation = simulation
 
 
-## Fait passer le temps, en secondes réelles. Sans uranium, ou si ses déchets débordent, le réacteur tourne
-## au ralenti : il ne brûle plus rien et ne donne qu'un peu de courant.
+## Fait passer le temps, en secondes réelles. Si ses déchets débordent, le réacteur tourne au ralenti. Sans
+## uranium, il continue sur sa lancée, de moins en moins fort, jusqu'à l'arrêt complet. Dans les deux cas, il ne
+## brûle plus rien.
 func avancer(delta: float) -> void:
 	if not _simulation.ralenti:
 		var courant: float = minf(_simulation.production, _simulation.demande_totale())
@@ -22,4 +23,7 @@ func avancer(delta: float) -> void:
 	# Il repart quand il a un peu de marge, pour ne pas s'arrêter à chaque instant.
 	var marge: float = float(_regles["reprise"]) if _simulation.ralenti else Simulation.ARRONDI
 	var place: float = _simulation.capacite("dechets") - _simulation.reserves["dechets"]
-	_simulation.ralenti = _simulation.reserves["uranium"] <= marge or place <= marge
+	_simulation.a_sec = _simulation.reserves["uranium"] <= (float(_regles["reprise"]) if _simulation.a_sec else Simulation.ARRONDI)
+	_simulation.ralenti = _simulation.a_sec or place <= marge
+	_simulation.elan = maxf(0.0, _simulation.elan - _simulation.heures(delta) / float(_regles["heures_extinction"])) \
+		if _simulation.a_sec else 1.0

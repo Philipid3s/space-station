@@ -62,8 +62,8 @@ func _montrer_uranium() -> void:
 	_ecran.valeur = ("%.1f barres" % _simulation.reserves[gaz]).replace(".", ",")
 	_ecran.detail = "%d jours" % floori(_simulation.jours_d_uranium())
 	_ecran.danger = _ecran.part < Annonces.RESERVE_BASSE
-	_ecran.alerte = _ecran.danger or _simulation.ralenti
-	_ecran.message = "AU RALENTI" if _simulation.ralenti else ("RÉSERVE BASSE" if _ecran.danger else "Niveau normal")
+	_ecran.alerte = _ecran.danger
+	_ecran.message = "PLUS D'URANIUM" if _simulation.a_sec else ("RÉSERVE BASSE" if _ecran.danger else "Niveau normal")
 
 
 ## Pleine, cette cuve-là fait ralentir le réacteur.

@@ -7,6 +7,7 @@ var _s: Simulation = Simulation.new(_reglages, PlanStation.types_livres())
 var _combustible: Combustible = Combustible.new(_reglages["reacteur"], _s)
 var _commandes: Commandes = Commandes.new(_reglages["commandes"], _s)
 var _traitement: Traitement = null
+var _diffuseur: Diffuseur = Diffuseur.new(_reglages["diffuseur"], _s, "technique")
 
 
 ## Fait passer des heures de la station, par pas de six minutes.
@@ -16,6 +17,7 @@ func _passer(heures: float) -> void:
 		_s.avancer(pas)
 		_combustible.avancer(pas)
 		_commandes.avancer(pas)
+		_diffuseur.avancer(pas)
 		if _traitement != null:
 			_traitement.avancer(pas)
 
@@ -40,30 +42,55 @@ func test_le_reacteur_brule_ce_que_la_station_demande() -> void:
 	verifier_egal(_s.reserves["uranium"], arrete, "à l'arrêt, il ne brûle rien")
 
 
-func test_sans_uranium_il_tourne_au_ralenti() -> void:
-	_s.reserves["uranium"] = 0.01
-	_passer(3.0)
-	verifier(_s.ralenti and _s.reacteur_actif, "au ralenti, mais pas arrêté")
-	verifier_egal(_s.production, 35.0, "un peu de courant")
-	for id: String in ["colonne", "technique", "bureau"]:
-		verifier(_s.est_alimente(id), "%s reste allumé : le joueur peut respirer et commander" % id)
-	verifier(not _s.est_alimente("cuisine"), "le réfectoire s'éteint")
-	verifier_egal(PupitreTechnique.reacteur(_s), "AU RALENTI", "les écrans le disent")
-	verifier("ralenti" in Annonces.alertes(_s) and "uranium" in Annonces.alertes(_s), "la voix aussi")
-	_s.couper_module("culture")
-	verifier(_s.est_alimente("cuisine") and _s.est_alimente("controle") and _s.est_alimente("baie_a1"),
-		"en coupant la culture, le joueur peut encore servir des clients")
-	_s.retablir_module("culture")
+func test_sans_uranium_il_s_eteint_petit_a_petit() -> void:
+	_s.reserves["uranium"] = 0.0
+	var avant: float = 50.0
+	var eteints: Array[int] = []
+	for heure: int in 23:
+		_passer(1.0)
+		verifier(_s.production < avant and _s.production > 0.0, "heure %d : %.1f kW, un peu moins" % [heure + 1, _s.production])
+		avant = _s.production
+		eteints.append(_s.pieces().filter(func(id: String) -> bool: return not _s.est_alimente(id)).size())
+		if heure == 11:
+			verifier(absf(_s.production - 25.0) < 0.5, "la moitié à mi-chemin")
+			verifier(_s.est_alimente("bureau") and not _s.est_alimente("cuisine"), "le bureau tient plus longtemps que le réfectoire")
+			verifier_egal(PupitreTechnique.reacteur(_s), "S'ÉTEINT, %d %%" % ceili(_s.elan * 100.0), "les écrans le disent")
+			verifier("ralenti" in Annonces.alertes(_s) and "uranium" in Annonces.alertes(_s), "la voix aussi")
+	var en_ordre: Array[int] = eteints.duplicate()
+	en_ordre.sort()
+	verifier(eteints == en_ordre and eteints[0] < eteints[6] and eteints[6] < eteints[-1], "les pièces s'éteignent l'une après l'autre")
+	_passer(2.0)
+	verifier_egal(_s.production, 0.0, "puis plus rien")
+	verifier(_s.secours_actif and "reacteur" in Annonces.alertes(_s), "secours et alerte, comme pour un réacteur arrêté")
+	verifier_egal(PupitreTechnique.reacteur(_s), "ÉTEINT", "les écrans aussi")
+	verifier(_s.air_respirable(), "l'air tient encore")
 	verifier(_commandes.passer("uranium"), "une barre se commande au bureau")
 	_passer(13.0)
-	verifier(not _s.ralenti and _s.est_alimente("cuisine"), "livrée, tout repart")
+	verifier(_s.air_respirable() and not _s.a_sec and _s.production == 50.0 and _s.est_alimente("cuisine"), "livrée, tout repart avant l'asphyxie")
+
+
+## Sans courant, plus de clients : sans ce crédit, un joueur ruiné serait bloqué pour toujours.
+func test_a_sec_et_sans_argent_l_uranium_arrive_a_credit() -> void:
+	_s.reserves["argent"] = 20.0
+	verifier_egal(_commandes.manque("uranium"), "argent", "tant qu'il en reste, il faut payer")
+	_s.reserves["uranium"] = 0.0
+	_passer(0.1)
+	verifier_egal(_commandes.manque("eau"), "argent", "seulement l'uranium")
+	verifier(_commandes.passer("uranium"), "à crédit")
+	verifier_egal(_s.reserves["argent"], -80.0, "le compte passe sous zéro")
+	verifier_egal(_commandes.manque("uranium"), "livraison", "une seule barre à la fois")
+	_passer(13.0)
+	verifier(not _s.a_sec and _commandes.manque("eau") == "argent", "tout repart, et la dette bloque les achats")
+	_s.ajouter("argent", 130.0)
+	verifier_egal(_s.reserves["argent"], 50.0, "les recettes la remboursent")
 
 
 func test_les_dechets_le_ralentissent_aussi() -> void:
 	_s.reserves["dechets"] = 3.99
 	verifier("dechets" in Annonces.alertes(_s), "la cuve presque pleine est annoncée")
 	_passer(3.0)
-	verifier(_s.ralenti and _s.reserves["uranium"] > 3.0, "cuve pleine : au ralenti, malgré l'uranium")
+	verifier(_s.ralenti and not _s.a_sec and _s.reserves["uranium"] > 3.0, "cuve pleine : au ralenti, malgré l'uranium")
+	verifier_egal(_s.production, 35.0, "un peu de courant, sans baisser")
 	verifier(_commandes.passer("dechets"), "évacuation payée")
 	verifier_egal(_s.reserves["argent"], 70.0, "30 crédits")
 	_passer(13.0)

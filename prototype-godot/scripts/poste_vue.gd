@@ -10,6 +10,8 @@ extends Node3D
 @export var invitation: String = "S'asseoir"
 ## Vrai si l'écran marche encore quand sa pièce n'a plus de courant.
 @export var sur_pile: bool = false
+## Vrai si l'écran passe sur le groupe électrogène quand le réacteur s'éteint ou manque d'uranium.
+@export var secouru: bool = false
 
 var logique: Poste
 
@@ -102,7 +104,7 @@ func _process(delta: float) -> void:
 
 
 func _allume() -> bool:
-	return sur_pile or _simulation.est_alimente(_piece)
+	return sur_pile or _simulation.est_alimente(_piece) or (secouru and (_simulation.a_sec or _simulation.secours_actif))
 
 
 func _afficher() -> void:

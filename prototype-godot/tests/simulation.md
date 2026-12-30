@@ -34,7 +34,9 @@ Règles dans `scripts/combustible.gd` et `scripts/traitement.gd`, vérifiées pa
 
 - Le réacteur brûle de l'uranium, compté en barres de 5 000 kWh, selon le courant vraiment pris : une station économe le garde plus longtemps. La réserve de départ, 3,2 barres, tient environ deux semaines de la station. À l'arrêt, il ne brûle rien.
 - Chaque barre brûlée laisse une barre de déchets dans une cuve de quatre barres.
-- Sans uranium, ou cuve de déchets pleine, il tourne au ralenti : 35 kW, sans rien brûler. Les pièces vitales, le local technique et le bureau restent allumés. En coupant la culture, le joueur garde assez de courant pour servir des clients, et donc gagner de quoi repartir.
+- Cuve de déchets pleine, il tourne au ralenti : 35 kW, sans rien brûler. Les pièces vitales, le local technique et le bureau restent allumés.
+- Sans uranium, il continue sur sa lancée, mais ses kilowatts baissent petit à petit et tombent à zéro en 24 heures de la station, soit 15 minutes réelles. Les pièces s'éteignent une par une, les moins importantes d'abord ; le bureau tient environ 15 heures. À zéro, c'est un arrêt complet : lampes de secours et alerte « réacteur arrêté ». Dès qu'une barre arrive, il repart tout seul.
+- Le joueur peut toujours repartir : le terminal du bureau passe alors sur le groupe électrogène, et une barre met 12 heures à venir. L'air tient assez si elle est commandée avant l'arrêt complet ; deux heures plus tard, le joueur s'asphyxie avant qu'elle arrive. S'il n'a pas de quoi payer, Kessler-Moriyama livre la barre à crédit : son compte passe sous zéro, et il n'achète plus rien avant d'avoir remboursé.
 - Au bureau, dans Commandes : une barre d'uranium coûte 100 crédits, faire évacuer une barre de déchets 30 crédits. Les délais sont ceux des autres commandes.
 - Le module de traitement, 300 crédits, fait les deux à la fois. Il retraite les déchets, dont 60 % redeviennent de l'uranium et le reste part en cendres. Il enrichit aussi le minerai que rapportent les drones : 60 kg donnent 0,8 barre. Il demande 1 kW, et 5 de plus en marche. Avec un voyage de minerai de temps en temps, le joueur n'achète plus rien.
 - Une jauge sur le réacteur montre l'uranium et les jours qu'il tient. Le poste de commande du local technique donne aussi la cuve de déchets.
@@ -66,7 +68,7 @@ Règles dans `scripts/ravitaillement.gd` et `scripts/quai_cargo.gd`, vérifiées
 ## Groupe électrogène
 
 - Il démarre 3 secondes après l'arrêt complet du réacteur. La station passe donc par un court noir total.
-- Il n'alimente que les lampes de secours rouges, dans toutes les pièces sans courant. Les machines et les ascenseurs restent arrêtés. L'issue de secours, vers l'échelle, s'ouvre à la main par sa barre et son panneau vert reste allumé.
+- Il n'alimente que les lampes de secours rouges, dans toutes les pièces sans courant, et le terminal du bureau. Les machines et les ascenseurs restent arrêtés. L'issue de secours, vers l'échelle, s'ouvre à la main par sa barre et son panneau vert reste allumé.
 - Il s'arrête quand le réacteur suffit de nouveau à toute la station. Pendant le redémarrage, chaque pièce quitte le rouge dès qu'elle retrouve son courant.
 - Il ne consomme rien pour l'instant.
 - Si le réacteur tourne mais ne suffit pas, les pièces non servies restent dans le noir : le groupe ne démarre pas.
@@ -144,7 +146,7 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Aux niveaux 0 et 1, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
-- Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur.
+- Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur, sauf si le réacteur est arrêté ou à sec : le groupe électrogène le garde alors allumé, pour commander.
 - Le réacteur, les vannes et les disjoncteurs d'étage ne se commandent pas d'ici.
 
 ## Agrandir la station
@@ -181,7 +183,7 @@ Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffr
 - Quatre articles : 100 litres d'eau propre pour 40 crédits, une barre d'uranium pour 100, et l'évacuation d'une barre de déchets pour 30 (« Uranium et déchets »), et 100 kg de carburant pour 70. D'autres s'ajoutent dans « articles ».
 - Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant du réacteur ou de la machine de recyclage, ou un drone de plus, livrés 12 heures plus tard.
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
-- Sans courant au bureau, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
+- Bureau coupé à la main, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
 
 ## Vaisseaux et ventes
 

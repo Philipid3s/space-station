@@ -1227,7 +1227,7 @@ func _bureau() -> Node3D:
 		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
 	# Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
 	_poste(fond, "Terminal", "S'asseoir au terminal", Vector3(0, 1.5, 0), Vector2(1.4, 1.1), EcranOs.new(),
-		Vector2i(1040, 800), Vector3(0, 0, 0.68))
+		Vector2i(1040, 800), Vector3(0, 0, 0.68)).secouru = true
 	# Assis, le terminal remplit la vue : les écrans d'à côté sont assez loin pour ne plus s'y voir.
 	_ecran_suivi(fond, "Courant", Vector3(-1.26, 1.78, 0), Vector2(0.68, 0.5), "courant")
 	_ecran_suivi(fond, "Eau_propre", Vector3(-1.26, 1.22, 0), Vector2(0.68, 0.5), "eau_propre")

@@ -10,9 +10,13 @@ var reserves: Dictionary[String, float] = {}
 var reacteur_actif: bool = true
 ## Vrai quand le réacteur manque d'uranium, ou de place pour ses déchets : voir Combustible.
 var ralenti: bool = false
+## Vrai quand c'est l'uranium qui manque : le réacteur s'éteint petit à petit. « elan » : ce qui lui reste de sa
+## puissance, de 1 à 0.
+var a_sec: bool = false
+var elan: float = 1.0
 ## Courant produit en ce moment, en kilowatts.
 var production: float = 0.0
-## Vrai quand le groupe électrogène tourne : il n'alimente que les lampes de secours.
+## Vrai quand le groupe électrogène tourne : il n'alimente que les lampes de secours et le terminal du bureau.
 var secours_actif: bool = false
 ## Oxygène dans l'air de la station, en pour cent. Le réservoir, lui, est la réserve « oxygene ».
 var taux_oxygene: float = 0.0
@@ -105,7 +109,7 @@ func avancer(delta: float) -> void:
 	var reacteur: Dictionary = _reglages["reacteur"]
 	var duree: float = reacteur["duree_demarrage"] if reacteur_actif else reacteur["duree_arret"]
 	production = move_toward(production, _puissance_reacteur() if reacteur_actif else 0.0,
-		_puissance_reacteur() * delta / duree)
+		_puissance_pleine() * delta / duree)
 	_distribuer()
 	_surveiller_secours(delta)
 	_respirer(delta)
@@ -117,6 +121,8 @@ func avancer(delta: float) -> void:
 func tout_retablir() -> void:
 	reacteur_actif = true
 	ralenti = false
+	a_sec = false
+	elan = 1.0
 	secours_actif = false
 	_sans_reacteur = 0.0
 	_etages_coupes.clear()
@@ -302,14 +308,25 @@ func demande_totale() -> float:
 	return _ordre.reduce(func(total: float, id: String) -> float: return total + courant_souple(id), demande())
 
 
-## Le réacteur, et ce qu'ajoutent les modules d'énergie qui ne sont pas coupés à la main. Au ralenti, il
-## reste de quoi garder l'air et le bureau.
+## Au ralenti, il reste de quoi garder l'air et le bureau. Sans uranium, il reste de moins en moins.
 func _puissance_reacteur() -> float:
+	if a_sec:
+		return _puissance_pleine() * elan
+	return minf(_puissance_pleine(), _reglages["reacteur"]["ralenti"]) if ralenti else _puissance_pleine()
+
+
+## Vrai si le réacteur ne donne plus rien, coupé à la main ou faute d'uranium.
+func reacteur_eteint() -> bool:
+	return not reacteur_actif or (a_sec and elan <= 0.0)
+
+
+## Le réacteur, et ce qu'ajoutent les modules d'énergie qui ne sont pas coupés à la main.
+func _puissance_pleine() -> float:
 	var total: float = niveau_machine("reacteur")["production"]
 	for id: String in _ordre:
 		if not _est_coupee(id):
 			total += float(_modules[id]["production"])
-	return minf(total, _reglages["reacteur"]["ralenti"]) if ralenti else total
+	return total
 
 
 ## Jours que tient l'uranium, au courant demandé en ce moment.

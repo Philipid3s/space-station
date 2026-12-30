@@ -82,6 +82,13 @@ func _reacteur() -> void:
 
 func _uranium() -> void:
 	_simulation.reserves["uranium"] = 0.0
+	_simulation.a_sec = true
+	_simulation.elan = 0.95
+
+
+func _uranium_fin() -> void:
+	_uranium()
+	_simulation.elan = 0.04
 
 
 func _reserves_basses() -> void:

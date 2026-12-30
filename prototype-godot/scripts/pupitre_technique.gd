@@ -96,6 +96,8 @@ func lignes() -> Array[Dictionary]:
 static func reacteur(simulation: Simulation) -> String:
 	if not simulation.reacteur_actif:
 		return "À L'ARRÊT"
+	if simulation.a_sec:
+		return "S'ÉTEINT, %d %%" % ceili(simulation.elan * 100.0) if simulation.elan > 0.0 else "ÉTEINT"
 	return "AU RALENTI" if simulation.ralenti else "en marche"
 
 
@@ -135,7 +137,7 @@ func _basculer_reacteur() -> bool:
 		_simulation.couper_reacteur()
 		return _repondre(true, "Arrêt du réacteur : la station va s'éteindre")
 	_simulation.relancer_reacteur()
-	return _repondre(true, "Le réacteur redémarre")
+	return _repondre(true, "Relancé, mais il n'a plus d'uranium" if _simulation.a_sec else "Le réacteur redémarre")
 
 
 func _basculer_machine(nom: String) -> bool:
