@@ -51,6 +51,12 @@ func _asseoir(joueur: Joueur) -> void:
 	_afficher()
 
 
+## Fait quitter l'écran au joueur, s'il y est.
+func quitter() -> void:
+	if _joueur != null:
+		_lever()
+
+
 func _lever() -> void:
 	_joueur.se_lever()
 	_joueur = null

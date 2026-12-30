@@ -22,6 +22,8 @@ var chaine: Chaine
 var clientele: ClienteleVue
 ## Écran du portail : la fiche de chaque visiteur.
 var visiteurs: PupitreVisiteurs
+## Le blob, l'arme, les sas et la vie du joueur.
+var defense: Defense
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 ## Portail de sécurité -> la pièce où il se trouve.
@@ -70,6 +72,11 @@ func _ready() -> void:
 		_relier_piece(id)
 	clientele = ClienteleVue.new(self, _joueur)
 	add_child(clientele)
+	defense = Defense.new(self, _joueur)
+	add_child(defense)
+	for poste: Node in find_children("Terminal", "PosteVue", true, false):
+		((poste as PosteVue).logique as Terminal).isolement = defense.isolement
+		((poste as PosteVue).logique as Terminal).intrus = defense.intrus
 
 
 ## Monte une pièce du plan à sa place, avec ses lumières et ses raccords.
@@ -176,6 +183,7 @@ func _agrandir(id: String) -> void:
 			_equiper_raccord(hote, raccord)
 	_batir(id)
 	_relier_piece(id)
+	defense.equiper(id)
 	_suivre_les_fuites(id)
 	while _cameras.size() > _regie.nombre():
 		_regie.ajouter(_noms[_filmees[_regie.nombre()]])
@@ -324,6 +332,10 @@ func _refectoire_ouvert() -> bool:
 	return false
 
 
+func voix() -> VoixStation:
+	return _voix
+
+
 func _relier_fuites() -> void:
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
@@ -376,11 +388,13 @@ func _physics_process(delta: float) -> void:
 	if quai != null:
 		quai.avancer(delta, arrimage.ravitaillement.prix)
 	visiteurs.avancer(delta)
+	defense.avancer(delta)
+	defense.vivre(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
 	chaine.avancer(delta)
 	_sonner(delta)
 	for id: String in _eclairages:
-		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id))
+		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id), simulation.intrusion >= 0)
 	for ascenseur: AscenseurVue in [$colonne/Ascenseur_clients, $colonne/Ascenseur_personnel]:
 		ascenseur.alimenter(simulation.est_alimente(PlanStation.COLONNE))
 	for portail: PortailVue in _portails:

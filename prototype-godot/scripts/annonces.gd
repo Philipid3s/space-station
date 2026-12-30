@@ -7,6 +7,8 @@ extends RefCounted
 const RESERVE_BASSE: float = 0.2
 ## Sous cette part de place libre, la cuve de déchets du réacteur en déclenche une aussi.
 const DECHETS_BAS: float = 0.15
+## Sous cette part de vie, la voix envoie le joueur dans sa chambre.
+const SANTE_BASSE: float = 0.35
 
 var _regles: Dictionary
 ## Alerte connue -> secondes avant de la dire (ou de la redire).
@@ -23,6 +25,10 @@ func _init(regles: Dictionary) -> void:
 ## Alertes de la station en ce moment, hors fuites.
 static func alertes(simulation: Simulation) -> Array[String]:
 	var liste: Array[String] = []
+	if simulation.intrusion >= 0:
+		liste.append("intrus_%d" % simulation.intrusion)
+	if simulation.sante < SANTE_BASSE:
+		liste.append("sante")
 	if not simulation.reacteur_actif:
 		liste.append("reacteur")
 	elif simulation.ralenti:

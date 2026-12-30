@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_ascenseur = _station.get_node("colonne/Ascenseur_personnel")
 	# Aucune fuite au hasard pendant la visite : la partie « fuites » les déclenche elle-même.
 	_station.fuites.attente = INF
+	_station.defense.intrus.attente = INF
 	# « -- visite », « -- algues » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
 	var parties: PackedStringArray = OS.get_cmdline_user_args()
 	if parties.is_empty() or "visite" in parties:
@@ -51,6 +52,8 @@ func _initialize() -> void:
 		await _vendre_du_carburant()
 	if parties.is_empty() or "machine" in parties:
 		await _servir_a_la_machine()
+	if parties.is_empty() or "intrus" in parties:
+		await _chasser_le_blob()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -830,6 +833,128 @@ func _servir_a_la_machine() -> void:
 	_verifier(foule.clients.is_empty(), "puis ils repartent")
 
 
+## Prend l'arme à la salle d'armes, brûle un blob dans le bras d'arrimage, puis en étouffe un autre au hangar.
+func _chasser_le_blob() -> void:
+	var s: Simulation = _station.simulation
+	var defense: Defense = _station.defense
+	var intrus: Intrus = defense.intrus
+	_joueur.global_position = _station.plan.poses["armurerie"] * Vector3(0, 0.05, 1.0)
+	await _aller_dans("armurerie", [Vector2(0, -0.8), Vector2(0, -2.8)])
+	var arme: RatelierVue = _station.get_node("armurerie").find_child("Place_lance_flammes", true, false)
+	var soudeuse: RatelierVue = _station.get_node("armurerie").find_child("Place_poste_a_souder", true, false)
+	await _decrocher(soudeuse)
+	_verifier(_joueur.mains.objet == Mains.POSTE_A_SOUDER, "il décroche le poste à souder")
+	await _decrocher(arme)
+	_verifier(_joueur.mains.objet == Mains.POSTE_A_SOUDER, "et rien d'autre en même temps")
+	await _decrocher(soudeuse)
+	await _decrocher(arme)
+	_verifier(_joueur.mains.objet == Mains.LANCE_FLAMMES, "il le repose et prend le lance-flammes")
+
+	intrus.declencher("bras_a")
+	for i: int in 25:
+		intrus.avancer(5.0)
+	await _attendre(2.5)
+	_verifier(s.intrusion == 0 and _station.arrimage.quarantaine, "un blob pousse au niveau 0, plus aucun vaisseau n'appelle")
+	_verifier("intrus_0" in Annonces.alertes(s) and _station.voix().dite.contains("Menace biologique"), "la voix prévient : %s" % _station.voix().dite)
+	var rouges: Array[Node] = _station.find_children("*", "LampeSecours", true, false)
+	var vues: Array[bool] = []
+	for i: int in 200:
+		# L'horloge du moteur est la vraie : attendre pour de bon.
+		await create_timer(0.02, true, false, true).timeout
+		var allumee: bool = (rouges[0].get_node("Lampe") as Light3D).visible
+		if allumee not in vues:
+			vues.append(allumee)
+	_verifier(vues.size() == 2, "les lampes rouges clignotent")
+
+	_joueur.global_position = _station.plan.poses["bras_a"] * Vector3(0, 0.05, -0.5)
+	await _attendre(0.3)
+	var pose: Vector3 = _joueur.global_position
+	_joueur.global_position = intrus.position(intrus.amas.keys()[0]) * Vector3(1, 0, 1) + Vector3.UP * 0.05
+	await _attendre(1.0)
+	_verifier(s.sante < 0.95 and s.sante > 0.7, "il blesse au contact, vie %.2f" % s.sante)
+	_joueur.global_position = pose
+	Input.action_press("tirer")
+	for i: int in 60 * IMAGES:
+		if intrus.piece == "":
+			break
+		# Vise le plus proche, et s'avance si la flamme n'y arrive pas.
+		var oeil: Vector3 = _joueur.camera().global_position
+		var proches: Array = intrus.amas.keys()
+		proches.sort_custom(func(a: int, b: int) -> bool: return oeil.distance_to(intrus.position(a)) < oeil.distance_to(intrus.position(b)))
+		_regarder(intrus.position(proches[0]))
+		if oeil.distance_to(intrus.position(proches[0])) > 3.5:
+			Input.action_press("avancer")
+		else:
+			Input.action_release("avancer")
+		if defense.arme.charge <= 0.0:
+			break
+		await physics_frame
+	Input.action_release("avancer")
+	Input.action_release("tirer")
+	_verifier(intrus.piece == "", "le lance-flammes le détruit, il reste %d amas et %d %% de réservoir" % [intrus.amas.size(), defense.arme.part() * 100.0])
+	await _attendre(0.5)
+	_verifier(s.intrusion == -1 and not _station.arrimage.quarantaine, "fin de l'alerte, les vaisseaux reviennent")
+	intrus.attente = INF
+	_joueur.global_position = _station.plan.poses["armurerie"] * Vector3(0, 0.05, -2.8)
+	s.reserves["hydrogene"] = 1.0
+	await _decrocher(arme)
+	_verifier(_joueur.mains.libres(), "l'arme retourne au râtelier")
+	await _attendre(22.0)
+	_verifier(defense.arme.part() > 0.99 and s.reserves["hydrogene"] < 1.0, "elle s'y remplit d'hydrogène")
+
+	await _etouffer_le_blob()
+	s.sante = 0.01
+	intrus.declencher("hangar")
+	_joueur.global_position = intrus.position(intrus.amas.keys()[0]) * Vector3(1, 0, 1) + Vector3.UP * 0.05
+	await _attendre(1.0)
+	_verifier(_station.plan.piece_au_point(_joueur.global_position + Vector3.UP * 0.5) == "chambre" and s.sante > 0.4,
+		"trop blessé, il se réveille dans sa chambre")
+	intrus.bruler(intrus.amas.keys(), 100.0)
+	intrus.attente = INF
+
+
+func _decrocher(place: RatelierVue) -> void:
+	var devant: Vector3 = place.to_global(Vector3(0, 0, 1.1))
+	await _aller([Vector3(devant.x, _joueur.global_position.y, devant.z)])
+	_regarder((place.get_node("Prise") as Node3D).global_position)
+	await _attendre(0.2)
+	if _joueur.cible == place.get_node("Prise"):
+		await _interagir()
+
+
+## Du bureau : ferme les sas du hangar, coupe son oxygène, attend, puis rouvre.
+func _etouffer_le_blob() -> void:
+	var s: Simulation = _station.simulation
+	var defense: Defense = _station.defense
+	defense.intrus.declencher("hangar")
+	await _attendre(0.2)
+	_verifier(not _station.hangar.envoyer(0), "hangar envahi : aucun drone ne part")
+	_joueur.global_position = _station.plan.poses["bureau"] * Vector3(0, 0.05, -4.0)
+	await _attendre(0.2)
+	await _s_asseoir()
+	await _ouvrir_le_module("hangar", "sas:hangar")
+	await _attendre(2.0)
+	_verifier(defense.isolement.fermee("hangar") and defense.sas_entre("hangar", "colonne").est_ferme(), "du bureau, il ferme les sas du hangar")
+	await _valider_au_terminal(Terminal.Page.MODULES, "air:hangar")
+	_verifier(defense.isolement.air_coupe("hangar"), "et lui coupe l'oxygène")
+	var minutes: float = s.minutes_par_journee
+	s.minutes_par_journee = 1.0
+	await _attendre_que(func() -> bool: return defense.intrus.piece == "", 40.0)
+	_verifier(defense.intrus.piece == "", "le blob s'étouffe")
+	defense.intrus.attente = INF
+	await _valider_au_terminal(Terminal.Page.MODULES, "air:hangar")
+	await _attendre_que(func() -> bool: return defense.isolement.taux("hangar") > 19.6, 20.0)
+	await _valider_au_terminal(Terminal.Page.MODULES, "sas:hangar")
+	await _attendre(2.0)
+	_verifier(not defense.isolement.fermee("hangar") and not defense.sas_entre("hangar", "colonne").est_ferme(), "l'air revenu, il rouvre")
+	s.minutes_par_journee = minutes
+	for i: int in 3:
+		if _joueur.terminal != null:
+			await _toucher("ui_cancel")
+	_verifier(_joueur.terminal == null, "il quitte l'écran")
+	await _attendre(0.6)
+
+
 ## Coupe le réacteur au pupitre, vérifie le noir complet, puis relance.
 func _couper_le_courant() -> void:
 	_joueur.global_position = _station.plan.poses["technique"] * Vector3(0, 0.05, -2.0)
@@ -989,7 +1114,8 @@ func _reparer_les_fuites() -> void:
 	var servies: Dictionary[String, bool] = {}
 	for point: Node in points:
 		servies[_station.get_path_to(point).get_name(0)] = true
-	_verifier(servies.size() == _station.plan.pieces.size() - 1, "chaque pièce a un point de fuite")
+	# La colonne et la salle d'armes n'ont pas d'eau.
+	_verifier(servies.size() == _station.plan.pieces.size() - 2, "chaque pièce qui a l'eau a un point de fuite")
 	for type: String in ["MachineVue", "BacVue"]:
 		for appareil: Node3D in _station.find_children("*", type, true, false):
 			_verifier(points.any(func(p: Node3D) -> bool:

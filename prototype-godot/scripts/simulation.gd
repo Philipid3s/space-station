@@ -18,6 +18,11 @@ var secours_actif: bool = false
 var taux_oxygene: float = 0.0
 ## 1 : le joueur respire normalement, 0 : il perd connaissance.
 var souffle: float = 1.0
+## Vie du joueur, de 0 à 1. Elle revient avec le temps, plus vite quand il se repose dans sa chambre.
+var sante: float = 1.0
+var repos: bool = false
+## Niveau de la station où se trouve un intrus, ou -1.
+var intrusion: int = -1
 
 ## Machine -> rang de son niveau, 0 pour la première. Les niveaux sont dans les réglages de la machine.
 var niveaux_machines: Dictionary[String, int] = {"reacteur": 0, "filtration": 0, "drone": 0, "raffinerie": 0, "pompe": 0}
@@ -104,6 +109,8 @@ func avancer(delta: float) -> void:
 	_distribuer()
 	_surveiller_secours(delta)
 	_respirer(delta)
+	if sante < 1.0:
+		sante = minf(1.0, sante + heures(delta) / float(_reglages["sante"]["heures_de_repos" if repos else "heures_debout"]))
 
 
 ## Convertit des secondes réelles en heures de la station.
@@ -398,6 +405,16 @@ func _manque() -> float:
 
 func _enrichir(quantite: float) -> void:
 	taux_oxygene += quantite / float(_reglages["respiration"]["kilos_par_point"])
+
+
+## Le joueur perd cette part de sa vie.
+func blesser(part: float) -> void:
+	sante = maxf(0.0, sante - part)
+
+
+## Le feu consomme l'oxygène de l'air, en kilogrammes.
+func bruler_l_air(quantite: float) -> void:
+	taux_oxygene = maxf(0.0, taux_oxygene - quantite / float(_reglages["respiration"]["kilos_par_point"]))
 
 
 func _respirer(delta: float) -> void:

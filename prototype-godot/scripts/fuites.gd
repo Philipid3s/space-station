@@ -68,11 +68,11 @@ func coule() -> bool:
 	return piece != "" and _simulation.eau_arrive(piece)
 
 
-## Soude pendant ce temps, en secondes réelles. Renvoie faux si l'eau coule encore.
-func souder(delta: float) -> bool:
+## Soude pendant ce temps, en secondes réelles, plus vite avec le poste à souder. Renvoie faux si l'eau coule encore.
+func souder(delta: float, outil: bool = false) -> bool:
 	if piece == "" or coule():
 		return false
-	soudure += delta / float(_regles["duree_soudure"])
+	soudure += delta / float(_regles["duree_avec_outil" if outil else "duree_soudure"])
 	if soudure >= 1.0 - Simulation.ARRONDI:
 		piece = ""
 		soudure = 0.0

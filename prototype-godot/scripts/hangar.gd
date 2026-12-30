@@ -26,6 +26,8 @@ var exterieure: float = 0.0
 var pression: float = 1.0
 ## Drone qui utilise le sas, ou rien.
 var en_manoeuvre: Drone = null
+## Vrai si le hangar est envahi ou fermé : aucun drone ne part.
+var bloque: bool = false
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -40,6 +42,10 @@ func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
 	_simulation = simulation
 	_piece = piece
 	_completer()
+
+
+func piece() -> String:
+	return _piece
 
 
 ## Nombre de drones que le rack peut porter.
@@ -84,7 +90,7 @@ func reserve_suffisante(nom: String) -> bool:
 
 ## Demande le départ d'un drone, compté à partir de 0. Renvoie faux s'il n'est pas prêt.
 func envoyer(rang: int) -> bool:
-	if rang >= drones.size() or drones[rang].etat() != Drone.Etat.PRET:
+	if bloque or rang >= drones.size() or drones[rang].etat() != Drone.Etat.PRET:
 		return false
 	drones[rang].partir()
 	_file.append(drones[rang])

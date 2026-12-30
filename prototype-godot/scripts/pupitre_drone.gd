@@ -81,6 +81,8 @@ func lignes() -> Array[Dictionary]:
 
 ## Un drone autonome prêt dit pourquoi il reste là.
 func _etat(drone: Drone) -> String:
+	if _hangar.bloque and drone.etat() == Drone.Etat.PRET:
+		return "bloqué, hangar envahi ou fermé"
 	if drone.autonome and drone.etat() == Drone.Etat.PRET and _hangar.reserve_suffisante(drone.mission):
 		return "attend, assez d'eau" if drone.mission == "glace" else "attend, réserve pleine"
 	return texte(drone)
@@ -100,4 +102,4 @@ func valider() -> bool:
 			"Drone %d : prochain voyage, %s" % [choisi + 1, _hangar.chargement(drone.mission)["nom"].to_lower()],
 			"Seulement de la glace : le reste demande un module pour le traiter")
 	return _repondre(_hangar.envoyer(choisi), "Drone %d au départ, %d h de voyage" % [choisi + 1, int(drone.duree_vol())],
-		"Impossible : %s" % texte(drone))
+		"Impossible : %s" % _etat(drone))

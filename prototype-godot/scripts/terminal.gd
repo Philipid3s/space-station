@@ -11,12 +11,14 @@ const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "ADMINISTRAT
 const PAGES_ETAGE: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
 const ALERTES: Dictionary[String, String] = {
+	"intrus_0": "Intrus au niveau 0", "intrus_1": "Intrus au niveau 1", "intrus_2": "Intrus au niveau 2",
+	"sante": "Vous êtes blessé",
 	"reacteur": "Réacteur arrêté", "ralenti": "Réacteur au ralenti", "secours": "Générateur de secours", "air": "Air irrespirable",
 	"taux": "Taux d'oxygène bas",
 	"oxygene": "Oxygène bas", "eau": "Eau basse",
 	"uranium": "Uranium bas", "dechets": "Trop de déchets"}
 ## Valeurs écrites en rouge.
-const PANNES: Array[String] = ["COUPÉ", "ÉTEINT", "À SOUDER", "TROP GRAND"]
+const PANNES: Array[String] = ["COUPÉ", "ÉTEINT", "À SOUDER", "TROP GRAND", "FERMÉS", "DÉTECTÉ"]
 
 var page: Page = Page.MESSAGES
 ## Pages de ce terminal, dans l'ordre de la barre.
@@ -34,6 +36,9 @@ var module: String = PlanStation.COLONNE
 var etage: String
 ## Article à améliorer -> son dessin.
 var schemas: Dictionary[String, Schema] = {}
+## Les sas et l'air de chaque module, et le blob : reliés par la station, absents des essais.
+var isolement: Isolement = null
+var intrus: Intrus = null
 
 var _simulation: Simulation
 var _commandes: Commandes
@@ -150,6 +155,10 @@ func valider() -> bool:
 	match _choix.get_slice(":", 0):
 		"module":
 			return _basculer(cible)
+		"sas":
+			return _isoler(cible, isolement.basculer_sas(cible))
+		"air":
+			return _isoler(cible, isolement.basculer_air(cible))
 		"accepter":
 			var taxe: int = int(_arrimage.taxe_due)
 			return _repondre(_arrimage.accepter(), "%s autorisé, %d crédits reçus" % [_arrimage.vaisseau, taxe])
@@ -215,6 +224,10 @@ func module_allume(id: String) -> bool:
 
 func piece_qui_fuit() -> String:
 	return _fuites.piece
+
+
+func piece_envahie() -> String:
+	return intrus.piece if intrus != null else ""
 
 
 ## Numéro peint sur une pièce, ou texte vide.
@@ -352,6 +365,25 @@ func _basculer(id: String) -> bool:
 	return _repondre(true, "%s : courant coupé" % _noms[id])
 
 
+## Dit ce qui vient de changer dans les sas ou l'air d'un module, ou pourquoi c'est refusé.
+func _isoler(id: String, refus: String) -> bool:
+	var etat: String = "sas ouverts"
+	if isolement.fermee(id):
+		etat = "oxygène coupé" if isolement.air_coupe(id) else ("sas fermés" if _choix.begins_with("sas:") else "l'oxygène revient")
+	return _repondre(refus == "", "%s : %s" % [_noms[id], etat], refus)
+
+
+## Les sas et l'oxygène du module ouvert.
+func _lignes_isolement() -> Array[Dictionary]:
+	var ferme: bool = isolement.fermee(module)
+	var liste: Array[Dictionary] = [_ligne("Intrus", "DÉTECTÉ" if piece_envahie() == module else "aucun"),
+		_ligne("Oxygène", ("%.1f %%" % isolement.taux(module)).replace(".", ",")),
+		_ligne("Ouvrir les sas" if ferme else "Fermer les sas", "FERMÉS" if ferme else "ouverts", "sas:" + module)]
+	if ferme:
+		liste.append(_ligne("Rétablir l'oxygène" if isolement.air_coupe(module) else "Couper l'oxygène", "", "air:" + module))
+	return liste
+
+
 func _messages() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	for note: Dictionary in journal.messages:
@@ -383,6 +415,8 @@ func _modules() -> Array[Dictionary]:
 	if machines.is_empty():
 		liste.append(_ligne("Améliorations", "aucune"))
 	liste.append(_ligne("Rétablir" if coupee else "Couper", "courant", "module:" + module))
+	if isolement != null and module != PlanStation.COLONNE and module != _piece:
+		liste.append_array(_lignes_isolement())
 	for nom: String in machines:
 		liste.append(_ligne(_ameliorations.designation(nom), _prix(_ameliorations, nom), "ameliorer:" + nom))
 	return liste
@@ -446,6 +480,8 @@ func _quai() -> Array[Dictionary]:
 				_ligne("Carburant", _plein()),
 				_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
 				_ligne("Départ", "dans %d h" % ceili(_arrimage.attente))]
+	if _arrimage.quarantaine:
+		return [_ligne("Vaisseau", "aucun : quarantaine"), _ligne("Le passage des clients", "est fermé")]
 	return [_ligne("Vaisseau", "aucune demande")]
 
 

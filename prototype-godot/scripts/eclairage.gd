@@ -57,9 +57,10 @@ func ajouter_texte(texte: Label3D) -> void:
 
 
 ## Les tubes grésillent un instant avant de s'éteindre ou de se rallumer.
-func regler(alimente: bool, secours: bool) -> void:
+func regler(alimente: bool, secours: bool, alerte: bool = false) -> void:
 	for lampe: LampeSecours in _secours:
 		lampe.allumee = secours
+		lampe.alerte = alerte
 	if alimente == allume:
 		return
 	allume = alimente

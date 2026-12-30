@@ -142,7 +142,7 @@ func _plan(dessin: Rect2) -> void:
 		if not choisie and autres <= 0.0:
 			continue
 		var couleur: Color = CLAIR if choisie else SOMBRE
-		if not terminal.module_allume(id) or (id == terminal.piece_qui_fuit() and _clignote()):
+		if not terminal.module_allume(id) or (id in [terminal.piece_qui_fuit(), terminal.piece_envahie()] and _clignote()):
 			couleur = ROUGE
 		_volume(carte.volumes[id], ecart, placer, couleur if choisie else Color(couleur, autres),
 			choisie and part <= 0.0 and (assis or _clignote()))

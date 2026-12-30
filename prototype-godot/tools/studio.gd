@@ -17,6 +17,7 @@ func _initialize() -> void:
 	root.add_child(_station)
 	await process_frame
 	_station.fuites.attente = INF
+	_station.defense.intrus.attente = INF
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	(_station.get_node("Joueur/Interface") as CanvasLayer).visible = false
 	# Hors de l'écran, la fenêtre perd la main : le menu de pause s'ouvrirait.

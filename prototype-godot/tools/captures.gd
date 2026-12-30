@@ -2,6 +2,7 @@ extends SceneTree
 ## Photographie la station sous plusieurs angles, pour contrôler le rendu.
 ## Usage : godot --path . --script res://tools/captures.gd -- <dossier> [modules]
 ## « modules » : seulement les modules à vendre, posés pour la photo.
+## « intrus » : la salle d'armes, puis le blob, petit, grand et sous le feu.
 
 ## Nom -> [pièce, position de l'œil, point regardé], dans le repère de la pièce.
 const VUES: Dictionary[String, Array] = {
@@ -28,6 +29,7 @@ const VUES: Dictionary[String, Array] = {
 	"6h-niveau2": ["colonne", Vector3(-3.0, 19.62, -3.6), Vector3(1.5, 19.4, -2.6)],
 	"6i-bureau": ["bureau", Vector3(0.3, 1.7, -1.4), Vector3(-0.1, 1.3, -6)],
 	"6j-ecrans": ["bureau", Vector3(0, 1.62, -4.3), Vector3(-0.6, 1.4, -6)],
+	"6l-armurerie": ["armurerie", Vector3(0, 1.62, -0.5), Vector3(-0.3, 1.3, -5)],
 	"6k-chambre": ["chambre", Vector3(0.4, 1.62, -0.4), Vector3(-0.6, 0.9, -5)],
 	"7-bras": ["bras_a", Vector3(0, 1.62, -0.6), Vector3(0, 1.4, -12)],
 	"8-baie": ["baie_a1", Vector3(-1.8, 1.62, -0.6), Vector3(0.6, 1.2, -7)],
@@ -45,12 +47,52 @@ const A_VENDRE: Dictionary[String, Array] = {
 }
 
 
+## Par les yeux du joueur.
+func _photographier_l_intrus(station: Station, dossier: String) -> void:
+	var joueur: Joueur = station.get_node("Joueur")
+	var intrus: Intrus = station.defense.intrus
+	var voir: Callable = func(piece: String, oeil: Vector3, vers: Vector3) -> void:
+		joueur.global_position = station.plan.poses[piece] * oeil
+		var ecart: Vector3 = station.plan.poses[piece] * vers - joueur.camera().global_position
+		joueur.rotation.y = atan2(-ecart.x, -ecart.z)
+		joueur.camera().rotation.x = atan2(ecart.y, Vector2(ecart.x, ecart.z).length())
+	await create_timer(0.5).timeout
+	for vue: Array in [["a-salle", Vector3(0, 0.05, -0.3), Vector3(0, 1.3, -5)], ["b-armes", Vector3(0.4, 0.05, -2.8), Vector3(-2.8, 1.4, -2.6)],
+			["c-outils", Vector3(-0.4, 0.05, -2.8), Vector3(2.8, 1.4, -2.6)]]:
+		voir.call("armurerie", vue[1], vue[2])
+		await _photographier(dossier.path_join(vue[0] + ".png"), 40)
+	joueur.mains.objet = Mains.LANCE_FLAMMES
+	intrus.declencher("bras_a")
+	voir.call("bras_a", Vector3(0, 0.05, -0.5), Vector3(0, 0.9, -8))
+	await create_timer(2.0).timeout
+	await _photographier(dossier.path_join("d-petit.png"), 20)
+	for i: int in 200:
+		intrus.avancer(5.0)
+	await create_timer(1.0).timeout
+	await _photographier(dossier.path_join("e-grand.png"), 20)
+	voir.call("bras_a", Vector3(0, 0.05, 1.6), Vector3(-0.5, 0.9, -4))
+	Input.action_press("tirer")
+	await create_timer(0.8).timeout
+	await _photographier(dossier.path_join("f-feu.png"), 3)
+	Input.action_release("tirer")
+	joueur.mains.objet = ""
+	station.defense.isolement._fermees.append("hangar")
+	voir.call("colonne", Vector3(2.6, 0.05, -1.5), station.plan.poses["colonne"].affine_inverse() * station.plan.poses["hangar"] * Vector3(0, 1.3, 0))
+	await create_timer(2.0).timeout
+	await _photographier(dossier.path_join("g-sas.png"), 20)
+
+
 func _initialize() -> void:
 	var dossier: String = OS.get_cmdline_user_args()[0]
 	var station: Station = (load("res://scenes/station.tscn") as PackedScene).instantiate()
 	root.add_child(station)
 	await process_frame
 	station.fuites.attente = INF
+	station.defense.intrus.attente = INF
+	if "intrus" in OS.get_cmdline_user_args():
+		await _photographier_l_intrus(station, dossier)
+		quit()
+		return
 	if "modules" in OS.get_cmdline_user_args():
 		await _photographier_les_modules(station, dossier)
 		quit()

@@ -37,6 +37,8 @@ var attente: float = 0.0
 var envies: Array[String] = []
 ## Crédits dépensés au réfectoire par le vaisseau présent, ou le dernier venu.
 var ventes: float = 0.0
+## Vrai tant que le passage des clients est envahi ou fermé : plus aucun vaisseau n'appelle.
+var quarantaine: bool = false
 ## Une note de 0 à 1 par plat voulu à bord du vaisseau présent, ou du dernier venu.
 var notes: Array[float] = []
 ## Faux quand les clients ne peuvent pas atteindre l'armoire : ils patientent en bas.
@@ -165,6 +167,8 @@ func refuser() -> bool:
 ## Fait passer le temps, en secondes réelles.
 func avancer(delta: float) -> void:
 	var heures: float = _simulation.heures(delta)
+	if quarantaine and etat == Etat.LIBRE:
+		return
 	attente -= heures
 	_depuis_appel += heures
 	if etat == Etat.A_QUAI and autonome:

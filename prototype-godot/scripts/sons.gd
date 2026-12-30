@@ -55,6 +55,40 @@ static func jet() -> AudioStreamWAV:
 	return _souffle("jet", 1.0, 0.35)
 
 
+## Flamme du lance-flammes, en boucle : un grondement sourd.
+static func flamme() -> AudioStreamWAV:
+	return _souffle("flamme", 1.5, 0.07)
+
+
+## Le blob, en boucle : des bulles épaisses, à intervalles irréguliers.
+static func gargouillis() -> AudioStreamWAV:
+	if _faits.has("gargouillis"):
+		return _faits["gargouillis"]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 3
+	var nombre: int = 4 * FREQUENCE
+	var valeurs: PackedFloat32Array = []
+	valeurs.resize(nombre)
+	for bulle: int in 26:
+		var debut: int = hasard.randi_range(0, nombre - FREQUENCE / 2)
+		var duree: int = roundi(hasard.randf_range(0.08, 0.28) * FREQUENCE)
+		var grave: float = hasard.randf_range(55.0, 150.0)
+		var phase: float = 0.0
+		for i: int in duree:
+			var part: float = float(i) / duree
+			phase += TAU * grave * (1.0 + 1.6 * part * part) / FREQUENCE
+			valeurs[debut + i] += sin(phase) * sin(PI * part) * 0.5
+	var donnees: PackedByteArray = []
+	donnees.resize(nombre * 2)
+	for i: int in nombre:
+		donnees.encode_s16(i * 2, roundi(clampf(valeurs[i], -1.0, 1.0) * 14000.0))
+	var son: AudioStreamWAV = _wav(donnees)
+	son.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	son.loop_end = nombre
+	_faits["gargouillis"] = son
+	return son
+
+
 ## Départ du drone : une poussée sourde qui s'éloigne, puis le silence.
 static func depart() -> AudioStreamWAV:
 	return _bouffee("depart", 3.0, 0.02, 0.08, 16000.0)

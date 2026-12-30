@@ -6,6 +6,9 @@ const ALGUES: String = "algues"
 ## Les plats portent le nom de leur recette et de leur réserve.
 const PATE: String = "pate"
 const JUS: String = "jus"
+## Ce qui se range à la salle d'armes.
+const LANCE_FLAMMES: String = "lance_flammes"
+const POSTE_A_SOUDER: String = "poste_a_souder"
 
 ## Vide quand les mains sont libres.
 var objet: String = ""

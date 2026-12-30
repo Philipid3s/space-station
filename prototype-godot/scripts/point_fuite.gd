@@ -38,9 +38,13 @@ func _fuit() -> bool:
 	return _fuites.piece == _piece and _fuites.point == numero
 
 
+func _peut_souder() -> bool:
+	return _mains.libres() or _mains.objet == Mains.POSTE_A_SOUDER
+
+
 func _souder(delta: float) -> void:
-	if _fuit() and _mains.libres():
-		_soude = _fuites.souder(delta)
+	if _fuit() and _peut_souder():
+		_soude = _fuites.souder(delta, _mains.objet == Mains.POSTE_A_SOUDER)
 
 
 func _physics_process(delta: float) -> void:
@@ -61,7 +65,7 @@ func _afficher(delta: float) -> void:
 		_commande.informer("")
 	elif coule:
 		_commande.informer("Fuite ! Fermez d'abord la vanne d'eau du niveau %d" % _numero_niveau)
-	elif not _mains.libres():
+	elif not _peut_souder():
 		_commande.informer("Il faut avoir les mains libres pour souder")
 	else:
 		_commande.proposer("Souder la fuite (maintenir) : %d %%" % floori(_fuites.soudure * 100.0))

@@ -211,6 +211,7 @@ Règles dans `scripts/clientele.gd` et `scripts/client.gd`, chemins dans `script
 - Si l'armoire n'a pas ce qu'il veut, il va à la machine à pâte, appuie sur le bouton de sa recette, attend, prend son plat et paie le même prix. Il se sert des algues et de l'eau de la station. Un par un aussi, et avant ou après le joueur : la machine sert au premier qui la lance. Le plat d'un client ne se prend pas à sa place.
 - Si la machine ne peut rien faire non plus, il attend devant l'armoire, puis renonce. Dès que le joueur remplit l'armoire, il y revient.
 - Chaque plat laisse une note (« satisfaction ») : 0 s'il ne l'a pas eu, 60 % fait lui-même à la machine, 80 % trouvé dans l'armoire, 100 % quand quelqu'un le servira. La moyenne s'écrit dans les messages au départ du vaisseau. Elle n'a pas encore d'effet : elle servira à la réputation.
+- Si des clients veulent monter et d'autres descendre, la cabine prend d'abord ceux qui attendent là où elle se trouve.
 - La cabine a cinq places. Pleine, elle part ; les autres attendent devant les portes et prennent le voyage suivant, à la montée comme à la descente.
 - On sort de la cabine un par un, le plus près des portes d'abord, et on passe à l'armoire dans l'ordre de sortie. Deux personnes debout trop proches s'écartent d'un pas.
 - Celui qui a fini avant ses équipiers va s'asseoir au bar et regarde Canal K-M. S'ils finissent dans moins de 12 secondes, il les attend à table.
@@ -258,6 +259,42 @@ Règles dans `scripts/fuites.gd`, vérifiées par `test_fuites.gd`, chiffres dan
 - La soudure n'est possible que si l'eau ne coule plus. Elle demande 4 secondes, mains libres, et garde son avancement si le joueur s'interrompt.
 - Rouvrir la vanne avant la fin fait couler la fuite de nouveau. Réparée, rien ne rouvre la vanne à la place du joueur.
 - L'alarme s'entend partout tant que l'eau se perd, et la voix de la station donne le niveau. Chaque vanne affiche l'étage qui fuit, et l'écran des alertes du bureau donne la pièce.
+
+## Intrus, armes et isolement
+
+Vérifié par `test_intrus.gd`, réglé dans « intrus », « lance_flammes », « isolement » et « sante ».
+
+- Un blob vert peut apparaître au niveau 0 : dans le bras d'arrimage, la baie ou le hangar. Le premier vient entre le 5e et le 8e jour, les suivants tous les 6 à 12 jours. Il n'apparaît jamais là où des clients passent, ni dans un module fermé.
+- Il part de quatre petits amas et en gagne un toutes les demi-heures de la station, toujours à côté d'un autre, au sol et sur les murs. Il ne sort pas de sa pièce, ne dépasse pas 40 % des endroits où il peut pousser, et 60 amas au plus.
+- Tant qu'il est là : la voix annonce la menace et son niveau, les lampes rouges clignotent dans toute la station (elles pulsent lentement pour une panne de courant), les écrans d'alertes le disent, et sa pièce clignote en rouge sur le plan du bureau.
+- Dans le bras ou la baie, plus aucun vaisseau n'appelle : c'est la quarantaine. Au hangar, plus aucun drone ne part.
+- Le toucher blesse le joueur : sa vie passe de 100 % à 0 en 9 secondes.
+
+### Le lance-flammes
+
+- Il est à la salle d'armes, au niveau 2, dès le début. Le joueur le décroche, et ne porte rien d'autre. Clic gauche tenu : il tire, à 4,5 m.
+- Un plein donne 14 secondes de feu. Un gros amas brûle en 0,8 seconde, et la flamme en touche plusieurs à la fois.
+- Reposé au râtelier, il se remplit en 20 secondes avec l'hydrogène de la cuve, si la salle a du courant. Un plein prend 0,2 kg. Il est plein au début de la partie.
+- Le feu brûle aussi l'oxygène de l'air : un plein entier coûte environ 0,7 point de taux.
+- Il ne s'allume pas vers une personne.
+
+### Les outils
+
+- Le poste à souder est au râtelier d'en face. Avec lui, une fuite se soude en 2 secondes au lieu de 4. À mains nues, on peut toujours.
+
+### Isoler un module
+
+- Au bureau, page Modules, un module ouvert montre son oxygène et permet de fermer ses sas, puis de couper son arrivée d'oxygène. Tous les modules se ferment, sauf la colonne et le bureau, d'où l'on commande.
+- On n'enferme personne : refus si le joueur est dedans, ou si un vaisseau est là et que ses clients passent par ce module.
+- L'air du module part en 2 heures. Sous 5 % d'oxygène, le blob s'éteint en 6 heures. C'est plus long que le feu, mais sans danger.
+- Pour rouvrir : rétablir l'oxygène, attendre que l'air revienne (2 heures), puis ouvrir les sas. Remplir le module prend 0,3 kg d'oxygène dans la réserve.
+- Le passage des clients fermé, aucun vaisseau n'appelle. Le hangar fermé, aucun drone ne part.
+
+### La vie du joueur
+
+- Elle s'affiche en bas à gauche dès qu'elle n'est plus entière. Elle revient seule en 36 heures de la station, ou en 5 heures dans la chambre.
+- Sous 35 %, la voix envoie le joueur dans sa chambre.
+- À zéro, il perd connaissance et se réveille dans sa chambre avec la moitié de sa vie. L'arme est revenue au râtelier. La partie continue.
 
 ## Air
 

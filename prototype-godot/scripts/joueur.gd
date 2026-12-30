@@ -20,6 +20,8 @@ var evanoui: bool = false
 ## Manque d'oxygène, de 0 à 1 : le joueur ralentit, sa tête tourne et sa vue se trouble.
 var vertige: float = 0.0
 var corps: CorpsJoueur
+## Ce que dit le viseur quand il n'y a rien devant : comment se servir de ce qu'on porte.
+var aide: String = ""
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -123,6 +125,31 @@ func respirer(souffle: float, respirable: bool, manque: float) -> void:
 	if evanoui:
 		message = "VOUS AVEZ PERDU CONNAISSANCE   %s recommencer" % touche("interagir")
 	_voile.afficher(0.0 if evanoui else souffle, message)
+
+
+## Reçoit la vie du joueur, de 0 à 1, et s'il est blessé en ce moment.
+func souffrir(sante: float, touche_en_ce_moment: bool) -> void:
+	_voile.blesser(sante, touche_en_ce_moment)
+
+
+## Il rouvre les yeux ailleurs.
+func se_reveiller(endroit: Vector3) -> void:
+	if terminal != null:
+		terminal.quitter()
+	echelle = null
+	global_position = endroit
+	_dernier_sol = endroit
+	velocity = Vector3.ZERO
+	_voile.rouvrir_les_yeux()
+
+
+## Le lance-flammes qu'il a en main.
+func arme() -> LanceFlammesVue:
+	return _main.get_node(Mains.LANCE_FLAMMES)
+
+
+func appuie_sur_la_detente() -> bool:
+	return Input.is_action_pressed("tirer") and terminal == null and echelle == null and not evanoui and not _en_mouvement()
 
 
 func prendre_echelle(nouvelle: Echelle) -> void:
@@ -239,9 +266,9 @@ func _viser() -> void:
 	elif cible != null:
 		_viseur.afficher("%s   %s" % [touche("interagir"), cible.libelle], true)
 	elif visee != null:
-		_viseur.afficher(visee.info, false)
+		_viseur.afficher(visee.info if visee.info != "" else aide, false)
 	else:
-		_viseur.afficher("", false)
+		_viseur.afficher(aide, false)
 
 
 ## Lettre de la touche sur le clavier du joueur (Z sur un clavier français, W sur un américain).

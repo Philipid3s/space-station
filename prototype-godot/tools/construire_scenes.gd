@@ -49,6 +49,8 @@ func _initialize() -> void:
 	_enregistrer(_chambre(), "res://scenes/modules/chambre.tscn")
 	_enregistrer(_bras(), "res://scenes/modules/bras.tscn")
 	_enregistrer(_baie(), "res://scenes/modules/baie.tscn")
+	_enregistrer(_armurerie(), "res://scenes/modules/armurerie.tscn")
+	_enregistrer(_sas_module(), "res://scenes/modules/sas_module.tscn")
 	_enregistrer(_hangar(), "res://scenes/modules/hangar.tscn")
 	_enregistrer(_energie(), "res://scenes/modules/energie.tscn")
 	_enregistrer(_reserve(), "res://scenes/modules/reserve.tscn")
@@ -1429,6 +1431,171 @@ func _chambre() -> Node3D:
 	return r
 
 
+## Salle d'armes et outils, présente dès le départ : un râtelier simple pour le lance-flammes à gauche, un autre
+## pour les outils à droite. Le fond reste libre, pour l'atelier d'amélioration.
+func _armurerie() -> Node3D:
+	var r: Node3D = _module("armurerie")
+	var a: Atelier = _atelier
+	var armes: Node3D = _appui(r, "armurerie", "Ratelier_armes", 0, 0.0)
+	_ratelier(armes, "ARMES", 3)
+	var prise: RatelierVue = _emplacement(armes, "Place_lance_flammes", Mains.LANCE_FLAMMES, "le lance-flammes", Vector3(0, 1.38, 0.2), Vector3(1.0, 0.5, 0.34))
+	_forme_lance_flammes(prise.get_node("Objet"))
+	(prise.get_node("Objet") as Node3D).transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0.05, 0.02, 0.02))
+	# Le plein se fait au râtelier, par un tuyau qui vient de la cuve d'hydrogène.
+	a.cylindre(armes, "Tuyau_hydrogene", 0.03, 1.5, Vector3(1.32, 2.25, 0.08), "bleu_vif", false)
+	a.boite(armes, "Borne_plein", Vector3(0.2, 0.32, 0.14), Vector3(1.32, 1.4, 0.07), "machine", false)
+	a.cylindre(armes, "Manometre", 0.06, 0.02, Vector3(1.32, 1.46, 0.15), "ecran", false).rotation.x = PI / 2.0
+	a.texte(armes, "Texte_plein", "H2", _pose(1.32, 1.33, 0.145), 0.09, POCHOIR)
+	var outils: Node3D = _appui(r, "armurerie", "Ratelier_outils", 4, 0.0)
+	_ratelier(outils, "OUTILS", 3)
+	var soudeuse: RatelierVue = _emplacement(outils, "Place_poste_a_souder", Mains.POSTE_A_SOUDER, "le poste à souder", Vector3(0, 1.38, 0.2), Vector3(0.6, 0.5, 0.34))
+	_forme_poste_a_souder(soudeuse.get_node("Objet"))
+	a.boite(r, "Marquage", Vector3(1.6, 0.006, 0.12), Vector3(0, 0.004, -0.5), "jaune", false)
+	a.neon(r, Vector3(0, 2.9, -2.6), BLANC, 1.5, 7.0, "neon_blanc", true)
+	for mur: Node3D in [armes, outils]:
+		a.boite(mur, "Rampe", Vector3(1.6, 0.04, 0.07), Vector3(0, 2.7, 0.3), "neon_chaud", false)
+		_lampe(mur, "Lampe_ratelier", Vector3(0, 2.5, 0.7), 1.1, 3.2, CHAUD)
+	a.secours(r, Vector3(0.9, 3.0, -3.8))
+	return r
+
+
+## Panneau perforé contre un mur, avec des crochets et des silhouettes peintes pour ce qui viendra plus tard.
+func _ratelier(mur: Node3D, titre: String, rangs: int) -> void:
+	var a: Atelier = _atelier
+	a.boite(mur, "Panneau", Vector3(2.2, 1.5, 0.05), Vector3(0, 1.45, 0.025), "sombre", false)
+	for y: float in [0.72, 2.18]:
+		a.boite(mur, "Rail", Vector3(2.3, 0.06, 0.07), Vector3(0, y, 0.05), "jaune", false)
+	a.boite(mur, "Tablette", Vector3(2.2, 0.06, 0.36), Vector3(0, 0.62, 0.18), "machine")
+	for x: float in [-1.0, 1.0]:
+		a.boite(mur, "Montant", Vector3(0.06, 0.59, 0.34), Vector3(x, 0.295, 0.17), "machine")
+	for k: int in rangs:
+		var y: float = 1.9 - k * 0.5
+		if k == 1:
+			continue
+		a.boite(mur, "Silhouette", Vector3(1.3, 0.22, 0.004), Vector3(0, y, 0.053), "machine", false)
+		for x: float in [-0.45, 0.45]:
+			a.boite(mur, "Crochet", Vector3(0.03, 0.05, 0.14), Vector3(x, y - 0.14, 0.11), "inox", false)
+	a.texte(mur, "Titre", titre, _pose(0, 2.42, 0.02), 0.2, POCHOIR)
+
+
+func _emplacement(mur: Node3D, nom: String, objet: String, designation: String, position: Vector3, taille: Vector3) -> RatelierVue:
+	var place: RatelierVue = RatelierVue.new()
+	place.name = nom
+	place.objet = objet
+	place.designation = designation
+	place.position = position
+	mur.add_child(place)
+	var forme: BoxShape3D = BoxShape3D.new()
+	forme.size = taille
+	_atelier.commande(place, "Prise", Transform3D.IDENTITY, forme)
+	place.add_child(_racine("Objet"))
+	for x: float in [-taille.x * 0.32, taille.x * 0.32]:
+		_atelier.boite(place, "Crochet", Vector3(0.03, 0.04, 0.24), Vector3(x, -0.12, -0.06), "inox", false)
+	return place
+
+
+## Lance-flammes, la bouche vers -Z : un corps, une poignée, un réservoir bleu dessous et une veilleuse.
+func _forme_lance_flammes(p: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.boite(p, "Corps", Vector3(0.07, 0.09, 0.34), Vector3(0, 0, 0.02), "sombre", false)
+	a.boite(p, "Capot", Vector3(0.05, 0.03, 0.26), Vector3(0, 0.06, 0.02), "jaune", false)
+	a.cylindre(p, "Canon", 0.02, 0.36, Vector3(0, 0.01, -0.32), "inox", false).rotation.x = PI / 2.0
+	a.cylindre(p, "Bouche", 0.034, 0.08, Vector3(0, 0.01, -0.5), "sombre", false).rotation.x = PI / 2.0
+	a.cylindre(p, "Reservoir", 0.05, 0.26, Vector3(0, -0.1, -0.06), "bleu_vif", false).rotation.x = PI / 2.0
+	a.cylindre(p, "Collier", 0.054, 0.03, Vector3(0, -0.1, -0.12), "inox", false).rotation.x = PI / 2.0
+	a.boite(p, "Poignee", Vector3(0.035, 0.13, 0.05), Vector3(0, -0.09, 0.15), "sombre", false).rotation.x = -0.3
+	a.boite(p, "Crosse", Vector3(0.04, 0.08, 0.16), Vector3(0, -0.01, 0.26), "sombre", false)
+	a.boite(p, "Veilleuse", Vector3(0.012, 0.012, 0.03), Vector3(0, 0.045, -0.53), "voyant_orange", false)
+
+
+## Poste à souder portable, l'électrode vers -Z.
+func _forme_poste_a_souder(p: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.boite(p, "Boitier", Vector3(0.13, 0.13, 0.2), Vector3(0, -0.02, 0.06), "rouge", false)
+	a.boite(p, "Poignee", Vector3(0.03, 0.03, 0.16), Vector3(0, 0.09, 0.06), "sombre", false)
+	for z: float in [-0.01, 0.13]:
+		a.boite(p, "Montant", Vector3(0.025, 0.05, 0.02), Vector3(0, 0.065, z), "sombre", false)
+	a.boite(p, "Cadran", Vector3(0.07, 0.05, 0.006), Vector3(0, 0.0, 0.163), "ecran", false)
+	a.cylindre(p, "Pince", 0.014, 0.16, Vector3(0, -0.02, -0.12), "sombre", false).rotation.x = PI / 2.0
+	a.cylindre(p, "Electrode", 0.005, 0.1, Vector3(0, -0.02, -0.25), "inox", false).rotation.x = PI / 2.0
+
+
+## Le jet de feu, sa lumière et son bruit, à la bouche du lance-flammes.
+func _flamme(arme: LanceFlammesVue) -> void:
+	var feu: CPUParticles3D = CPUParticles3D.new()
+	feu.name = "Flamme"
+	feu.position = Vector3(0, 0.01, -0.56)
+	feu.emitting = false
+	feu.amount = 80
+	feu.lifetime = 0.55
+	feu.local_coords = false
+	feu.direction = Vector3(0, 0, -1)
+	feu.spread = 7.0
+	feu.gravity = Vector3(0, 1.2, 0)
+	feu.initial_velocity_min = 8.0
+	feu.initial_velocity_max = 10.5
+	feu.damping_min = 3.0
+	feu.damping_max = 6.0
+	feu.angle_min = 0.0
+	feu.angle_max = 360.0
+	var taille: Curve = Curve.new()
+	taille.add_point(Vector2(0.0, 0.07))
+	taille.add_point(Vector2(0.35, 0.3))
+	taille.add_point(Vector2(0.7, 0.75))
+	taille.add_point(Vector2(1.0, 1.0))
+	feu.scale_amount_curve = taille
+	var teintes: Gradient = Gradient.new()
+	teintes.offsets = PackedFloat32Array([0.0, 0.15, 0.5, 1.0])
+	teintes.colors = PackedColorArray([Color(0.12, 0.2, 0.5, 0.12), Color(0.9, 0.42, 0.1, 0.16), Color(0.8, 0.2, 0.02, 0.12), Color(0.3, 0.05, 0.0, 0.0)])
+	feu.color_ramp = teintes
+	var bouffee: QuadMesh = QuadMesh.new()
+	bouffee.size = Vector2(0.7, 0.7)
+	var rond: GradientTexture2D = GradientTexture2D.new()
+	rond.width = 64
+	rond.height = 64
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(0.5, 0.0)
+	var fondu: Gradient = Gradient.new()
+	fondu.offsets = PackedFloat32Array([0.0, 1.0])
+	fondu.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	rond.gradient = fondu
+	var matiere: StandardMaterial3D = StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_texture = rond
+	bouffee.material = matiere
+	feu.mesh = bouffee
+	arme.add_child(feu)
+	var lueur: OmniLight3D = OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.position = Vector3(0, 0.2, -1.8)
+	lueur.light_color = Color(1.0, 0.55, 0.2)
+	lueur.omni_range = 6.0
+	lueur.visible = false
+	arme.add_child(lueur)
+	_atelier.son(arme, "Son", Vector3(0, 0, -0.6), 0.0)
+
+
+## Panneau entre deux modules. Origine : le raccord. Relevé, il se cache dans la cloison.
+func _sas_module() -> Node3D:
+	var s: SasModule = SasModule.new()
+	s.name = "Sas_module"
+	var l: float = _modules["gabarit"]["passage_largeur"]
+	var h: float = _modules["gabarit"]["passage_hauteur"]
+	var panneau: AnimatableBody3D = _atelier.mobile(s, "Panneau", Vector3.ZERO)
+	_atelier.plaque(panneau, "Tole", Vector3(l, h, 0.1), Vector3(0, h / 2.0, 0), "machine")
+	for y: float in [0.5, 1.75]:
+		_atelier.boite(panneau, "Nervure", Vector3(l, 0.12, 0.13), Vector3(0, y, 0), "jaune", false)
+	for cote: float in [0.0, 180.0]:
+		_atelier.texte(panneau, "Texte", "SAS FERMÉ", Transform3D(Basis(Vector3.UP, deg_to_rad(cote)), Vector3(0, 1.15, 0.056 if cote == 0.0 else -0.056)), 0.2, POCHOIR)
+	_atelier.son(s, "Son", Vector3(0, 1.5, 0), -6.0)
+	return s
+
+
 ## Module d'énergie, à acheter : une génératrice à gauche, des batteries à droite.
 func _energie() -> Node3D:
 	var r: Node3D = _module("energie")
@@ -1749,6 +1916,15 @@ func _joueur() -> Node3D:
 	_atelier.boite(algues, "Contenu", Vector3(0.26, 0.08, 0.18), Vector3(0, 0.05, 0), "pate", false)
 	_atelier.portion(main, Mains.PATE, Vector3.ZERO)
 	_atelier.verre(main, Mains.JUS, Vector3(0, -0.02, 0))
+	var arme: LanceFlammesVue = LanceFlammesVue.new()
+	arme.name = Mains.LANCE_FLAMMES
+	arme.position = Vector3(-0.08, 0, 0.1)
+	main.add_child(arme)
+	_forme_lance_flammes(arme)
+	_flamme(arme)
+	var poste: Node3D = _racine(Mains.POSTE_A_SOUDER)
+	main.add_child(poste)
+	_forme_poste_a_souder(poste)
 	var visee: RayCast3D = RayCast3D.new()
 	visee.name = "Visee"
 	visee.collision_mask = 1 | Interactif.COUCHE

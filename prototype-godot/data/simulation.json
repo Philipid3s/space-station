@@ -57,15 +57,57 @@
 		"_note": "Temps entre l'arrêt complet du réacteur et l'allumage des lampes de secours.",
 		"delai_demarrage": 3.0
 	},
+	"intrus": {
+		"_note": "Le blob, volontairement rare. Délais en heures de la station. « modules » : où il peut apparaître. « pas » : distance entre deux endroits où un amas peut pousser, en mètres. « ecart » : distance au plus entre un amas et le suivant. « rayon » : d'un amas naissant et d'un gros, en mètres. « heures_par_amas » : temps entre deux nouveaux amas. « heures_grossir » : temps pour qu'un amas atteigne sa taille. « part_au_plus » et « amas_au_plus » : il ne va jamais plus loin. « duree_brulure » : secondes réelles de feu pour détruire un gros amas. « heures_sans_air » : temps pour l'étouffer dans un module privé d'oxygène.",
+		"modules": ["bras", "baie", "hangar"],
+		"premier_min": 96.0,
+		"premier_max": 168.0,
+		"attente_min": 144.0,
+		"attente_max": 288.0,
+		"pas": 0.6,
+		"ecart": 1.0,
+		"amas_depart": 4,
+		"grosseur_depart": 0.25,
+		"rayon": [0.16, 0.5],
+		"heures_par_amas": 0.5,
+		"heures_grossir": 5.0,
+		"part_au_plus": 0.4,
+		"amas_au_plus": 60,
+		"duree_brulure": 0.8,
+		"heures_sans_air": 6.0
+	},
+	"lance_flammes": {
+		"_note": "« capacite » : hydrogène du réservoir de l'arme, en kilogrammes. Durées en secondes réelles. « portee » en mètres, « angle » en degrés : ouverture de la flamme. « oxygene_par_kilo » : oxygène de l'air brûlé par kilogramme d'hydrogène, bien moins que dans la réalité (8 kg).",
+		"capacite": 0.2,
+		"secondes_de_feu": 14.0,
+		"secondes_de_plein": 20.0,
+		"portee": 4.5,
+		"angle": 11.0,
+		"oxygene_par_kilo": 0.5
+	},
+	"isolement": {
+		"_note": "« heures_vidange » : temps pour vider l'air d'un module, ou le remettre. « taux_mortel » : sous ce taux d'oxygène, en pour cent, le blob s'éteint. « oxygene_par_piece » : kilogrammes pris dans la réserve pour remplir un module vidé.",
+		"heures_vidange": 2.0,
+		"taux_mortel": 5.0,
+		"oxygene_par_piece": 0.3
+	},
+	"sante": {
+		"_note": "Vie du joueur. « secondes_au_contact » : temps réel pour la perdre entière en touchant le blob. Temps en heures de la station pour la retrouver entière, debout ou dans sa chambre. « au_reveil » : ce qu'il lui en reste après avoir perdu connaissance.",
+		"secondes_au_contact": 9.0,
+		"heures_debout": 36.0,
+		"heures_de_repos": 5.0,
+		"au_reveil": 0.5
+	},
 	"fuites": {
-		"_note": "Délais en heures de la station : une à deux fuites par semaine de 168 heures. Débit en litres par heure de la station, soudure en secondes réelles. « eau_rendue » : part de l'eau perdue que les siphons du sol récupèrent.",
+		"_note": "Délais en heures de la station : une à deux fuites par semaine de 168 heures. Débit en litres par heure de la station, soudure en secondes réelles, à mains nues puis avec le poste à souder. « eau_rendue » : part de l'eau perdue que les siphons du sol récupèrent.",
 		"premiere_min": 24.0,
 		"premiere_max": 72.0,
 		"attente_min": 84.0,
 		"attente_max": 168.0,
 		"litres_par_heure": 30.0,
 		"eau_rendue": 0.6,
-		"duree_soudure": 4.0
+		"duree_soudure": 4.0,
+		"duree_avec_outil": 2.0
 	},
 	"culture": {
 		"_note": "Un bac d'algues. Durée en heures de la station, eau en litres, oxygène et récolte en kilogrammes. « eau_rendue » : part de l'eau bue qui revient en eau usée. « pousse_depart » : avancement de chaque bac au début, 1 pour mûr.",
@@ -278,6 +320,7 @@
 		"controle": { "puissance": 2.0, "priorite": 5 },
 		"baie": { "puissance": 3.0, "priorite": 7 },
 		"hangar": { "puissance": 1.0, "priorite": 9 },
+		"armurerie": { "puissance": 1.0, "priorite": 10 },
 		"bras": { "puissance": 1.0, "priorite": 8 },
 		"chambre": { "puissance": 1.0, "priorite": 10 },
 		"cuisine": { "puissance": 5.0, "priorite": 6 },

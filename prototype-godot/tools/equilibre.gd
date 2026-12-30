@@ -11,6 +11,7 @@ extends SceneTree
 ##   air=1         relance l'électrolyseur
 ##   soude=1       répare les fuites
 ##   sans=-1       rang d'un achat à sauter dans ACHATS, pour voir à quoi il sert
+##   blob=1        chasse le blob dès qu'il apparaît
 ##   actif=1       0 : ne fait rien du tout
 ##   detail=1      une ligne par jour
 
@@ -18,14 +19,14 @@ extends SceneTree
 const PAS_FIN: float = 1.0 / 15.0
 const PAS_LARGE: float = 0.2
 const PIECES: Dictionary[String, int] = {"controle": 0, "hangar": 0, "palier_0": 0, "cuisine": 1, "culture": 1,
-	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2, "baie": 0, "quai": 0}
+	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2, "baie": 0, "quai": 0, "armurerie": 2, "bras": 0}
 ## Ce que le joueur achète, dans l'ordre : il économise pour le suivant. Une majuscule : un module.
 const ACHATS: Array[String] = ["drone", "pompe", "Raffinerie", "Energie", "reacteur", "Soute", "drone", "raffinerie",
 	"Traitement", "Quai", "Culture", "reacteur", "raffinerie", "recycleur", "recycleur", "Reserve"]
 
 var _o: Dictionary[String, float] = {"jours": 28.0, "graine": 1.0, "taxe": 10.0, "pate": 4.0, "jus": 5.0, "minutes": 15.0,
 	"stock": 8.0, "lenteur": 1.0, "achats": 1.0, "drone": 1.0, "air": 1.0, "soude": 1.0, "actif": 1.0, "detail": 0.0,
-	"sans": -1.0}
+	"sans": -1.0, "blob": 1.0}
 var _st: Station
 var _s: Simulation
 var _arr: Arrimage
@@ -84,9 +85,11 @@ func _preparer() -> void:
 	_arr.ravitaillement.decroche.connect(func(_livre: float, recette: float) -> void: _compter("recette_plein", recette))
 	_st.ameliorations.livree.connect(func(article: String) -> void: _achats.append("%s j%.1f" % [article, _jour()]))
 	_s.minutes_par_journee = _o["minutes"]
-	for hasard: RandomNumberGenerator in [_arr._hasard, _f._hasard, _st.fuites._hasard]:
+	for hasard: RandomNumberGenerator in [_arr._hasard, _f._hasard, _st.fuites._hasard, _st.defense.intrus._hasard]:
 		hasard.seed = int(_o["graine"]) * 7919
 	_st.fuites.attente = _st.fuites._hasard.randf_range(24.0, 72.0)
+	_st.defense.intrus.attente = _st.defense.intrus._hasard.randf_range(96.0, 168.0)
+	_st.defense.intrus.apparu.connect(func(_piece: String) -> void: _compter("blobs"))
 	while _arr.taxe != _o["taxe"] and _arr.peut_changer_taxe(signf(_o["taxe"] - _arr.taxe)):
 		_arr.changer_taxe(signf(_o["taxe"] - _arr.taxe))
 	_arr.prix["pate"] = _o["pate"]
@@ -99,6 +102,9 @@ func _preparer() -> void:
 		for v: Visiteur in _arr.visiteurs:
 			_compter("voulus", v.envies.size()))
 	_arr.appel.connect(func() -> void: _compter("appels"))
+	_st.defense.intrus.apparu.connect(func(piece: String) -> void:
+		if _o["detail"] > 0.0:
+			print("  j%.2f blob en %s, arrimage %s" % [_jour(), piece, Arrimage.Etat.keys()[_arr.etat]]))
 
 
 func _poser(id: String) -> void:
@@ -172,18 +178,20 @@ func _jouer() -> void:
 					_s.reserves["oxygene"], _s.reserves["hydrogene"], _s.reserves["algues"], _s.reserves["pate"], _s.reserves["jus"],
 					_n.get("vendus", 0.0) - avant.get("vendus", 0.0), _n.get("voulus", 0.0) - avant.get("voulus", 0.0),
 					_n.get("accostes", 0.0) - avant.get("accostes", 0.0), _n.get("appels", 0.0) - avant.get("appels", 0.0)])
+				print("     arrimage %s, attente %.1f h, clients %s" % [Arrimage.Etat.keys()[_arr.etat], _arr.attente, " / ".join(_f.clients.map(
+					func(c: Client) -> String: return "%s %s niveau %d %s" % [Client.Etat.keys()[c.etat], Client.Geste.keys()[c.geste], c.niveau, c.position]))])
 			avant = _n.duplicate()
 	var jours: float = _jour()
 	var recette: float = _recette()
 	var emploi: String = ""
 	for genre: String in _temps_par:
 		emploi += "%s %d%% " % [genre, roundi(100.0 * _temps_par[genre] / _t)]
-	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d, dont %d à la machine | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d | temps : %s| achats : %s" % [
+	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d, dont %d à la machine | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d, blobs %d, quarantaine %.0f h | temps : %s| achats : %s" % [
 		" ".join(OS.get_cmdline_user_args()), jours, " MORT" if mort >= 0.0 else "", recette / jours, _n.get("recette_taxe", 0.0) / jours,
 		_n.get("recette_plats", 0.0) / jours, _n.get("recette_plein", 0.0) / jours, _n.get("recette_cargo", 0.0) / jours, _n.get("cargos", 0.0),
 		semaines, _s.reserves["uranium"], _n.get("depense_uranium", 0.0), _n.get("depense_dechets", 0.0), _n.get("depense_carburant", 0.0), _s.reserves["argent"], _n.get("accostes", 0.0) / jours, _n.get("appels", 0.0) / jours,
 		_n.get("clients", 0.0) / jours, roundi(100.0 * _n.get("vendus", 0.0) / maxf(1.0, _n.get("voulus", 0.0))), _n.get("voulus", 0.0), _n.get("machine", 0.0), eau_mini, _s.heures(seches),
-		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), emploi, ", ".join(_achats)])
+		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), _n.get("blobs", 0.0), _n.get("quarantaine", 0.0), emploi, ", ".join(_achats)])
 
 
 func _recette() -> float:
@@ -208,6 +216,8 @@ func _monde() -> void:
 		return c.niveau == _asc.niveau and absf(c.position.y + 2.25) < 0.35 and absf(c.position.x) < 1.1)
 	_asc.avancer(_pas)
 	_arr.ravitaillement.avancer(_pas)
+	_st.defense.avancer(_pas)
+	_compter("quarantaine", _s.heures(_pas) if _arr.quarantaine else 0.0)
 	_arr.avancer(_pas)
 	if _st.quai != null:
 		_st.quai.avancer(_pas, _arr.ravitaillement.prix)
@@ -273,6 +283,13 @@ func _choisir() -> void:
 				while fuites.piece != "" and fuites.souder(1.0):
 					pass],
 			[etage, 6.0, func() -> void: _s.ouvrir_vanne(niveau)]])
+		return
+	if _st.defense.intrus.piece != "" and _o["blob"] > 0.0:
+		# Prendre l'arme, brûler, la rapporter.
+		_faire("blob", [["armurerie", 2.0, Callable()], [_st.plan.types[_st.defense.intrus.piece], 10.0, func() -> void:
+			while _st.defense.intrus.piece != "" and _st.defense.arme.tirer(0.2):
+				_st.defense.intrus.bruler(_st.defense.intrus.amas.keys().slice(0, 4), 0.2)],
+			["armurerie", 2.0, Callable()]])
 		return
 	if _arr.etat == Arrimage.Etat.APPEL:
 		_faire("vaisseau", [[_palier(), 4.0, _arr.accepter]])

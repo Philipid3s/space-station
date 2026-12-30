@@ -32,7 +32,7 @@ func test_un_module_se_paie_puis_se_pose() -> void:
 	_chantier.avancer(heure * 1.1)
 	verifier_egal(_posees, ["energie_1"] as Array[String], "posé au bout de 12 heures")
 	verifier_egal(_plan.niveaux["energie_1"], "haut", "à l'étage choisi")
-	verifier_egal(_plan.pieces["energie_1"]["numero"], "09", "il prend le numéro suivant")
+	verifier_egal(_plan.pieces["energie_1"]["numero"], "10", "il prend le numéro suivant")
 	verifier_egal(_chantier.manque("energie", _place("colonne", "bas_1")), "argent", "le suivant attendra")
 
 
