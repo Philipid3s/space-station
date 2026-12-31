@@ -22,8 +22,13 @@ jobs:
           base=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
           curl -sSL --fail -O $base/fr_FR-siwis-medium.onnx -O $base/fr_FR-siwis-medium.onnx.json
           echo "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef  fr_FR-siwis-medium.onnx" | sha256sum -c
+          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high
+          curl -sSL --fail -O $base/en_US-ljspeech-high.onnx -O $base/en_US-ljspeech-high.onnx.json
+          echo "5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a  en_US-ljspeech-high.onnx" | sha256sum -c
       - name: Fabriquer les phrases
-        run: python prototype-godot/tools/voix.py fr_FR-siwis-medium.onnx prototype-godot/data/annonces.json sortie
+        run: |
+          python prototype-godot/tools/voix.py fr_FR-siwis-medium.onnx prototype-godot/data/annonces.json sortie
+          python prototype-godot/tools/voix.py en_US-ljspeech-high.onnx prototype-godot/data/annonces.json sortie/en prototype-godot/data/annonces_en.json
       - uses: actions/upload-artifact@v7
         with:
           name: voix
@@ -37,12 +42,12 @@ jobs:
           import numpy as np
           from faster_whisper import WhisperModel
           modele = WhisperModel("small", device="cpu", compute_type="int8")
-          for f in sorted(Path("sortie").glob("*.wav")):
+          for f in sorted(Path("sortie").rglob("*.wav")):
               with wave.open(str(f)) as w:
                   taux = w.getframerate()
                   son = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32) / 32768
               # La reconnaissance attend 16 000 mesures par seconde.
               son = np.interp(np.arange(0, len(son), taux / 16000), np.arange(len(son)), son).astype(np.float32)
-              texte = " ".join(s.text.strip() for s in modele.transcribe(son, language="fr")[0])
-              print(f"ENTENDU {f.stem} : {texte}")
+              texte = " ".join(s.text.strip() for s in modele.transcribe(son, language="en" if f.parent.name == "en" else "fr")[0])
+              print(f"ENTENDU {f.parent.name}/{f.stem} : {texte}")
           FIN
