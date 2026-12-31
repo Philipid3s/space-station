@@ -37,4 +37,4 @@ func _jauger(ligne: Dictionary) -> void:
 
 
 func _ecrire(y: float, texte: String, corps: int, couleur: Color, cote: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(EcranPoste.POLICE, Vector2(MARGE, y), texte, cote, size.x - 2.0 * MARGE, corps, couleur)
+	draw_string(EcranPoste.POLICE, Vector2(MARGE, y), tr(texte), cote, size.x - 2.0 * MARGE, corps, couleur)

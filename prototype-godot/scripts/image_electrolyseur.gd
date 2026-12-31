@@ -96,4 +96,4 @@ func _barre(y: float, part: float, couleur: Color) -> void:
 
 func _ecrire(place: Vector2, texte: String, corps: int, couleur: Color, largeur: float,
 		cote: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(EcranPoste.POLICE, place, texte, cote, largeur, corps, couleur)
+	draw_string(EcranPoste.POLICE, place, tr(texte), cote, largeur, corps, couleur)

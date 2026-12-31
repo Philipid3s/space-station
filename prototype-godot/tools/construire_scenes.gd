@@ -1014,7 +1014,7 @@ func _technique() -> Node3D:
 	_console(poste, "Console_poste", Vector3(1.3, 0.85, 0.45))
 	_poste(poste, "Poste_commande", "S'asseoir au poste de commande", Vector3(0, 1.5, 0), Vector2(1.4, 1.1),
 		EcranTechnique.new(), Vector2i(1040, 800), Vector3(0, 0, 1.05)).sur_pile = true
-	_enseigne(poste, "COMMANDES", _pose(0, 2.3, 0.06), "jaune")
+	_enseigne(poste, "PUPITRE", _pose(0, 2.3, 0.06), "jaune")
 	_armoire_a_bandes(_appui(r, "technique", "Bandes_technique", 0, 0.75))
 	# En face, l'écran de l'eau et de l'oxygène.
 	_moniteur(_appui(r, "technique", "Mur_eau", 4, 0.0), Moniteur.EAU, "bleu_vif").sur_pile = true
@@ -1663,6 +1663,7 @@ func _chambre() -> Node3D:
 	a.objet(fond, "Lampe_bureau", "Lampe_bureau", _pose(0.46, 0.775, 0.14))
 	a.objet(fond, "Tasse", "Tasse", _pose(0.2, 0.775, 0.36, 200))
 	a.retro(fond, "Lecteur_cassettes", "Lecteur_cassettes", Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(-0.3, 0.775, 0.28)))
+	a.oiseau(fond, _pose(-0.22, 1.5, 0), 0.5)
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
 	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 4, 1.1), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
 	# Demandé par Julien : sur le mur de la porte, à sa droite vue de l'intérieur.
@@ -2354,6 +2355,7 @@ func _baie() -> Node3D:
 	_pompe(r, _pose(3.25, 0, -8.85), -1.0)
 	a.logo(r, _pose(-2.9, 0.45, -7.35), 0.75)
 	a.logo(r, _pose(-3.85, 1.75, -3.0, 90), 2.2)
+	a.oiseau(r, _pose(3.85, 1.7, -3.0, -90), 1.7)
 	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
 	var porte: Porte = Porte.new()
 	porte.name = "Porte_sas"
@@ -2493,41 +2495,6 @@ func _joueur() -> Node3D:
 func _menu() -> Menu:
 	var m: Menu = Menu.new()
 	m.name = "Menu"
-	m.layer = 10
-	m.visible = false
-	m.process_mode = Node.PROCESS_MODE_ALWAYS
-	var fond: ColorRect = ColorRect.new()
-	fond.name = "Fond"
-	fond.color = Color(0.02, 0.03, 0.03, 0.8)
-	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
-	m.add_child(fond)
-	var centre: CenterContainer = CenterContainer.new()
-	centre.name = "Centre"
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	m.add_child(centre)
-	var liste: VBoxContainer = VBoxContainer.new()
-	liste.name = "Liste"
-	liste.custom_minimum_size = Vector2(620, 0)
-	liste.add_theme_constant_override("separation", 24)
-	centre.add_child(liste)
-	for ligne: Array in [["Titre", "PAUSE", 48], ["Journee", "", 28]]:
-		var texte: Label = Label.new()
-		texte.name = ligne[0]
-		texte.text = ligne[1]
-		texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		texte.add_theme_font_size_override("font_size", ligne[2])
-		texte.add_theme_color_override("font_color", VERT)
-		liste.add_child(texte)
-	var duree: HSlider = HSlider.new()
-	duree.name = "Duree"
-	duree.custom_minimum_size = Vector2(0, 32)
-	liste.add_child(duree)
-	for ligne: Array in [["Reprendre", "Reprendre"], ["Quitter", "Quitter le jeu"]]:
-		var bouton: Button = Button.new()
-		bouton.name = ligne[0]
-		bouton.text = ligne[1]
-		bouton.add_theme_font_size_override("font_size", 28)
-		liste.add_child(bouton)
 	return m
 
 
@@ -2646,6 +2613,7 @@ func _hangar() -> Node3D:
 	a.habiller(a.boite(gauche, "Etabli", Vector3(1.8, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine"), "Etabli")
 	a.objet(gauche, "Caisse_outils", "Caisse_outils", _pose(-0.25, 0.85, 0.32, 8))
 	a.retro(gauche, "Multimetre", "Multimetre", _pose(-0.66, 0.85, 0.33, 12), 1.1)
+	a.oiseau(gauche, _pose(-0.1, 1.75, 0), 0.95)
 	var fond: Node3D = _appui(r, "hangar", "Appui_rack", 4, -1.9)
 	a.boite(fond, "Rack_pieces", Vector3(0.94, 1.9, 0.6), Vector3(0, 0.95, 0.32), "machine").visible = false
 	a.retro(fond, "Rack_use", "Rack_use", _pose(0, 0, 0.32))

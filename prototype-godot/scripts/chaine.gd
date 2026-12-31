@@ -119,7 +119,8 @@ func bandeau() -> String:
 	for vraie: String in [quai(), derniere_visite(), air(), frequentation()]:
 		if vraie != "":
 			phrases.append_array([vraie, _prochaine("depeches")])
-	return "   +++   ".join(phrases) + "   +++   "
+	# Traduites une par une : le bandeau entier n'est pas au catalogue.
+	return "   +++   ".join(Array(phrases).map(func(phrase: String) -> String: return tr(phrase))) + "   +++   "
 
 
 func _suivante() -> void:

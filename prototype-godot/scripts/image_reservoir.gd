@@ -77,4 +77,4 @@ func _dessiner_cuve(couleur: Color) -> void:
 
 
 func _centrer(y: float, texte: String, corps: int, couleur: Color) -> void:
-	draw_string(EcranPoste.POLICE, Vector2(20, y), texte, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40, corps, couleur)
+	draw_string(EcranPoste.POLICE, Vector2(20, y), tr(texte), HORIZONTAL_ALIGNMENT_CENTER, size.x - 40, corps, couleur)

@@ -9,6 +9,8 @@ const SORTIE_ECHELLE: float = 0.9
 ## En descendant, on pose le pied à terre dès cette hauteur, même si la touche est relâchée.
 const PIED_A_TERRE: float = 0.3
 
+## Vitesse de la souris choisie dans le menu, 1 par défaut.
+var sensibilite: float = 1.0
 var echelle: Echelle = null
 var cible: Interactif = null
 ## Terminal où le joueur est assis : ses touches y vont, et il ne marche plus.
@@ -75,8 +77,8 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		return
 	if evenement is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mouvement: Vector2 = (evenement as InputEventMouseMotion).screen_relative
-		var sensibilite: float = _reglages["sensibilite_souris"]
-		tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite)
+		var angle: float = float(_reglages["sensibilite_souris"]) * sensibilite
+		tourner(-mouvement.x * angle, -mouvement.y * angle)
 	elif evenement is InputEventMouseButton and evenement.is_pressed():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif evenement.is_action_pressed("interagir"):
@@ -312,6 +314,8 @@ func _viser() -> void:
 
 ## Lettre de la touche sur le clavier du joueur (Z sur un clavier français, W sur un américain).
 static func touche(action: String) -> String:
+	if InputMap.action_get_events(action)[0] is InputEventMouseButton:
+		return "Clic droit" if (InputMap.action_get_events(action)[0] as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT else "Clic gauche"
 	var evenement: InputEventKey = InputMap.action_get_events(action)[0] as InputEventKey
 	var touche: Key = evenement.physical_keycode
 	if DisplayServer.get_name() != "headless":

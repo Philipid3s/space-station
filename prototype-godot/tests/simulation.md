@@ -532,3 +532,13 @@ Règles dans `scripts/annonces.gd`, vérifiées par `test_annonces.gd`, textes e
 - Deux annonces ne se chevauchent jamais : la plus urgente passe d'abord, dans l'ordre du fichier.
 - Les phrases sont des fichiers son livrés avec le jeu (`assets/voix/`) : le joueur n'a rien à installer. Elles sont fabriquées par `tools/voix.py`, sur GitHub, à partir des textes. L'eau restante est arrondie à 5 % vers le bas. Le texte s'affiche en même temps en haut de l'écran.
 - Elle donne l'étage, jamais la pièce : la trouver reste le travail du joueur.
+
+## Langues et menu
+
+Le jeu écrit tout en français. Quand une autre langue est choisie, chaque texte est traduit au moment de s'afficher : les règles, le journal et les tests ne changent jamais de langue.
+
+- Un texte se cherche d'abord tel quel, puis sans tenir compte des majuscules, puis par son modèle : « Cuve 3 : 45 % » répond à « Cuve %d : %d %% », et chaque valeur trouvée est traduite à son tour. Le modèle le plus précis passe en premier. Un texte inconnu reste en français et se note dans `Langue.manquants`.
+- La langue change en pleine partie, écrans et panneaux compris. La voix prend les fichiers de `assets/voix/en/` ; une phrase absente se dit en français.
+- Première partie : la langue de l'ordinateur, sauf dans les versions de travail, toujours en français au départ.
+- Menu : écran-titre au lancement, pause avec Échap. Échap revient d'abord d'une page, puis ferme le menu ; à l'écran-titre, il ne fait rien. Quitter ou revenir au titre demande confirmation, car la partie n'est pas sauvegardée. Perdre connaissance recommence sans repasser par le titre.
+- L'écran-titre arrête le temps après « allumage » secondes, une fois les néons du bureau allumés : rien ne se consomme.

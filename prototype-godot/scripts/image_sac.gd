@@ -128,4 +128,4 @@ func _detail(paquet: Mains.Paquet) -> void:
 
 func _ecrire(place: Vector2, texte: String, corps: int, couleur: Color, largeur: float = -1.0,
 		cote: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(EcranPoste.POLICE, place, texte, cote, largeur, corps, couleur)
+	draw_string(EcranPoste.POLICE, place, tr(texte), cote, largeur, corps, couleur)

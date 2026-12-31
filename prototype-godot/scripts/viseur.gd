@@ -31,7 +31,7 @@ func _draw() -> void:
 	if _cercle:
 		draw_arc(centre, 9.0, 0.0, TAU, 32, couleur, 2.0, true)
 	if _texte != "":
-		draw_string(ThemeDB.fallback_font, centre + Vector2(-400, 48), _texte,
+		draw_string(ThemeDB.fallback_font, centre + Vector2(-400, 48), tr(_texte),
 			HORIZONTAL_ALIGNMENT_CENTER, 800, 22, couleur)
 	if _parts.x < 0.0:
 		return
@@ -39,7 +39,7 @@ func _draw() -> void:
 	for k: int in 2:
 		var coin: Vector2 = centre + Vector2(-150, 78 + k * 34)
 		var teinte: Color = Color(EcranPoste.CHOISI if k == 0 else EcranPoste.CLAIR, 0.95 if k == 0 else 0.7)
-		draw_string(EcranPoste.POLICE, coin + Vector2(-210, 17), _noms[k].to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, 200, 22, teinte)
+		draw_string(EcranPoste.POLICE, coin + Vector2(-210, 17), tr(_noms[k].to_upper()), HORIZONTAL_ALIGNMENT_RIGHT, 200, 22, teinte)
 		draw_rect(Rect2(coin, Vector2(300, 18)), Color(EcranPoste.FOND, 0.65))
 		draw_rect(Rect2(coin, Vector2(300, 18)), teinte, false, 2.0)
 		draw_rect(Rect2(coin + Vector2(4, 4), Vector2(292.0 * _parts[k], 10)), teinte)

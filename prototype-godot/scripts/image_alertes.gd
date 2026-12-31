@@ -49,7 +49,7 @@ func _draw() -> void:
 static func _ranger(lignes: Array[Dictionary], largeur: float, corps: int) -> Array[Array]:
 	var rangees: Array[Array] = []
 	for ligne: Dictionary in lignes:
-		for morceau: String in _couper(ligne["titre"], largeur - 16.0, corps):
+		for morceau: String in _couper(TranslationServer.translate(ligne["titre"]), largeur - 16.0, corps):
 			rangees.append([morceau, EcranPoste.ROUGE if ligne["grave"] else EcranPoste.CLAIR])
 	return rangees
 

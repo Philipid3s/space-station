@@ -49,8 +49,8 @@ func _draw() -> void:
 		var barre: Rect2 = Rect2(40.0, size.y - 60.0, 220.0, 10.0)
 		draw_rect(barre, Color(0.0, 0.0, 0.0, 0.5))
 		draw_rect(Rect2(barre.position, Vector2(barre.size.x * _sante, barre.size.y)), Color(0.85, 0.2, 0.12, 0.85))
-		draw_string(ThemeDB.fallback_font, barre.position - Vector2(0, 8), "VIE  %d %%" % ceili(_sante * 100.0),
+		draw_string(ThemeDB.fallback_font, barre.position - Vector2(0, 8), tr("VIE  %d %%" % ceili(_sante * 100.0)),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.95, 0.75, 0.65))
 	if _message != "":
-		draw_string(ThemeDB.fallback_font, Vector2(size.x / 2.0 - 500.0, size.y * 0.3), _message,
+		draw_string(ThemeDB.fallback_font, Vector2(size.x / 2.0 - 500.0, size.y * 0.3), tr(_message),
 			HORIZONTAL_ALIGNMENT_CENTER, 1000, 28, Color(1.0, 0.3, 0.2))

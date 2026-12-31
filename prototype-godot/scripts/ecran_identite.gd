@@ -104,7 +104,7 @@ func _fiche(pupitre: PupitreVisiteurs, personne: Visiteur) -> void:
 
 ## Le texte s'écrit lettre par lettre.
 func _tape(texte: String, temps: float) -> String:
-	return texte.left(maxi(0, int(temps * FRAPPE)))
+	return tr(texte).left(maxi(0, int(temps * FRAPPE)))
 
 
 func _code_barres(place: Rect2, matricule: String) -> void:
@@ -136,7 +136,7 @@ func _pouls(place: Rect2, battements: int, temps: float) -> void:
 
 
 func _tamponner(accorde: bool) -> void:
-	var texte: String = "ACCORDÉ" if accorde else "REFUSÉ"
+	var texte: String = tr("ACCORDÉ" if accorde else "REFUSÉ")
 	var couleur: Color = CLAIR if accorde else ROUGE
 	var largeur: float = texte.length() * LETTRE * TAMPON / 11.0 + 36.0
 	draw_set_transform(PHOTO.get_center() + Vector2(0, 90), deg_to_rad(-11.0))

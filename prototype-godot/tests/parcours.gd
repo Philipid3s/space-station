@@ -28,7 +28,11 @@ func _initialize() -> void:
 	_station.defense.incendie.attente = INF
 	_station.defense.pannes.attente = INF
 	# « -- visite », « -- algues » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
+	# « -- en » joue la même chose en anglais, et liste à la fin les textes affichés sans traduction.
 	var parties: PackedStringArray = OS.get_cmdline_user_args()
+	if "en" in parties:
+		parties.remove_at(parties.find("en"))
+		Langue.appliquer("en")
 	if parties.is_empty() or "visite" in parties:
 		await _visiter()
 	if parties.is_empty() or "courant" in parties:
@@ -69,6 +73,9 @@ func _initialize() -> void:
 		await _bousculer()
 	for echec: String in _echecs:
 		print("ECHEC  " + echec)
+	if Langue.courante() != "fr":
+		for texte: String in Langue.catalogue(Langue.courante()).manquants:
+			print("NON TRADUIT  " + texte.c_escape())
 	print("Parcours : %d échecs" % _echecs.size())
 	quit(1 if _echecs.size() > 0 else 0)
 
@@ -1280,30 +1287,36 @@ func _depanner() -> void:
 	await _attendre(0.3)
 	var feu: Intrus = defense.incendie
 	var air: float = s.taux_oxygene
-	Input.action_press("tirer")
+	var detours: int = 0
 	for i: int in 30 * IMAGES:
 		if feu.piece == "":
 			break
 		var oeil: Vector3 = _joueur.camera().global_position
 		var visibles: Array = feu.amas.keys().filter(func(rang: int) -> bool: return _voit(feu.position(rang)))
 		if visibles.is_empty():
-			# Caché par une cuve : il lâche la détente et change de place dans l'allée.
+			# Caché par une cuve : il lâche la détente et cherche un autre angle.
 			Input.action_release("tirer")
 			var la_bas: Vector3 = _station.plan.poses["culture"].affine_inverse() * feu.position(feu.amas.keys()[0])
-			await _aller_dans("culture", [Vector2(0, clampf(la_bas.z + (0.8 if i % 2 == 0 else -0.8), -7.4, -0.8))])
-			Input.action_press("tirer")
+			var ecart: Vector2 = [Vector2(0, 0.8), Vector2(0, -0.8), Vector2(0.9, 1.4), Vector2(-0.9, 1.4), Vector2(0.9, -1.4),
+				Vector2(-0.9, -1.4), Vector2(0, 2.2), Vector2(0, -2.2)][detours % 8]
+			detours += 1
+			await _aller_dans("culture", [Vector2(ecart.x, clampf(la_bas.z + ecart.y, -7.4, -0.8))])
 			continue
 		var proches: Array = visibles
 		proches.sort_custom(func(a: int, b: int) -> bool: return oeil.distance_to(feu.position(a)) < oeil.distance_to(feu.position(b)))
 		_regarder(feu.position(proches[0]))
-		if oeil.distance_to(feu.position(proches[0])) > 3.0:
-			Input.action_press("avancer")
-		else:
-			Input.action_release("avancer")
+		# Comme un vrai joueur, il ne tire qu'à portée : un plein ne dure que 14 secondes.
+		var loin: float = oeil.distance_to(feu.position(proches[0]))
+		for geste: Array in [["avancer", loin > 3.0], ["tirer", loin < 3.8]]:
+			if geste[1]:
+				Input.action_press(geste[0])
+			else:
+				Input.action_release(geste[0])
 		await physics_frame
 	Input.action_release("avancer")
 	Input.action_release("tirer")
-	_verifier(feu.piece == "", "l'extincteur vient à bout du feu, vie %.2f%s" % [s.sante, _ce_qui_cache(feu)])
+	_verifier(feu.piece == "", "l'extincteur vient à bout du feu, vie %.2f, plein à %d %%%s" % [s.sante,
+		roundi(defense._extincteurs[_joueur.mains.tenu.origine as RatelierVue].part() * 100.0), _ce_qui_cache(feu)])
 	_verifier(s.taux_oxygene < air + 0.01, "le feu a pris de l'oxygène")
 	await _attendre(0.3)
 	_verifier(s.incendie == "", "fin de l'alerte")
@@ -1555,7 +1568,7 @@ func _regler_la_journee() -> void:
 	var eau: float = s.reserves["eau_propre"]
 	await _attendre(1.0)
 	_verifier(menu.visible and paused and s.reserves["eau_propre"] == eau, "Échap ouvre le menu et arrête le temps")
-	(menu.get_node("Centre/Liste/Duree") as HSlider).value = 30.0
+	(menu.find_child("Journee", true, false) as HSlider).value = 30.0
 	_verifier(s.minutes_par_journee == 30.0, "le joueur choisit 30 minutes")
 	await _toucher("ui_cancel")
 	await _attendre(1.0)

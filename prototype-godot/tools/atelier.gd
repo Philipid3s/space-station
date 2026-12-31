@@ -57,6 +57,7 @@ func _init(dimensions: Dictionary) -> void:
 	_vitre("eau", Color(0.45, 0.65, 0.75, 0.5))
 	_logo("logo_plaque", 0.5)
 	_logo("logo_pochoir", 0.9)
+	_logo("oiseau_pochoir", 0.9, Color(0.11, 0.30, 0.43))
 	_metal("neon_caisson", Color(0.42, 0.40, 0.33), 0.3, 0.5, 1.4)
 	_metal("neon_reflecteur", Color(0.60, 0.60, 0.54), 0.1, 0.4, 1.8)
 	_metal("rouille", Color(0.26, 0.12, 0.05), 0.3, 0.85, 3.0)
@@ -214,10 +215,10 @@ func _salete(nom: String, couleur: Color) -> void:
 	_matieres[nom] = m
 
 
-func _logo(nom: String, rugosite: float) -> void:
+func _logo(nom: String, rugosite: float, teinte: Color = Color(0.8, 0.8, 0.78)) -> void:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/textures/%s.png" % nom)
-	m.albedo_color = Color(0.8, 0.8, 0.78)
+	m.albedo_color = teinte
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = rugosite
 	_matieres[nom] = m
@@ -985,6 +986,19 @@ func logo(parent: Node3D, pose: Transform3D, largeur: float, plaque: bool = fals
 		tole.size = Vector3(image.size.x * 0.99, image.size.y * 0.99, 0.014)
 		var fond: MeshInstance3D = _piece(parent, "Tole_logo", tole, null, Vector3.ZERO, "rouille") as MeshInstance3D
 		fond.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.008))
+
+
+## L'oiseau de la station, au pochoir bleu : quelqu'un l'a peint à quelques endroits, sans explication.
+func oiseau(parent: Node3D, pose: Transform3D, largeur: float) -> void:
+	var image: QuadMesh = QuadMesh.new()
+	image.size = Vector2(largeur, largeur * 622.0 / 1024.0)
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.name = "Oiseau"
+	piece.mesh = image
+	piece.material_override = matiere("oiseau_pochoir")
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.007))
+	parent.add_child(piece, true)
 
 
 ## Goutte qui tombe de ce point, de « chute » mètres. « mouille » : elle laisse le sol humide.

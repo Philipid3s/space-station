@@ -72,7 +72,7 @@ func _ready() -> void:
 		_batir(id)
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), plan.types, plan.niveaux)
 	combustible = Combustible.new(Reglages.charger("res://data/simulation.json")["reacteur"], simulation)
-	($Menu as Menu).relier(simulation)
+	($Menu as Menu).relier(simulation, _joueur, self)
 	_relier_fuites()
 	commandes = Commandes.new(Reglages.charger("res://data/simulation.json")["commandes"], simulation)
 	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
@@ -107,6 +107,10 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		essais = PanneauEssais.new(self, _joueur, $Menu, _ajustements)
 		add_child(essais)
+	# Lancée par un test ou un outil, la station n'est pas la scène du jeu : pas d'écran-titre.
+	(func() -> void:
+		if get_tree().current_scene == self:
+			($Menu as Menu).accueillir()).call_deferred()
 
 
 ## Met un module sur le calque de son étage : les étages que le joueur ne peut pas voir ne sont pas dessinés.

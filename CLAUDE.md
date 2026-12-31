@@ -1,6 +1,6 @@
-# Space Station
+# KM Halcyon
 
-Jeu de gestion en 3D à la première personne : le joueur tient une station-service spatiale rétro-futuriste, crasseuse et modulaire. Réponds en français.
+Titre provisoire choisi par Julien le 31 décembre 2026, écrit à l'anglaise ; c'est aussi le nom de la station (le dépôt garde « space-station »). Jeu de gestion en 3D à la première personne : le joueur tient une station-service spatiale rétro-futuriste, crasseuse et modulaire. Réponds en français.
 
 ## À chaque nouvelle session : récupérer les idées de Julien
 
@@ -73,7 +73,10 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 - Reconstruire les scènes : `"$G" --headless --path . --script res://tools/construire_scenes.gd`. Modifie ce script, pas les `.tscn`.
 - Après l'ajout d'une classe (`class_name`) ou d'un modèle : `"$G" --headless --path . --import`, avant les tests.
 - Photographier chaque pièce : `sh tools/captures.sh <dossier>` (hors écran, sans prendre la souris), puis regarder `planche.png`, `planche-secours.png` (réacteur coupé) et `9-ensemble.png`. Ajouter `modules` pour les modules à vendre, `intrus` pour la salle d'armes, le blob et le feu, ou `essais` pour le panneau de test et ses scénarios.
-- Changer ce que dit la voix de la station : `data/annonces.json`, puis pousser les fichiers sur la branche `voix` ; GitHub refait les sons (`.github/workflows/voix.yml`), à récupérer avec `gh run download` dans `assets/voix/`. Ne pas lancer `tools/voix.py` sur ce PC : Windows bloque Piper.
+- Changer ce que dit la voix de la station : `data/annonces.json`, puis pousser les fichiers sur la branche `voix` ; GitHub refait les sons (`.github/workflows/voix.yml`), à récupérer avec `gh run download` dans `assets/voix/` (l'anglais dans `assets/voix/en/`). Ne pas lancer `tools/voix.py` sur ce PC : Windows bloque Piper.
+- Textes et langues : tout s'écrit en français dans le code et les données. L'anglais est dans `data/textes_en.json` (textes) et `data/annonces_en.json` (voix), appliqué à l'affichage par `scripts/langue.gd`. **Tout nouveau texte visible y ajoute sa ligne**, modèle avec `%d` et `%s` compris ; un texte dessiné à la main passe par `tr()`. Contrôle : ajouter `en` à une partie de la visite (`-- visite en`), qui liste les textes « NON TRADUIT ».
+- Écran-titre et menu (Échap) : `scripts/menu.gd` ; vue derrière le titre dans `data/prototype.json`, « accueil ». Les outils, les tests et les lancements avec `-- option` passent directement au jeu.
+- Logo du jeu, le martin-pêcheur : `docs/moodboard/logo-km-halcyon.svg` ; au pochoir bleu dans la station, `assets/textures/oiseau_pochoir.png`, posé par `Atelier.oiseau`.
 - Changer la police des écrans : dessins dans `tools/police.py`, à lancer avec `python tools/police.py`, puis `--import`. Sa taille doit rester un multiple de 11.
 - Refaire ou ajouter un personnage : scripts de `prototype-godot/tools/personnages/` (mode d'emploi en tête de chacun), à lancer avec Blender depuis la racine : `tetes.py` et `tenues.py` pour les images, `modeles.py` pour les corps et les animations, `accessoires.py` pour les lunettes et les plats. Puis `--import`, `python tools/personnages/regler_import.py`, et encore `--import`. Ils partent des modèles Microsoft Rocketbox, à télécharger depuis GitHub : ils ne sont pas dans le dépôt.
 - Refaire ou ajouter un objet modélisé (néons, ventilateurs, couloirs et portes, mobilier, machines et charpente) : scripts de `prototype-godot/tools/objets/`, à lancer avec Blender depuis la racine (`blender -b --factory-startup --python prototype-godot/tools/objets/neons.py`), puis `--import`, reconstruire les scènes, et encore `--import`.

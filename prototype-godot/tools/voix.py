@@ -1,9 +1,10 @@
 """Fabrique les phrases de la voix de la station : un fichier son par phrase de data/annonces.json.
 
 Le jeu est livré avec ces fichiers : le joueur n'a rien à installer. Ce script tourne sur GitHub, voir
-.github/workflows/voix.yml. Usage : python voix.py <voix.onnx> <annonces.json> <dossier de sortie>
+.github/workflows/voix.yml. Usage : python voix.py <voix.onnx> <annonces.json> <dossier de sortie> [traductions.json]
 
 Voix : « siwis » de Piper, faite à partir du SIWIS French Speech Synthesis Database (CC BY 4.0).
+En anglais : « ljspeech » de Piper, faite à partir du LJ Speech Dataset (domaine public).
 """
 
 import json
@@ -15,6 +16,13 @@ import numpy as np
 from piper_tts import PiperVoice, SynthesisConfig
 
 SILENCE = 0.32  # secondes entre deux phrases d'une même annonce
+
+
+def traduire(objet, textes: dict):
+    """Remplace chaque « texte » par sa traduction. Une phrase oubliée arrête tout."""
+    if isinstance(objet, dict):
+        return {k: v if k in ("_note", "voix") else traduire(v, textes) for k, v in objet.items()}
+    return textes[objet] if isinstance(objet, str) else objet
 
 
 def phrases(regles: dict) -> dict[str, str]:
@@ -49,8 +57,10 @@ def haut_parleur(son: np.ndarray, taux: int) -> np.ndarray:
 
 
 def main() -> None:
-    modele, fichier, sortie = sys.argv[1:]
+    modele, fichier, sortie = sys.argv[1:4]
     regles = json.loads(Path(fichier).read_text(encoding="utf-8"))
+    if len(sys.argv) > 4:
+        regles = traduire(regles, json.loads(Path(sys.argv[4]).read_text(encoding="utf-8")))
     ton = regles["voix"]
     voix = PiperVoice.load(modele)
     # Peu de variation : une voix calme et sans émotion.

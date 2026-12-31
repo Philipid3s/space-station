@@ -65,7 +65,7 @@ func _legende(presents: Array[String]) -> void:
 		var couleur: Color = EcranPoste.ROUGE if defaut in presents else EcranPoste.SOMBRE
 		var coin: Vector2 = Vector2(44.0 + rang * largeur, haut + 26.0)
 		_symbole(defaut, coin, 4.0, couleur)
-		draw_string(EcranPoste.POLICE, coin + Vector2(52, 27), LEGENDES[defaut], HORIZONTAL_ALIGNMENT_LEFT, -1, EcranPoste.PETIT, couleur)
+		draw_string(EcranPoste.POLICE, coin + Vector2(52, 27), tr(LEGENDES[defaut]), HORIZONTAL_ALIGNMENT_LEFT, -1, EcranPoste.PETIT, couleur)
 		rang += 1
 
 
@@ -77,4 +77,4 @@ func _symbole(defaut: String, coin: Vector2, carre: float, couleur: Color) -> vo
 
 
 func _ecrire(place: Vector2, texte: String, couleur: Color, largeur: float) -> void:
-	draw_string(EcranPoste.POLICE, place, texte, HORIZONTAL_ALIGNMENT_CENTER, largeur, EcranPoste.PETIT, couleur)
+	draw_string(EcranPoste.POLICE, place, tr(texte), HORIZONTAL_ALIGNMENT_CENTER, largeur, EcranPoste.PETIT, couleur)

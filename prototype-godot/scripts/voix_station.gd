@@ -6,6 +6,8 @@ extends AudioStreamPlayer
 ## Enfant attendu : Bandeau (CanvasLayer) avec Texte (Label).
 
 const DOSSIER: String = "res://assets/voix/%s.wav"
+## Les mêmes phrases dans les autres langues.
+const DOSSIER_LANGUE: String = "res://assets/voix/%s/%s.wav"
 const SORTIE: String = "Haut-parleurs"
 
 ## Dernière annonce, en toutes lettres.
@@ -70,7 +72,8 @@ func _physics_process(delta: float) -> void:
 	var part: float = _simulation.reserves["eau_propre"] / _simulation.capacite("eau_propre")
 	_suite = _annonces.phrases(alerte, part)
 	dite = " ".join(_suite.map(_annonces.texte))
-	_texte.text = _messages.get(alerte, dite)
+	# Traduite phrase par phrase : l'ensemble n'est pas au catalogue.
+	_texte.text = _messages.get(alerte, " ".join(_suite.map(func(phrase: String) -> String: return tr(_annonces.texte(phrase)))))
 	_affichage = _regles["affichage"]
 	_enchainer()
 
@@ -104,5 +107,7 @@ func taire() -> void:
 
 func _enchainer() -> void:
 	if not _suite.is_empty():
-		stream = load(DOSSIER % _suite.pop_front())
+		var phrase: String = _suite.pop_front()
+		var traduite: String = DOSSIER_LANGUE % [Langue.courante(), phrase]
+		stream = load(traduite if ResourceLoader.exists(traduite) else DOSSIER % phrase)
 		play()

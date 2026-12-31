@@ -110,7 +110,7 @@ func _entete() -> void:
 func _defiler() -> void:
 	draw_rect(Rect2(0, 574, size.x, size.y - 574), FOND)
 	draw_rect(Rect2(34, 580, 1072, 56), VIF, false, 3.0)
-	_ecrire(Vector2(46 - snappedf(_decalage, 4.0), 624), _depeches, MOYEN, CLAIR)
+	_ecrire(Vector2(46 - snappedf(_decalage, 4.0), 624), _depeches, MOYEN, CLAIR, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 	# Le texte sort sous les bords.
 	draw_rect(Rect2(0, 574, 34, 70), FOND)
 	draw_rect(Rect2(1107, 574, size.x - 1107, 70), FOND)
@@ -153,7 +153,7 @@ func _presentateur() -> Apparence:
 func _journal(temps: float) -> void:
 	# La bouche suit les mots tant que le texte s'écrit.
 	var ecrit: int = int((temps - 0.8) * 22.0)
-	var parle: bool = ecrit > 0 and ecrit < String(chaine.contenu["texte"]).length()
+	var parle: bool = ecrit > 0 and ecrit < tr(chaine.contenu["texte"]).length()
 	_portrait.montrer(_presentateur(), temps / 0.7, 0.18 * sin(temps * 0.9) - 0.1,
 		absf(sin(temps * 9.0) * sin(temps * 3.7)) if parle else 0.0)
 	draw_rect(PHOTO.grow(4.0), VIF, false, 3.0)
@@ -172,7 +172,7 @@ func _affiche(temps: float) -> void:
 	var centre: Vector2 = Vector2(256, 330)
 	_rayonner(centre, temps)
 	DessinsSalle.dessiner(self, chaine.contenu["embleme"], centre, temps)
-	var slogan: String = chaine.contenu["slogan"]
+	var slogan: String = tr(chaine.contenu["slogan"])
 	var haut: float = EcranPoste.POLICE.get_multiline_string_size(slogan, HORIZONTAL_ALIGNMENT_LEFT, TEXTE.size.x - 50, SLOGAN).y
 	_paragraphe(Vector2(500, 300 - haut / 2.0), slogan, SLOGAN, CLAIR, TEXTE.size.x - 50, int(temps * 20.0))
 	if temps > 1.8:
@@ -189,7 +189,7 @@ func _publicite(temps: float) -> void:
 	var bas: float = _paragraphe(Vector2(500, 110), produit["nom"], GRAND, CLAIR, 600)
 	_paragraphe(Vector2(500, bas + 14), produit["texte"], MOYEN, VIF, 600, int((temps - 0.5) * 26.0))
 	if temps > 2.6:
-		var large: float = _largeur(produit["prix"], MOYEN) + 40.0
+		var large: float = _largeur(tr(produit["prix"]), MOYEN) + 40.0
 		draw_rect(Rect2(500, 440, large, 62), ROUGE if fmod(temps, 1.0) < 0.75 else CLAIR)
 		_ecrire(Vector2(520, 487), produit["prix"], MOYEN, FOND)
 	if temps > 5.0:
@@ -365,7 +365,7 @@ func _cinema(temps: float) -> void:
 		_:
 			DessinsSalle.scene_cargo(self, temps, temps / chaine.duree())
 	draw_rect(Rect2(0, 480, size.x, 94), FOND)
-	draw_rect(Rect2(44, 98, _largeur(chaine.contenu["titre"], PETIT) + 28.0, 46), FOND)
+	draw_rect(Rect2(44, 98, _largeur(tr(chaine.contenu["titre"]), PETIT) + 28.0, 46), FOND)
 	_ecrire(Vector2(58, 134), chaine.contenu["titre"], PETIT, SOMBRE)
 	_ecrire(Vector2(34, 536), chaine.replique(), MOYEN, CLAIR, 1072, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -385,18 +385,25 @@ func _neiger() -> void:
 			CLAIR if k % 2 else FOND)
 
 
+## La langue vient de changer : le bandeau en cours repart dans la nouvelle.
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_TRANSLATION_CHANGED:
+		_depeches = ""
+		_decalage = 0.0
+
+
 func _ecrire(place: Vector2, texte: String, corps: int, couleur: Color, largeur: float = -1.0,
-		cote: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(EcranPoste.POLICE, place, texte, cote, largeur, corps, couleur)
+		cote: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, traduit: bool = false) -> void:
+	draw_string(EcranPoste.POLICE, place, texte if traduit else tr(texte), cote, largeur, corps, couleur)
 
 
 ## Texte sur plusieurs lignes, « place » en haut à gauche, dont on voit les « vues » premières lettres.
 ## Renvoie le bas du texte entier.
 func _paragraphe(place: Vector2, texte: String, corps: int, couleur: Color, largeur: float, vues: int = 9999) -> float:
 	var y: float = place.y
-	for ligne: String in couper(texte, corps, largeur):
+	for ligne: String in couper(tr(texte), corps, largeur):
 		y += corps * 1.15
-		_ecrire(Vector2(place.x, y - corps * 0.3), ligne.left(maxi(vues, 0)), corps, couleur)
+		_ecrire(Vector2(place.x, y - corps * 0.3), ligne.left(maxi(vues, 0)), corps, couleur, -1.0, HORIZONTAL_ALIGNMENT_LEFT, true)
 		vues -= ligne.length() + 1
 	return y
 

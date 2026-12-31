@@ -37,6 +37,7 @@ func _draw() -> void:
 
 
 func _ecrire(place: Vector2, texte: String, corps: int, couleur: Color, largeur: float) -> void:
+	texte = tr(texte)
 	# Un nom trop long passe dans la taille en dessous.
 	if EcranPoste.POLICE.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, corps).x > largeur - 16.0:
 		corps -= 11

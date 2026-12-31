@@ -47,7 +47,7 @@ func _cadre() -> Rect2:
 
 func _ecrire(x: float, y: float, texte: String, corps: int, couleur: Color, largeur: float = -1.0,
 		cote: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(POLICE, Vector2(x, y), texte, cote, largeur, corps, couleur)
+	draw_string(POLICE, Vector2(x, y), tr(texte), cote, largeur, corps, couleur)
 
 
 static func _clignote() -> bool:
@@ -60,7 +60,7 @@ func _fenetre() -> void:
 	draw_rect(Rect2(cadre.position, Vector2(cadre.size.x, 39)), CHOISI)
 	for k: int in 4:
 		draw_rect(Rect2(cadre.position + Vector2(12, 9 + k * 6), Vector2(cadre.size.x - 24, 3)), FOND)
-	var largeur: float = logique.titre().length() * 18.0 + 36.0
+	var largeur: float = tr(logique.titre()).length() * 18.0 + 36.0
 	draw_rect(Rect2(cadre.get_center().x - largeur / 2.0, cadre.position.y, largeur, 39), CHOISI)
 	_ecrire(cadre.position.x, cadre.position.y + 30, logique.titre(), GRAND, FOND, cadre.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_contenu(Rect2(cadre.position + Vector2(28, 39), cadre.size - Vector2(56, 39)))
