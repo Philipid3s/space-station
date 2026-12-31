@@ -55,7 +55,7 @@ func _physics_process(_delta: float) -> void:
 		_commande.informer("Il faut la trousse d'électricien, à la salle d'armes" if _mains.trouver(Mains.TROUSSE) == null
 			else "Prenez la trousse d'électricien en main")
 	else:
-		_commande.proposer("Réparer le boîtier (maintenir) : %d %%" % floori(_pannes.reparation * 100.0))
+		_commande.proposer("Réparer le boîtier (maintenir)", _pannes.reparation)
 
 
 func _jouer(son: AudioStreamWAV) -> void:

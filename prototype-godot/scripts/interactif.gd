@@ -13,6 +13,8 @@ const COUCHE: int = 2
 @export var actif: bool = true
 ## Ce qu'on lit en visant l'objet quand il n'y a rien à faire : « Algues : 60 % ».
 var info: String = ""
+## Avancement, de 0 à 1, d'un geste à maintenir : un anneau se remplit autour du viseur.
+var avancement: float = 0.0
 
 
 func _init() -> void:
@@ -21,8 +23,9 @@ func _init() -> void:
 
 
 ## Propose une action.
-func proposer(action: String) -> void:
+func proposer(action: String, fait: float = 0.0) -> void:
 	libelle = action
+	avancement = fait
 	actif = true
 
 

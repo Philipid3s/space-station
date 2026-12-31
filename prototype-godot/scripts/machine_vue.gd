@@ -141,11 +141,11 @@ func _afficher_trappe() -> void:
 	var voyant: Voyant = _trappe.get_node("Voyant")
 	if not usure.a_nettoyer():
 		voyant.montrer(voyant.vert)
-		_trappe.informer("Tuyaux : encrassés à %d %%" % floori(usure.part * 100.0))
+		_trappe.informer("Les tuyaux commencent à s'encrasser" if usure.se_sent() else "Tuyaux propres")
 		return
 	voyant.montrer(voyant.rouge if usure.bouchee() else voyant.orange)
 	if _mains.libres():
-		_trappe.proposer(usure.geste())
+		_trappe.proposer(usure.geste(), usure.nettoyage)
 	else:
 		_trappe.informer("Tuyaux encrassés. " + _mains.mains_prises())
 

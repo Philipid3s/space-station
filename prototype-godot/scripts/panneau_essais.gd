@@ -21,6 +21,7 @@ var _menu: Menu
 var _module: String = ""
 var _avant_ecriture: float = -1.0
 var _onglets: TabContainer = TabContainer.new()
+var _visite: CheckButton = CheckButton.new()
 var _detail: Label = Label.new()
 var _piece: Label = Label.new()
 var _curseurs: Dictionary[String, HSlider] = {}
@@ -64,6 +65,15 @@ func _ready() -> void:
 
 func _page_scenarios() -> Control:
 	var page: VBoxContainer = _colonne("Scénarios", 16)
+	_visite.name = "Visite_libre"
+	_visite.text = "Visite libre : ni événement ni alerte"
+	_visite.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_visite.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_visite.add_theme_font_size_override("font_size", 26)
+	_visite.toggled.connect(func(libre: bool) -> void:
+		ouvrir(false)
+		essais.visiter(libre))
+	page.add_child(_visite)
 	var colonnes: HBoxContainer = HBoxContainer.new()
 	colonnes.add_theme_constant_override("separation", 28)
 	page.add_child(colonnes)
@@ -164,6 +174,7 @@ func ouvrir(ouvert: bool) -> void:
 	get_tree().paused = ouvert
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ouvert else Input.MOUSE_MODE_CAPTURED
 	if ouvert:
+		_visite.set_pressed_no_signal(_station.visite_libre)
 		_choisir_la_piece()
 		_onglets.get_tab_bar().grab_focus()
 

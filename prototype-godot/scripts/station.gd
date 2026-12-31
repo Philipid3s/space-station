@@ -36,6 +36,8 @@ var lavage: Lavage
 ## Le blob, l'arme, les sas et la vie du joueur.
 var defense: Defense
 
+## Vrai pour se promener tranquille : rien n'arrive et la voix se tait. Se choisit au panneau de test.
+var visite_libre: bool = false
 ## Le panneau de test ouvert par F1, ou rien dans une version finie du jeu.
 var essais: PanneauEssais = null
 
@@ -111,6 +113,12 @@ func _ready() -> void:
 	(func() -> void:
 		if get_tree().current_scene == self:
 			($Menu as Menu).accueillir()).call_deferred()
+
+
+## Début de partie : le joueur se réveille dans sa chambre.
+func reveiller() -> void:
+	var chambre: Node = get_node(NodePath(plan.types.find_key("chambre") as String))
+	_joueur.sortir_du_lit((chambre.get_node("Appui_gauche") as Node3D).global_transform)
 
 
 ## Met un module sur le calque de son étage : les étages que le joueur ne peut pas voir ne sont pas dessinés.
@@ -458,8 +466,11 @@ func _sonner(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
-	combustible.avancer(delta)
-	fuites.avancer(delta)
+	if visite_libre:
+		essais.essais.entretenir()
+	else:
+		combustible.avancer(delta)
+		fuites.avancer(delta)
 	commandes.avancer(delta)
 	ameliorations.avancer(delta)
 	_montrer_les_ameliorations()
@@ -471,8 +482,9 @@ func _physics_process(delta: float) -> void:
 		_ouvrir_aux_clients()
 	clientele.avancer(delta)
 	arrimage.ravitaillement.avancer(delta)
-	arrimage.avancer(delta)
-	if quai != null:
+	if not visite_libre:
+		arrimage.avancer(delta)
+	if quai != null and not visite_libre:
 		quai.avancer(delta, arrimage.ravitaillement.prix)
 	visiteurs.avancer(delta)
 	defense.avancer(delta)

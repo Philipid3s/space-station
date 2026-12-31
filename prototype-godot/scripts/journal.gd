@@ -12,11 +12,18 @@ var non_lus: int = 0
 var heures: float = 0.0
 
 var _alertes: PackedStringArray = []
+var _calendrier: Dictionary = Reglages.charger("res://data/prototype.json")["calendrier"]
 
 
-## Date de la station, comme « J1 08:30 ».
+## Date de la station, comme « 21.10.2179 08:30 ». Le premier jour est dans data/prototype.json, « calendrier ».
 func date() -> String:
-	return "J%d %02d:%02d" % [floori(heures / 24.0) + 1, floori(fmod(heures, 24.0)), floori(fmod(heures * 60.0, 60.0))]
+	var jour: Dictionary = _jour()
+	return "%02d.%02d.%d %02d:%02d" % [jour["day"], jour["month"], jour["year"], floori(fmod(heures, 24.0)), floori(fmod(heures * 60.0, 60.0))]
+
+
+func _jour() -> Dictionary:
+	var premier: Dictionary = {"year": int(_calendrier["annee"]), "month": int(_calendrier["mois"]), "day": int(_calendrier["jour"])}
+	return Time.get_date_dict_from_unix_time(Time.get_unix_time_from_datetime_dict(premier) + floori(heures / 24.0) * 86400)
 
 
 func ajouter(texte: String) -> void:

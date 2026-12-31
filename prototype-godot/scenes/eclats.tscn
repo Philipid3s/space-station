@@ -1,40 +1,86 @@
 [gd_scene format=3]
 
-[sub_resource type="Gradient" id="Gradient_ohycj"]
+[ext_resource type="Shader" path="res://shaders/eau.gdshader" id="1_65b7u"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ya4cp"]
+seed = 5
+frequency = 0.03
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_tq5qv"]
+width = 128
+height = 128
+noise = SubResource("FastNoiseLite_ya4cp")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_repx7"]
+render_priority = 0
+shader = ExtResource("1_65b7u")
+shader_parameter/bruit = SubResource("NoiseTexture2D_tq5qv")
+shader_parameter/etirement = 4.5
+shader_parameter/brins = 0.0
+
+[sub_resource type="QuadMesh" id="QuadMesh_eluvh"]
+material = SubResource("ShaderMaterial_repx7")
+
+[sub_resource type="Curve" id="Curve_6gebv"]
+_data = [Vector2(0, 0.012), 0.0, 0.0, 0, 0, Vector2(0.3, 0.022), 0.0, 0.0, 0, 0, Vector2(1, 0.01), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Gradient" id="Gradient_dk7a3"]
+colors = PackedColorArray(1, 1, 1, 0.75, 1, 1, 1, 0.3)
+
+[sub_resource type="Gradient" id="Gradient_pohy0"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_65b7u"]
-gradient = SubResource("Gradient_ohycj")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_l1xvh"]
+gradient = SubResource("Gradient_pohy0")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ya4cp"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hkuqi"]
 transparency = 1
-shading_mode = 0
+shading_mode = 2
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("GradientTexture2D_65b7u")
+albedo_texture = SubResource("GradientTexture2D_l1xvh")
 billboard_mode = 3
 billboard_keep_scale = true
 
-[sub_resource type="QuadMesh" id="QuadMesh_tq5qv"]
-material = SubResource("StandardMaterial3D_ya4cp")
+[sub_resource type="QuadMesh" id="QuadMesh_mptmu"]
+material = SubResource("StandardMaterial3D_hkuqi")
 size = Vector2(0.7, 0.7)
 
-[sub_resource type="Gradient" id="Gradient_repx7"]
+[sub_resource type="Gradient" id="Gradient_hkadh"]
 offsets = PackedFloat32Array(0, 0.15, 0.5, 1)
-colors = PackedColorArray(1, 1, 1, 0.5, 1, 1, 1, 0.3, 1, 1, 1, 0.12, 1, 1, 1, 0)
+colors = PackedColorArray(0.8, 0.86, 0.9, 0.16, 0.8, 0.86, 0.9, 0.13, 0.8, 0.86, 0.9, 0.06, 0.8, 0.86, 0.9, 0)
 
-[node name="Eclats" type="CPUParticles3D" unique_id=1798441661]
+[node name="Eclats" type="CPUParticles3D" unique_id=1851356545]
 emitting = false
-amount = 70
-lifetime = 0.4
-mesh = SubResource("QuadMesh_tq5qv")
-spread = 70.0
-gravity = Vector3(0, -7, 0)
-initial_velocity_min = 0.6
-initial_velocity_max = 3.0
+amount = 90
+lifetime = 0.42
+mesh = SubResource("QuadMesh_eluvh")
+particle_flag_align_y = true
+spread = 72.0
+gravity = Vector3(0, -8.5, 0)
+initial_velocity_min = 0.8
+initial_velocity_max = 3.6
+scale_amount_min = 0.4
+scale_amount_max = 1.6
+scale_amount_curve = SubResource("Curve_6gebv")
+color_ramp = SubResource("Gradient_dk7a3")
+
+[node name="Brume" type="CPUParticles3D" parent="." unique_id=1889762964]
+emitting = false
+amount = 14
+lifetime = 0.7
+mesh = SubResource("QuadMesh_mptmu")
+direction = Vector3(0, 1, 0)
+spread = 80.0
+gravity = Vector3(0, -0.4, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.8
 angle_max = 360.0
-scale_amount_min = 0.02
-scale_amount_max = 0.14
-color_ramp = SubResource("Gradient_repx7")
+scale_amount_min = 0.35
+scale_amount_max = 0.8
+color_ramp = SubResource("Gradient_hkadh")

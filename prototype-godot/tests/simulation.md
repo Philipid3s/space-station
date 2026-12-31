@@ -137,7 +137,7 @@ Règles dans `Moniteur` (`scripts/moniteur.gd`), vérifiées par `test_pupitre_t
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que tous les écrans où l'on s'assoit ont en commun est dans `scripts/poste.gd`.
 
-- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges du courant, de l'eau et de l'oxygène (`scripts/suivi.gd`, vérifié par `test_suivi.gd`), alertes et quatre caméras. À gauche, une baie vitrée à mi-hauteur donne sur la géante gazeuse et ses anneaux (« fenetre » dans `data/modules.json`, image dans `shaders/espace.gdshader`).
+- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges du courant, de l'eau et de l'oxygène (`scripts/suivi.gd`, vérifié par `test_suivi.gd`), alertes et quatre caméras. À gauche, une baie vitrée à mi-hauteur, aux angles coupés comme les sas, donne sur la géante gazeuse et ses anneaux (« fenetre » dans `data/modules.json`, image dans `shaders/espace.gdshader`).
 - Tous les écrans de la station dorment quand le joueur ne peut pas les voir : autre étage, trop loin, ou dans son dos (`scripts/veille.gd`, « ecrans » dans `data/prototype.json`). Ils gardent leur image et la refont dès qu'il se tourne vers eux.
 - Six pages, une par sujet :
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
@@ -363,6 +363,8 @@ Règles dans `scripts/usure.gd`, vérifiées par `test_usure.gd` et la partie «
 
 - Le treuil de chaque ascenseur se graisse à la manivelle, sur la trappe à côté des portes, à n'importe quel étage. Une cabine en route finit son trajet : personne ne reste enfermé.
 - Quatre autres machines s'encrassent en travaillant : chaque cuve d'algues, la machine à pâte, la filtration et le refroidissement du réacteur. Arrêtées, elles ne se salissent pas.
+- Ce que montre une machine : une aiguille, une couleur ou un mot, jamais un pourcentage. Le réacteur a un cadran de pression dont l'aiguille va du vert au rouge ; le lance-flammes a le sien et se dit plein, entamé, presque vide ou vide. Les vrais écrans d'ordinateur gardent leurs mesures.
+- Tout geste maintenu se suit sur un anneau autour du viseur, sans chiffre.
 - Jusqu'à la moitié, rien ne change. Au-delà, le nettoyage est proposé et le rendement baisse peu à peu.
 - Nettoyer : mains libres, maintenir la touche d'interaction quelques secondes sur la machine. Interrompu, l'avancement reste. La machine repart à neuf.
 - Une machine complètement encrassée est en crise :
@@ -513,11 +515,20 @@ Règles dans `scripts/mains.gd`, vérifiées par `test_sac.gd` et la partie « s
 - Un outil se repose à son râtelier même s'il est rangé dans le sac. Si le joueur perd connaissance, le sac se vide et les outils reviennent à leur place.
 - Les pâtes et les jus se rangent chacun à leur étage de l'armoire froide, derrière le bar, où ils forment leur réserve. On peut les reprendre. Le joueur ouvre l'armoire avec la touche d'interaction ; elle se referme quand il s'éloigne. Le comptoir reste libre pour les clients.
 
+## Date et heure
+
+La partie commence le 21 octobre 2179 à 00:00 (« calendrier » dans `data/prototype.json`). Les écrans montrent la date et l'heure de la station, calculées par `scripts/journal.gd` à partir des heures de jeu, changements de mois et d'année compris. Vérifié par `test_journal.gd`.
+
+## Début de partie
+
+Après l'écran-titre, la lettre de bienvenue du groupe s'écrit sur un écran cathodique, sous le logo : le travail, la dette d'un million de crédits, la station promise. Entrée, la touche d'interaction ou un clic finit de l'écrire, puis lance la partie ; Échap revient à l'écran-titre. Le joueur ouvre alors les yeux dans son lit et se lève ; interagir ou cliquer accélère. La dette n'est pour l'instant qu'un texte : aucune règle ne la compte. Vérifié par la partie « menu » de la visite.
+
 ## Panneau de test
 
 Ouvert par F1, seulement dans les versions de travail du jeu. Il arrête le temps. Vérifié par `test_essais.gd` et la partie « essais » de la visite.
 
 - Onglet Scénarios : la liste est dans `data/essais.json`, les effets dans `scripts/essais.gd`. Un scénario remet d'abord toute la station en ordre, place le joueur au bon endroit, puis déclenche la situation. L'argent, les modules achetés et les plats en réserve restent, sauf quand le scénario en a besoin.
+- Visite libre, en haut de l'onglet Scénarios : la station est remise en ordre, puis plus rien n'arrive (panne, fuite, blob, feu, vaisseau, cargo, usure du réacteur), les réserves ne descendent plus jusqu'à une alerte et la voix se tait. Arrêtée, les délais reprennent où ils en étaient. Lancer un scénario l'arrête aussi.
 - Chaque nouvelle boucle de jeu, alerte ou événement doit y avoir son scénario : un test échoue si une alerte ou un événement de `data/annonces.json` n'est couvert par aucun.
 - Onglet Lumière : force des lampes, teinte et clarté des ombres du module où se trouve le joueur, et une remarque écrite. Les modules du même type changent ensemble. Tout est gardé dans `data/eclairages.json`, relu à la partie suivante.
 

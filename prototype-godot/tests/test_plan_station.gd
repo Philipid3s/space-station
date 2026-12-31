@@ -144,7 +144,8 @@ func test_les_meubles_tiennent_dans_leur_module_et_laissent_les_passages() -> vo
 
 func test_les_baies_vitrees_tiennent_dans_leur_mur() -> void:
 	var tout: Dictionary = Reglages.charger("res://data/modules.json")
-	verifier(tout["modules"]["bureau"].has("fenetre"), "le bureau a la sienne")
+	for nom: String in ["bureau", "chambre"]:
+		verifier(tout["modules"][nom].has("fenetre"), "%s : a la sienne" % nom)
 	for nom: String in tout["modules"]:
 		var fenetre: Dictionary = tout["modules"][nom].get("fenetre", {})
 		if fenetre.is_empty():

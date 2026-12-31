@@ -120,7 +120,7 @@ func _detail(paquet: Mains.Paquet) -> void:
 		lignes.append("En main")
 	var charge: float = mains.charge.call(paquet)
 	if charge >= 0.0:
-		lignes.append("Plein à %d %%" % floori(charge * 100.0))
+		lignes.append("Réservoir : %s" % LanceFlammes.niveau(charge))
 	for ligne: String in lignes:
 		y += 32.0
 		_ecrire(Vector2(x, y), ligne, EcranPoste.PETIT, EcranPoste.CLAIR, large)

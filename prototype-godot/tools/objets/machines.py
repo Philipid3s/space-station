@@ -595,6 +595,222 @@ def extincteur():
     f.finir()
 
 
+# Ce qui pointe devant une arme : l'axe Z de ces pièces tournées va vers +Y, leur axe Y vers le bas.
+DEVANT = Matrix.Rotation(-math.pi / 2, 4, "X")
+
+
+def lance_flammes():
+    """Lance-flammes industriel à hydrogène, la bouche vers +Y. Origine dans l'axe du canon, au milieu de l'arme.
+    Dessin à nous : canon sous une cage, gros réservoir accroché dessous, veilleuse au bout, crosse en tube."""
+    f = Forme("Lance_flammes")
+    bleu = matiere("bleu_volant", (0.06, 0.20, 0.42), 0.2, 0.45)
+    H = 0.010
+
+    def long(y, z=H, x=0.0):
+        return Matrix.Translation((x, y, z)) @ DEVANT
+
+    # Boîte de culasse : flancs moulés, couvercle nervuré, plaques vissées, levier de sûreté.
+    f.profil([(-0.205, -0.030), (-0.205, 0.030), (-0.185, 0.050), (0.085, 0.050), (0.120, 0.034), (0.120, -0.024), (0.100, -0.040), (-0.090, -0.040), (-0.110, -0.030)],
+        -0.034, 0.034, coque(), moule=0.004)
+    f.boite((0.044, 0.215, 0.010), (0, -0.055, 0.053), sombre(), 0.003)
+    for k in range(9):
+        f.boite((0.040, 0.009, 0.006), (0, -0.140 + 0.022 * k, 0.060), sombre(), 0.0015)
+    for s in (-1, 1):
+        f.boite((0.005, 0.150, 0.046), (s * 0.0355, -0.030, 0.008), plastique(), 0.002)
+        f.boite((0.002, 0.052, 0.018), (s * 0.0385, -0.060, 0.014), jaune())
+        for k in range(3):
+            f.boite((0.0022, 0.005, 0.026), (0, 0, 0), sombre(), pose=Matrix.Translation((s * 0.0386, -0.076 + 0.016 * k, 0.014)) @ Matrix.Rotation(0.6, 4, "X"))
+        for a in (-0.098, 0.038):
+            for z in (-0.008, 0.025):
+                f.rond(0.0040, (s * 0.037, a, z), (s * 0.0405, a, z), acier(), 6)
+        for k in range(4):
+            f.boite((0.002, 0.008, 0.028), (s * 0.0385, -0.012 + 0.013 * k, 0.008), gomme())
+    f.rond(0.008, (-0.036, -0.150, 0.006), (-0.044, -0.150, 0.006), acier(), 12)
+    f.boite((0.004, 0.028, 0.008), (-0.044, -0.140, 0.010), matiere("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6), 0.001)
+
+    # Poignée de tir et sa détente, sous une grande sous-garde pour les gants.
+    f.profil([(-0.105, -0.030), (-0.150, -0.030), (-0.182, -0.135), (-0.176, -0.146), (-0.138, -0.146), (-0.132, -0.138)], -0.0165, 0.0165, gomme(), moule=0.005)
+    for k in range(5):
+        f.boite((0.0345, 0.004, 0.0035), (0, -0.1745 + 0.0056 * k, -0.120 + 0.018 * k), sombre())
+    f.fil([(0, -0.112, -0.090), (0, -0.075, -0.094), (0, -0.045, -0.082), (0, -0.036, -0.038)], 0.0035, acier(), 8)
+    f.boite((0.008, 0.010, 0.034), (0, -0.088, -0.054), acier(), 0.002)
+    # Poignée avant, droite, derrière le réservoir.
+    f.boite((0.030, 0.050, 0.014), (0, 0.060, -0.044), sombre(), 0.003)
+    f.tour([(0.0, 0.0), (0.0165, 0.0), (0.0185, 0.006), (0.0165, 0.012), (0.0185, 0.022), (0.0165, 0.032), (0.0185, 0.042), (0.0165, 0.052), (0.0185, 0.062), (0.0165, 0.074), (0.0195, 0.082), (0.0195, 0.092), (0.0, 0.092)],
+        gomme(), 20, ferme=False, pose=Matrix.Translation((0, 0.060, -0.140)))
+
+    # Canon, et sa cage : anneaux et barreaux, on voit le tube au travers.
+    f.tour([(0.0, 0.0), (0.0150, 0.0), (0.0150, 0.420), (0.0, 0.420)], acier(), 20, ferme=False, pose=long(0.115))
+    for k in range(9):
+        f.tour([(0.0150, 0.0), (0.0205, 0.0), (0.0205, 0.004), (0.0150, 0.004)], oxyde(), 18, pose=long(0.150 + 0.018 * k))
+    for y, large in ((0.118, 0.018), (0.205, 0.008), (0.290, 0.008), (0.375, 0.008), (0.452, 0.014)):
+        f.tour([(0.030, 0.0), (0.037, 0.0), (0.037, large), (0.030, large)], coque(), 28, pose=long(y))
+    for k in range(8):
+        t = math.tau * (k + 0.5) / 8
+        f.boite((0.012, 0.340, 0.0035), (0, 0, 0), coque(), 0.0012, Matrix.Translation((0.0345 * math.sin(t), 0.290, H + 0.0345 * math.cos(t))) @ Matrix.Rotation(t, 4, "Y"))
+    # Bouche : tulipe brûlée, à fentes, et sa bague.
+    f.tour([(0.015, 0.0), (0.024, 0.004), (0.024, 0.020), (0.021, 0.026), (0.030, 0.078), (0.034, 0.084), (0.034, 0.094), (0.029, 0.094), (0.017, 0.030), (0.0, 0.026)], oxyde(), 28, ferme=False, pose=long(0.466))
+    f.tour([(0.0335, 0.0), (0.0370, 0.0), (0.0370, 0.007), (0.0335, 0.007)], acier(), 28, pose=long(0.546))
+    for k in range(6):
+        t = math.tau * k / 6
+        f.boite((0.007, 0.030, 0.003), (0, 0, 0), gomme(), pose=Matrix.Translation((0.0268 * math.sin(t), 0.520, H + 0.0268 * math.cos(t))) @ Matrix.Rotation(t, 4, "Y") @ Matrix.Rotation(-0.15, 4, "X"))
+    # Veilleuse au-dessus de la bouche : son tube de cuivre, son bec, et la petite flamme.
+    f.souple([(0.012, 0.070, 0.056), (0.012, 0.130, 0.062), (0.010, 0.300, 0.060), (0.004, 0.450, 0.058), (0.0, 0.520, 0.056)], 0.0032, bronze(), 8, 0.03)
+    for y in (0.209, 0.294, 0.379):
+        f.boite((0.012, 0.006, 0.012), (0.010, y, 0.054), sombre(), 0.0015)
+    f.tour([(0.0, 0.0), (0.0065, 0.0), (0.0065, 0.022), (0.0045, 0.030), (0.0, 0.030)], acier(), 12, ferme=False, pose=long(0.512, 0.056))
+    f.tour([(0.0, 0.0), (0.0040, 0.003), (0.0048, 0.010), (0.0030, 0.019), (0.0, 0.028)], matiere("flamme_veilleuse", (1.0, 0.5, 0.05), 0.0, 0.5, 4.0), 10, ferme=False, pose=long(0.541, 0.056))
+
+    # Le réservoir d'hydrogène : ogives, sangles tendues, bandes, valve et tuyau armé.
+    z = -0.092
+    f.tour([(0.0, 0.0), (0.020, 0.002), (0.042, 0.012), (0.053, 0.030), (0.055, 0.045), (0.055, 0.195), (0.053, 0.210), (0.042, 0.228), (0.020, 0.238), (0.0, 0.240)], bleu, 36, ferme=False, pose=long(0.112, z))
+    f.tour([(0.0553, 0.0), (0.0560, 0.0), (0.0560, 0.022), (0.0553, 0.022)], etiquette(), 36, pose=long(0.222, z))
+    for y in (0.160, 0.290):
+        f.tour([(0.0552, 0.0), (0.0590, 0.0), (0.0590, 0.014), (0.0552, 0.014)], acier(), 36, pose=long(y, z))
+        f.boite((0.022, 0.014, 0.036), (0, y + 0.007, -0.030), coque(), 0.002)
+        f.rond(0.0045, (0.050, y + 0.007, z + 0.032), (0.062, y + 0.007, z + 0.040), acier(), 6)
+    f.tour([(0.0, 0.0), (0.016, 0.0), (0.016, 0.012), (0.010, 0.014), (0.010, 0.026), (0.0, 0.026)], bronze(), 14, ferme=False, pose=long(0.348, z))
+    f.tour([(0.010, 0.0), (0.017, 0.0), (0.017, 0.006), (0.010, 0.006)], matiere("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6), 8, pose=long(0.374, z))
+    f.souple([(0.0, 0.360, z + 0.012), (-0.030, 0.376, z + 0.026), (-0.058, 0.330, -0.050), (-0.056, 0.200, -0.028), (-0.050, 0.110, -0.016), (-0.036, 0.072, -0.012)], 0.0080, gomme(), 10, 0.010, 0.14)
+    f.rond(0.0115, (-0.032, 0.076, -0.012), (-0.050, 0.094, -0.014), bronze(), 6)
+
+    # Crosse : deux tubes, une plaque d'épaule en caoutchouc.
+    f.fil([(0, -0.200, 0.024), (0, -0.318, 0.020)], 0.0085, acier(), 12)
+    f.fil([(0, -0.200, -0.016), (0, -0.235, -0.050), (0, -0.318, -0.062)], 0.0085, acier(), 12)
+    f.boite((0.026, 0.044, 0.016), (0, -0.262, 0.030), gomme(), 0.005)
+    f.profil([(-0.316, 0.044), (-0.336, 0.040), (-0.342, 0.010), (-0.336, -0.060), (-0.342, -0.088), (-0.318, -0.088), (-0.312, -0.020)], -0.021, 0.021, gomme(), moule=0.004)
+
+    # Poignée de transport, et le boîtier du cadran de pression tourné vers le tireur.
+    f.boite((0.012, 0.012, 0.036), (0, -0.012, 0.074), coque(), 0.002)
+    f.boite((0.012, 0.012, 0.036), (0, 0.090, 0.066), coque(), 0.002)
+    f.tour([(0.0, 0.0), (0.0115, 0.0), (0.0130, 0.006), (0.0130, 0.108), (0.0115, 0.114), (0.0, 0.114)], gomme(), 16, ferme=False, pose=long(-0.018, 0.096))
+    c = Matrix.Translation(CADRAN) @ Matrix.Rotation(math.radians(48), 4, "X")
+    f.rond(0.010, (0, -0.150, 0.050), CADRAN, sombre(), 12)
+    f.tour([(0.0, -0.022), (0.022, -0.022), (0.029, -0.014), (0.029, 0.002), (0.0265, 0.005), (0.0245, 0.0), (0.0, 0.0)], acier(), 32, ferme=False, pose=c)
+    f.tour([(0.0, 0.0006), (0.0243, 0.0006), (0.0243, -0.001)], etiquette(), 32, ferme=False, pose=c)
+    for k in range(16):
+        part = (k + 0.5) / 16
+        mat = matiere("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6) if part < 0.2 else sombre()
+        f.boite((0.0045 if k % 4 == 0 or part < 0.2 else 0.0025, 0.0030 if part < 0.2 else 0.0009, 0.0006), (0.0200, 0, 0.0010), mat, pose=c @ Matrix.Rotation(math.radians(215 - 250 * part), 4, "Z"))
+    f.finir()
+
+
+# Milieu du cadran du lance-flammes : l'aiguille s'y pose, voir _forme_lance_flammes dans construire_scenes.gd.
+CADRAN = (0.0, -0.176, 0.084)
+
+
+def aiguille_charge():
+    """Petite aiguille du cadran du lance-flammes, vers le haut quand son plan fait face."""
+    f = Forme("Aiguille_charge")
+    f.rond(0.0012, (0, -0.0015, -0.005), (0, -0.0015, 0.019), matiere("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6), 4, 0.0004)
+    f.rond(0.0030, (0, 0.0, 0), (0, -0.0034, 0), sombre(), 14)
+    f.finir()
+
+
+# Ce qui regarde la pièce : l'axe Z de ces pièces tournées sort du mur, vers -Y.
+FACE = Matrix.Rotation(math.pi / 2, 4, "X")
+
+
+def volant():
+    """Volant de fonderie, 0,33 m : jante à bosses pour la prise, cinq bras cintrés, moyeu en creux et son écrou.
+    Origine au milieu de la jante, axe vers -Y. Sert à la purge du réacteur et aux vannes d'eau."""
+    f = Forme("Volant")
+    fonte = matiere("bleu_volant", (0.06, 0.24, 0.55), 0.15, 0.55)
+    f.tour([(0.146 + 0.0145 * math.cos(math.tau * k / 12), 0.0145 * math.sin(math.tau * k / 12)) for k in range(12)], fonte, 60, pose=FACE)
+    for k in range(10):
+        # Une bosse : trois anneaux qui gonflent puis rentrent dans la jante.
+        for d, r in ((-0.075, 0.0165), (0.0, 0.0195), (0.075, 0.0165)):
+            t = math.tau * k / 10 + d
+            a, b = t - 0.055, t + 0.055
+            f.rond(r, (0.146 * math.cos(a), 0, 0.146 * math.sin(a)), (0.146 * math.cos(b), 0, 0.146 * math.sin(b)), fonte, 12)
+    for k in range(5):
+        t = math.tau * k / 5 + 0.3
+        bras = [(r * math.cos(t + d), y, r * math.sin(t + d)) for r, d, y in ((0.026, 0.0, 0.030), (0.065, 0.10, 0.026), (0.105, 0.14, 0.012), (0.140, 0.08, 0.0))]
+        f.souple(bras, 0.0095, fonte, 8, 0.012)
+    f.tour([(0.0, -0.045), (0.034, -0.045), (0.036, -0.018), (0.030, -0.010), (0.0, -0.010)], fonte, 28, ferme=False, pose=FACE)
+    f.rond(0.017, (0, 0.012, 0), (0, -0.004, 0), acier(), 6)
+    f.rond(0.008, (0, 0, 0), (0, -0.012, 0), bronze(), 10)
+    f.finir()
+
+
+def _chapeau(f, x, y, z, tige):
+    """Chapeau de vanne vers la pièce : bride boulonnée, presse-étoupe, arcade et tige filetée jusqu'à « tige »."""
+    p = Matrix.Translation((x, y, z)) @ FACE
+    f.tour([(0.0, 0.0), (0.060, 0.0), (0.060, 0.016), (0.040, 0.020), (0.034, 0.040), (0.0, 0.040)], bronze(), 28, ferme=False, pose=p)
+    for k in range(6):
+        t = math.tau * k / 6 + 0.52
+        f.rond(0.0075, (x + 0.049 * math.cos(t), y - 0.014, z + 0.049 * math.sin(t)), (x + 0.049 * math.cos(t), y - 0.026, z + 0.049 * math.sin(t)), acier(), 6)
+    f.rond(0.024, (x, y - 0.038, z), (x, y - 0.054, z), acier(), 6)
+    f.rond(0.0095, (x, y - 0.04, z), (x, tige, z), acier(), 12)
+    n = int((y - 0.056 - tige) / 0.007)
+    for k in range(n):
+        q = y - 0.058 - 0.007 * k
+        f.rond(0.0112, (x, q, z), (x, q - 0.003, z), acier(), 12)
+
+
+def purge():
+    """Boîtier de purge du réacteur, 0,62 m sur 0,80 : cadran de pression, vanne en bronze, conduites et évent.
+    Origine au milieu du caisson ; l'axe du volant est à z = -0,06, sa jante à y = -0,15."""
+    f = Forme("Purge")
+    f.boite((0.62, 0.12, 0.80), (0, 0.01, 0.05), machine(), 0.012)
+    f.boite((0.585, 0.020, 0.765), (0, -0.056, 0.05), coque(), 0.006)
+    for x in (-0.277, 0.277):
+        for z in (-0.315, 0.417):
+            vis(f, x, -0.068, z, 0.010)
+    # Le grand cadran de pression : boîtier, papier crème, graduations, zones verte, orange et rouge.
+    c = Matrix.Translation((0, 0, 0.290)) @ FACE
+    f.tour([(0.0, 0.060), (0.142, 0.060), (0.142, 0.068), (0.134, 0.074), (0.134, 0.094), (0.126, 0.102), (0.117, 0.102), (0.114, 0.080), (0.0, 0.080)], acier(), 56, ferme=False, pose=c)
+    f.tour([(0.0, 0.0812), (0.113, 0.0812), (0.113, 0.079)], etiquette(), 48, ferme=False, pose=c)
+    for k in range(6):
+        t = math.tau * k / 6 + 0.26
+        f.rond(0.0055, (0.138 * math.cos(t), -0.066, 0.290 + 0.138 * math.sin(t)), (0.138 * math.cos(t), -0.073, 0.290 + 0.138 * math.sin(t)), bronze(), 6)
+    for k in range(54):
+        part = (k + 0.5) / 54
+        mat = matiere("vert_soin", (0.08, 0.40, 0.20), 0.1, 0.7) if part < 0.5 else jaune() if part < 0.8 else matiere("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6)
+        f.boite((0.011, 0.0094, 0.0012), (0.101, 0, 0.0816), mat, pose=c @ Matrix.Rotation(math.radians(225 - 270 * part), 4, "Z"))
+    for k in range(21):
+        long = 0.016 if k % 5 == 0 else 0.008
+        f.boite((long, 0.0030 if k % 5 == 0 else 0.0014, 0.0010), (0.0945 - long / 2, 0, 0.0817), sombre(), pose=c @ Matrix.Rotation(math.radians(225 - 13.5 * k), 4, "Z"))
+    # Le corps de vanne et ses deux conduites : l'eau chaude arrive d'en bas à droite, sort en vapeur en haut à gauche.
+    f.tour([(0.0, 0.050), (0.052, 0.050), (0.062, 0.070), (0.056, 0.092), (0.0, 0.092)], bronze(), 28, ferme=False, pose=Matrix.Translation((0, 0, -0.06)) @ FACE)
+    _chapeau(f, 0.0, -0.088, -0.06, -0.165)
+    f.souple([(0.0, -0.080, -0.06), (0.16, -0.080, -0.06), (0.262, -0.080, -0.075), (0.285, -0.080, -0.13), (0.285, -0.080, -0.24), (0.285, -0.080, -0.38)], 0.021, tuyau(), 14, 0.02)
+    f.souple([(0.0, -0.080, -0.06), (-0.16, -0.080, -0.06), (-0.262, -0.080, -0.045), (-0.285, -0.080, 0.01), (-0.285, -0.080, 0.20), (-0.285, -0.080, 0.47)], 0.021, tuyau(), 14, 0.02)
+    for x in (-0.10, 0.10):
+        f.rond(0.031, (x - 0.010, -0.080, -0.06), (x + 0.010, -0.080, -0.06), acier(), 6)
+    for x, z in ((0.285, -0.20), (0.285, -0.335), (-0.285, 0.12), (-0.285, 0.40)):
+        f.boite((0.056, 0.030, 0.020), (x, -0.074, z), acier(), 0.004)
+    # L'évent, évasé et noirci.
+    f.tour([(0.021, 0.45), (0.030, 0.46), (0.030, 0.48), (0.024, 0.49), (0.040, 0.545), (0.035, 0.545), (0.018, 0.49), (0.0, 0.48)], bronze(), 20, ferme=False, pose=Matrix.Translation((-0.285, -0.080, 0)))
+    # Plaque du geste, entre le cadran et le volant.
+    f.boite((0.20, 0.006, 0.048), (0.0, -0.069, 0.113), sombre(), 0.002)
+    f.finir()
+
+
+def aiguille():
+    """Aiguille du cadran de purge, pointée vers le haut. Origine sur son axe."""
+    f = Forme("Aiguille")
+    f.rond(0.0048, (0, 0, -0.026), (0, 0, 0.088), matiere("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6), 4, 0.0011)
+    f.rond(0.0110, (0, 0.003, 0), (0, -0.007, 0), sombre(), 20)
+    f.rond(0.0050, (0, -0.006, 0), (0, -0.009, 0), acier(), 12)
+    f.finir()
+
+
+def vanne_eau():
+    """Corps de vanne sur un tuyau vertical : ventre de fonte, brides boulonnées, chapeau. Origine au milieu ;
+    la jante du volant est à y = -0,23."""
+    f = Forme("Vanne_eau")
+    f.tour([(0.075, -0.150), (0.122, -0.150), (0.122, -0.128), (0.084, -0.122), (0.080, -0.095), (0.098, -0.045), (0.098, 0.045), (0.080, 0.095), (0.084, 0.122),
+        (0.122, 0.128), (0.122, 0.150), (0.075, 0.150)], bleu(), 36, ferme=False)
+    for z in (-0.176, 0.150):
+        f.tour([(0.070, z), (0.122, z), (0.122, z + 0.026), (0.070, z + 0.026)], acier(), 36)
+    for z in (-0.186, 0.176):
+        ecrous(f, 0.104, z, 8, 0.0105, 0.012)
+    f.rond(0.048, (0, -0.06, 0), (0, -0.115, 0), bleu(), 24)
+    _chapeau(f, 0.0, -0.110, 0.0, -0.245)
+    f.finir()
+
+
 def armoire_pleine(nom, large, haut, prof):
     """Machine fermée des modules à vendre, aux dimensions données."""
     f = Forme(nom)
@@ -620,6 +836,12 @@ tremie()
 drone()
 propulseur()
 extincteur()
+lance_flammes()
+aiguille_charge()
+volant()
+purge()
+aiguille()
+vanne_eau()
 armoire_pleine("Bloc_haut", 1.3, 1.5, 0.7)
 armoire_pleine("Batterie", 0.85, 1.9, 0.6)
 SORTIE = os.path.join(RACINE, "prototype-godot", "assets", "objets", "machines.glb")

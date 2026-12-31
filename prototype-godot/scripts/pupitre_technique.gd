@@ -91,9 +91,9 @@ func lignes() -> Array[Dictionary]:
 				liste.append(_ligne(_noms[id], "COUPÉ" if _simulation.module_coupe(id) else allume, "module:" + id))
 		Page.ENTRETIEN:
 			for usure: Usure in _a_entretenir():
-				var valeur: String = "%d %%" % floori(usure.part * 100.0)
+				var valeur: String = "à surveiller" if usure.se_sent() else "bon état"
 				if usure.a_nettoyer():
-					valeur = "BOUCHÉ" if usure.bouchee() else "À NETTOYER, " + valeur
+					valeur = "BOUCHÉ" if usure.bouchee() else "À NETTOYER"
 				liste.append(_ligne("%s, %s" % [usure.nom, String(_noms[usure.piece]).to_lower()], valeur))
 	return liste
 

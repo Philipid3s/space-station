@@ -9,7 +9,7 @@ func test_les_messages_sont_dates() -> void:
 	_journal.ajouter("Un")
 	_journal.ajouter("Deux")
 	verifier_egal(_journal.messages[0]["texte"], "Deux", "le plus récent d'abord")
-	verifier_egal(_journal.messages[1]["date"], "J2 01:30", "jour et heure")
+	verifier_egal(_journal.messages[1]["date"], "22.10.2179 01:30", "le jeu commence le 21 octobre 2179")
 	verifier_egal(_journal.non_lus, 2, "à lire")
 	_journal.lire()
 	verifier_egal(_journal.non_lus, 0, "lus")

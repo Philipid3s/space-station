@@ -26,11 +26,32 @@ func lancer(id: String) -> bool:
 	var trouves: Array = scenarios().filter(func(s: Dictionary) -> bool: return s["id"] == id)
 	if trouves.is_empty() or not has_method("_" + id):
 		return false
+	_visiter(false)
 	_remettre_en_ordre()
 	call("_" + id)
 	_placer(trouves[0])
 	_station.voix().montrer(trouves[0]["detail"])
 	return true
+
+
+## Visite libre : la station est remise en ordre, puis plus rien n'arrive, ni panne, ni fuite, ni blob, ni feu, ni
+## vaisseau, et la voix se tait. Arrêtée, tout reprend où c'en était. Lancer un scénario l'arrête aussi.
+func visiter(libre: bool) -> void:
+	if libre:
+		_remettre_en_ordre()
+	_visiter(libre)
+	_station.voix().montrer("Visite libre : ni événement ni alerte. F1 pour l'arrêter." if libre
+		else "Fin de la visite libre : la station reprend sa vie.")
+
+
+func _visiter(libre: bool) -> void:
+	_station.visite_libre = libre
+	_station.voix().muette = libre
+
+
+## Pendant la visite libre, les réserves ne descendent jamais jusqu'à une alerte.
+func entretenir() -> void:
+	_remplir_le_minimum()
 
 
 ## Le quai n'existe qu'une fois posé : à appeler après l'effet du scénario.
@@ -58,7 +79,11 @@ func _remettre_en_ordre() -> void:
 	_joueur.mains.vider()
 	_station.defense.pannes.arreter()
 	_station.defense.incendie.retirer()
-	# Il en reste assez pour qu'aucune autre alerte ne se mêle au scénario.
+	_remplir_le_minimum()
+
+
+## Il en reste assez pour qu'aucune autre alerte ne se mêle au scénario.
+func _remplir_le_minimum() -> void:
 	for ressource: String in ["eau_propre", "oxygene", "uranium"]:
 		_au_moins(ressource, _simulation.capacite(ressource) * 0.4)
 	_simulation.reserves["dechets"] = minf(_simulation.reserves["dechets"], _simulation.capacite("dechets") * 0.5)
@@ -70,6 +95,10 @@ func _au_moins(ressource: String, quantite: float) -> void:
 
 func _ordre() -> void:
 	pass
+
+
+func _reveil() -> void:
+	_station.reveiller()
 
 
 # --- Alertes ---

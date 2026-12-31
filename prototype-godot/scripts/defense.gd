@@ -141,8 +141,11 @@ func avancer(delta: float) -> void:
 	incendie.evitees = intrus.evitees
 	pannes.evitees = intrus.evitees
 	isolement.avancer(delta)
-	intrus.avancer(delta, intrus.piece != "" and isolement.sans_air(intrus.piece))
-	_bruler(delta)
+	if not _station.visite_libre:
+		intrus.avancer(delta, intrus.piece != "" and isolement.sans_air(intrus.piece))
+		_bruler(delta)
+	else:
+		simulation.incendie = incendie.piece
 	simulation.intrusion = -1 if intrus.piece == "" else _station.plan.numero_niveau(intrus.piece)
 	_station.arrimage.quarantaine = _station.plan.pieces.keys().any(func(id: String) -> bool:
 		return _du_chemin(id) and (id in [intrus.piece, incendie.piece] or isolement.fermee(id)))
@@ -192,9 +195,10 @@ func vivre(delta: float) -> void:
 		_sas[cle].regler(isolement.fermee(cle.get_slice("|", 0)) or isolement.fermee(cle.get_slice("|", 1)))
 	for ratelier: RatelierVue in _rateliers:
 		if ratelier.objet == Mains.LANCE_FLAMMES:
-			ratelier.detail = " : plein à %d %%" % floori(arme.part() * 100.0)
+			ratelier.detail = " : " + LanceFlammes.niveau(arme.part())
+			LanceFlammesVue.regler_cadran(ratelier.get_node("Objet"), arme.part())
 		elif _extincteurs.has(ratelier):
-			ratelier.detail = " : plein à %d %%" % floori(_extincteurs[ratelier].part() * 100.0)
+			ratelier.detail = " : " + LanceFlammes.niveau(_extincteurs[ratelier].part())
 	_tirer(delta)
 	_arroser(delta)
 	_se_soigner(delta)
@@ -212,7 +216,9 @@ func vivre(delta: float) -> void:
 func _tirer(delta: float) -> void:
 	var vue: LanceFlammesVue = _joueur.arme()
 	_joueur.aide = ""
+	_joueur.aide_avancement = 0.0
 	vue.tire = false
+	LanceFlammesVue.regler_cadran(vue, arme.part())
 	if _joueur.mains.objet != Mains.LANCE_FLAMMES:
 		return
 	var camera: Transform3D = _joueur.camera().global_transform
@@ -221,10 +227,13 @@ func _tirer(delta: float) -> void:
 	var quelqu_un: bool = _station.clientele.logique != null and _station.clientele.logique.clients.any(func(c: Client) -> bool:
 		return arme.atteint(camera.origin, devant, Vector3(c.position.x, c.hauteur + 1.1, c.position.y), 0.6))
 	_joueur.aide = "Sécurité : quelqu'un est devant" if quelqu_un else ("Réservoir vide : rapportez-le au râtelier" if arme.charge <= 0.0
-		else "Clic gauche   tirer   %d %%" % ceili(arme.part() * 100.0))
+		else "Clic gauche   tirer")
 	if quelqu_un or not _joueur.appuie_sur_la_detente() or not arme.tirer(delta):
 		return
 	vue.tire = true
+	var bout: Vector3 = camera.origin + devant * float(_regles["lance_flammes"]["portee"])
+	var choc: Dictionary = _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(camera.origin, bout, 1, [_joueur.get_rid()]))
+	vue.projeter(choc.get("position", bout), choc.get("normal", Vector3.UP), not choc.is_empty())
 	var touches: Array[int] = _touches(intrus, arme, camera.origin, devant)
 	_vue.chauffer(touches)
 	intrus.bruler(touches, delta)
@@ -238,7 +247,7 @@ func _arroser(delta: float) -> void:
 		return
 	var extincteur: Extincteur = _extincteurs[_joueur.mains.tenu.origine as RatelierVue]
 	_joueur.aide = "Extincteur vide : raccrochez-le" if extincteur.charge <= 0.0 \
-		else "Clic gauche   éteindre   %d %%" % ceili(extincteur.part() * 100.0)
+		else "Clic gauche   éteindre"
 	if not _joueur.appuie_sur_la_detente() or not extincteur.tirer(delta):
 		return
 	vue.tire = true
@@ -257,7 +266,8 @@ func _se_soigner(delta: float) -> void:
 	if simulation.sante >= 0.995:
 		_joueur.aide = "Vous n'êtes pas blessé"
 		return
-	_joueur.aide = "Clic gauche   se soigner (maintenir)   %d %%" % floori(_soin * 100.0)
+	_joueur.aide = "Clic gauche   se soigner (maintenir)"
+	_joueur.aide_avancement = _soin
 	if not _joueur.appuie_sur_la_detente():
 		_soin = 0.0
 		return

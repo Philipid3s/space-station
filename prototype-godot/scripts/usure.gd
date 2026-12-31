@@ -66,7 +66,13 @@ func remettre_a_neuf() -> void:
 
 ## Ce que propose le viseur pendant le geste.
 func geste() -> String:
-	return "%s (maintenir) : %d %%" % [_regles["geste"], floori(nettoyage * 100.0)]
+	return "%s (maintenir)" % _regles["geste"]
+
+
+## Vrai quand elle commence à se faire sentir, bien avant de demander un nettoyage. Les machines le disent avec des
+## mots, une aiguille ou un voyant, jamais avec un pourcentage.
+func se_sent() -> bool:
+	return not _regles.is_empty() and part >= float(_regles["seuil"]) * 0.5
 
 
 ## Ce que disent les écrans d'alertes quand la machine est bouchée.

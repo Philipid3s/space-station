@@ -58,6 +58,9 @@ func _init(dimensions: Dictionary) -> void:
 	_logo("logo_plaque", 0.5)
 	_logo("logo_pochoir", 0.9)
 	_logo("oiseau_pochoir", 0.9, Color(0.11, 0.30, 0.43))
+	_logo("photo_eve", 0.75)
+	for symbole: String in ["douche", "toilettes"]:
+		_logo("%s_pochoir" % symbole, 0.9, Color(0.72, 0.70, 0.60))
 	_metal("neon_caisson", Color(0.42, 0.40, 0.33), 0.3, 0.5, 1.4)
 	_metal("neon_reflecteur", Color(0.60, 0.60, 0.54), 0.1, 0.4, 1.8)
 	_metal("rouille", Color(0.26, 0.12, 0.05), 0.3, 0.85, 3.0)
@@ -68,6 +71,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("coque", Color(0.20, 0.19, 0.155), 0.45, 0.5, 0.7)
 	_metal("bronze", Color(0.34, 0.27, 0.17), 0.8, 0.38, 1.4)
 	_metal("gomme", Color(0.045, 0.043, 0.04), 0.0, 0.45, 2.0)
+	_metal("mousse", Color(0.72, 0.24, 0.04), 0.0, 0.95, 6.0)
 	_lentille()
 	_metal("oxyde", Color(0.33, 0.13, 0.075), 0.4, 0.6, 1.8)
 	_metal("caillebotis", Color(0.27, 0.19, 0.135), 0.6, 0.45, 1.2)
@@ -485,15 +489,10 @@ func _fenetre(repere: Node3D, longueur: float, fenetre: Dictionary) -> void:
 	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	image.position = Vector3(0, y, e / 2.0 + 0.025)
 	repere.add_child(image)
-	# Le cadre dépasse du mur, comme celui des passages.
-	var zc: float = (e + 0.07) / 2.0
-	var ec: float = e + 0.05
 	for s: int in [-1, 1]:
 		boite(repere, "Cote", Vector3(reste, haut - bas, e), Vector3(s * (l + reste) / 2.0, y, e / 2.0), "mur")
-		boite(repere, "Montant", Vector3(0.1, haut - bas - 0.1, ec), Vector3(s * (l / 2.0 - 0.03), y, zc), "jaune", false)
-		boite(repere, "Meneau", Vector3(0.06, haut - bas - 0.1, 0.12), Vector3(s * l / 6.0, y, e / 2.0), "machine", false)
-	for bord: float in [bas + 0.03, haut - 0.03]:
-		boite(repere, "Traverse", Vector3(l + 0.06, 0.1, ec + 0.01), Vector3(0, bord, zc), "jaune", false)
+	# Coins coupés et vitrage d'un seul tenant, voulus par Julien.
+	_etire(repere, "Encadrement", "Cadre_baie", 0.2, Vector2(l, haut - bas) / 2.0 - Vector2(0.3, 0.3), Vector3(0, y, e / 2.0), "jaune")
 
 
 ## Coque d'un module : sol, plafond, murs percés aux raccords et repères des raccords. « sortie » : côté
@@ -626,7 +625,7 @@ const HABITS: Dictionary[String, String] = {"caisson": "neon_caisson", "reflecte
 	"plastique": "plastique", "cuir": "cuir", "touche": "touche", "touche_grise": "touche_grise", "touche_orange": "touche_orange", "encre": "encre", "faience": "faience", "bleu": "bleu", "couverture": "couverture",
 	"matelas": "matelas", "lampe_chaude": "neon_chaud", "machine": "machine",
 	"tube_rose": "tube_rose", "tube_cyan": "tube_cyan", "tube_vert": "tube_vert", "pate_seche": "pate_seche",
-	"jaune_drone": "jaune", "rouge_extincteur": "rouge", "verre_drone": "lentille"}
+	"jaune_drone": "jaune", "rouge_extincteur": "rouge", "bleu_volant": "bleu_vif", "mousse_orange": "mousse", "vert_soin": "vert_soin", "flamme_veilleuse": "voyant_orange", "verre_drone": "lentille"}
 ## Matières qui s'éteignent avec la pièce : dans le kit des couloirs, chacune devient une forme à part, seule façon
 ## pour Eclairage de la couper.
 const BRILLANTES: Array[String] = ["lueur", "ambre", "lampe", "tube_froid", "lampe_chaude", "tube_rose", "tube_cyan", "tube_vert"]
@@ -645,8 +644,7 @@ var _module: String = ""
 var _rang: int = 0
 
 
-## Objet fait dans Blender. « mat » : sa matière, sinon celles du modèle, traduites par HABITS.
-func objet(parent: Node3D, nom: String, modele: String, pose: Transform3D, mat: String = "") -> MeshInstance3D:
+func _forme(modele: String) -> Mesh:
 	if not _formes.has(modele):
 		# Chaque forme a son fichier : les scènes s'y réfèrent au lieu de la recopier.
 		DirAccess.make_dir_recursive_absolute("res://assets/objets/formes")
@@ -660,9 +658,14 @@ func objet(parent: Node3D, nom: String, modele: String, pose: Transform3D, mat: 
 				ResourceSaver.save(forme, chemin)
 				_formes[image.name] = ResourceLoader.load(chemin, "", ResourceLoader.CACHE_MODE_REPLACE)
 			source.free()
+	return _formes[modele]
+
+
+## Objet fait dans Blender. « mat » : sa matière, sinon celles du modèle, traduites par HABITS.
+func objet(parent: Node3D, nom: String, modele: String, pose: Transform3D, mat: String = "") -> MeshInstance3D:
 	var piece: MeshInstance3D = MeshInstance3D.new()
 	piece.name = nom
-	piece.mesh = _formes[modele]
+	piece.mesh = _forme(modele)
 	piece.transform = pose
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if mat != "":
@@ -725,7 +728,7 @@ func cadre_tele(parent: Node3D, verre: Vector2, bord: float, boutons: bool = fal
 			var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
 			for k: int in points.size():
 				points[k] = Vector3(_etirer(points[k].x, OUVERTURE_TELE.x, verre.x / 2.0, bord), _etirer(points[k].y, OUVERTURE_TELE.y, verre.y / 2.0, bord),
-					points[k].z * 1.1 + 0.002)
+					points[k].z * 1.1 + 0.002) if not (boutons and _est_du_panneau(points[k])) else _poser_bouton(points[k], verre, bord)
 			tableaux[Mesh.ARRAY_VERTEX] = points
 			forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
 			forme.surface_set_material(i, source.surface_get_material(i))
@@ -736,7 +739,60 @@ func cadre_tele(parent: Node3D, verre: Vector2, bord: float, boutons: bool = fal
 	piece.mesh = _formes[chemin]
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(piece, true)
+	if boutons:
+		var haut: float = _poser_bouton(Vector3(0.2695, -0.152, 0.04), verre, bord).y - 0.02
+		var bas: float = -_etirer(0.152, OUVERTURE_TELE.y, verre.y / 2.0, bord)
+		var large: float = 0.105 * bord / BORD_TELE
+		var x: float = _poser_bouton(Vector3(0.2695, 0, 0.04), verre, bord).x
+		boite(piece, "Fond_haut_parleur", Vector3(large, haut - bas, 0.02), Vector3(x, (haut + bas) / 2.0, 0.040), "gomme", false)
+		for k: int in floori((haut - bas) / 0.016):
+			boite(piece, "Lame", Vector3(large, 0.007, 0.008), Vector3(x, bas + 0.008 + k * 0.016, 0.052), "coque", false)
 	return piece
+
+
+## Encadrement moulé d'un écran encastré, étiré à la taille de l'image, « verre ». « teinte » : la matière du liseré.
+func cadre_ecran(parent: Node3D, verre: Vector2, teinte: String) -> void:
+	_etire(parent, "Cadre", "Cadre_ecran", 0.1, verre / 2.0, Vector3.ZERO, teinte)
+
+
+## Modèle étiré au milieu seulement : ce qui est à moins de « ouverture » du centre va jusqu'à « voulue », et les coins,
+## les vis et l'épaisseur restent les mêmes partout.
+func _etire(parent: Node3D, nom: String, modele: String, ouverture: float, voulue: Vector2, position: Vector3, teinte: String) -> void:
+	var chemin: String = "res://assets/objets/formes/%s_%dx%d.res" % [modele.to_lower(), roundi(voulue.x * 200.0), roundi(voulue.y * 200.0)]
+	if not _formes.has(chemin):
+		var source: ArrayMesh = _forme(modele)
+		var forme: ArrayMesh = ArrayMesh.new()
+		for i: int in source.get_surface_count():
+			var tableaux: Array = source.surface_get_arrays(i)
+			var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+			for k: int in points.size():
+				points[k] = Vector3(_etirer(points[k].x, ouverture, voulue.x, BORD_TELE), _etirer(points[k].y, ouverture, voulue.y, BORD_TELE), points[k].z)
+			tableaux[Mesh.ARRAY_VERTEX] = points
+			forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+			forme.surface_set_material(i, source.surface_get_material(i))
+		ResourceSaver.save(forme, chemin)
+		_formes[chemin] = ResourceLoader.load(chemin, "", ResourceLoader.CACHE_MODE_REPLACE)
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.name = nom
+	piece.mesh = _formes[chemin]
+	piece.position = position
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i: int in piece.mesh.get_surface_count():
+		var mat: String = piece.mesh.surface_get_material(i).resource_name
+		piece.set_surface_override_material(i, matiere(teinte if mat == "lisere" else HABITS[mat]))
+	parent.add_child(piece, true)
+
+
+## Les molettes du téléviseur et leur plaque de bois, sur le côté droit : bornes relevées sur le modèle.
+func _est_du_panneau(p: Vector3) -> bool:
+	return p.z > 0.0375 and p.x > 0.207 and p.x < 0.332 and p.y > -0.153 and p.y < 0.175
+
+
+## Le panneau glisse d'un bloc en haut du côté droit, sans jamais se déformer. Dessous, cadre_tele met la grille du haut-parleur.
+func _poser_bouton(p: Vector3, verre: Vector2, bord: float) -> Vector3:
+	var taille: float = minf(1.0, bord / BORD_TELE * 1.2)
+	return Vector3(_etirer(0.2695, OUVERTURE_TELE.x, verre.x / 2.0, bord) + (p.x - 0.2695) * taille,
+		_etirer(OUVERTURE_TELE.y, OUVERTURE_TELE.y, verre.y / 2.0, bord) - (0.135 - p.y) * taille, p.z * 1.1 + 0.002)
 
 
 ## Dans l'ouverture, on étire ; autour, le bord garde ses proportions.
@@ -1002,12 +1058,47 @@ func logo(parent: Node3D, pose: Transform3D, largeur: float, plaque: bool = fals
 
 ## L'oiseau de la station, au pochoir bleu : quelqu'un l'a peint à quelques endroits, sans explication.
 func oiseau(parent: Node3D, pose: Transform3D, largeur: float) -> void:
-	var image: QuadMesh = QuadMesh.new()
-	image.size = Vector2(largeur, largeur * 622.0 / 1024.0)
+	_pochoir(parent, "Oiseau", "oiseau_pochoir", pose, Vector2(largeur, largeur * 622.0 / 1024.0))
+
+
+## Symbole peint au pochoir : « douche » ou « toilettes », dessinés par tools/logo.gd.
+func symbole(parent: Node3D, nom: String, pose: Transform3D, largeur: float) -> void:
+	_pochoir(parent, "Symbole", "%s_pochoir" % nom, pose, Vector2(largeur, largeur))
+
+
+## La photo d'Ève (tools/photo_eve.gd), collée de travers avec un bout de ruban ; le bas se décolle un peu du mur.
+func photo(parent: Node3D, pose: Transform3D, largeur: float) -> void:
+	var taille: Vector2 = Vector2(largeur, largeur * 1.25)
+	var outil: SurfaceTool = SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y: int in 9:
+		for x: int in 9:
+			var uv: Vector2 = Vector2(x, y) / 8.0
+			outil.set_uv(uv)
+			outil.add_vertex(Vector3((uv.x - 0.5) * taille.x, (0.5 - uv.y) * taille.y, 0.09 * largeur * pow(uv.y, 3.0) * (0.35 + 0.65 * uv.x)))
+	for y: int in 8:
+		for x: int in 8:
+			var i: int = y * 9 + x
+			for k: int in [i, i + 1, i + 10, i, i + 10, i + 9]:
+				outil.add_index(k)
+	outil.generate_normals()
 	var piece: MeshInstance3D = MeshInstance3D.new()
-	piece.name = "Oiseau"
+	piece.name = "Photo"
+	piece.mesh = outil.commit()
+	piece.material_override = matiere("photo_eve")
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	piece.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.004))
+	parent.add_child(piece, true)
+	boite(piece, "Ruban", Vector3(largeur * 0.42, largeur * 0.13, 0.0008), Vector3(-0.02 * largeur, taille.y * 0.485, 0.0006), "etiquette", false).rotation.z = 0.12
+
+
+func _pochoir(parent: Node3D, nom: String, mat: String, pose: Transform3D, taille: Vector2) -> void:
+	var image: QuadMesh = QuadMesh.new()
+	image.size = taille
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.name = nom
 	piece.mesh = image
-	piece.material_override = matiere("oiseau_pochoir")
+	piece.material_override = matiere(mat)
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	piece.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.007))
 	parent.add_child(piece, true)

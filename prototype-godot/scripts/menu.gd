@@ -52,6 +52,7 @@ var _vue: Camera3D
 var _pose: Transform3D
 var _temps: float = 0.0
 var _duree: HSlider
+var _lettre: Lettre
 
 
 func _ready() -> void:
@@ -77,6 +78,36 @@ func _ready() -> void:
 	_logo.position = Vector2(110, 90)
 	_logo.size = Vector2(530, 420)
 	add_child(_logo)
+	_mention()
+
+
+## « PRÉ-ALPHA », en bas à droite de l'écran-titre et de toutes les pages du menu de pause.
+func _mention() -> void:
+	var cadre: PanelContainer = PanelContainer.new()
+	cadre.name = "Mention"
+	var fond: StyleBoxFlat = StyleBoxFlat.new()
+	fond.bg_color = Color(0.02, 0.02, 0.02, 0.7)
+	fond.border_color = ORANGE
+	fond.set_border_width_all(2)
+	fond.set_corner_radius_all(4)
+	fond.set_content_margin_all(14)
+	cadre.add_theme_stylebox_override("panel", fond)
+	cadre.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	cadre.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cadre.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	cadre.offset_right = -60
+	cadre.offset_bottom = -50
+	cadre.offset_left = cadre.offset_right
+	cadre.offset_top = cadre.offset_bottom
+	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lignes: VBoxContainer = VBoxContainer.new()
+	lignes.add_child(_texte("PRÉ-ALPHA", 33, ORANGE))
+	lignes.add_child(_texte("Jeu en développement, version %s" % ProjectSettings.get_setting("application/config/version"), 22, CLAIR))
+	for ligne: Label in lignes.get_children():
+		ligne.custom_minimum_size = Vector2.ZERO
+		ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cadre.add_child(lignes)
+	add_child(cadre)
 
 
 ## Prépare les pages et applique les choix gardés.
@@ -85,11 +116,13 @@ func relier(simulation: Simulation, joueur: Joueur, station: Station) -> void:
 	_joueur = joueur
 	_station = station
 	Langue.appliquer(Langue.choisie())
+	_lettre = Lettre.new(station.journal.date())
 	_page_principale()
 	_page_options()
 	_page_touches()
 	_page_credits()
 	_page_question()
+	add_child(_lettre)
 	for nom: String in CURSEURS:
 		_appliquer(nom, Reglages.choix(nom, CURSEURS[nom][4]))
 	if Reglages.choix("plein_ecran", 0.0) > 0.0:
@@ -98,9 +131,12 @@ func relier(simulation: Simulation, joueur: Joueur, station: Station) -> void:
 
 ## Écran-titre. Le jeu tourne deux secondes derrière, le temps que la pièce s'allume, puis s'arrête.
 func accueillir() -> void:
-	if _en_partie or OS.get_cmdline_user_args().size() > 0:
+	if OS.get_cmdline_user_args().size() > 0:
 		return
-	montrer_l_accueil()
+	if _en_partie:
+		_station.reveiller()
+	else:
+		montrer_l_accueil()
 
 
 func montrer_l_accueil() -> void:
@@ -133,8 +169,14 @@ func montrer_l_accueil() -> void:
 		get_tree().paused = true
 
 
+## Une nouvelle partie commence par la lettre du groupe, puis le joueur se réveille dans son lit.
 func _jouer() -> void:
+	if accueil and not _lettre.visible:
+		_lettre.ouvrir()
+		return
+	_lettre.fermer()
 	_en_partie = true
+	var nouvelle: bool = accueil
 	if accueil:
 		accueil = false
 		_joueur.global_transform = _vue.get_meta("depart")
@@ -146,6 +188,8 @@ func _jouer() -> void:
 		_vue = null
 		_station.ambiance.process_mode = Node.PROCESS_MODE_INHERIT
 	ouvrir(false)
+	if nouvelle:
+		_station.reveiller()
 
 
 func _montrer_l_interface(oui: bool) -> void:
@@ -175,6 +219,14 @@ func ouvrir(ouvert: bool) -> void:
 
 
 func _input(evenement: InputEvent) -> void:
+	if _lettre.visible:
+		if evenement.is_action_pressed("ui_cancel"):
+			_lettre.fermer()
+		elif evenement.is_action_pressed("ui_accept") or evenement.is_action_pressed("interagir") or evenement.is_action_pressed("tirer"):
+			if _lettre.avancer():
+				_jouer()
+		get_viewport().set_input_as_handled()
+		return
 	if not evenement.is_action_pressed("ui_cancel"):
 		return
 	if visible and _page != "principale":

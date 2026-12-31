@@ -26,6 +26,8 @@ var corps: CorpsJoueur
 var inventaire: Inventaire
 ## Ce que dit le viseur quand il n'y a rien devant : comment se servir de ce qu'on porte.
 var aide: String = ""
+## Avancement, de 0 à 1, du geste que décrit « aide ».
+var aide_avancement: float = 0.0
 ## Deux jauges sous le viseur, de 0 à 1, et leurs noms : la surface qu'on lave et sa pièce. Négatif : rien.
 var progres: Vector2 = Vector2(-1, -1)
 var progres_noms: PackedStringArray = ["", ""]
@@ -40,6 +42,8 @@ var _dernier_sol: Vector3
 ## Place des yeux avant de s'asseoir, et mouvement en cours pour s'asseoir ou se lever.
 var _debout: Transform3D
 var _mouvement: Tween = null
+## Vrai du réveil jusqu'à ce qu'il soit debout.
+var couche: bool = false
 
 @onready var _camera: Camera3D = $Camera
 @onready var _visee: RayCast3D = $Camera/Visee
@@ -73,6 +77,8 @@ func _input(evenement: InputEvent) -> void:
 
 
 func _unhandled_input(evenement: InputEvent) -> void:
+	if couche and (evenement.is_action_pressed("interagir") or evenement.is_action_pressed("tirer")):
+		_mouvement.set_speed_scale(6.0)
 	if terminal != null or _en_mouvement():
 		return
 	if evenement is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -152,6 +158,49 @@ func se_reveiller(endroit: Vector3) -> void:
 	_voile.rouvrir_les_yeux()
 
 
+## Début de partie : il ouvre les yeux dans son lit, regarde autour de lui, s'assoit au bord, puis se lève.
+## « lit » : repère du mur du lit, voir « reveil » dans data/prototype.json. Interagir ou cliquer accélère.
+func sortir_du_lit(lit: Transform3D) -> void:
+	var regles: Dictionary = _reglages["reveil"]
+	placer(lit * _vecteur(regles["debout"]))
+	_camera.rotation = Vector3.ZERO
+	regarder(lit * _vecteur(regles["vers"]))
+	_debout = _camera.transform
+	couche = true
+	corps.visible = false
+	_mouvement = create_tween()
+	for vue: Dictionary in regles["vues"]:
+		var yeux: Vector3 = lit * _vecteur(vue["yeux"])
+		var pose: Transform3D = global_transform.affine_inverse() * Transform3D(
+			Basis.looking_at(lit * _vecteur(vue["regard"]) - yeux, lit.basis * _vecteur(vue["haut"])), yeux)
+		if vue["duree"] == 0.0:
+			_camera.transform = pose
+		else:
+			_enchainer(pose, vue["duree"])
+		_mouvement.tween_interval(vue["attente"])
+	_enchainer(_debout, regles["se_lever"])
+	_mouvement.tween_callback(_fin_du_reveil)
+	_voile.ouvrir_les_paupieres(regles["paupieres"])
+
+
+## Le mouvement suivant part de là où le précédent s'est arrêté.
+func _enchainer(arrivee: Transform3D, duree: float) -> void:
+	var depart: Array[Transform3D] = [Transform3D.IDENTITY]
+	_mouvement.tween_callback(func() -> void: depart[0] = _camera.transform)
+	_mouvement.tween_method(func(part: float) -> void: _camera.transform = depart[0].interpolate_with(arrivee, smoothstep(0.0, 1.0, part)),
+		0.0, 1.0, duree)
+
+
+func _fin_du_reveil() -> void:
+	couche = false
+	corps.visible = true
+	_voile.ouvrir_les_paupieres([])
+
+
+static func _vecteur(valeurs: Array) -> Vector3:
+	return Vector3(valeurs[0], valeurs[1], valeurs[2])
+
+
 ## Le met debout à cet endroit, où qu'il soit : assis, sur l'échelle ou en marche.
 func placer(endroit: Vector3) -> void:
 	inventaire.ouvrir(false)
@@ -160,6 +209,8 @@ func placer(endroit: Vector3) -> void:
 	if _en_mouvement():
 		_mouvement.kill()
 		_camera.transform = _debout
+	if couche:
+		_fin_du_reveil()
 	echelle = null
 	global_position = endroit
 	_dernier_sol = endroit
@@ -218,8 +269,8 @@ func _quitter_en_bas() -> void:
 
 func _process(_delta: float) -> void:
 	_tituber()
-	_main.visible = terminal == null
-	inventaire.montrer_la_barre(terminal == null and not evanoui)
+	_main.visible = terminal == null and not couche
+	inventaire.montrer_la_barre(terminal == null and not evanoui and not couche)
 	for objet: Node3D in _main.get_children():
 		objet.visible = objet.name == mains.objet
 
@@ -304,12 +355,13 @@ func _viser() -> void:
 			aide += "   %s lâcher" % touche("interagir")
 		_viseur.afficher(aide, false)
 	elif cible != null:
-		_viseur.afficher("%s   %s" % [touche("interagir"), cible.libelle], true)
+		_viseur.afficher("%s   %s" % [touche("interagir"), cible.libelle], true, cible.avancement)
 	elif visee != null:
 		# Le geste du soin passe avant ce que dit l'objet regardé.
-		_viseur.afficher(visee.info if visee.info != "" and mains.objet != Mains.KIT else aide, false)
+		var dit: bool = visee.info != "" and mains.objet != Mains.KIT
+		_viseur.afficher(visee.info if dit else aide, false, 0.0 if dit else aide_avancement)
 	else:
-		_viseur.afficher(aide, false)
+		_viseur.afficher(aide, false, aide_avancement)
 
 
 ## Lettre de la touche sur le clavier du joueur (Z sur un clavier français, W sur un américain).

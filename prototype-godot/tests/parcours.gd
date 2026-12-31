@@ -47,6 +47,7 @@ func _initialize() -> void:
 		await _visiter_etage()
 	if parties.is_empty() or "menu" in parties:
 		await _regler_la_journee()
+		await _commencer_une_partie()
 	if parties.is_empty() or "glace" in parties:
 		await _refaire_de_l_air()
 	if parties.is_empty() or "poste" in parties:
@@ -1493,6 +1494,8 @@ func _jouer_les_scenarios() -> void:
 		"surchauffe": [2.0, func() -> bool: return s.surchauffe and not s.reacteur_actif and ici.call("technique")],
 		"sac": [2.0, func() -> bool: return _joueur.mains.sac.size() == 4 and _joueur.mains.refus(Mains.TROUSSE) == "Sac à dos plein" and ici.call("armurerie")],
 		"soins": [2.0, func() -> bool: return ici.call("chambre") and s.sante >= 0.5],
+		"reveil": [16.0, func() -> bool: return ici.call("chambre") and _joueur.corps.visible and not _joueur.couche \
+			and absf(_joueur.camera().position.x) < 0.01 and _joueur.camera().global_position.y - _joueur.global_position.y > 1.4],
 		"appel": [2.0, func() -> bool: return a.etat == Arrimage.Etat.APPEL and ici.call("bureau")],
 		"portail": [25.0, func() -> bool: return c.clients.size() == 3 and a.visiteurs.size() == 3 and a.visiteurs[0].present and ici.call("controle")],
 		"ascenseur": [40.0, func() -> bool: return c.clients.size() == 4 and c.clients.all(func(x: Client) -> bool: return x.dans_cabine)],
@@ -1519,6 +1522,7 @@ func _jouer_les_scenarios() -> void:
 			await _attendre_que(attendus[id][1], attendus[id][0])
 			_verifier(attendus[id][1].call(), "scénario « %s »" % scenario["nom"])
 		_verifier(_joueur.is_on_floor(), "%s : le joueur a les pieds au sol" % id)
+	await _visiter_librement(panneau)
 	# Depuis un écran, F1 marche aussi, et un scénario fait lever le joueur.
 	await _choisir_le_scenario(panneau, "appel")
 	await _s_asseoir(_station.find_children("Terminal", "PosteVue", true, false)[0])
@@ -1529,6 +1533,33 @@ func _jouer_les_scenarios() -> void:
 	await _attendre(1.0)
 	_verifier(_joueur.terminal == null and ici.call("controle"), "le scénario le fait lever et le place")
 	await _regler_la_lumiere(panneau)
+
+
+## Tout devrait arriver d'un coup, et rien n'arrive ; puis la vie de la station reprend.
+func _visiter_librement(panneau: PanneauEssais) -> void:
+	var s: Simulation = _station.simulation
+	var d: Defense = _station.defense
+	await _choisir_le_scenario(panneau, "fuite")
+	await _choisir_le_scenario(panneau, "Visite_libre")
+	_verifier(_station.visite_libre and not panneau.visible and not paused, "la visite libre se choisit au panneau de test")
+	_verifier(_station.fuites.piece == "", "elle arrête la fuite en cours")
+	for source: RefCounted in [_station.fuites, d.intrus, d.incendie, d.pannes, _station.arrimage]:
+		source.set("attente", 0.0)
+	s.reserves["eau_propre"] = 0.0
+	s.reserves["oxygene"] = 0.0
+	_station.voix().dite = ""
+	await _attendre(8.0)
+	_verifier([_station.fuites.piece, d.intrus.piece, d.incendie.piece, d.pannes.piece].all(func(p: String) -> bool: return p == ""),
+		"visite libre : ni fuite, ni blob, ni feu, ni panne")
+	_verifier(_station.arrimage.etat == Arrimage.Etat.LIBRE, "visite libre : aucun vaisseau n'appelle")
+	_verifier(Annonces.alertes(s).is_empty() and _station.voix().dite == "", "visite libre : aucune alerte, la voix se tait")
+	await _choisir_le_scenario(panneau, "Visite_libre")
+	await _attendre(1.0)
+	_verifier(not _station.visite_libre and _station.arrimage.etat == Arrimage.Etat.APPEL, "arrêtée, les événements reprennent")
+	await _choisir_le_scenario(panneau, "Visite_libre")
+	await _choisir_le_scenario(panneau, "fuite")
+	await _attendre(1.0)
+	_verifier(not _station.visite_libre and _station.fuites.coule(), "un scénario arrête la visite libre")
 
 
 ## Au clavier, comme le joueur : le temps ne doit pas repartir au milieu d'une étape physique.
@@ -1568,6 +1599,7 @@ func _regler_la_journee() -> void:
 	var eau: float = s.reserves["eau_propre"]
 	await _attendre(1.0)
 	_verifier(menu.visible and paused and s.reserves["eau_propre"] == eau, "Échap ouvre le menu et arrête le temps")
+	_verifier((menu.get_node("Mention") as Control).is_visible_in_tree(), "le menu dit que le jeu est en pré-alpha")
 	(menu.find_child("Journee", true, false) as HSlider).value = 30.0
 	_verifier(s.minutes_par_journee == 30.0, "le joueur choisit 30 minutes")
 	await _toucher("ui_cancel")
@@ -1575,6 +1607,32 @@ func _regler_la_journee() -> void:
 	_verifier(not menu.visible and not paused and s.reserves["eau_propre"] < eau, "Échap reprend la partie")
 	_verifier(Reglages.choix("minutes_par_journee", 0.0) == 30.0, "le choix est gardé")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Reglages.fichier_choix))
+
+
+## Écran-titre, lettre du groupe, puis réveil dans le lit.
+func _commencer_une_partie() -> void:
+	var menu: Menu = _station.get_node("Menu")
+	var lettre: Lettre = menu.get_node("Lettre")
+	var depart: Vector3 = _joueur.global_position
+	menu.montrer_l_accueil()
+	await _attendre(4.0)
+	_verifier(paused and not _joueur.visible, "l'écran-titre arrête le temps")
+	menu._jouer()
+	await _attendre(1.0)
+	_verifier(lettre.visible and paused, "une nouvelle partie commence par la lettre du groupe")
+	await _toucher("ui_cancel")
+	_verifier(not lettre.visible and menu.accueil, "Échap revient à l'écran-titre")
+	menu._jouer()
+	await _attendre(1.0)
+	await _toucher("interagir")
+	_verifier(lettre.visible, "une touche finit d'écrire la lettre")
+	await _toucher("interagir")
+	_verifier(not lettre.visible and not paused and _joueur.couche, "la suivante réveille le joueur, dans son lit")
+	_verifier(_joueur.camera().global_position.y - _joueur.global_position.y < 1.0, "il est couché")
+	await _attendre(15.0)
+	_verifier(not _joueur.couche and _joueur.camera().global_position.y - _joueur.global_position.y > 1.4, "puis il est debout")
+	_verifier(_station.plan.types.get(_station.piece_du_joueur(), "") == "chambre", "dans sa chambre")
+	_joueur.placer(depart)
 
 
 ## Une fuite dans chaque pièce : l'eau se perd, la vanne de l'étage l'arrête, puis le joueur soude.

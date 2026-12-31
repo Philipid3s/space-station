@@ -21,6 +21,15 @@ func part() -> float:
 	return charge / float(_regles["capacite"])
 
 
+## Ce qu'il reste dans un réservoir, en mots : le joueur n'a pas à lire un pourcentage sur un outil.
+static func niveau(part: float) -> String:
+	if part >= 0.95:
+		return "plein"
+	if part >= 0.35:
+		return "entamé"
+	return "presque vide" if part > 0.0 else "vide"
+
+
 ## Tire pendant ce temps, en secondes réelles. Renvoie faux si le réservoir est vide.
 func tirer(delta: float) -> bool:
 	if charge <= 0.0:

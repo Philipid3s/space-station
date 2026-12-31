@@ -10,6 +10,8 @@ const DOSSIER: String = "res://assets/voix/%s.wav"
 const DOSSIER_LANGUE: String = "res://assets/voix/%s/%s.wav"
 const SORTIE: String = "Haut-parleurs"
 
+## Vraie, la voix ne dit plus rien ; les messages écrits s'affichent encore. Pour la visite libre.
+var muette: bool = false
 ## Dernière annonce, en toutes lettres.
 var dite: String = ""
 
@@ -57,6 +59,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_affichage -= delta
 	_texte.visible = _affichage > 0.0
+	if muette:
+		return
 	var en_cours: Array[String] = Annonces.alertes(_simulation)
 	if _fuites.coule():
 		en_cours.append("fuite_%d" % _plan.numero_niveau(_fuites.piece))
@@ -86,6 +90,8 @@ func montrer(message: String) -> void:
 
 ## Fait dire un événement dès que la voix est libre, avec un texte plus précis à l'écran.
 func annoncer(evenement: String, message: String) -> void:
+	if muette:
+		return
 	_messages[evenement] = message
 	_annonces.signaler(evenement)
 

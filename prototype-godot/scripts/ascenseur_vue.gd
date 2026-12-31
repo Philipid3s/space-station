@@ -87,11 +87,11 @@ func _suivre_le_treuil() -> void:
 		(treuil.get_node("Manivelle") as Node3D).rotation.z = -TAU * TOURS * usure.nettoyage
 		if not usure.a_nettoyer():
 			voyant.montrer(voyant.vert)
-			treuil.informer("Treuil de l'ascenseur : usé à %d %%" % floori(usure.part * 100.0))
+			treuil.informer("Le treuil commence à grincer" if usure.se_sent() else "Treuil bien graissé")
 			continue
 		voyant.montrer(voyant.rouge if _grippe else voyant.orange)
 		if _mains.libres():
-			treuil.proposer(usure.geste())
+			treuil.proposer(usure.geste(), usure.nettoyage)
 		else:
 			treuil.informer(_mains.mains_prises())
 

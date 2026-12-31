@@ -62,12 +62,11 @@ func _afficher() -> void:
 		_voyant.montrer(_voyant.rouge)
 	else:
 		_voyant.montrer(_voyant.orange if tourne else _voyant.vert)
-	_ecran.text = "%s  %d %%\nEAU USÉE  %d L" % [TEXTES[etat], roundi(logique.rendement() * 100.0), floori(_simulation.reserves["eau_usee"])]
-	_commande.informer("Filtration : %s, rend %d %% de l'eau usée, %d L dans la cuve" % [
-		TEXTES[etat].to_lower(), roundi(logique.rendement() * 100.0), floori(_simulation.reserves["eau_propre"])])
+	_ecran.text = "%s\nEAU USÉE  %d L" % [TEXTES[etat], floori(_simulation.reserves["eau_usee"])]
+	_commande.informer("Filtration : %s" % TEXTES[etat].to_lower())
 	if logique.usure.a_nettoyer():
 		_voyant.montrer(_voyant.rouge)
 		if _mains.libres():
-			_commande.proposer(logique.usure.geste())
+			_commande.proposer(logique.usure.geste(), logique.usure.nettoyage)
 		else:
 			_commande.informer("Filtres encrassés. " + _mains.mains_prises())

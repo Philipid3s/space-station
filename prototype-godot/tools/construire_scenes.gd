@@ -344,17 +344,12 @@ func _vanne(r: Node3D, niveau: String, numero: int, pose: Transform3D) -> void:
 	v.numero = numero
 	v.transform = pose
 	r.add_child(v)
-	a.cylindre(v, "Corps", 0.09, 0.24, Vector3(0, 1.25, 0), "bleu", false)
-	for s: int in [-1, 1]:
-		a.cylindre(v, "Bride", 0.12, 0.035, Vector3(0, 1.25 + s * 0.135, 0), "inox", false)
+	a.objet(v, "Corps", "Vanne_eau", _pose(0, 1.25, 0))
 	var commande: Interactif = a.commande(v, "Commande", _pose(0, 1.25, 0.2), _bloc(Vector3(0.4, 0.4, 0.2)))
-	a.boite(commande, "Tige", Vector3(0.04, 0.04, 0.16), Vector3(0, 0, -0.05), "inox", false)
 	var volant: Node3D = _racine("Volant")
 	volant.position = Vector3(0, 0, 0.03)
 	commande.add_child(volant)
-	a.anneau(volant, "Jante", 0.135, 0.17, "bleu")
-	a.boite(volant, "Rayon", Vector3(0.29, 0.03, 0.02), Vector3.ZERO, "bleu", false)
-	a.boite(volant, "Rayon", Vector3(0.03, 0.29, 0.024), Vector3.ZERO, "bleu", false)
+	a.objet(volant, "Jante", "Volant", Transform3D.IDENTITY)
 	a.boite(v, "Plaque", Vector3(0.5, 0.36, 0.02), Vector3(0.47, 1.25, -0.07), "sombre", false)
 	a.texte(v, "Legende", "EAU", _pose(0.47, 1.35, -0.055), 0.12, POCHOIR)
 	a.texte(v, "Legende_etage", "NIVEAU %d" % numero, _pose(0.47, 1.24, -0.055), 0.06, POCHOIR)
@@ -834,7 +829,7 @@ func _armoire_froide(mur: Node3D, x: float) -> void:
 		a.habiller(a.boite(f, "Cote", Vector3(0.05, 1.2, 0.75), Vector3(cote, 1.5, 0.375), "inox"))
 	a.objet(f, "Tube", "Tube", _pose(0, 1.94, 0.62), "tube_blanc")
 	_lampe(f, "Lumiere", Vector3(0, 1.75, 0.68), 0.5, 2.6)
-	a.texte(f, "Texte", "NUTRI-G ET FLUX", _pose(0, 2.045, 0.745), 0.09, POCHOIR)
+	a.texte(f, "Texte", "NUTRI-G ET FLUX", _pose(0, 2.045, 0.77), 0.09, POCHOIR)
 	_passe_plat(f, "Passe_pate", Mains.PATE, "la portion de Nutri-G", Vector3(0, 0.9, 0.4))
 	_passe_plat(f, "Passe_jus", Mains.JUS, "le verre de Flux", Vector3(0, 1.435, 0.4))
 	for porte: Array in [["Porte_gauche", -1.0], ["Porte_droite", 1.0]]:
@@ -1034,19 +1029,20 @@ func _refroidissement(r: Node3D, pose: Transform3D) -> void:
 	v.name = "Refroidissement"
 	v.transform = pose
 	r.add_child(v)
-	a.boite(v, "Caisson", Vector3(0.62, 0.8, 0.14), Vector3(0, 0.05, 0), "machine", false)
-	a.boite(v, "Vitre", Vector3(0.52, 0.22, 0.02), Vector3(0, 0.29, 0.07), "sombre", false)
-	a.texte(v, "Etat", "", _pose(0, 0.29, 0.085), 0.055, VERT).shaded = false
+	a.objet(v, "Caisson", "Purge", Transform3D.IDENTITY)
+	a.texte(v, "Unite", "PRESSION", _pose(0, 0.245, 0.0825), 0.019, Color(0.1, 0.1, 0.09))
+	var aiguille: Node3D = _racine("Aiguille")
+	aiguille.position = Vector3(0, 0.29, 0.088)
+	v.add_child(aiguille)
+	a.objet(aiguille, "Fleche", "Aiguille", Transform3D.IDENTITY)
 	var commande: Interactif = a.commande(v, "Commande", _pose(0, 0, 0.1), _bloc(Vector3(0.62, 0.9, 0.2)))
-	a.voyant(commande, Vector3(0.23, -0.27, -0.01))
+	a.voyant(commande, Vector3(0.17, -0.27, -0.01))
 	var volant: Node3D = _racine("Volant")
 	volant.position = Vector3(0, -0.06, 0.05)
 	commande.add_child(volant)
-	a.anneau(volant, "Roue", 0.12, 0.16, "bleu_vif").rotation.x = PI / 2.0
-	for angle: float in [0.0, PI / 2.0]:
-		a.boite(volant, "Rayon", Vector3(0.27, 0.025, 0.025), Vector3.ZERO, "bleu_vif", false).rotation.z = angle
-	_vapeur(v, Vector3(0.12, 0.47, 0), Vector3(0.25, 1.0, 0.35))
-	a.texte(v, "Legende", "PURGE", _pose(-0.08, -0.27, 0.075), 0.07, POCHOIR)
+	a.objet(volant, "Roue", "Volant", Transform3D.IDENTITY)
+	_vapeur(v, Vector3(-0.285, 0.55, 0.08), Vector3(0.25, 1.0, 0.35))
+	a.texte(v, "Legende", "PURGE", _pose(0, 0.113, 0.0735), 0.042, POCHOIR)
 	a.son(v, "Son", Vector3(0, 0, 0.2), -4.0)
 
 
@@ -1247,7 +1243,7 @@ func _cabine(r: Node3D, nom: String, cote: String) -> Node3D:
 		"la douche" if nom == "Douche" else "les toilettes")
 	a.bouton(porte, "Bouton_salle", _pose(sens * 0.55, 1.2, 0.08), "voyant_vert")
 	a.bouton(porte, "Bouton_cabine", _pose(sens * 0.55, 1.2, -0.08, 180), "voyant_vert")
-	a.texte(c, "Texte", nom.to_upper() if nom == "Douche" else "WC", _pose(sens * 1.4, 1.75, 1.65), 0.24, POCHOIR)
+	a.symbole(c, nom.to_lower(), _pose(sens * 1.4, 1.62, 1.64), 0.5)
 	return c
 
 
@@ -1446,7 +1442,9 @@ func _bureau() -> Node3D:
 	_lampe(fond, "Lampe_terminal", Vector3(0.5, 1.26, 0.5), 0.7, 1.8, CHAUD)
 	_lampe(gauche, "Lampe_console", Vector3(-1.0, 1.3, 0.55), 0.8, 3.4, CHAUD)
 	a.objet(fond, "Tasse", "Tasse", _pose(-0.42, 0.838, 0.58, 40))
-	a.objet(fond, "Papiers", "Papiers", _pose(-0.88, 0.843, 0.45, 12))
+	a.objet(gauche, "Papiers", "Papiers", _pose(1.27, 0.843, 0.45, -14))
+	# Le casque de l'opérateur, dans la pente du pupitre, branché à côté des curseurs.
+	a.objet(fond, "Casque", "Casque", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(3.4)), Vector3(-0.90, 0.851, 0.42)))
 	a.objet(droite, "Cassettes", "Cassettes", _pose(1.25, 0.846, 0.42, -20))
 	a.neon(r, Vector3(0, 3.0, -2.0), 0.7, 6.0, true)
 	_lampe(r, "Lueur_ecrans", Vector3(0, 1.7, -5.0), 0.45, 4.0, VERT)
@@ -1628,16 +1626,14 @@ func _camera_securite(r: Node3D, place: Vector3 = Vector3(0, 2.8, -0.55), lacet:
 	bras.basis = bras.basis * Basis.from_scale(Vector3(1, 1, -mur.origin.z / (0.243 * 0.85)))
 
 
-## Vitre et cadre d'un écran encastré. « mat » : une matière, ou « tele » et « tele_boutons » pour l'encadrement du
+## Vitre et cadre d'un écran encastré. « mat » : la couleur du liseré, ou « tele » et « tele_boutons » pour l'encadrement du
 ## téléviseur choisi par Julien.
 func _cadre(e: Node3D, taille: Vector2, mat: String, bord: float = 0.05) -> void:
 	_atelier.boite(e, "Vitre", Vector3(taille.x - 2.0 * bord, taille.y - 2.0 * bord, 0.02), Vector3.ZERO, "sombre", false)
 	if mat.begins_with("tele"):
 		_atelier.cadre_tele(e, taille - Vector2.ONE * 2.0 * bord, bord + 0.01, mat == "tele_boutons")
 		return
-	for s: float in [-1.0, 1.0]:
-		_atelier.boite(e, "Cadre", Vector3(taille.x, bord, 0.05), Vector3(0, s * (taille.y - bord) / 2.0, 0.015), mat, false)
-		_atelier.boite(e, "Cadre", Vector3(bord, taille.y - 2.0 * bord, 0.05), Vector3(s * (taille.x - bord) / 2.0, 0, 0.015), mat, false)
+	_atelier.cadre_ecran(e, taille - Vector2.ONE * 2.0 * bord, mat)
 
 
 ## Chambre du joueur : lit à gauche, casiers à droite, petite table au fond, et Canal K-M
@@ -1651,6 +1647,13 @@ func _chambre() -> Node3D:
 	a.objet(gauche, "Livres", "Livres", _pose(-0.1, 1.57, 0.02))
 	a.retro(gauche, "Radiocassette", "Boombox", _pose(0.56, 1.57, 0.09, 6), 0.7)
 	a.objet(gauche, "Cassettes", "Cassettes", _pose(0.26, 1.57, 0.14, 15))
+	# Une photo d'Ève au-dessus de l'oreiller, sous la petite lampe de lecture vissée à l'étagère.
+	a.photo(gauche, _pose(0.64, 1.19, 0) * Transform3D(Basis(Vector3.BACK, -0.11), Vector3.ZERO), 0.19)
+	a.boite(gauche, "Applique", Vector3(0.36, 0.028, 0.06), Vector3(0.64, 1.515, 0.16), "inox", false)
+	a.boite(gauche, "Tube_applique", Vector3(0.32, 0.012, 0.034), Vector3(0.64, 1.497, 0.16), "neon_chaud", false)
+	_lampe(gauche, "Lampe_chevet", Vector3(0.62, 1.40, 0.24), 0.55, 1.9, CHAUD)
+	# L'oiseau, derrière la tête du lit, au milieu d'une plaque de tôle (voir tools/toles.gd).
+	a.oiseau(_appui(r, "chambre", "Mur_chevet", 1, 0.0), _pose(-1.0, 1.46, 0), 0.84)
 	_conduite_murale(r, "chambre", [[0, -2.4], [0, -1.2]])
 	a.radiateur(_arrivee(r, "chambre", "Arrivee_radiateur", 0, -1.2, [Vector3(0.4, 0.24, 0.1)]), 0.7)
 	var droite: Node3D = _appui(r, "chambre", "Appui_droite", 4, -1.1)
@@ -1663,7 +1666,6 @@ func _chambre() -> Node3D:
 	a.objet(fond, "Lampe_bureau", "Lampe_bureau", _pose(0.46, 0.775, 0.14))
 	a.objet(fond, "Tasse", "Tasse", _pose(0.2, 0.775, 0.36, 200))
 	a.retro(fond, "Lecteur_cassettes", "Lecteur_cassettes", Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(-0.3, 0.775, 0.28)))
-	a.oiseau(fond, _pose(-0.22, 1.5, 0), 0.5)
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
 	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 4, 1.1), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
 	# Demandé par Julien : sur le mur de la porte, à sa droite vue de l'intérieur.
@@ -1682,7 +1684,7 @@ func _armurerie() -> Node3D:
 	var a: Atelier = _atelier
 	var armes: Node3D = _appui(r, "armurerie", "Ratelier_armes", 0, 0.0)
 	_ratelier(armes, "ARMES", 3, [1])
-	var prise: RatelierVue = _emplacement(armes, "Place_lance_flammes", Mains.LANCE_FLAMMES, "le lance-flammes", Vector3(0, 1.38, 0.2), Vector3(1.0, 0.5, 0.34))
+	var prise: RatelierVue = _emplacement(armes, "Place_lance_flammes", Mains.LANCE_FLAMMES, "le lance-flammes", Vector3(0, 1.38, 0.2), Vector3(1.0, 0.5, 0.34), [Vector2(-0.18, -0.13), Vector2(0.34, -0.052)])
 	_forme_lance_flammes(prise.get_node("Objet"))
 	(prise.get_node("Objet") as Node3D).transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0.05, 0.02, 0.02))
 	# Le plein se fait au râtelier, par un tuyau qui vient de la cuve d'hydrogène.
@@ -1694,9 +1696,13 @@ func _armurerie() -> Node3D:
 	_ratelier(outils, "OUTILS", 3, [0, 1, 2])
 	var soudeuse: RatelierVue = _emplacement(outils, "Place_poste_a_souder", Mains.POSTE_A_SOUDER, "le poste à souder", Vector3(0, 1.38, 0.2), Vector3(0.6, 0.5, 0.34))
 	_forme_poste_a_souder(soudeuse.get_node("Objet"))
+	# Posé sur son étagère, l'électrode le long du mur. La trousse a la sienne, au-dessus.
+	(soudeuse.get_node("Objet") as Node3D).transform = Transform3D(Basis(Vector3.UP, deg_to_rad(72.0)), Vector3(0.04, 0.0, 0.0))
+	a.objet(outils, "Tablette_souder", "Tablette_outils", _pose(0, 1.295, 0.05))
+	a.objet(outils, "Tablette_trousse", "Tablette_outils", _pose(0, 1.805, 0.05))
 	var trousse: RatelierVue = _emplacement(outils, "Place_trousse", Mains.TROUSSE, "la trousse d'électricien", Vector3(0, 1.9, 0.2), Vector3(0.6, 0.36, 0.34))
 	_forme_trousse(trousse.get_node("Objet"))
-	var laveur: RatelierVue = _emplacement(outils, "Place_nettoyeur", Mains.NETTOYEUR, "le nettoyeur haute pression", Vector3(0, 0.9, 0.2), Vector3(1.1, 0.36, 0.34))
+	var laveur: RatelierVue = _emplacement(outils, "Place_nettoyeur", Mains.NETTOYEUR, "le nettoyeur haute pression", Vector3(0, 0.9, 0.2), Vector3(1.1, 0.36, 0.34), [Vector2(-0.2, -0.014), Vector2(0.15, -0.045)])
 	_forme_nettoyeur(laveur.get_node("Objet"))
 	(laveur.get_node("Objet") as Node3D).transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0.1, 0.0, 0.02))
 	a.boite(r, "Marquage", Vector3(1.6, 0.006, 0.12), Vector3(0, 0.004, -0.5), "jaune", false)
@@ -1725,7 +1731,8 @@ func _ratelier(mur: Node3D, titre: String, rangs: int, occupes: Array[int]) -> v
 	a.texte(mur, "Titre", titre, _pose(0, 2.42, 0.02), 0.2, POCHOIR)
 
 
-func _emplacement(mur: Node3D, nom: String, objet: String, designation: String, position: Vector3, taille: Vector3) -> RatelierVue:
+## « appuis » : où l'objet repose, le long du mur et en hauteur, chacun sur un bras. Vide : posé sur autre chose.
+func _emplacement(mur: Node3D, nom: String, objet: String, designation: String, position: Vector3, taille: Vector3, appuis: Array[Vector2] = []) -> RatelierVue:
 	var place: RatelierVue = RatelierVue.new()
 	place.name = nom
 	place.objet = objet
@@ -1736,23 +1743,20 @@ func _emplacement(mur: Node3D, nom: String, objet: String, designation: String, 
 	forme.size = taille
 	_atelier.commande(place, "Prise", Transform3D.IDENTITY, forme)
 	place.add_child(_racine("Objet"))
-	for x: float in [-taille.x * 0.32, taille.x * 0.32]:
-		_atelier.boite(place, "Crochet", Vector3(0.03, 0.04, 0.24), Vector3(x, -0.12, -0.06), "inox", false)
+	for appui: Vector2 in appuis:
+		_atelier.objet(place, "Berceau", "Berceau", _pose(appui.x, appui.y, 0.02))
 	return place
 
 
-## Lance-flammes, la bouche vers -Z : un corps, une poignée, un réservoir bleu dessous et une veilleuse.
+## Lance-flammes, la bouche vers -Z. L'aiguille de son cadran dit ce qu'il reste : voir LanceFlammesVue.regler_cadran.
 func _forme_lance_flammes(p: Node3D) -> void:
-	var a: Atelier = _atelier
-	a.boite(p, "Corps", Vector3(0.07, 0.09, 0.34), Vector3(0, 0, 0.02), "sombre", false)
-	a.boite(p, "Capot", Vector3(0.05, 0.03, 0.26), Vector3(0, 0.06, 0.02), "jaune", false)
-	a.cylindre(p, "Canon", 0.02, 0.36, Vector3(0, 0.01, -0.32), "inox", false).rotation.x = PI / 2.0
-	a.cylindre(p, "Bouche", 0.034, 0.08, Vector3(0, 0.01, -0.5), "sombre", false).rotation.x = PI / 2.0
-	a.cylindre(p, "Reservoir", 0.05, 0.26, Vector3(0, -0.1, -0.06), "bleu_vif", false).rotation.x = PI / 2.0
-	a.cylindre(p, "Collier", 0.054, 0.03, Vector3(0, -0.1, -0.12), "inox", false).rotation.x = PI / 2.0
-	a.boite(p, "Poignee", Vector3(0.035, 0.13, 0.05), Vector3(0, -0.09, 0.15), "sombre", false).rotation.x = -0.3
-	a.boite(p, "Crosse", Vector3(0.04, 0.08, 0.16), Vector3(0, -0.01, 0.26), "sombre", false)
-	a.boite(p, "Veilleuse", Vector3(0.012, 0.012, 0.03), Vector3(0, 0.045, -0.53), "voyant_orange", false)
+	_atelier.objet(p, "Arme", "Lance_flammes", Transform3D.IDENTITY)
+	var cadran: Node3D = _racine("Cadran")
+	cadran.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-42.0)), Vector3(0, 0.085, 0.177))
+	p.add_child(cadran)
+	var aiguille: Node3D = _racine("Aiguille")
+	cadran.add_child(aiguille)
+	_atelier.objet(aiguille, "Fleche", "Aiguille_charge", Transform3D.IDENTITY)
 
 
 ## Poste à souder portable, l'électrode vers -Z.
@@ -1809,6 +1813,7 @@ func _extincteur(r: Node3D, numero: int, pose: Transform3D) -> void:
 	a.retro(mur, "Alarme_feu", "Alarme_feu", _pose(0.3, 1.45, 0.0), 1.35)
 	var place: RatelierVue = _emplacement(mur, "Extincteur", Mains.EXTINCTEUR, "l'extincteur", Vector3(0, 1.2, 0.13), Vector3(0.36, 0.7, 0.26))
 	place.plusieurs = true
+	a.objet(mur, "Socle", "Socle_extincteur", _pose(0, 0.96, 0.02))
 	_forme_extincteur(place.get_node("Objet"))
 	(place.get_node("Objet") as Node3D).rotation.y = PI / 2.0
 
@@ -1913,22 +1918,50 @@ func _poudre(arme: LanceFlammesVue) -> void:
 ## Le jet d'eau : fin, droit et rapide, presque un trait.
 func _eau(arme: LanceFlammesVue) -> void:
 	arme.eau = true
-	_flamme(arme, [Color(0.8, 0.88, 0.95, 0.28), Color(0.8, 0.88, 0.95, 0.24), Color(0.8, 0.88, 0.95, 0.18), Color(0.8, 0.88, 0.95, 0.1)], false)
-	var jet: CPUParticles3D = arme.get_node("Flamme")
-	_garder_la_taille(jet)
-	jet.position = Vector3(0, 0, -0.62)
-	jet.amount = 160
-	jet.lifetime = 0.2
-	jet.spread = 1.2
-	jet.gravity = Vector3.ZERO
-	jet.initial_velocity_min = 20.0
-	jet.initial_velocity_max = 22.0
-	jet.damping_min = 0.0
-	jet.damping_max = 0.0
+	var buse: Vector3 = Vector3(0, 0, -0.62)
+	var filet: CPUParticles3D = _filets("Flamme", 90, 0.2, Vector2(20.0, 23.0), 1.3, [Vector2(0.0, 0.018), Vector2(0.4, 0.045), Vector2(1.0, 0.11)], 11.0, 1.0,
+		[Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.26)])
+	var gouttes: CPUParticles3D = _filets("Gouttes", 60, 0.32, Vector2(13.0, 19.0), 4.0, [Vector2(0.0, 0.012), Vector2(1.0, 0.022)], 3.5, 0.0,
+		[Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.5)])
+	gouttes.gravity = Vector3(0, -9.0, 0)
+	# Une brume très légère enveloppe le jet.
+	var brume: CPUParticles3D = _bouffees("Brume", [Color(0.8, 0.86, 0.9, 0.0), Color(0.8, 0.86, 0.9, 0.035), Color(0.8, 0.86, 0.9, 0.03), Color(0.8, 0.86, 0.9, 0.0)], false)
+	_garder_la_taille(brume)
+	((brume.mesh as QuadMesh).material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	brume.amount = 24
+	brume.lifetime = 0.45
+	brume.spread = 4.0
+	brume.gravity = Vector3.ZERO
+	brume.initial_velocity_min = 7.0
+	brume.initial_velocity_max = 10.0
 	var taille: Curve = Curve.new()
-	taille.add_point(Vector2(0.0, 0.03))
-	taille.add_point(Vector2(1.0, 0.3))
-	jet.scale_amount_curve = taille
+	taille.add_point(Vector2(0.0, 0.08))
+	taille.add_point(Vector2(1.0, 0.7))
+	brume.scale_amount_curve = taille
+	for jet: CPUParticles3D in [brume, filet, gouttes]:
+		jet.position = buse
+		jet.direction = Vector3.FORWARD
+		jet.emitting = false
+		jet.local_coords = false
+		arme.add_child(jet)
+	var lueur: OmniLight3D = OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.visible = false
+	arme.add_child(lueur)
+	_atelier.son(arme, "Son", Vector3(0, 0, -0.6), 0.0)
+
+
+## Filets et gouttes dessinés par shaders/eau.gdshader. « tailles » : âge, puis mètres.
+func _filets(nom: String, nombre: int, duree: float, allure: Vector2, ouverture: float, tailles: Array[Vector2], etirement: float, brins: float, teintes: Array[Color]) -> CPUParticles3D:
+	var jet: CPUParticles3D = _langues(nom, nombre, duree, allure, ouverture, tailles, etirement, 0.0, 0.0)
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/eau.gdshader")
+	m.set_shader_parameter("bruit", ((jet.mesh as QuadMesh).material as ShaderMaterial).get_shader_parameter("bruit"))
+	m.set_shader_parameter("etirement", etirement)
+	m.set_shader_parameter("brins", brins)
+	(jet.mesh as QuadMesh).material = m
+	jet.color_ramp.colors = PackedColorArray(teintes)
+	return jet
 
 
 ## Sans cela, Godot dessine chaque bouffée à sa taille d'origine, quelle que soit celle de la particule.
@@ -1938,22 +1971,133 @@ func _garder_la_taille(jet: CPUParticles3D) -> void:
 
 ## Là où le jet frappe : des gouttes et un peu de brume. Lavage le déplace et le teinte de crasse.
 func _gouttes() -> Node3D:
-	var gouttes: CPUParticles3D = _bouffees("Eclats", [Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.0)], false)
-	_garder_la_taille(gouttes)
+	var gouttes: CPUParticles3D = _filets("Eclats", 90, 0.42, Vector2(0.8, 3.6), 72.0, [Vector2(0.0, 0.012), Vector2(0.3, 0.022), Vector2(1.0, 0.010)], 4.5, 0.0,
+		[Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.30)])
 	gouttes.emitting = false
-	gouttes.amount = 70
-	gouttes.lifetime = 0.4
 	gouttes.local_coords = false
-	gouttes.spread = 70.0
-	gouttes.gravity = Vector3(0, -7.0, 0)
-	gouttes.initial_velocity_min = 0.6
-	gouttes.initial_velocity_max = 3.0
-	gouttes.scale_amount_min = 0.02
-	gouttes.scale_amount_max = 0.14
+	gouttes.gravity = Vector3(0, -8.5, 0)
+	gouttes.scale_amount_min = 0.4
+	gouttes.scale_amount_max = 1.6
+	var brume: CPUParticles3D = _bouffees("Brume", [Color(0.8, 0.86, 0.9, 0.16), Color(0.8, 0.86, 0.9, 0.13), Color(0.8, 0.86, 0.9, 0.06), Color(0.8, 0.86, 0.9, 0.0)], false)
+	_garder_la_taille(brume)
+	((brume.mesh as QuadMesh).material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	brume.emitting = false
+	brume.amount = 14
+	brume.lifetime = 0.7
+	brume.local_coords = false
+	brume.direction = Vector3.UP
+	brume.spread = 80.0
+	brume.gravity = Vector3(0, -0.4, 0)
+	brume.initial_velocity_min = 0.2
+	brume.initial_velocity_max = 0.8
+	brume.scale_amount_min = 0.35
+	brume.scale_amount_max = 0.8
+	gouttes.add_child(brume)
 	return gouttes
 
 
-## Le jet de feu, sa lumière et son bruit, à la bouche du lance-flammes.
+## Le feu du lance-flammes, en couches : un cœur blanc qui file droit, des langues qui s'ouvrent, des braises, de la
+## fumée au bout, et l'éclat des flammes qui s'écrasent sur ce qu'elles touchent (voir LanceFlammesVue).
+func _feu_projete(arme: LanceFlammesVue) -> void:
+	var bouche: Vector3 = Vector3(0, 0.01, -0.56)
+	var coeur: CPUParticles3D = _langues("Coeur", 26, 0.20, Vector2(14.0, 16.0), 1.6, [Vector2(0.0, 0.05), Vector2(0.5, 0.11), Vector2(1.0, 0.2)], 4.5, 0.85, 1.7)
+	var langues: CPUParticles3D = _langues("Flamme", 64, 0.52, Vector2(10.0, 13.0), 4.5, [Vector2(0.0, 0.08), Vector2(0.3, 0.32), Vector2(0.7, 0.85), Vector2(1.0, 1.15)], 2.6, 0.18, 1.0)
+	langues.damping_min = 3.0
+	langues.damping_max = 7.0
+	langues.gravity = Vector3(0, 1.8, 0)
+	var eclat: CPUParticles3D = _langues("Eclat", 26, 0.55, Vector2(1.2, 3.4), 78.0, [Vector2(0.0, 0.25), Vector2(0.4, 0.7), Vector2(1.0, 0.9)], 1.7, 0.06, 0.85)
+	eclat.gravity = Vector3(0, 3.0, 0)
+	eclat.top_level = true
+	eclat.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	eclat.emission_sphere_radius = 0.16
+	var fumee: CPUParticles3D = _bouffees("Fumee", [Color(0.05, 0.045, 0.04, 0.0), Color(0.05, 0.045, 0.04, 0.0), Color(0.05, 0.045, 0.04, 0.07), Color(0.04, 0.04, 0.04, 0.0)], false)
+	_garder_la_taille(fumee)
+	fumee.amount = 12
+	fumee.lifetime = 1.3
+	fumee.spread = 6.0
+	fumee.gravity = Vector3(0, 1.4, 0)
+	fumee.initial_velocity_min = 6.0
+	fumee.initial_velocity_max = 8.0
+	fumee.damping_min = 5.0
+	fumee.damping_max = 6.0
+	fumee.scale_amount_min = 0.9
+	fumee.scale_amount_max = 1.7
+	var braises: CPUParticles3D = _braises()
+	for feu: CPUParticles3D in [fumee, langues, coeur, braises, eclat]:
+		feu.position = bouche
+		feu.direction = Vector3.UP if feu == eclat else Vector3.FORWARD
+		feu.emitting = false
+		feu.local_coords = false
+		arme.add_child(feu)
+	var lueur: OmniLight3D = OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.position = Vector3(0, 0.2, -2.0)
+	lueur.light_color = Color(1.0, 0.50, 0.17)
+	lueur.omni_range = 7.5
+	lueur.visible = false
+	arme.add_child(lueur)
+	_atelier.son(arme, "Son", Vector3(0, 0, -0.6), 0.0)
+
+
+## Particules dessinées par shaders/flamme.gdshader. « allure » en mètres par seconde ; « tailles » : âge, puis mètres.
+func _langues(nom: String, nombre: int, duree: float, allure: Vector2, ouverture: float, tailles: Array[Vector2], etirement: float, ardeur: float, eclat: float) -> CPUParticles3D:
+	var feu: CPUParticles3D = CPUParticles3D.new()
+	feu.name = nom
+	feu.amount = nombre
+	feu.lifetime = duree
+	feu.particle_flag_align_y = true
+	feu.spread = ouverture
+	feu.gravity = Vector3.ZERO
+	feu.initial_velocity_min = allure.x
+	feu.initial_velocity_max = allure.y
+	feu.scale_amount_min = 0.75
+	feu.scale_amount_max = 1.25
+	var taille: Curve = Curve.new()
+	for point: Vector2 in tailles:
+		taille.add_point(point)
+	feu.scale_amount_curve = taille
+	var age: Gradient = Gradient.new()
+	age.offsets = PackedFloat32Array([0.0, 1.0])
+	age.colors = PackedColorArray([Color(0, 0, 0), Color(1, 0, 0)])
+	feu.color_ramp = age
+	var hasard: FastNoiseLite = FastNoiseLite.new()
+	hasard.seed = 5
+	hasard.frequency = 0.03
+	hasard.fractal_octaves = 3
+	var bruit: NoiseTexture2D = NoiseTexture2D.new()
+	bruit.width = 128
+	bruit.height = 128
+	bruit.seamless = true
+	bruit.noise = hasard
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/flamme.gdshader")
+	m.set_shader_parameter("bruit", bruit)
+	m.set_shader_parameter("etirement", etirement)
+	m.set_shader_parameter("ardeur", ardeur)
+	m.set_shader_parameter("eclat", eclat)
+	var image: QuadMesh = QuadMesh.new()
+	image.material = m
+	feu.mesh = image
+	return feu
+
+
+func _braises() -> CPUParticles3D:
+	var feu: CPUParticles3D = _bouffees("Braises", [Color(1.0, 0.85, 0.5), Color(1.0, 0.6, 0.15), Color(1.0, 0.25, 0.03), Color(0.4, 0.03, 0.0, 0.0)], true)
+	(feu.mesh as QuadMesh).size = Vector2(0.022, 0.022)
+	feu.amount = 26
+	feu.lifetime = 1.1
+	feu.spread = 9.0
+	feu.gravity = Vector3(0, -3.5, 0)
+	feu.initial_velocity_min = 5.0
+	feu.initial_velocity_max = 11.0
+	feu.damping_min = 2.0
+	feu.damping_max = 5.0
+	feu.scale_amount_min = 0.5
+	feu.scale_amount_max = 1.2
+	return feu
+
+
+## Un jet de poudre ou de brume, sa lumière et son bruit.
 func _flamme(arme: LanceFlammesVue, teintes: Array[Color] = [Color(0.12, 0.2, 0.5, 0.12), Color(0.9, 0.42, 0.1, 0.16),
 		Color(0.8, 0.2, 0.02, 0.12), Color(0.3, 0.05, 0.0, 0.0)], lumineux: bool = true) -> void:
 	var feu: CPUParticles3D = _bouffees("Flamme", teintes, lumineux)
@@ -2418,7 +2562,7 @@ func _joueur() -> Node3D:
 	arme.position = Vector3(-0.08, 0, 0.1)
 	main.add_child(arme)
 	_forme_lance_flammes(arme)
-	_flamme(arme)
+	_feu_projete(arme)
 	var poste: Node3D = _racine(Mains.POSTE_A_SOUDER)
 	main.add_child(poste)
 	_forme_poste_a_souder(poste)
@@ -2608,7 +2752,7 @@ func _hangar() -> Node3D:
 	a.habiller(a.boite(gauche, "Etabli", Vector3(1.8, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine"), "Etabli")
 	a.objet(gauche, "Caisse_outils", "Caisse_outils", _pose(-0.25, 0.85, 0.32, 8))
 	a.retro(gauche, "Multimetre", "Multimetre", _pose(-0.66, 0.85, 0.33, 12), 1.1)
-	a.oiseau(gauche, _pose(-0.1, 1.75, 0), 0.95)
+	a.oiseau(gauche, _pose(0.0, 1.5, 0), 0.92)
 	var fond: Node3D = _appui(r, "hangar", "Appui_rack", 4, -1.9)
 	a.boite(fond, "Rack_pieces", Vector3(0.94, 1.9, 0.6), Vector3(0, 0.95, 0.32), "machine").visible = false
 	a.retro(fond, "Rack_use", "Rack_use", _pose(0, 0, 0.32))

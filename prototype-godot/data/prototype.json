@@ -1,4 +1,10 @@
 {
+	"calendrier": {
+		"_note": "Premier jour du jeu, choisi par Julien.",
+		"annee": 2179,
+		"mois": 10,
+		"jour": 21
+	},
 	"_note": "Valeurs de réglage du prototype. Aucune valeur de jeu ne doit être écrite dans le code.",
 	"accueil": {
 		"_note": "Vue derrière l'écran-titre, dans le repère de la pièce : place des yeux, point regardé, champ de vision en degrés, secondes avant d'arrêter le temps.",
@@ -17,6 +23,18 @@
 		"portee_interaction": 2.2,
 		"champ_de_vision": 75.0,
 		"duree_assise": 0.35,
+		"reveil": {
+			"_note": "Début de partie : le joueur ouvre les yeux dans son lit, puis se lève. Mètres dans le repère du mur du lit : le long du mur vers l'oreiller, hauteur, distance au mur. « debout » : où il se tient à la fin. « vues » : place des yeux, point regardé, haut de la tête, puis secondes pour y arriver et secondes d'attente ; la première est celle du départ. « paupieres » : [seconde, ouverture de 0 à 1].",
+			"debout": [-0.5, 0.05, 1.9],
+			"vers": [0.26, 1.55, 4.15],
+			"vues": [
+				{ "yeux": [0.72, 0.76, 0.46], "regard": [0.2, 2.8, 0.9], "haut": [1, 0.2, 0], "duree": 0.0, "attente": 3.6 },
+				{ "yeux": [0.72, 0.78, 0.48], "regard": [0.63, 1.2, 0.0], "haut": [0.8, 0.7, 0.1], "duree": 1.6, "attente": 1.6 },
+				{ "yeux": [0.15, 1.18, 0.62], "regard": [-0.1, 1.0, 3.0], "haut": [0, 1, 0], "duree": 1.8, "attente": 0.7 }
+			],
+			"se_lever": 1.7,
+			"paupieres": [[0.0, 0.0], [0.9, 0.0], [1.6, 0.35], [2.1, 0.0], [2.8, 0.7], [3.2, 0.1], [4.0, 1.0]]
+		},
 		"corps": {
 			"_note": "Le corps du joueur, vu par les caméras et dans sa propre vue. « recul » : mètres entre ses yeux et son buste. « yeux_assis » : hauteur des yeux au-dessus du siège. « duree_geste » : secondes du geste vers un bouton. « prises » : place de la main gauche puis droite sur l'objet porté, vue des yeux (droite, haut, arrière) ; vide si la main reste libre.",
 			"recul": 0.14,
@@ -27,7 +45,7 @@
 				"algues": [[0.13, -0.31, -0.55], [0.47, -0.31, -0.55]],
 				"pate": [[0.17, -0.325, -0.57], [0.43, -0.325, -0.57]],
 				"jus": [[], [0.345, -0.275, -0.58]],
-				"lance_flammes": [[0.18, -0.43, -0.54], [0.23, -0.40, -0.36]],
+				"lance_flammes": [[0.21, -0.42, -0.56], [0.23, -0.41, -0.35]],
 				"poste_a_souder": [[], [0.31, -0.30, -0.52]],
 				"trousse_electrique": [[], [0.31, -0.24, -0.56]],
 				"nettoyeur": [[0.19, -0.37, -0.62], [0.23, -0.41, -0.35]],

@@ -72,7 +72,7 @@ func _afficher() -> void:
 				_commande.informer("Algues mûres. " + refus)
 		BacAlgues.Etat.POUSSE:
 			_voyant.montrer(_voyant.orange)
-			_commande.informer("Les algues poussent : %d %%" % floori(logique.pousse * 100.0))
+			_commande.informer("Les algues sont presque mûres" if logique.pousse > 0.75 else "Les algues poussent")
 		BacAlgues.Etat.SANS_EAU:
 			_voyant.montrer(_voyant.rouge)
 			_commande.informer("Pousse arrêtée : pas d'eau")
@@ -81,6 +81,6 @@ func _afficher() -> void:
 			_commande.informer("Pousse arrêtée : pas de courant")
 	if etat != BacAlgues.Etat.MUR and logique.usure.a_nettoyer():
 		if _mains.libres():
-			_commande.proposer(logique.usure.geste())
+			_commande.proposer(logique.usure.geste(), logique.usure.nettoyage)
 		else:
 			_commande.informer("Cuve encrassée. " + _mains.mains_prises())

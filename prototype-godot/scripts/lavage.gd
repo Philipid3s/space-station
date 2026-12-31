@@ -21,6 +21,7 @@ var _gelees: Dictionary[String, ImageTexture] = {}
 var _formes: Dictionary[String, Array] = {}
 var _grain: NoiseTexture2D = NoiseTexture2D.new()
 var _eclats: CPUParticles3D
+var _brume: CPUParticles3D
 var _ding: AudioStreamPlayer = AudioStreamPlayer.new()
 ## Où le jet touchait à l'étape d'avant, ou INF s'il ne tirait pas.
 var _avant: Vector3 = Vector3.INF
@@ -51,6 +52,7 @@ func _init(station: Station, joueur: Joueur) -> void:
 	_grain.noise = bruit
 	_eclats = (load("res://scenes/eclats.tscn") as PackedScene).instantiate()
 	add_child(_eclats)
+	_brume = _eclats.get_node("Brume")
 	add_child(_ding)
 
 
@@ -253,6 +255,7 @@ func _arroser(vue: LanceFlammesVue, choc: Dictionary, delta: float) -> void:
 	var camera: Transform3D = _joueur.camera().global_transform
 	var portee: float = _buse["portee"]
 	_eclats.emitting = not choc.is_empty()
+	_brume.emitting = _eclats.emitting
 	vue.viser(choc.get("position", camera.origin - camera.basis.z * portee))
 	if choc.is_empty():
 		_avant = Vector3.INF
@@ -279,6 +282,7 @@ func _arroser(vue: LanceFlammesVue, choc: Dictionary, delta: float) -> void:
 func _couper() -> void:
 	_avant = Vector3.INF
 	_eclats.emitting = false
+	_brume.emitting = false
 
 
 ## Suit la propreté de la surface visée et de sa pièce, et fête celles qui viennent d'être finies.

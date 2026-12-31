@@ -67,7 +67,7 @@ func _afficher() -> void:
 		Ravitaillement.Etat.DEMANDE:
 			_montrer("TUYAU À BRANCHER\nVOULU  %d kg" % ceili(logique.reste()), _voyant.orange, "")
 			if _mains.libres():
-				_commande.proposer("Brancher le tuyau (maintenir) : %d %%" % floori(logique.branchement * 100.0))
+				_commande.proposer("Brancher le tuyau (maintenir)", logique.branchement)
 			else:
 				_commande.informer("Il faut avoir les mains libres pour brancher le tuyau")
 

@@ -209,36 +209,135 @@ def manche(f, x, y, z, pose):
     f.rond(0.009, (x, y, z + 0.15), (x, y, z + 0.158), rouge(), 10, pose=pose)
 
 
+def _ruban(f, a, b, z, haut, mat, pose):
+    """Bout de bande magnétique tendu entre deux points, sur la tranche."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    f.boite((math.hypot(dx, dy), 0.0012, haut), (0, 0, 0), mat,
+        pose=pose @ Matrix.Translation(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z)) @ Matrix.Rotation(math.atan2(dy, dx), 4, "Z"))
+
+
+def _vumetre(f, x, y, z, pose, penche=0.4, large=0.058):
+    """Petit cadran à aiguille, à plat : cadre sombre, papier crème, zone rouge."""
+    f.boite((large + 0.010, 0.040, 0.008), (x, y, z + 0.004), sombre(), 0.003, pose)
+    f.boite((large, 0.030, 0.002), (x, y, z + 0.0085), etiquette(), pose=pose)
+    f.boite((large * 0.28, 0.004, 0.001), (x + large * 0.30, y + 0.009, z + 0.0100), rouge(), pose=pose)
+    f.boite((large * 0.55, 0.0015, 0.001), (x - large * 0.13, y + 0.009, z + 0.0100), sombre(), pose=pose)
+    f.boite((0.0014, 0.024, 0.001), (0, 0.012, 0), sombre(), pose=pose @ Matrix.Translation((x, y - 0.013, z + 0.0104)) @ Matrix.Rotation(penche, 4, "Z"))
+
+
+def _compteur(f, x, y, z, pose):
+    """Trois rouleaux de chiffres dans leur fenêtre, et le poussoir de remise à zéro."""
+    f.boite((0.040, 0.018, 0.005), (x, y, z + 0.0025), sombre(), 0.002, pose)
+    for k in range(3):
+        f.boite((0.0085, 0.012, 0.002), (x - 0.013 + 0.0105 * k, y, z + 0.0055), etiquette() if k < 2 else rouge(), pose=pose)
+        f.boite((0.0030, 0.007, 0.001), (x - 0.013 + 0.0105 * k, y, z + 0.0068), sombre(), pose=pose)
+    f.rond(0.0035, (x + 0.0165, y, z), (x + 0.0165, y, z + 0.009), touche(), 10, pose=pose)
+
+
+def _touche_piano(f, x, y, z, large, mat, signe, pose):
+    """Touche de lecteur, en pente, avec son signe gravé."""
+    f.profil([(-0.020, 0.0), (-0.021, 0.007), (-0.014, 0.014), (0.017, 0.018), (0.019, 0.016), (0.019, 0.0)], x - large / 2, x + large / 2, mat,
+        pose=pose @ Matrix.Translation((0, y, z)), moule=0.0012)
+    dessus = pose @ Matrix.Translation((x, y + 0.002, z + 0.0163)) @ Matrix.Rotation(0.13, 4, "X")
+    encre = sombre() if mat.name.split(".")[0] != "coque" else etiquette()
+    if signe == "lecture":
+        f.rond(0.0052, (0, 0, -0.001), (0, 0, 0.0008), encre, 3, pose=dessus @ Matrix.Rotation(-math.pi / 2, 4, "Z"))
+    elif signe == "retour":
+        f.rond(0.0052, (0, 0, -0.001), (0, 0, 0.0008), encre, 3, pose=dessus @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    elif signe == "arret":
+        f.boite((0.008, 0.008, 0.0016), (0, 0, 0), encre, pose=dessus)
+    elif signe == "pause":
+        for s in (-1, 1):
+            f.boite((0.0026, 0.009, 0.0016), (s * 0.0030, 0, 0), encre, pose=dessus)
+    else:
+        f.rond(0.0040, (0, 0, -0.001), (0, 0, 0.0008), encre, 14, pose=dessus)
+
+
 def bandes(f, x, y, z, pose):
-    """Magnétophone à bandes, à plat dans le plan de travail."""
-    f.boite((0.5, 0.34, 0.02), (x, y, z + 0.01), plastique(), 0.006, pose)
-    f.boite((0.47, 0.31, 0.004), (x, y, z + 0.021), coque(), pose=pose)
+    """Magnétophone à bandes, à plat dans le plan de travail : deux bobines, le trajet de la bande, les têtes sous leur
+    capot, deux vumètres, un compteur et des touches."""
+    f.boite((0.50, 0.34, 0.018), (x, y, z + 0.009), plastique(), 0.006, pose)
+    f.boite((0.472, 0.312, 0.006), (x, y, z + 0.0195), coque(), 0.002, pose)
+    f.boite((0.472, 0.004, 0.004), (x, y - 0.062, z + 0.0235), jaune(), pose=pose)
+    haut = z + 0.0225
+    for a in (-1, 1):
+        for b in (-1, 1):
+            f.rond(0.005, (x + a * 0.224, y + b * 0.144, haut), (x + a * 0.224, y + b * 0.144, haut + 0.0025), acier(), 6, pose=pose)
     for s in (-1, 1):
-        c = Matrix.Translation((x + s * 0.115, y + 0.045, z + 0.023))
-        plein = 0.085 if s < 0 else 0.055
-        f.tour([(0.02, 0.004), (plein, 0.004), (plein, 0.014), (0.02, 0.014)], tuyau(), 28, pose=pose @ c)
-        for haut in (0.0, 0.015):
-            f.tour([(0.088, haut), (0.1, haut), (0.1, haut + 0.003), (0.088, haut + 0.003)], acier(), 28, pose=pose @ c)
+        c = pose @ Matrix.Translation((x + s * 0.115, y + 0.052, haut))
+        plein = 0.080 if s < 0 else 0.052
+        f.tour([(0.0, 0.0), (0.030, 0.0), (0.030, 0.004), (0.0, 0.004)], acier(), 28, ferme=False, pose=c)
+        f.tour([(0.022, 0.0065), (plein, 0.0065), (plein, 0.0165), (0.022, 0.0165)], tuyau(), 40, pose=c)
+        for h in (0.004, 0.017):
+            # Flasque ajouré : jante, moyeu et trois bras qui s'évasent.
+            f.tour([(0.086, h), (0.101, h), (0.101, h + 0.0022), (0.086, h + 0.0022)], acier(), 44, pose=c)
+            f.tour([(0.012, h), (0.032, h), (0.032, h + 0.0022), (0.012, h + 0.0022)], acier(), 28, pose=c)
             for k in range(3):
-                f.boite((0.075, 0.03, 0.003), (0.055, 0, haut + 0.0015), acier(), pose=pose @ c @ Matrix.Rotation(math.tau * k / 3 + s, 4, "Z"))
-        f.rond(0.02, (0, 0, 0.0), (0, 0, 0.024), acier(), 12, pose=pose @ c)
-    f.boite((0.12, 0.05, 0.026), (x, y - 0.075, z + 0.034), plastique(), 0.006, pose)
-    f.rond(0.008, (x - 0.09, y - 0.07, z + 0.02), (x - 0.09, y - 0.07, z + 0.045), acier(), 10, pose=pose)
-    f.rond(0.008, (x + 0.09, y - 0.07, z + 0.02), (x + 0.09, y - 0.07, z + 0.045), acier(), 10, pose=pose)
-    for k in range(5):
-        f.boite((0.036, 0.022, 0.014), (x - 0.08 + k * 0.04, y - 0.132, z + 0.029), rouge() if k == 4 else touche(), 0.003, pose)
+                bras = c @ Matrix.Rotation(math.tau * k / 3 + s * 0.7, 4, "Z")
+                f.boite((0.030, 0.022, 0.0022), (0.045, 0, h + 0.0011), acier(), pose=bras)
+                f.boite((0.030, 0.034, 0.0022), (0.074, 0, h + 0.0011), acier(), pose=bras)
+        # Moyeu à trois ergots.
+        f.tour([(0.0, 0.0245), (0.009, 0.0245), (0.013, 0.021), (0.013, 0.004)], sombre(), 20, ferme=False, pose=c)
+        for k in range(3):
+            f.boite((0.012, 0.004, 0.005), (0.013, 0, 0.0215), etiquette(), pose=c @ Matrix.Rotation(math.tau * k / 3, 4, "Z"))
+    # La bande : bobine pleine, guide, têtes, cabestan, guide, bobine qui se remplit.
+    h, milieu = 0.0085, haut + 0.0115
+    trajet = [(x - 0.193, y + 0.034), (x - 0.176, y - 0.060), (x - 0.060, y - 0.078), (x + 0.060, y - 0.078), (x + 0.176, y - 0.060), (x + 0.165, y + 0.040)]
+    for a, b in zip(trajet, trajet[1:]):
+        _ruban(f, a, b, milieu, h, tuyau(), pose)
+    for px, py in ((x - 0.176, y - 0.054), (x + 0.176, y - 0.054), (x - 0.064, y - 0.072), (x + 0.064, y - 0.072)):
+        f.tour([(0.0, 0.0), (0.0085, 0.0), (0.0085, 0.004), (0.0050, 0.0055), (0.0050, 0.0175), (0.0085, 0.019), (0.0085, 0.022), (0.0, 0.0235)], acier(), 16, ferme=False,
+            pose=pose @ Matrix.Translation((px, py, haut)))
+    f.rond(0.0125, (x + 0.095, y - 0.086, haut), (x + 0.095, y - 0.086, haut + 0.018), gomme(), 18, pose=pose)
+    f.rond(0.0045, (x + 0.095, y - 0.086, haut), (x + 0.095, y - 0.086, haut + 0.023), acier(), 10, pose=pose)
+    f.boite((0.098, 0.034, 0.026), (x, y - 0.082, haut + 0.013), plastique(), 0.006, pose)
+    f.boite((0.070, 0.012, 0.002), (x, y - 0.082, haut + 0.0268), sombre(), pose=pose)
+    # Devant : vumètres, touches, compteur.
+    for s in (-1, 1):
+        _vumetre(f, x + s * 0.190, y - 0.122, haut, pose, 0.5 if s < 0 else 0.15)
+    signes = [("retour", touche()), ("lecture", touche()), ("arret", touche()), ("lecture", touche()), ("prise", rouge())]
+    f.boite((0.196, 0.044, 0.003), (x - 0.010, y - 0.128, haut + 0.001), sombre(), pose=pose)
+    for k, (signe, mat) in enumerate(signes):
+        _touche_piano(f, x - 0.086 + 0.038 * k, y - 0.128, haut + 0.002, 0.034, mat, signe, pose)
+    _compteur(f, x, y + 0.128, haut, pose)
 
 
 def cassettes(f, x, y, z, pose):
-    """Lecteur de cassettes à clapet, avec ses touches."""
-    f.boite((0.2, 0.24, 0.05), (x, y, z + 0.025), plastique(), 0.008, pose)
-    f.boite((0.14, 0.09, 0.006), (x, y + 0.045, z + 0.052), gomme(), pose=pose)
-    f.boite((0.108, 0.068, 0.008), (x, y + 0.045, z + 0.055), coque(), 0.002, pose)
-    f.boite((0.09, 0.03, 0.002), (x, y + 0.055, z + 0.06), etiquette(), pose=pose)
+    """Lecteur de cassettes de bureau : la cassette derrière son clapet, vumètre, compteur, haut-parleur et touches piano."""
+    f.boite((0.204, 0.244, 0.014), (x, y, z + 0.007), sombre(), 0.004, pose)
+    f.boite((0.200, 0.240, 0.038), (x, y, z + 0.031), plastique(), 0.010, pose)
+    haut = z + 0.050
+    # Le puits et sa lèvre, puis la cassette : coquille, étiquette, fenêtre, moyeux dentés.
+    puits = pose @ Matrix.Translation((x, y + 0.040, haut))
+    f.boite((0.136, 0.092, 0.003), (0, 0, 0.0002), gomme(), pose=puits)
+    f.cadre([(-0.076, -0.053), (0.076, -0.053), (0.076, 0.053), (-0.076, 0.053)], [(-0.066, -0.043), (0.066, -0.043), (0.066, 0.043), (-0.066, 0.043)],
+        -0.001, 0.007, coque(), pose=puits, moule=0.002)
+    f.boite((0.108, 0.068, 0.007), (0, 0, 0.0045), touche(), 0.002, puits)
+    f.boite((0.096, 0.042, 0.001), (0, 0.008, 0.0083), etiquette(), pose=puits)
+    f.boite((0.096, 0.007, 0.0012), (0, 0.0245, 0.0085), rouge(), pose=puits)
+    for k in range(2):
+        f.boite((0.060 - 0.018 * k, 0.0012, 0.0012), (-0.012 - 0.009 * k, 0.0165 - 0.005 * k, 0.0086), sombre(), pose=puits)
+    f.boite((0.050, 0.015, 0.0014), (0, 0.000, 0.0086), gomme(), 0.0, puits)
     for s in (-1, 1):
-        f.rond(0.008, (x + s * 0.022, y + 0.032, z + 0.058), (x + s * 0.022, y + 0.032, z + 0.0615), etiquette(), 8, pose=pose)
-    for k in range(5):
-        f.boite((0.03, 0.03, 0.016), (x - 0.068 + k * 0.034, y - 0.075, z + 0.055), rouge() if k == 0 else coque() if k < 3 else touche(), 0.003, pose)
+        f.tour([(0.0038, 0.0), (0.0068, 0.0), (0.0068, 0.0018), (0.0038, 0.0018)], etiquette(), 16, pose=puits @ Matrix.Translation((s * 0.021, 0.0, 0.0085)))
+        for k in range(3):
+            f.boite((0.0085, 0.0014, 0.0012), (0, 0, 0), etiquette(), pose=puits @ Matrix.Translation((s * 0.021, 0.0, 0.0094)) @ Matrix.Rotation(math.pi * k / 3 + 0.2 * s, 4, "Z"))
+        f.rond(0.0022, (s * 0.048, 0.029, 0.007), (s * 0.048, 0.029, 0.0088), acier(), 6, pose=puits)
+        f.rond(0.0022, (s * 0.048, -0.029, 0.007), (s * 0.048, -0.029, 0.0088), acier(), 6, pose=puits)
+        f.rond(0.004, (s * 0.060 - 0.008, 0.0535, 0.005), (s * 0.060 + 0.008, 0.0535, 0.005), acier(), 10, pose=puits)
+    f.boite((0.052, 0.012, 0.001), (0, -0.0265, 0.0083), coque(), pose=puits)
+    # Haut-parleur, compteur et vumètre.
+    for k in range(9):
+        f.boite((0.0042, 0.013, 0.002), (x - 0.034 + 0.0085 * k, y + 0.1055, haut), sombre(), pose=pose)
+    _compteur(f, x - 0.062, y - 0.032, haut, pose)
+    _vumetre(f, x + 0.052, y - 0.033, haut - 0.002, pose, 0.3, 0.050)
+    f.rond(0.0030, (x - 0.026, y - 0.032, haut - 0.001), (x - 0.026, y - 0.032, haut + 0.003), rouge(), 10, pose=pose)
+    # Touches piano, dans leur creux.
+    f.boite((0.184, 0.046, 0.003), (x, y - 0.086, haut), sombre(), pose=pose)
+    for k, (signe, mat) in enumerate((("prise", rouge()), ("retour", touche()), ("lecture", touche()), ("lecture", touche()), ("arret", jaune()), ("pause", coque()))):
+        _touche_piano(f, x - 0.075 + 0.030 * k, y - 0.086, haut + 0.001, 0.0275, mat, signe, pose)
+    for a in (-1, 1):
+        f.rond(0.004, (x + a * 0.088, y + 0.108, haut - 0.001), (x + a * 0.088, y + 0.108, haut + 0.001), acier(), 6, pose=pose)
 
 
 def disquettes(f, x, y, z, pose=None):
@@ -249,6 +348,167 @@ def disquettes(f, x, y, z, pose=None):
         f.boite((0.19, 0.006, 0.008), (x, y - 0.013, cz + 0.008), gomme(), pose=pose)
         f.boite((0.03, 0.02, 0.016), (x, y - 0.018, cz + 0.01), coque(), 0.002, pose)
         f.boite((0.05, 0.003, 0.012), (x + 0.075, y - 0.013, cz - 0.02), etiquette(), pose=pose)
+
+
+def torsade(f, passages, rayon, brin, pas, mat, cotes=5, tours=9):
+    """Fil torsadé, comme un scoubidou : un brin qui tourne serré autour de ce chemin."""
+    c = [Vector(q) for q in passages]
+    c = [c[0] * 2 - c[1]] + c + [c[-1] * 2 - c[-2]]
+    axe = []
+    for k in range(1, len(c) - 2):
+        for i in range(60):
+            t = i / 60
+            axe.append(0.5 * (2 * c[k] + (c[k + 1] - c[k - 1]) * t + (2 * c[k - 1] - 5 * c[k] + 4 * c[k + 1] - c[k + 2]) * t ** 2
+                + (3 * c[k] - c[k - 1] - 3 * c[k + 1] + c[k + 2]) * t ** 3))
+    axe.append(c[-2])
+    long = [0.0]
+    for a, b in zip(axe, axe[1:]):
+        long.append(long[-1] + (b - a).length)
+    points, rang = [], 0
+    for i in range(int(long[-1] / pas * tours) + 1):
+        s = i * pas / tours
+        while rang < len(axe) - 2 and long[rang + 1] < s:
+            rang += 1
+        part = (s - long[rang]) / max(1e-9, long[rang + 1] - long[rang])
+        sens = (axe[rang + 1] - axe[rang]).normalized()
+        u = sens.cross(Vector((0, 0, 1)))
+        u = u.normalized() if u.length > 0.05 else Vector((1, 0, 0))
+        v = u.cross(sens).normalized()
+        w = math.tau * i / tours
+        points.append(axe[rang].lerp(axe[rang + 1], part) + (u * math.cos(w) + v * math.sin(w)) * rayon)
+    p = bmesh.new()
+    rangs = []
+    for i, q in enumerate(points):
+        sens = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+        u = sens.cross(Vector((0.3, 0.2, 1.0))).normalized()
+        v = u.cross(sens).normalized()
+        rangs.append([p.verts.new(q + (u * math.cos(math.tau * k / cotes) + v * math.sin(math.tau * k / cotes)) * brin) for k in range(cotes)])
+    for a, b in zip(rangs, rangs[1:]):
+        for k in range(cotes):
+            p.faces.new((a[k], a[(k + 1) % cotes], b[(k + 1) % cotes], b[k]))
+    bmesh.ops.recalc_face_normals(p, faces=p.faces[:])
+    f._verser(p, mat, None)
+
+
+def casque():
+    """Casque d'opérateur du début des années 80, posé à plat : arceau d'acier, coques crème, mousses orange, micro sur
+    tige et fil torsadé jusqu'à sa prise. Origine sur le plan de travail, l'ouverture de l'arceau vers -Y."""
+    f = Forme("Casque")
+    mousse = matiere("mousse_orange", (0.62, 0.20, 0.03), 0.0, 0.95)
+    z = 0.045
+    for s in (-1, 1):
+        axe = Matrix.Translation((s * 0.066, -0.045, z)) @ Matrix.Rotation(s * math.pi / 2, 4, "Y")
+        # De l'oreille vers le dehors : mousse épaisse, coque ventrue, cuvelage sombre à fentes, pastille.
+        f.tour([(0.0, -0.010), (0.018, -0.010), (0.024, -0.020), (0.036, -0.021), (0.0435, -0.013), (0.0435, -0.003), (0.038, 0.002), (0.0, 0.002)], mousse, 32, ferme=False, pose=axe)
+        f.tour([(0.039, 0.000), (0.041, 0.006), (0.040, 0.014), (0.032, 0.021), (0.0, 0.021)], plastique(), 36, ferme=False, pose=axe)
+        f.tour([(0.0, 0.0205), (0.024, 0.0205), (0.024, 0.0225), (0.020, 0.0245), (0.0, 0.0245)], coque(), 28, ferme=False, pose=axe)
+        for k in range(5):
+            f.boite((0.0022, 0.026 - abs(k - 2) * 0.004, 0.001), (-0.012 + 0.006 * k, 0, 0.0248), gomme(), pose=axe)
+        # Étrier et tige réglable crantée.
+        f.fil([(s * 0.080, -0.045, z + 0.030), (s * 0.092, -0.045, z + 0.016), (s * 0.092, -0.010, z), (s * 0.092, -0.045, z - 0.016), (s * 0.080, -0.045, z - 0.030)], 0.0022, acier(), 8)
+        f.boite((0.0035, 0.052, 0.009), (s * 0.092, 0.012, z), acier(), 0.001)
+        for k in range(5):
+            f.boite((0.0042, 0.0015, 0.0095), (s * 0.092, 0.000 + 0.006 * k, z), sombre())
+        f.boite((0.010, 0.024, 0.020), (s * 0.092, 0.036, z), plastique(), 0.003)
+    # L'arceau : deux lames d'acier, et le bandeau de cuir qui pose sur la tête.
+    n = 30
+    for k in range(n):
+        t0, t1 = math.pi * k / n, math.pi * (k + 1) / n
+        for rx, ry, large, epais, mat, dz in ((0.092, 0.088, 0.0045, 0.0016, acier(), 0.0065), (0.092, 0.088, 0.0045, 0.0016, acier(), -0.0065), (0.084, 0.080, 0.022, 0.005, cuir(), 0.0)):
+            if mat.name.startswith("cuir") and not 4 <= k < n - 4:
+                continue
+            a, b = Vector((rx * math.cos(t0), 0.040 + ry * math.sin(t0), 0)), Vector((rx * math.cos(t1), 0.040 + ry * math.sin(t1), 0))
+            d = b - a
+            f.boite((d.length * 1.06, epais, large), (0, 0, 0), mat, pose=Matrix.Translation(((a.x + b.x) / 2, (a.y + b.y) / 2, z + dz)) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, "Z"))
+    # Micro sur tige souple, avec sa bonnette.
+    f.rond(0.011, (0.088, -0.045, z), (0.098, -0.045, z), sombre(), 18)
+    f.souple([(0.096, -0.047, z), (0.098, -0.085, z + 0.004), (0.080, -0.125, z + 0.002), (0.045, -0.142, z - 0.004)], 0.0026, acier(), 8, 0.008, 0.12)
+    f.tour([(0.0, -0.014), (0.007, -0.0125), (0.0115, -0.006), (0.0125, 0.001), (0.0105, 0.008), (0.006, 0.013), (0.0, 0.0145)], mousse, 18, ferme=False,
+        pose=Matrix.Translation((0.034, -0.143, z - 0.005)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    # Le fil : il sort de la coque gauche, fait le tour et finit dans une prise vissée au pupitre.
+    f.rond(0.0045, (-0.074, -0.078, z - 0.018), (-0.076, -0.092, z - 0.026), gomme(), 10)
+    f.souple([(-0.076, -0.090, z - 0.025), (-0.080, -0.106, 0.014), (-0.074, -0.126, 0.009)], 0.0024, gomme(), 8, 0.006)
+    torsade(f, [(-0.074, -0.126, 0.0095), (-0.045, -0.158, 0.0095), (0.020, -0.176, 0.0095), (0.095, -0.160, 0.0095), (0.136, -0.105, 0.0095), (0.128, -0.030, 0.0095), (0.142, 0.040, 0.0095), (0.166, 0.082, 0.012)], 0.0068, 0.0021, 0.0052, gomme())
+    f.souple([(0.166, 0.082, 0.014), (0.174, 0.100, 0.030), (0.176, 0.110, 0.050), (0.176, 0.111, 0.044)], 0.0024, gomme(), 8, 0.006)
+    f.boite((0.040, 0.030, 0.004), (0.176, 0.112, 0.002), coque(), 0.0015)
+    f.tour([(0.0, 0.0), (0.011, 0.0), (0.011, 0.006), (0.0075, 0.008), (0.0075, 0.034), (0.0045, 0.040), (0.0045, 0.048), (0.0, 0.049)], acier(), 18, ferme=False, pose=Matrix.Translation((0.176, 0.112, 0.003)))
+    f.tour([(0.0078, 0.012), (0.0088, 0.012), (0.0088, 0.032), (0.0078, 0.032)], gomme(), 18, pose=Matrix.Translation((0.176, 0.112, 0.003)))
+    return lisser(f.finir(), 40)
+
+
+def cadre_ecran():
+    """Encadrement d'un écran encastré : joint de caoutchouc, pente sombre, corps moulé, liseré peint et quatre vis.
+    Ouverture de 0,2 m de côté, étirée par Atelier.cadre_ecran : tout ce qui ne doit pas se déformer est dans les
+    coins, au-delà de 0,1 m. Origine au milieu de l'image, face vers -Y."""
+    f = Forme("Cadre_ecran")
+    lisere = matiere("lisere", (0.7, 0.45, 0.05), 0.1, 0.6)
+
+    def contour(r):
+        rond, m = r * 0.8, 6
+        c = 0.1 + r - rond
+        return [(sx * c + rond * math.cos(q + math.pi / 2 * k / m), sz * c + rond * math.sin(q + math.pi / 2 * k / m))
+            for sx, sz, q in ((1, 1, 0.0), (-1, 1, math.pi / 2), (-1, -1, math.pi), (1, -1, math.pi * 1.5)) for k in range(m + 1)]
+
+    def bande(coupe, mat):
+        p = bmesh.new()
+        rangs = [[p.verts.new((x, -h, zz)) for x, zz in contour(r)] for r, h in coupe]
+        n = len(rangs[0])
+        for a, b in zip(rangs, rangs[1:]):
+            for k in range(n):
+                p.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n]))
+        f._verser(p, mat, None)
+
+    bande([(0.0005, 0.004), (0.0010, 0.018), (0.006, 0.021), (0.012, 0.019), (0.014, 0.014)], gomme())
+    bande([(0.014, 0.014), (0.032, 0.044), (0.037, 0.048)], coque())
+    bande([(0.037, 0.048), (0.040, 0.052), (0.044, 0.053), (0.068, 0.053), (0.069, 0.050)], plastique())
+    bande([(0.069, 0.050), (0.070, 0.0535), (0.076, 0.0535), (0.077, 0.050)], lisere)
+    bande([(0.077, 0.050), (0.078, 0.052), (0.083, 0.050), (0.088, 0.044), (0.090, 0.036), (0.090, -0.020)], plastique())
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            c = 0.1417
+            f.tour([(0.0, 0.0525), (0.0105, 0.0525), (0.0105, 0.0545), (0.0, 0.0545)], coque(), 18, ferme=False, pose=Matrix.Translation((sx * c, 0, sz * c)) @ DEBOUT)
+            f.rond(0.0072, (sx * c, -0.054, sz * c), (sx * c, -0.0585, sz * c), acier(), 6)
+            f.boite((0.0095, 0.002, 0.0018), (0, 0, 0), sombre(), pose=Matrix.Translation((sx * c, -0.0587, sz * c)) @ Matrix.Rotation(0.6 * sx + 0.3 * sz, 4, "Y"))
+    return lisser(f.finir(), 40)
+
+
+def cadre_baie():
+    """Encadrement d'une baie vitrée : un joint, une embrasure profonde, un cadre plat à boulons et son liseré, les quatre
+    coins coupés comme les sas. Ouverture d'un mètre, étirée par Atelier._fenetre au milieu seulement : coins et boulons
+    gardent leur taille. Origine au milieu de la vitre, dans l'épaisseur du mur ; la pièce vers -Y."""
+    f = Forme("Cadre_baie")
+    lisere = matiere("lisere", (0.7, 0.45, 0.05), 0.1, 0.6)
+    COUPE = 0.20
+
+    def contour(r):
+        a, b = 0.5 + r, 0.5 - COUPE + r * (math.sqrt(2) - 1)
+        return [(a, b), (b, a), (-b, a), (-a, b), (-a, -b), (-b, -a), (b, -a), (a, -b)]
+
+    def bande(coupe, mat):
+        p = bmesh.new()
+        rangs = [[p.verts.new((x, -h, z)) for x, z in contour(r)] for r, h in coupe]
+        for a, b in zip(rangs, rangs[1:]):
+            for k in range(8):
+                p.faces.new((a[k], b[k], b[(k + 1) % 8], a[(k + 1) % 8]))
+        f._verser(p, mat, None)
+
+    bande([(-0.050, 0.020), (-0.050, 0.034), (-0.044, 0.040), (-0.030, 0.040), (-0.026, 0.034)], gomme())
+    bande([(-0.028, 0.034), (0.018, 0.104), (0.024, 0.108)], sombre())
+    bande([(0.024, 0.108), (0.028, 0.114), (0.034, 0.116), (0.104, 0.116), (0.106, 0.112)], coque())
+    bande([(0.106, 0.112), (0.107, 0.1165), (0.119, 0.1165), (0.120, 0.112)], lisere)
+    bande([(0.120, 0.112), (0.122, 0.115), (0.140, 0.112), (0.150, 0.100), (0.150, 0.070)], coque())
+    # Dehors, plus simple.
+    bande([(0.150, -0.070), (0.150, -0.105), (0.020, -0.105), (-0.050, -0.030), (-0.050, -0.020)], coque())
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m = 0.5 - COUPE / 2 + 0.068 / math.sqrt(2)
+            for d in (-0.075, 0.075):
+                x, z = sx * (m + d / math.sqrt(2)), sz * (m - d / math.sqrt(2))
+                f.rond(0.017, (x, -0.115, z), (x, -0.119, z), sombre(), 20)
+                f.rond(0.0125, (x, -0.118, z), (x, -0.127, z), acier(), 6)
+            # Renfort soudé dans chaque coin de l'embrasure.
+            f.boite((0.030, 0.016, 0.018), (0, 0, 0), coque(), 0.003, Matrix.Translation((sx * (0.5 - COUPE / 2 - 0.004), -0.078, sz * (0.5 - COUPE / 2 - 0.004))) @ Matrix.Rotation(-sx * sz * math.pi / 4, 4, "Y"))
+    return f.finir()
 
 
 # --- Pupitres ---
@@ -650,10 +910,7 @@ def plan_de_travail():
         poignee(f, x, -0.682, 0.78, 0.18, sombre())
         f.boite((l / 3 - 0.016, 0.022, 0.55), (x, -0.672, 0.385), acier(), 0.005)
         poignee(f, x + 0.12, -0.682, 0.58, 0.12, sombre())
-    # Évier encastré, planche et couteaux.
-    f.boite((0.4, 0.34, 0.004), (0.38, -0.36, 0.921), gomme())
-    f.cadre([(0.17, -0.55), (0.59, -0.55), (0.59, -0.17), (0.17, -0.17)], [(0.2, -0.52), (0.56, -0.52), (0.56, -0.2), (0.2, -0.2)], 0.92, 0.93, acier(), moule=0.003)
-    f.fil([(0.38, -0.12, 0.92), (0.38, -0.12, 1.12), (0.38, -0.15, 1.15), (0.38, -0.27, 1.14), (0.38, -0.29, 1.1)], 0.012, acier(), 10)
+    # Planche et couteau. L'autre bout reste nu : le micro-ondes y est posé.
     f.boite((0.42, 0.28, 0.02), (-0.3, -0.38, 0.93), etiquette(), 0.004)
     f.boite((0.24, 0.035, 0.002), (-0.3, -0.36, 0.942), acier())
     f.boite((0.11, 0.026, 0.016), (-0.13, -0.36, 0.948), gomme(), 0.004)
@@ -726,7 +983,8 @@ def armoire_froide():
     for s in (-1, 1):
         f.boite((0.05, 0.75, 1.2), (s * 0.705, -0.375, 1.5), acier(), 0.008)
         f.boite((0.012, 0.03, 1.06), (s * 0.674, -0.735, 1.43), gomme())
-    f.boite((1.46, 0.74, 0.17), (0, -0.37, 2.045), coque(), 0.02)
+    # Le bandeau coiffe les côtés : au même nu, les deux faces clignoteraient.
+    f.boite((1.48, 0.765, 0.17), (0, -0.3825, 2.045), coque(), 0.02)
     return lisser(f.finir(), 35)
 
 
@@ -1073,6 +1331,48 @@ def ratelier():
     return f.finir()
 
 
+def tablette_outils():
+    """Petite étagère vissée au panneau à outils : plateau en tôle, tapis, rebord et deux équerres. Origine au milieu de
+    l'arrière, sur le dessus du tapis."""
+    f = Forme("Tablette_outils")
+    f.boite((0.66, 0.29, 0.010), (0, -0.145, -0.009), acier(), 0.003)
+    f.boite((0.62, 0.25, 0.004), (0, -0.142, -0.002), gomme(), 0.001)
+    f.boite((0.66, 0.010, 0.026), (0, -0.287, -0.001), jaune(), 0.003)
+    f.boite((0.66, 0.006, 0.060), (0, -0.003, -0.034), coque(), 0.002)
+    for s in (-1, 1):
+        f.boite((0.008, 0.29, 0.026), (s * 0.327, -0.145, -0.001), coque(), 0.002)
+        f.profil([(0.0, -0.014), (-0.230, -0.014), (-0.226, -0.026), (-0.020, -0.120), (0.0, -0.120)], s * 0.25 - 0.004, s * 0.25 + 0.004, coque(), moule=0.0015)
+        for z in (-0.050, -0.100):
+            vis(f, s * 0.225, -0.002, z, 0.008)
+    return f.finir()
+
+
+def socle_extincteur():
+    """Coupelle où l'extincteur est posé, vissée au mur. Origine : contre la plaque, sous la bouteille."""
+    f = Forme("Socle_extincteur")
+    f.tour([(0.0, -0.012), (0.086, -0.012), (0.086, 0.028), (0.081, 0.028), (0.081, -0.006), (0.0, -0.006)], acier(), 32, ferme=False, pose=Matrix.Translation((0, -0.11, 0)))
+    f.boite((0.090, 0.040, 0.012), (0, -0.020, -0.006), acier(), 0.002)
+    f.boite((0.110, 0.006, 0.090), (0, -0.003, -0.030), acier(), 0.002)
+    for s in (-1, 1):
+        vis(f, s * 0.038, -0.006, -0.055, 0.008)
+    return f.finir()
+
+
+def berceau():
+    """Bras du râtelier où repose une arme : fourche garnie de caoutchouc. Origine sous l'arme, au fond de la fourche ;
+    la platine est à 0,165 m derrière."""
+    f = Forme("Berceau")
+    f.boite((0.030, 0.200, 0.012), (0, 0.062, -0.013), coque(), 0.003)
+    f.boite((0.024, 0.100, 0.008), (0, 0.0, -0.004), gomme(), 0.002)
+    f.boite((0.030, 0.010, 0.052), (0, -0.045, 0.012), coque(), 0.003)
+    f.boite((0.024, 0.006, 0.040), (0, -0.038, 0.016), gomme(), 0.002)
+    f.boite((0.060, 0.008, 0.090), (0, 0.161, -0.013), acier(), 0.003)
+    f.profil([(0.157, -0.018), (0.080, -0.018), (0.157, -0.055)], -0.005, 0.005, coque())
+    for z in (-0.044, 0.018):
+        vis(f, 0.0, 0.156, z, 0.008)
+    return f.finir()
+
+
 def fret():
     """Caisse de fret d'un mètre de côté, à étirer. Origine au milieu du dessous."""
     f = Forme("Fret")
@@ -1117,6 +1417,12 @@ rayonnage("Rayonnage_bas", 2.8, [0.1, 0.6, 1.1])
 etagere("Etagere_cuisine", 1.44, 0.35)
 etagere("Etagere_chambre", 1.4, 0.25)
 plan_de_travail()
+casque()
+cadre_ecran()
+cadre_baie()
+socle_extincteur()
+tablette_outils()
+berceau()
 provisions()
 distributeur()
 armoire_froide()

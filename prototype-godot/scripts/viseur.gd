@@ -4,15 +4,18 @@ extends Control
 
 var _texte: String = ""
 var _cercle: bool = false
+var _avancement: float = 0.0
 var _parts: Vector2 = Vector2(-1, -1)
 var _noms: PackedStringArray = ["", ""]
 
 
-func afficher(texte: String, cercle: bool) -> void:
-	if texte == _texte and cercle == _cercle:
+## « avancement » : part déjà faite d'un geste à maintenir, de 0 à 1.
+func afficher(texte: String, cercle: bool, avancement: float = 0.0) -> void:
+	if texte == _texte and cercle == _cercle and avancement == _avancement:
 		return
 	_texte = texte
 	_cercle = cercle
+	_avancement = avancement
 	queue_redraw()
 
 
@@ -30,6 +33,9 @@ func _draw() -> void:
 	var couleur: Color = Color(1.0, 0.85, 0.45, 0.85)
 	if _cercle:
 		draw_arc(centre, 9.0, 0.0, TAU, 32, couleur, 2.0, true)
+	if _avancement > 0.0:
+		draw_arc(centre, 20.0, 0.0, TAU, 48, Color(couleur, 0.2), 4.0, true)
+		draw_arc(centre, 20.0, -PI / 2.0, -PI / 2.0 + TAU * _avancement, 48, couleur, 4.0, true)
 	if _texte != "":
 		draw_string(ThemeDB.fallback_font, centre + Vector2(-400, 48), tr(_texte),
 			HORIZONTAL_ALIGNMENT_CENTER, 800, 22, couleur)
@@ -43,4 +49,3 @@ func _draw() -> void:
 		draw_rect(Rect2(coin, Vector2(300, 18)), Color(EcranPoste.FOND, 0.65))
 		draw_rect(Rect2(coin, Vector2(300, 18)), teinte, false, 2.0)
 		draw_rect(Rect2(coin + Vector2(4, 4), Vector2(292.0 * _parts[k], 10)), teinte)
-		draw_string(EcranPoste.POLICE, coin + Vector2(312, 17), "%d %%" % floori(_parts[k] * 100.0), HORIZONTAL_ALIGNMENT_LEFT, 90, 22, teinte)
