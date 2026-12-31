@@ -1,0 +1,506 @@
+"""Machines et charpente des pièces : assets/objets/machines.glb.
+
+    blender -b --factory-startup --python prototype-godot/tools/objets/machines.py
+
+À lancer depuis la racine du dépôt, puis « --import » et reconstruire les scènes. Unité : le mètre.
+Machines contre un mur : origine au pied du mur, X le long du mur, -Y vers la pièce, Z vers le haut.
+Machines rondes : origine au sol, au milieu. Charpente : à sa hauteur dans la pièce, sol à z = 0, plafond à z = 3.
+"""
+import math
+import os
+import random
+import sys
+
+import bpy
+from mathutils import Matrix
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from commun import Forme, acier, matiere, rouille, sombre, tole
+
+RACINE = os.getcwd()
+
+
+def _m(nom, couleur, metal=0.2, rugueux=0.5, lueur=0.0):
+    return lambda: matiere(nom, couleur, metal, rugueux, lueur)
+
+
+jaune = _m("jaune", (0.55, 0.36, 0.05), 0.1, 0.65)
+coque = _m("coque", (0.16, 0.15, 0.12), 0.4, 0.45)
+bronze = _m("bronze", (0.30, 0.23, 0.13), 0.8, 0.4)
+gomme = _m("gomme", (0.02, 0.02, 0.02), 0.0, 0.4)
+oxyde = _m("oxyde", (0.24, 0.08, 0.04), 0.4, 0.6)
+tuyau = _m("tuyau", (0.33, 0.22, 0.15), 0.7)
+bleu = _m("bleu", (0.10, 0.26, 0.42))
+etiquette = _m("etiquette", (0.66, 0.63, 0.52), 0.0, 0.7)
+plastique = _m("plastique", (0.47, 0.44, 0.35), 0.0)
+lueur = _m("lueur", (1.0, 0.36, 0.08), 0.0, 0.5, 2.0)
+ambre = _m("ambre", (1.0, 0.5, 0.1), 0.0, 0.3, 4.0)
+machine = _m("machine", (0.44, 0.42, 0.34), 0.35, 0.6)
+
+
+def tourne(angle, r=0.0, z=0.0):
+    """Repère au bord d'un cercle : +X vers le dehors."""
+    return Matrix.Rotation(angle, 4, "Z") @ Matrix.Translation((r, 0, z))
+
+
+def ecrous(f, rayon, z, nombre, r=0.018, haut=0.025, mat=None):
+    for k in range(nombre):
+        t = math.tau * k / nombre
+        x, y = rayon * math.cos(t), rayon * math.sin(t)
+        f.rond(r, (x, y, z), (x, y, z + haut), mat or acier(), 6)
+
+
+def vis(f, x, y, z, r=0.009):
+    f.rond(r, (x, y + 0.004, z), (x, y - 0.005, z), acier(), 6)
+
+
+def ouies(f, x, y, z, large, nombre, pas=0.04):
+    """Fentes d'aération sur une façade, dans un creux sombre."""
+    f.boite((large + 0.03, 0.006, nombre * pas + 0.03), (x, y - 0.002, z), sombre())
+    for k in range(nombre):
+        f.boite((large, 0.022, pas * 0.45), (x, y - 0.010, z + (k - (nombre - 1) / 2) * pas), coque(), pose=None)
+
+
+def manometre(f, x, y, z, r=0.045):
+    f.rond(r, (x, y, z), (x, y - 0.035, z), acier(), 18)
+    f.rond(r * 0.84, (x, y - 0.03, z), (x, y - 0.037, z), etiquette(), 18)
+    f.boite((0.006, 0.004, r * 0.7), (x + r * 0.15, y - 0.039, z + r * 0.18), oxyde(), pose=None)
+    f.rond(0.011, (x, y, z - r), (x, y, z - r - 0.05), bronze(), 8)
+
+
+def vanne(f, x, y, z, r=0.055, mat=None):
+    """Petit volant, face à la pièce."""
+    f.rond(0.012, (x, y, z), (x, y - 0.07, z), acier(), 8)
+    f.tour([(r - 0.008, -0.008), (r + 0.008, -0.008), (r + 0.008, 0.008), (r - 0.008, 0.008)], mat or oxyde(), 18,
+        pose=Matrix.Translation((x, y - 0.065, z)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    for a in (0.0, 1.047, 2.094):
+        dx, dz = math.cos(a) * r, math.sin(a) * r
+        f.rond(0.005, (x - dx, y - 0.065, z - dz), (x + dx, y - 0.065, z + dz), mat or oxyde(), 6)
+
+
+def caisson(f, large, haut, prof, creux=None):
+    """Corps d'une machine contre un mur : socle en retrait, cornières aux angles, dessus en tôle pliée, panneaux vissés."""
+    f.boite((large - 0.06, prof - 0.05, 0.09), (0, -prof / 2 + 0.01, 0.045), sombre())
+    f.boite((large - 0.02, prof - 0.02, haut - 0.10), (0, -prof / 2 + 0.005, (haut + 0.06) / 2), machine(), 0.012)
+    f.boite((large + 0.02, prof + 0.01, 0.035), (0, -prof / 2, haut - 0.0175), coque(), 0.010)
+    for s in (-1, 1):
+        f.boite((0.045, 0.02, haut - 0.12), (s * (large / 2 - 0.022), -prof, (haut + 0.06) / 2), coque(), 0.006)
+        for z in (0.16, haut / 2, haut - 0.09):
+            vis(f, s * (large / 2 - 0.022), -prof - 0.010, z)
+        # Le flanc : un panneau, une poignée, des vis.
+        f.boite((0.012, prof * 0.72, haut * 0.62), (s * large / 2, -prof / 2, haut * 0.5), coque(), 0.004)
+        f.fil([(s * (large / 2 + 0.004), -prof * 0.35, haut * 0.62), (s * (large / 2 + 0.035), -prof * 0.35, haut * 0.62), (s * (large / 2 + 0.035), -prof * 0.65, haut * 0.62), (s * (large / 2 + 0.004), -prof * 0.65, haut * 0.62)], 0.008, acier())
+
+
+def reacteur():
+    f = Forme("Reacteur")
+    f.tour([(0.0, 0.0), (0.96, 0.0), (0.96, 0.07), (0.92, 0.12), (0.0, 0.12)], coque(), 48, ferme=False)
+    ecrous(f, 0.93, 0.085, 24, 0.022, 0.04)
+    # La cuve du bas, prise entre des ailettes.
+    f.tour([(0.80, 0.12), (0.80, 1.00), (0.86, 1.06), (0.90, 1.06), (0.90, 1.14), (0.70, 1.14)], machine(), 48, ferme=False)
+    for k in range(36):
+        t = math.tau * k / 36
+        if k % 9 == 4:
+            continue
+        f.boite((0.10, 0.016, 0.78), (0, 0, 0), coque(), pose=tourne(t, 0.845, 0.56))
+    for z in (0.30, 0.80):
+        f.tour([(0.875, z - 0.022), (0.91, z - 0.022), (0.91, z + 0.022), (0.875, z + 0.022)], bronze(), 48)
+    # Le cœur se voit entre les barreaux.
+    f.tour([(0.76, 1.14), (0.76, 1.62)], lueur(), 48, ferme=False)
+    for k in range(48):
+        f.boite((0.05, 0.030, 0.48), (0, 0, 0), sombre(), pose=tourne(math.tau * k / 48, 0.87, 1.38))
+    for z in (1.27, 1.49):
+        f.tour([(0.86, z - 0.012), (0.905, z - 0.012), (0.905, z + 0.012), (0.86, z + 0.012)], sombre(), 48)
+    # La couronne et le dôme boulonné.
+    f.tour([(0.70, 1.62), (0.93, 1.62), (0.93, 1.72), (0.86, 1.76), (0.86, 1.98), (0.90, 1.98), (0.90, 2.06), (0.80, 2.08), (0.62, 2.24), (0.36, 2.33), (0.0, 2.35)], machine(), 48, ferme=False)
+    f.tour([(0.862, 1.80), (0.875, 1.80), (0.875, 1.94), (0.862, 1.94)], jaune(), 48)
+    ecrous(f, 0.86, 2.055, 20, 0.020, 0.04)
+    for k in range(24):
+        f.boite((0.006, 0.055, 0.135), (0, 0, 0), sombre(), pose=tourne(math.tau * k / 24, 0.874, 1.87) @ Matrix.Rotation(0.6, 4, "X"))
+    f.rond(0.24, (0, 0, 2.30), (0, 0, 2.42), coque(), 24)
+    ecrous(f, 0.20, 2.42, 8, 0.016, 0.02)
+    # Grosses conduites : du dôme au pied, coudées, avec leurs brides.
+    for t in (2.2, 2.75, 3.3, 4.0, 4.55):
+        p = tourne(t)
+        f.souple([(0.42, 0, 2.28), (0.62, 0, 2.42), (0.86, 0, 2.38), (0.985, 0, 2.15), (0.985, 0, 1.6), (0.985, 0, 1.0), (0.985, 0, 0.35), (0.97, 0, 0.08)], 0.052, tuyau() if t != 3.3 else bronze(), 12, 0.07, pose=p)
+        for z in (0.42, 1.18, 2.02):
+            f.rond(0.078, (0.985, 0, z - 0.022), (0.985, 0, z + 0.022), acier() if z != 1.18 else jaune(), 12, pose=p)
+    # Câbles de commande des barres.
+    h = random.Random(2)
+    for k in range(7):
+        t = -1.2 + k * 0.35
+        f.souple([(0.12 * math.cos(t), 0.12 * math.sin(t), 2.40), (0.30 * math.cos(t), 0.30 * math.sin(t), 2.56 + h.uniform(-0.03, 0.05)), (0.60 * math.cos(t + 0.15), 0.60 * math.sin(t + 0.15), 2.33), (0.875 * math.cos(t + 0.2), 0.875 * math.sin(t + 0.2), 2.08)], h.choice((0.011, 0.016)), gomme() if k % 3 else oxyde(), 8, 0.06)
+    f.finir()
+
+
+def cuve():
+    """Cuve d'eau debout, 1,2 m de large et 2,2 m de haut."""
+    f = Forme("Cuve_eau")
+    for k in range(4):
+        f.boite((0.12, 0.16, 0.20), (0, 0, 0), coque(), 0.01, pose=tourne(math.tau * (k + 0.5) / 4, 0.48, 0.10))
+    f.tour([(0.0, 0.14), (0.42, 0.14), (0.56, 0.22), (0.585, 0.30), (0.585, 1.92), (0.56, 2.02), (0.42, 2.12), (0.16, 2.17), (0.0, 2.17)], acier(), 48, ferme=False)
+    for z in (0.36, 0.90, 1.44, 1.86):
+        f.tour([(0.583, z - 0.03), (0.604, z - 0.024), (0.604, z + 0.024), (0.583, z + 0.03)], coque(), 48)
+    f.tour([(0.586, 1.56), (0.592, 1.56), (0.592, 1.74), (0.586, 1.74)], bleu(), 48)
+    f.rond(0.15, (0, 0, 2.14), (0, 0, 2.22), coque(), 20)
+    ecrous(f, 0.125, 2.22, 8, 0.013, 0.018)
+    # Regard de niveau : tube de verre entre deux robinets, et deux manomètres.
+    for z in (0.62, 1.30):
+        f.boite((0.07, 0.08, 0.06), (0.10, -0.605, z), bronze(), 0.006)
+    f.rond(0.018, (0.10, -0.625, 0.62), (0.10, -0.625, 1.30), matiere("capot", (0.8, 0.86, 0.8), 0, 0.1), 10)
+    f.rond(0.013, (0.10, -0.625, 0.62), (0.10, -0.625, 1.02), bleu(), 8)
+    manometre(f, -0.16, -0.575, 1.18, 0.06)
+    manometre(f, -0.16, -0.575, 1.00, 0.045)
+    vanne(f, -0.14, -0.57, 0.56, 0.07)
+    f.finir()
+
+
+def filtration():
+    f = Forme("Filtration")
+    caisson(f, 1.6, 0.9, 0.7)
+    # Le cadre de l'afficheur, à gauche du voyant.
+    for z in (0.445, 0.795):
+        f.boite((1.10, 0.025, 0.035), (-0.1, -0.705, z), coque(), 0.006)
+    for x in (-0.632, 0.432):
+        f.boite((0.035, 0.025, 0.36), (x, -0.705, 0.62), coque(), 0.006)
+    ouies(f, -0.1, -0.695, 0.26, 1.0, 5)
+    for k, x in enumerate((-0.5, 0.0, 0.5)):
+        f.tour([(0.0, 0.90), (0.17, 0.90), (0.17, 0.95), (0.145, 0.96), (0.145, 1.50), (0.17, 1.51), (0.17, 1.56), (0.13, 1.60), (0.0, 1.62)], bleu(), 28, ferme=False, pose=Matrix.Translation((x, -0.35, 0)))
+        for z in (1.08, 1.38):
+            f.tour([(0.144, z - 0.02), (0.158, z - 0.02), (0.158, z + 0.02), (0.144, z + 0.02)], acier(), 28, pose=Matrix.Translation((x, -0.35, 0)))
+        f.boite((0.16, 0.012, 0.11), (x, -0.494, 1.23), etiquette(), 0.003)
+        f.rond(0.032, (x, -0.35, 1.60), (x, -0.35, 1.70), bronze(), 12)
+    f.souple([(-0.5, -0.35, 1.68), (-0.5, -0.30, 1.78), (-0.25, -0.28, 1.80), (0.0, -0.30, 1.78), (0.0, -0.35, 1.68)], 0.028, tuyau(), 10, 0.05)
+    f.souple([(0.0, -0.35, 1.68), (0.05, -0.32, 1.82), (0.25, -0.30, 1.85), (0.5, -0.32, 1.80), (0.5, -0.35, 1.68)], 0.028, tuyau(), 10, 0.05)
+    manometre(f, 0.25, -0.60, 1.02, 0.05)
+    manometre(f, -0.25, -0.60, 1.02, 0.05)
+    f.finir()
+
+
+def fondoir():
+    f = Forme("Fondoir")
+    caisson(f, 1.3, 0.9, 0.7)
+    for z in (0.305, 0.795):
+        f.boite((1.10, 0.025, 0.03), (-0.08, -0.705, z), coque(), 0.006)
+    ouies(f, 0.0, -0.695, 0.20, 0.9, 3)
+    # Résistances au fond de la trémie, et le col de la trémie.
+    f.cadre([(-0.40, -0.66), (0.66, -0.66), (0.66, -0.04), (-0.40, -0.04)], [(-0.35, -0.62), (0.61, -0.62), (0.61, -0.08), (-0.35, -0.08)], 0.88, 0.96, coque())
+    for k in range(6):
+        f.rond(0.010, (-0.30, -0.15 - 0.08 * k, 0.915), (0.56, -0.15 - 0.08 * k, 0.915), lueur(), 8)
+    f.cadre([(-0.40, -0.66), (0.66, -0.66), (0.66, -0.04), (-0.40, -0.04)], [(-0.36, -0.62), (0.62, -0.62), (0.62, -0.08), (-0.36, -0.08)], 1.49, 1.53, acier())
+    manometre(f, -0.52, -0.60, 1.02, 0.05)
+    f.finir()
+
+
+def electrolyseur():
+    f = Forme("Electrolyseur")
+    caisson(f, 1.25, 1.7, 0.7)
+    ouies(f, -0.10, -0.695, 0.46, 0.75, 5)
+    # Les électrodes, dessus : isolateurs en rang et leur barre de cuivre.
+    for k in range(5):
+        x = -0.45 + 0.15 * k
+        f.tour([(0.0, 1.70), (0.045, 1.70), (0.045, 1.72), (0.028, 1.74), (0.045, 1.76), (0.028, 1.78), (0.045, 1.80), (0.02, 1.83), (0.0, 1.83)], etiquette(), 16, ferme=False, pose=Matrix.Translation((x, -0.42, 0)))
+    f.boite((0.72, 0.03, 0.018), (-0.15, -0.42, 1.838), bronze(), 0.004)
+    f.souple([(-0.45, -0.42, 1.84), (-0.55, -0.40, 1.93), (-0.62, -0.25, 1.80), (-0.64, -0.12, 1.3), (-0.65, -0.10, 0.5)], 0.018, gomme(), 8, 0.07)
+    f.boite((0.18, 0.012, 0.10), (0.48, -0.705, 0.30), jaune(), 0.003)
+    f.finir()
+
+
+def diffuseur():
+    f = Forme("Diffuseur")
+    caisson(f, 1.2, 1.0, 0.6)
+    ouies(f, 0.0, -0.595, 0.27, 1.0, 7)
+    # La turbine dépasse du dessus, sous son col.
+    f.tour([(0.0, 0.99), (0.24, 0.99), (0.24, 1.03), (0.20, 1.05), (0.20, 1.09), (0.17, 1.09), (0.17, 1.03), (0.0, 1.03)], coque(), 28, ferme=False, pose=Matrix.Translation((-0.25, -0.32, 0)))
+    for k in range(9):
+        f.boite((0.13, 0.02, 0.004), (0.10, 0, 0), acier(), pose=Matrix.Translation((-0.25, -0.32, 1.065)) @ Matrix.Rotation(math.tau * k / 9, 4, "Z") @ Matrix.Rotation(0.5, 4, "X"))
+    f.finir()
+
+
+def groupe():
+    """Groupe électrogène : moteur à plat, alternateur et réservoir dans un berceau."""
+    f = Forme("Groupe_electrogene")
+    for y in (-0.08, -0.62):
+        f.boite((1.4, 0.07, 0.09), (0, y, 0.10), coque(), 0.008)
+        for x in (-0.6, 0.6):
+            f.rond(0.045, (x, y, 0.0), (x, y, 0.06), gomme(), 12)
+    f.boite((0.62, 0.46, 0.36), (0.02, -0.35, 0.38), machine(), 0.02)
+    f.boite((0.56, 0.52, 0.10), (0.02, -0.35, 0.22), sombre(), 0.01)
+    # Culasses à ailettes et leurs pipes.
+    for k in range(3):
+        x = -0.17 + 0.19 * k
+        for i in range(7):
+            f.boite((0.15, 0.26, 0.010), (x, -0.35, 0.58 + 0.026 * i), coque())
+        f.boite((0.12, 0.20, 0.18), (x, -0.35, 0.66), sombre())
+        f.boite((0.13, 0.20, 0.035), (x, -0.35, 0.775), oxyde(), 0.008)
+        f.souple([(x, -0.22, 0.68), (x, -0.13, 0.70), (x - 0.06, -0.12, 0.78), (-0.44, -0.14, 0.84)], 0.022, rouille(), 8, 0.05)
+        f.souple([(x, -0.35, 0.79), (x + 0.03, -0.42, 0.86), (x + 0.06, -0.56, 0.74), (0.02 + 0.05 * k, -0.585, 0.50)], 0.008, oxyde() if k == 1 else gomme(), 6, 0.04)
+    # Alternateur, à droite ; ventilateur du radiateur, à gauche.
+    f.rond(0.20, (0.33, -0.35, 0.40), (0.66, -0.35, 0.40), coque(), 24)
+    for k in range(6):
+        f.rond(0.212, (0.38 + 0.05 * k, -0.35, 0.40), (0.392 + 0.05 * k, -0.35, 0.40), machine(), 24)
+    f.rond(0.07, (0.66, -0.35, 0.40), (0.69, -0.35, 0.40), acier(), 16)
+    f.boite((0.09, 0.56, 0.56), (-0.50, -0.35, 0.44), coque(), 0.01)
+    for k in range(12):
+        f.boite((0.012, 0.50, 0.010), (-0.55, -0.35, 0.22 + 0.04 * k), acier())
+    # Réservoir jaune, dessus, et son bouchon.
+    f.boite((0.70, 0.30, 0.13), (0.30, -0.20, 0.87), jaune(), 0.03)
+    f.rond(0.035, (0.50, -0.20, 0.93), (0.50, -0.20, 0.965), sombre(), 14)
+    for x in (0.0, 0.6):
+        f.rond(0.012, (x, -0.20, 0.15), (x, -0.20, 0.83), acier(), 8)
+    f.boite((0.26, 0.05, 0.20), (0.42, -0.665, 0.60), plastique(), 0.01)
+    manometre(f, 0.36, -0.685, 0.63, 0.04)
+    manometre(f, 0.48, -0.685, 0.63, 0.04)
+    f.fil([(-0.68, -0.66, 0.14), (-0.68, -0.66, 0.90), (-0.68, -0.04, 0.90), (-0.68, -0.04, 0.14)], 0.018, jaune(), 8)
+    f.fil([(0.68, -0.66, 0.14), (0.68, -0.66, 0.78), (0.68, -0.04, 0.78), (0.68, -0.04, 0.14)], 0.018, jaune(), 8)
+    f.finir()
+
+
+def bac():
+    """Socle et couvercle d'une cuve d'algues : le verre, entre les deux, fait 0,52 m de rayon."""
+    f = Forme("Bac_socle")
+    f.tour([(0.0, 0.0), (0.62, 0.0), (0.62, 0.08), (0.57, 0.11), (0.57, 0.38), (0.62, 0.41), (0.62, 0.48), (0.59, 0.51), (0.515, 0.51), (0.515, 0.45), (0.0, 0.45)], machine(), 40, ferme=False)
+    ecrous(f, 0.595, 0.05, 16, 0.014, 0.045)
+    for k in range(8):
+        f.boite((0.05, 0.03, 0.28), (0, 0, 0), coque(), 0.004, pose=tourne(math.tau * (k + 0.5) / 8, 0.585, 0.245))
+    f.finir()
+    f = Forme("Bac_couvercle")
+    f.tour([(0.50, 2.0), (0.62, 2.0), (0.62, 2.07), (0.58, 2.10), (0.58, 2.16), (0.50, 2.20), (0.24, 2.24), (0.0, 2.24)], machine(), 40, ferme=False)
+    ecrous(f, 0.598, 2.065, 16, 0.013, 0.022)
+    f.rond(0.13, (0, 0, 2.22), (0, 0, 2.30), coque(), 20)
+    ecrous(f, 0.11, 2.30, 6, 0.012, 0.016)
+    # Quatre tirants tiennent le couvercle au socle.
+    for k in range(4):
+        t = math.tau * (k + 0.5) / 4
+        x, y = 0.56 * math.cos(t), 0.56 * math.sin(t)
+        f.rond(0.013, (x, y, 0.48), (x, y, 2.02), acier(), 8)
+    for t in (0.6, 2.7, 4.8):
+        f.souple([(0.10 * math.cos(t), 0.10 * math.sin(t), 2.27), (0.22 * math.cos(t), 0.22 * math.sin(t), 2.40), (0.42 * math.cos(t), 0.42 * math.sin(t), 2.32), (0.50 * math.cos(t), 0.50 * math.sin(t), 2.19)], 0.014, gomme(), 8, 0.04)
+    f.finir()
+
+
+def nervure():
+    """Poutrelle de plafond, percée, sur 1 m de large. Le jeu en met bout à bout d'un mur à l'autre."""
+    f = Forme("Nervure")
+    f.boite((1.0, 0.16, 0.018), (0, 0, 2.990), coque())
+    f.boite((1.0, 0.11, 0.018), (0, 0, 2.829), coque())
+    # L'âme : pleine en haut et en bas, ajourée entre des goussets.
+    f.boite((1.0, 0.014, 0.035), (0, 0, 2.965), coque())
+    f.boite((1.0, 0.014, 0.030), (0, 0, 2.852), coque())
+    for k in range(4):
+        x = -0.375 + 0.25 * k
+        f.boite((0.09, 0.014, 0.10), (x + 0.125, 0, 2.908), coque())
+        for s in (-1, 1):
+            f.boite((0.014, 0.05, 0.145), (x + 0.125, s * 0.028, 2.908), coque())
+        for s in (-1, 1):
+            f.rond(0.010, (x, s * 0.036, 2.820), (x, s * 0.036, 2.814), acier(), 6)
+    f.finir()
+
+
+def chemin():
+    """Échelle à câbles d'un mètre, suspendue sous le plafond : ses bouts se raccordent."""
+    f = Forme("Chemin")
+    for s in (-1, 1):
+        f.boite((0.012, 1.0, 0.05), (s * 0.17, 0, 2.785), coque())
+    for k in range(5):
+        f.boite((0.34, 0.025, 0.012), (0, -0.4 + 0.2 * k, 2.768), coque())
+    for s in (-1, 1):
+        f.rond(0.007, (s * 0.17, 0, 2.80), (s * 0.17, 0, 3.0), acier(), 6)
+    h = random.Random(7)
+    x = -0.145
+    k = 0
+    while x < 0.14:
+        r = (0.017, 0.011, 0.022, 0.013)[k % 4]
+        x += r
+        ecart = [h.uniform(-0.008, 0.008) for _ in range(3)]
+        f.souple([(x, -0.5, 2.775 + r), (x + ecart[0], -0.2, 2.775 + r), (x + ecart[1], 0.15, 2.775 + r + 0.006), (x, 0.5, 2.775 + r)], r, (gomme(), oxyde(), gomme(), plastique(), gomme(), bronze())[k % 6], 8, 0.15)
+        x += r + 0.002
+        k += 1
+    for y in (-0.33, 0.27):
+        f.boite((0.32, 0.018, 0.05), (0, y, 2.797), sombre(), 0.004)
+    f.finir()
+
+
+def montant():
+    """Angle de deux murs : une grosse gaine et ses câbles, du sol au plafond. +Y Blender vers l'angle."""
+    f = Forme("Montant")
+    f.rond(0.085, (0, 0.03, 0.0), (0, 0.03, 3.0), tole(), 14)
+    for z in (0.02, 0.75, 1.5, 2.25, 2.93):
+        f.rond(0.102, (0, 0.03, z), (0, 0.03, z + 0.05), coque(), 14)
+    for x, r, m in ((-0.12, 0.022, bronze), (-0.165, 0.016, gomme), (0.12, 0.022, gomme), (0.162, 0.014, oxyde)):
+        f.rond(r, (x, 0.05, 0.0), (x, 0.05, 3.0), m(), 8)
+    for z in (0.45, 1.2, 1.95, 2.6):
+        f.boite((0.40, 0.02, 0.045), (0, 0.028, z), sombre(), 0.004)
+    f.boite((0.11, 0.012, 0.075), (0, -0.057, 1.68), etiquette(), 0.003)
+    f.finir()
+
+
+def gyrophare():
+    """Cage et socle de la lampe de secours, sous le plafond : z = 0 au plafond."""
+    f = Forme("Gyrophare")
+    f.tour([(0.0, 0.0), (0.13, 0.0), (0.13, -0.025), (0.105, -0.06), (0.0, -0.06)], coque(), 24, ferme=False)
+    ecrous(f, 0.112, -0.040, 6, 0.010, 0.012)
+    for k in range(4):
+        t = math.tau * k / 4
+        x, y = math.cos(t), math.sin(t)
+        f.souple([(0.098 * x, 0.098 * y, -0.05), (0.098 * x, 0.098 * y, -0.15), (0.07 * x, 0.07 * y, -0.195), (0.0, 0.0, -0.21)], 0.005, acier(), 6, 0.03)
+    f.tour([(0.093, -0.125), (0.103, -0.125), (0.103, -0.115), (0.093, -0.115)], acier(), 24)
+    f.finir()
+
+
+# Tubes des lettres de l'enseigne, dans un carré de 1 : largeur, hauteur.
+LETTRES = {
+    "N": [[(0, 0), (0, 1), (1, 0), (1, 1)]],
+    "U": [[(0, 1), (0, 0.18), (0.2, 0), (0.8, 0), (1, 0.18), (1, 1)]],
+    "T": [[(-0.08, 1), (1.08, 1)], [(0.5, 0.94), (0.5, 0)]],
+    "R": [[(0, 0), (0, 1), (0.8, 1), (1, 0.85), (1, 0.64), (0.8, 0.5), (0.08, 0.5)], [(0.5, 0.46), (1, 0)]],
+    "I": [[(0, 0), (0, 1)]],
+    "G": [[(1, 0.85), (0.8, 1), (0.2, 1), (0, 0.84), (0, 0.16), (0.2, 0), (0.8, 0), (1, 0.16), (1, 0.45), (0.55, 0.45)]],
+    "-": [[(0, 0.5), (0.6, 0.5)]],
+}
+
+
+def enseigne_bar():
+    """Enseigne au néon du bar, choisie par Julien : une buse qui extrude la pâte d'algues, et son nom.
+    Origine au milieu, tubes vers -Y, 2,06 m sur 0,62."""
+    rose = matiere("tube_rose", (1.0, 0.16, 0.30), 0.0, 0.3, 4.0)
+    cyan = matiere("tube_cyan", (0.12, 0.85, 1.0), 0.0, 0.3, 4.0)
+    vert = matiere("tube_vert", (0.42, 1.0, 0.10), 0.0, 0.3, 4.0)
+    f = Forme("Enseigne_bar")
+    # Le châssis : deux rails, des montants, un transformateur, et les isolateurs qui portent les tubes.
+    for z in (-0.27, 0.27):
+        f.boite((2.06, 0.03, 0.03), (0, 0.02, z), sombre(), 0.004)
+    for x in (-1.015, -0.55, 1.015):
+        f.boite((0.03, 0.03, 0.54), (x, 0.02, 0), sombre(), 0.004)
+    f.boite((0.26, 0.08, 0.11), (0.52, 0.07, 0.24), coque(), 0.01)
+    for x in (-0.85, 0.85):
+        f.rond(0.008, (x, 0.02, 0.27), (x, 0.02, 0.50), acier(), 6)
+
+    def isolateur(x, z, y=-0.040):
+        f.rond(0.012, (x, 0.02, z), (x, y, z), sombre(), 8)
+
+    def trait(points, mat, r=0.011, y=-0.035, tenu=True):
+        f.souple([(x, y, z) for x, z in points], r, mat, 8, 0.009)
+        if tenu:
+            for x, z in (points[0], points[-1]):
+                isolateur(x, z, y - 0.005)
+
+    def droit(points, mat, r=0.011):
+        f.fil([(x, -0.035, z) for x, z in points], r, mat, 8)
+        for x, z in (points[0], points[-1]):
+            isolateur(x, z)
+
+    def bulle(x, z, rayon):
+        f.tour([(rayon - 0.006, -0.006), (rayon + 0.006, -0.006), (rayon + 0.006, 0.006), (rayon - 0.006, 0.006)], vert, 24,
+            pose=Matrix.Translation((x, -0.035, z)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+        isolateur(x, z - rayon, -0.028)
+
+    def goutte(x, haut, bas, large=0.015):
+        """Un filet qui s'étire, puis une larme lourde au bout, pleine."""
+        profil = [(0.0, 0.0), (large * 0.62, large * 0.22), (large, large * 0.95), (large * 0.80, large * 1.7), (large * 0.45, large * 2.5), (0.006, large * 3.6), (0.005, haut - bas)]
+        f.tour(profil, vert, 14, ferme=False, pose=Matrix.Translation((x, -0.040, bas)))
+
+    def lettre(signe, x, large, mat, bas=-0.13, haut=0.24, r=0.012):
+        for tube in LETTRES[signe]:
+            droit([(x + a * large, bas + b * haut) for a, b in tube], mat, r)
+
+    def numero(x, z, mat):
+        """Le numéro de la recette, voir « Pâte n° 4 » dans data/programmes.json."""
+        f.tour([(0.076, -0.008), (0.092, -0.008), (0.092, 0.008), (0.076, 0.008)], mat, 36,
+            pose=Matrix.Translation((x, -0.035, z)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+        droit([(x + 0.014, z - 0.052), (x + 0.014, z + 0.055), (x - 0.042, z - 0.020), (x + 0.036, z - 0.020)], mat, 0.009)
+
+    c = -0.79
+    # La buse d'une machine, et la pâte qui en sort en boudin et s'entasse sur un plateau.
+    droit([(c - 0.105, 0.235), (c - 0.105, 0.165), (c - 0.035, 0.105), (c - 0.035, 0.075)], cyan, 0.012)
+    droit([(c + 0.105, 0.235), (c + 0.105, 0.165), (c + 0.035, 0.105), (c + 0.035, 0.075)], cyan, 0.012)
+    droit([(c - 0.085, 0.185), (c + 0.085, 0.185)], cyan, 0.009)
+    trait([(c, 0.072), (c + 0.012, 0.035), (c - 0.045, 0.015), (c - 0.055, -0.015), (c + 0.05, -0.022), (c + 0.085, -0.05), (c + 0.04, -0.075), (c - 0.08, -0.070),
+        (c - 0.125, -0.10), (c - 0.08, -0.130), (c + 0.09, -0.122), (c + 0.150, -0.150), (c + 0.10, -0.182), (c - 0.12, -0.178)], vert, 0.018, -0.040, False)
+    droit([(c - 0.205, -0.180), (c - 0.165, -0.222), (c + 0.165, -0.222), (c + 0.205, -0.180)], cyan, 0.012)
+    goutte(c - 0.035, 0.075, 0.035, 0.008)
+    bulle(c - 0.165, -0.02, 0.026)
+    bulle(c - 0.130, 0.050, 0.014)
+    bulle(c + 0.165, -0.04, 0.018)
+    # NUTRI-G, un tube par trait. Le grand G est fait de pâte, et tout coule.
+    for signe, x in (("N", -0.46), ("U", -0.285), ("T", -0.11), ("R", 0.065), ("I", 0.24), ("-", 0.295)):
+        lettre(signe, x, 0.0 if signe == "I" else 0.118, rose)
+    lettre("G", 0.42, 0.19, vert, -0.165, 0.34, 0.017)
+    numero(0.83, -0.01, cyan)
+    for x, haut, bas, large in ((-0.46, -0.13, -0.215, 0.013), (-0.051, -0.13, -0.240, 0.018), (0.24, -0.13, -0.200, 0.012), (0.465, -0.165, -0.250, 0.018), (0.572, -0.165, -0.225, 0.013)):
+        goutte(x, haut, bas, large)
+    f.finir()
+
+
+def tremie():
+    """Entrée de la machine à Nutri-G : un bac à lèvre épaisse, une flèche au pochoir, et la pâte séchée qui a débordé.
+    Origine au milieu du bac, 0,5 m sur 0,4 et 0,22 de profond ; façade vers -Y."""
+    seche = matiere("pate_seche", (0.17, 0.25, 0.05), 0.0, 0.32)
+    f = Forme("Tremie")
+    # La lèvre, autour de l'ouverture, et les vis de la façade.
+    for y in (-0.10, 0.09):
+        f.boite((0.54, 0.05, 0.035), (0, y, 0.205), acier(), 0.010)
+    for x in (-0.25, 0.25):
+        f.boite((0.05, 0.22, 0.035), (x, 0, 0.205), acier(), 0.010)
+    f.boite((0.44, 0.010, 0.27), (0, -0.114, -0.045), coque(), 0.004)
+    for x in (-0.20, 0.20):
+        for z in (-0.16, 0.07):
+            vis(f, x, -0.120, z)
+    # La flèche qui plonge, dans la peinture du pochoir.
+    f.tour([(0.0, 0.0), (0.075, 0.0), (0.075, 0.002), (0.0, 0.002)], etiquette(), 3, ferme=False,
+        pose=Matrix.Translation((0.095, -0.119, -0.055)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Rotation(-math.pi / 2, 4, "Z"))
+    f.boite((0.034, 0.003, 0.055), (0.095, -0.1200, 0.005), etiquette(), pose=None)
+
+    def bosse(x, y, z, large, prof, haut):
+        profil = [(math.cos(t), math.sin(t)) for t in (-1.57, -1.1, -0.6, 0.0, 0.6, 1.1, 1.57)]
+        f.tour([(max(0.0, c), s) for c, s in profil], seche, 14, ferme=False,
+            pose=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((large, prof, haut, 1.0)))
+
+    def coulure(x, longueur, large):
+        """Elle part de la lèvre, colle à la façade, s'amincit, et finit en goutte figée."""
+        profil = [(0.0, 0.0), (large * 0.75, large * 0.25), (large, large * 0.9), (large * 0.8, large * 1.8), (large * 0.52, large * 3.0),
+            (large * 0.5, longueur * 0.6), (large * 0.8, longueur * 0.85), (large * 1.5, longueur)]
+        f.tour(profil, seche, 14, ferme=False, pose=Matrix.Translation((x, -0.124, 0.200 - longueur)) @ Matrix.Diagonal((1.0, 0.45, 1.0, 1.0)))
+
+    # Au fond du bac, puis sur la lèvre, puis le long de la façade.
+    bosse(-0.02, -0.01, 0.198, 0.19, 0.065, 0.020)
+    for x, large, haut in ((-0.215, 0.040, 0.016), (-0.165, 0.055, 0.024), (-0.10, 0.045, 0.017), (-0.03, 0.035, 0.013), (0.075, 0.032, 0.014), (0.150, 0.050, 0.022), (0.210, 0.045, 0.018)):
+        bosse(x, -0.112, 0.214, large, 0.034, haut)
+    for x, longueur, large in ((-0.222, 0.21, 0.014), (-0.178, 0.10, 0.017), (-0.135, 0.065, 0.012), (-0.035, 0.050, 0.010), (0.080, 0.055, 0.011), (0.145, 0.075, 0.013), (0.180, 0.13, 0.015), (0.222, 0.30, 0.016)):
+        coulure(x, longueur, large)
+    bosse(0.222, -0.112, -0.205, 0.026, 0.012, 0.010)
+    f.finir()
+
+
+def armoire_pleine(nom, large, haut, prof):
+    """Machine fermée des modules à vendre, aux dimensions données."""
+    f = Forme(nom)
+    caisson(f, large, haut, prof)
+    f.finir()
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+reacteur()
+cuve()
+filtration()
+fondoir()
+electrolyseur()
+diffuseur()
+groupe()
+bac()
+nervure()
+chemin()
+montant()
+gyrophare()
+enseigne_bar()
+tremie()
+armoire_pleine("Bloc_haut", 1.3, 1.5, 0.7)
+armoire_pleine("Batterie", 0.85, 1.9, 0.6)
+SORTIE = os.path.join(RACINE, "prototype-godot", "assets", "objets", "machines.glb")
+# Adoucit les faces presque alignées, garde les arêtes vives.
+for objet in bpy.data.objects:
+    for face in objet.data.polygons:
+        face.use_smooth = True
+    objet.data.set_sharp_from_angle(angle=math.radians(38))
+bpy.ops.export_scene.gltf(filepath=SORTIE, export_format="GLB", export_apply=True, export_yup=True)
+print("poids", os.path.getsize(SORTIE) // 1024, "ko")

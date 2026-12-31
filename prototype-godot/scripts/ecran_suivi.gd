@@ -8,7 +8,7 @@ extends Node3D
 const PERIODE: float = 0.5
 
 ## Un des sujets de Suivi.
-@export var sujet: String = "ressources"
+@export var sujet: String = "courant"
 
 var contenu: Suivi
 
@@ -22,15 +22,14 @@ func _ready() -> void:
 	(($Image as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("image", _vue.get_texture())
 
 
-## « noms » : identifiant de pièce -> nom affiché.
-func relier(simulation: Simulation, noms: Dictionary[String, String], arrimage: Arrimage) -> void:
-	contenu = Suivi.new(sujet, simulation, noms, arrimage)
+func relier(simulation: Simulation) -> void:
+	contenu = Suivi.new(sujet, simulation)
 	_ecran.contenu = contenu
 
 
 func _process(delta: float) -> void:
 	_attente -= delta
-	if contenu != null and _attente <= 0.0:
+	if contenu != null and _attente <= 0.0 and Veille.reveille(self):
 		_attente = PERIODE
 		_ecran.queue_redraw()
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

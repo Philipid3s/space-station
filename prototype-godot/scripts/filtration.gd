@@ -7,6 +7,8 @@ enum Etat { ATTENTE, EN_MARCHE, CUVE_PLEINE, SANS_COURANT, ARRETE }
 
 ## Faux si le joueur l'a arrêtée.
 var actif: bool = true
+## Encrassement de ses filtres : elle rend moins d'eau.
+var usure: Usure
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -18,11 +20,12 @@ func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
 	_regles = regles
 	_simulation = simulation
 	_piece = piece
+	usure = Usure.new(regles.get("usure", {}), simulation, "Recyclage de l'eau", piece)
 
 
-## Part de l'eau usée qui redevient propre, selon le niveau de la machine.
+## Part de l'eau usée qui redevient propre, selon le niveau de la machine et l'état de ses filtres.
 func rendement() -> float:
-	return _simulation.niveau_machine("filtration")["rendement"]
+	return _simulation.niveau_machine("filtration")["rendement"] * usure.rendement()
 
 
 func etat() -> Etat:
@@ -56,7 +59,9 @@ func _filtrer(delta: float) -> void:
 	if not _lancee:
 		return
 	var voulu: float = minf(_simulation.heures(delta) * float(_regles["litres_par_heure"]), _place() / rendement())
-	_simulation.ajouter("eau_propre", _simulation.prelever("eau_usee", voulu) * rendement())
+	var filtree: float = _simulation.prelever("eau_usee", voulu)
+	_simulation.ajouter("eau_propre", filtree * rendement())
+	usure.user(filtree)
 
 
 ## Litres qui tiennent encore dans la cuve d'eau propre.

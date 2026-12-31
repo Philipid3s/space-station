@@ -7,17 +7,20 @@ enum Etat { POUSSE, MUR, SANS_EAU, SANS_COURANT }
 
 ## 0 : vient d'être récolté, 1 : mûr.
 var pousse: float = 0.0
+## Encrassement de ses parois : les algues poussent moins vite.
+var usure: Usure
 
 var _regles: Dictionary
 var _simulation: Simulation
 var _piece: String
 
 
-func _init(regles: Dictionary, simulation: Simulation, piece: String, depart: float = 0.0) -> void:
+func _init(regles: Dictionary, simulation: Simulation, piece: String, depart: float = 0.0, numero: int = 0) -> void:
 	_regles = regles
 	_simulation = simulation
 	_piece = piece
 	pousse = depart
+	usure = Usure.new(regles.get("usure", {}), simulation, "Cuve %d" % (numero + 1), piece, numero)
 
 
 func etat() -> Etat:
@@ -34,10 +37,11 @@ func avancer(delta: float) -> void:
 	if etat() != Etat.POUSSE:
 		return
 	var duree: float = _regles["duree_pousse"]
-	var heures: float = minf(_simulation.heures(delta), (1.0 - pousse) * duree)
+	var heures: float = minf(_simulation.heures(delta) * usure.rendement(), (1.0 - pousse) * duree)
 	var besoin: float = heures * float(_regles["eau_par_heure"])
 	var part: float = _simulation.utiliser_eau(besoin, _regles["eau_rendue"]) / besoin
 	pousse += part * heures / duree
+	usure.user(part * heures)
 	# Évite de rester bloqué juste sous 1 à cause des arrondis.
 	if pousse > 1.0 - Simulation.ARRONDI:
 		pousse = 1.0

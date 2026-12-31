@@ -154,7 +154,7 @@ func test_le_minerai_s_enrichit() -> void:
 func test_on_choisit_ce_que_rapporte_chaque_drone() -> void:
 	_s.ameliorer("drone")
 	var hangar: Hangar = Hangar.new(_reglages["drone"], _s, "hangar")
-	var pupitre: PupitreDrone = PupitreDrone.new(hangar, _s)
+	var pupitre: PupitreDrone = PupitreDrone.new([hangar], _s)
 	verifier_egal(hangar.chargements(), ["glace"] as Array[String], "au début, seulement de la glace")
 	verifier(not hangar.changer_mission(0), "rien d'autre à choisir")
 	_acheter_traitement()

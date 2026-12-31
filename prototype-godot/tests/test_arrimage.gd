@@ -202,3 +202,32 @@ func test_les_vrais_reglages_sont_rentables() -> void:
 	verifier(gains[10.0] > 60.0 and gains[10.0] < 110.0, "60 à 110 crédits par jour, ici %.0f" % gains[10.0])
 	verifier(gains[10.0] > gains[0.0] and gains[10.0] > gains[30.0],
 		"une taxe moyenne rapporte plus : %.0f, %.0f et %.0f" % [gains[0.0], gains[10.0], gains[30.0]])
+
+
+func test_le_prix_et_la_proprete_changent_l_avis_des_clients() -> void:
+	var regles: Dictionary = REGLES.duplicate()
+	regles["deception_par_credit"] = 0.1
+	for cas: Array in [[0.0, 1.0, 0.8, 0], [2.0, 1.0, 0.6, 1], [-1.0, 1.0, 0.9, 0], [0.0, 0.5, 0.4, 0]]:
+		var arrimage: Arrimage = Arrimage.new(regles, _s, _hasard())
+		_s.ajouter("pate", 1.0)
+		arrimage.accueil = func() -> float: return cas[1]
+		arrimage.prix_dus["pate"] = 4.0 + float(cas[0])
+		var client: Visiteur = Visiteur.au_hasard(Reglages.charger("res://data/visiteurs.json"), 1)
+		client.envies.assign(["pate"])
+		arrimage.servir(client)
+		verifier(is_equal_approx(arrimage.satisfaction(), cas[2]), "prix %+d, accueil %.1f : attendu %.1f, obtenu %.2f" % [cas[0], cas[1], cas[2], arrimage.satisfaction()])
+		verifier_egal(arrimage.reproches.size(), cas[3], "ce qu'il reproche")
+
+
+func test_le_radar_montre_le_vaisseau_qui_appelle() -> void:
+	var radar: RadarVue = RadarVue.new()
+	radar.relier(_arrimage)
+	verifier(not radar.voit_un_vaisseau(), "l'espace est vide")
+	_passer(11.0)
+	verifier(radar.voit_un_vaisseau() and radar.place_voulue().length() > 0.6, "il appelle : un écho au bord")
+	_accueillir()
+	verifier(radar.voit_un_vaisseau() and radar.place_voulue().length() < 0.3, "à quai : un écho au centre")
+	while _arrimage.etat != Arrimage.Etat.LIBRE:
+		_passer(1.0)
+	verifier(not radar.voit_un_vaisseau(), "reparti, l'écran se vide")
+	radar.free()

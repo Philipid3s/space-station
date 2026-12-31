@@ -184,6 +184,16 @@ static func contour(definition: Dictionary) -> PackedVector2Array:
 	return points
 
 
+## Là où l'on peut marcher : le contour, moins la « doublure » des couloirs, ces parois techniques posées devant les murs
+## de gauche et de droite.
+static func interieur(definition: Dictionary) -> PackedVector2Array:
+	if not definition.has("doublure"):
+		return contour(definition)
+	var reduit: Dictionary = definition.duplicate()
+	reduit["largeur"] = float(definition["largeur"]) - 2.0 * float(definition["doublure"])
+	return contour(reduit)
+
+
 ## Nom du raccord -> numéro du côté du contour qui le porte.
 static func cotes_raccords(definition: Dictionary) -> Dictionary[String, int]:
 	var cotes: Dictionary[String, int] = {}

@@ -154,6 +154,8 @@ func _bouton(contenu: String, action: Callable) -> Button:
 func ouvrir(ouvert: bool) -> void:
 	if ouvert == visible:
 		return
+	if ouvert:
+		(_station.get_node("Joueur") as Joueur).inventaire.ouvrir(false)
 	if ouvert and _menu.visible:
 		_menu.ouvrir(false)
 	if not ouvert:

@@ -1,13 +1,10 @@
 class_name CarteStation
 extends RefCounted
-## Plan de la station en perspective filaire, sans affichage : où dessiner chaque pièce, et laquelle est
-## voisine quand on se déplace dans le plan.
+## Plan de la station en perspective filaire, sans affichage : où dessiner chaque pièce.
 
 ## Orientation et hauteur du regard, en degrés.
 const LACET: float = 48.0
 const PLONGEE: float = 26.0
-## Un voisin se cherche dans un cône de cette ouverture, en degrés de chaque côté.
-const CONE: float = 62.0
 
 ## Identifiant de pièce -> sommets du sol et du plafond de chacun de ses étages, en mètres.
 var volumes: Dictionary[String, Array] = {}
@@ -46,19 +43,3 @@ static func projeter(point: Vector3, ecart: float = 0.0) -> Vector2:
 
 func centre(id: String, ecart: float = 0.0) -> Vector2:
 	return projeter(_centres[id], ecart)
-
-
-## Pièce suivante dans cette direction du plan, ou la même s'il n'y en a pas.
-func voisin(id: String, direction: Vector2) -> String:
-	var meilleur: String = id
-	var score: float = INF
-	for autre: String in volumes:
-		var trajet: Vector2 = centre(autre) - centre(id)
-		if autre == id or absf(trajet.angle_to(direction)) > deg_to_rad(CONE):
-			continue
-		# À distance égale, la pièce la plus en face gagne.
-		var cout: float = trajet.length() * (1.0 + absf(trajet.angle_to(direction)))
-		if cout < score:
-			score = cout
-			meilleur = autre
-	return meilleur

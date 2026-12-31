@@ -22,6 +22,88 @@ static func verrou() -> AudioStreamWAV:
 	return _notes("verrou", [170.0, 90.0], 0.06)
 
 
+## Relais d'un néon fatigué : un tout petit claquement sec.
+static func relais() -> AudioStreamWAV:
+	return _bouffee("relais", 0.03, 0.15, 0.5, 15000.0, 0.001)
+
+
+## Goutte d'eau qui tombe : une note brève qui monte.
+static func goutte() -> AudioStreamWAV:
+	return _fabriquer("goutte", 0.22, func(t: float, _hasard: RandomNumberGenerator) -> float:
+		var hauteur: float = 620.0 * t + 1500.0 * t * t
+		return sin(TAU * hauteur) * exp(-t * 26.0) * minf(1.0, t * 900.0) * 0.6)
+
+
+## Petite bouffée de vapeur, plus sourde que le sifflement d'une fuite.
+static func vapeur() -> AudioStreamWAV:
+	return _bouffee("vapeur", 1.7, 0.10, 0.35, 9000.0, 0.08)
+
+
+## Ventilation d'une pièce, en boucle : un souffle sourd sur un ronronnement à peine audible.
+static func ventilation() -> AudioStreamWAV:
+	if _faits.has("ventilation"):
+		return _faits["ventilation"]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 17
+	var nombre: int = 5 * FREQUENCE
+	# La fin est fondue dans le début : on n'entend pas la boucle.
+	var fondu: int = FREQUENCE / 2
+	var valeurs: PackedFloat32Array = []
+	valeurs.resize(nombre + fondu)
+	var grave: float = 0.0
+	var doux: float = 0.0
+	for i: int in nombre + fondu:
+		grave = lerpf(grave, hasard.randf_range(-1.0, 1.0), 0.09)
+		doux = lerpf(doux, grave, 0.12)
+		var t: float = float(i) / FREQUENCE
+		# Fréquences entières sur cinq secondes : elles se raccordent d'elles-mêmes.
+		valeurs[i] = doux * 3.4 * (1.0 + 0.10 * sin(TAU * 0.4 * t)) + 0.030 * sin(TAU * 50.0 * t) + 0.016 * sin(TAU * 100.2 * t)
+	var donnees: PackedByteArray = []
+	donnees.resize(nombre * 2)
+	for i: int in nombre:
+		var valeur: float = valeurs[i]
+		if i < fondu:
+			var part: float = float(i) / fondu
+			valeur = valeur * sqrt(part) + valeurs[nombre + i] * sqrt(1.0 - part)
+		donnees.encode_s16(i * 2, roundi(clampf(valeur, -1.0, 1.0) * 16000.0))
+	var son: AudioStreamWAV = _wav(donnees)
+	son.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	son.loop_end = nombre
+	_faits["ventilation"] = son
+	return son
+
+
+## La tôle de la coque travaille : un long grincement grave. Trois versions, de 0 à 2.
+static func tole(version: int) -> AudioStreamWAV:
+	var base: float = [74.0, 91.0, 58.0][version]
+	return _fabriquer("tole_%d" % version, [2.6, 1.9, 3.2][version], func(t: float, hasard: RandomNumberGenerator) -> float:
+		var duree: float = [2.6, 1.9, 3.2][version]
+		var glisse: float = base * (1.0 + 0.10 * sin(t * 1.7) + 0.05 * sin(t * 4.3))
+		# Le métal colle et glisse : de petites secousses, de plus en plus serrées.
+		var secousse: float = pow(0.5 + 0.5 * sin(TAU * (9.0 * t + 3.0 * t * t)), 3.0)
+		var valeur: float = 0.0
+		for partiel: Array in [[1.0, 0.5], [2.32, 0.30], [3.87, 0.20], [5.21, 0.10], [7.6, 0.05]]:
+			valeur += sin(TAU * glisse * float(partiel[0]) * t) * float(partiel[1])
+		var enveloppe: float = sin(PI * clampf(t / duree, 0.0, 1.0))
+		return (valeur * (0.35 + 0.65 * secousse) + hasard.randf_range(-0.05, 0.05) * secousse) * enveloppe * enveloppe * 0.6)
+
+
+## Son calculé point par point. « onde » : (secondes, hasard) -> valeur de -1 à 1.
+static func _fabriquer(nom: String, duree: float, onde: Callable) -> AudioStreamWAV:
+	if _faits.has(nom):
+		return _faits[nom]
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 13
+	var nombre: int = roundi(duree * FREQUENCE)
+	var donnees: PackedByteArray = []
+	donnees.resize(nombre * 2)
+	for i: int in nombre:
+		donnees.encode_s16(i * 2, roundi(clampf(onde.call(float(i) / FREQUENCE, hasard), -1.0, 1.0) * 20000.0))
+	var son: AudioStreamWAV = _wav(donnees)
+	_faits[nom] = son
+	return son
+
+
 ## Un grognement grave : la machine s'arrête.
 static func arret() -> AudioStreamWAV:
 	return _notes("arret", [150.0, 95.0], 0.22)
@@ -53,6 +135,21 @@ static func caisse() -> AudioStreamWAV:
 ## Sifflement de l'eau qui s'échappe, en boucle.
 static func jet() -> AudioStreamWAV:
 	return _souffle("jet", 1.0, 0.35)
+
+
+## Nettoyeur haute pression, en boucle : un souffle serré.
+static func lavage() -> AudioStreamWAV:
+	return _souffle("lavage", 1.3, 0.55)
+
+
+## Une surface finie au jet : une note claire.
+static func surface_propre() -> AudioStreamWAV:
+	return _notes("surface_propre", [1568.0, 2093.0], 0.32)
+
+
+## Toute une pièce finie : un petit air qui monte.
+static func piece_propre() -> AudioStreamWAV:
+	return _notes("piece_propre", [1046.5, 1318.5, 1568.0, 2093.0], 0.9)
 
 
 ## Flamme du lance-flammes, en boucle : un grondement sourd.
@@ -100,7 +197,7 @@ static func air() -> AudioStreamWAV:
 
 
 ## Souffle qui s'éteint, sans boucle. De « sourd » à « vif », comme pour _souffle.
-static func _bouffee(nom: String, duree: float, sourd: float, vif: float, force: float) -> AudioStreamWAV:
+static func _bouffee(nom: String, duree: float, sourd: float, vif: float, force: float, attaque: float = 0.2) -> AudioStreamWAV:
 	if _faits.has(nom):
 		return _faits[nom]
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -112,7 +209,7 @@ static func _bouffee(nom: String, duree: float, sourd: float, vif: float, force:
 	for i: int in nombre:
 		var fin: float = 1.0 - float(i) / nombre
 		souffle = lerpf(souffle, hasard.randf_range(-1.0, 1.0), sourd + vif * fin)
-		var volume: float = minf(1.0, i / (0.2 * FREQUENCE)) * fin * fin
+		var volume: float = minf(1.0, i / (attaque * FREQUENCE)) * fin * fin
 		donnees.encode_s16(i * 2, roundi(souffle * volume * force))
 	var son: AudioStreamWAV = _wav(donnees)
 	_faits[nom] = son

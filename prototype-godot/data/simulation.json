@@ -14,8 +14,9 @@
 		"oxygene": { "nom": "Oxygène", "unite": "kg", "depart": 1.6, "capacite": 3.0 },
 		"hydrogene": { "nom": "Hydrogène", "unite": "kg", "depart": 0.0, "capacite": 5.0 },
 		"algues": { "nom": "Algues", "unite": "kg", "depart": 0.0, "capacite": 50.0 },
-		"pate": { "nom": "Pâte", "unite": "portions", "depart": 0.0, "capacite": 40.0 },
-		"jus": { "nom": "Jus protéiné", "unite": "verres", "depart": 0.0, "capacite": 40.0 },
+		"pate": { "nom": "Nutri-G", "unite": "portions", "depart": 0.0, "capacite": 40.0 },
+		"jus": { "nom": "Flux", "unite": "verres", "depart": 0.0, "capacite": 40.0 },
+		"kit_medical": { "nom": "Kits médicaux", "unite": "kits", "depart": 1.0, "capacite": 4.0, "discret": true },
 		"uranium": { "nom": "Uranium", "unite": "barres", "depart": 3.2, "capacite": 6.0 },
 		"dechets": { "nom": "Déchets", "unite": "barres", "depart": 0.0, "capacite": 4.0 },
 		"minerai": { "nom": "Minerai", "unite": "kg", "depart": 0.0, "capacite": 180.0, "discret": true },
@@ -26,7 +27,6 @@
 	"alertes": {
 		"_note": "Stocks surveillés par les petits écrans d'alertes : sous « seuil », ils s'affichent. « nom » s'écrit après « Peu » ou « Plus ».",
 		"stocks": {
-			"pate": { "seuil": 5.0, "nom": "de pâte" },
 			"algues": { "seuil": 3.0, "nom": "d'algues" }
 		}
 	},
@@ -52,7 +52,8 @@
 		"heures_extinction": 24.0,
 		"reprise": 0.05,
 		"duree_arret": 7.0,
-		"duree_demarrage": 10.0
+		"duree_demarrage": 10.0,
+		"usure": { "_note": "Voir « culture ». Le circuit de refroidissement. « vie » en kilowattheures. Bouché, il provoque l'arrêt d'urgence.", "vie": 14000.0, "seuil": 0.5, "rendement_mini": 1.0, "duree": 6.0, "departs": [0.15], "geste": "Purger le refroidissement", "alerte": "surchauffe" }
 	},
 	"groupe_electrogene": {
 		"_note": "Temps entre l'arrêt complet du réacteur et l'allumage des lampes de secours.",
@@ -93,11 +94,12 @@
 		"oxygene_par_piece": 0.3
 	},
 	"sante": {
-		"_note": "Vie du joueur. « secondes_au_contact » : temps réel pour la perdre entière en touchant le blob. Temps en heures de la station pour la retrouver entière, debout ou dans sa chambre. « au_reveil » : ce qu'il lui en reste après avoir perdu connaissance.",
+		"_note": "Vie du joueur. « secondes_au_contact » : temps réel pour la perdre entière en touchant le blob. Temps en heures de la station pour la retrouver entière, debout ou dans sa chambre. « au_reveil » : ce qu'il lui en reste après avoir perdu connaissance. « kit » : la vie que rend un kit médical, et le temps du soin en secondes réelles.",
 		"secondes_au_contact": 9.0,
 		"heures_debout": 36.0,
 		"heures_de_repos": 5.0,
-		"au_reveil": 0.5
+		"au_reveil": 0.5,
+		"kit": { "vie": 0.6, "duree": 2.5 }
 	},
 	"fuites": {
 		"_note": "Délais en heures de la station : une à deux fuites par semaine de 168 heures. Débit en litres par heure de la station, soudure en secondes réelles, à mains nues puis avec le poste à souder. « eau_rendue » : part de l'eau perdue que les siphons du sol récupèrent.",
@@ -110,6 +112,61 @@
 		"duree_soudure": 4.0,
 		"duree_avec_outil": 2.0
 	},
+	"pannes": {
+		"_note": "Un boîtier électrique qui grille. Délais en heures de la station, réparation en secondes réelles, avec la trousse d'électricien.",
+		"premiere_min": 60.0,
+		"premiere_max": 120.0,
+		"attente_min": 120.0,
+		"attente_max": 216.0,
+		"duree_reparation": 5.0
+	},
+	"incendie": {
+		"_note": "Mêmes réglages que « intrus », pour des foyers au lieu d'amas. « duree_brulure » : secondes réelles de jet pour éteindre un gros foyer. « oxygene_par_foyer » : kilogrammes d'oxygène de l'air brûlés par heure. « secondes_au_contact » : temps réel pour perdre toute sa vie dans les flammes. Quand il ne peut plus grandir, il grille le boîtier électrique du module.",
+		"modules": ["cuisine", "culture", "technique"],
+		"premier_min": 120.0,
+		"premier_max": 216.0,
+		"attente_min": 192.0,
+		"attente_max": 336.0,
+		"pas": 0.7,
+		"ecart": 1.1,
+		"amas_depart": 2,
+		"grosseur_depart": 0.3,
+		"rayon": [0.2, 0.45],
+		"heures_par_amas": 0.35,
+		"heures_grossir": 0.8,
+		"part_au_plus": 0.4,
+		"amas_au_plus": 20,
+		"duree_brulure": 0.9,
+		"heures_sans_air": 0.5,
+		"oxygene_par_foyer": 0.006,
+		"secondes_au_contact": 7.0
+	},
+	"ascenseurs": {
+		"_note": "Voir l'usure dans « culture ». « vie » en trajets. Le treuil complètement usé, l'ascenseur s'arrête jusqu'au graissage.",
+		"clients": { "vie": 170.0, "seuil": 0.5, "rendement_mini": 1.0, "duree": 5.0, "departs": [0.2], "geste": "Graisser le treuil", "alerte": "treuil grippé" },
+		"personnel": { "vie": 420.0, "seuil": 0.5, "rendement_mini": 1.0, "duree": 5.0, "departs": [0.3], "geste": "Graisser le treuil", "alerte": "treuil grippé" }
+	},
+	"lavage": {
+		"_note": "La saleté des murs et des sols, et le nettoyeur haute pression. « heures » : temps de la station pour qu'une pièce propre devienne complètement sale, selon le module ; « depart » : saleté au début de la partie, de 0 à 1. « maille » : une case de saleté, en mètres. « eau_rendue » : part de l'eau du jet qui revient en eau usée. « fini » : propreté d'une surface à partir de laquelle le reste part tout seul. « pas_mesure » : écart entre deux points mesurés, en mètres. « buse » : « debit » en litres d'eau propre par seconde réelle ; « portee » en mètres ; « rayon » de la trace, de près puis au bout de la portée ; « duree » : secondes de jet pour enlever une saleté complète ; « trace » : au-delà de cet écart entre deux étapes, en mètres, le jet a sauté d'un endroit à l'autre. « depot » : où la saleté se dépose. Au sol, surtout sur la « largeur_passage » autour des chemins et la « largeur_bord » au pied des murs, avec un reste ailleurs (« sol_vide ») ; sur un mur, jusqu'à une hauteur irrégulière entre les deux valeurs de « mur ». Tout en mètres. « restes » : la gelée du blob, avec le « rayon » d'une flaque, en mètres, et sa « resistance », soit combien de fois plus de temps il faut pour l'enlever. « avis » : ce que perd le contentement des clients dans une station tout à fait sale (« effet »), et la propreté sous laquelle ils la trouvent sale, ou au-dessus de laquelle ils la trouvent impeccable.",
+		"heures": { "defaut": 520.0, "colonne": 420.0, "cuisine": 320.0, "culture": 380.0, "baie": 400.0, "bureau": 640.0, "chambre": 640.0 },
+		"depart": { "defaut": 0.4, "colonne": 0.45, "cuisine": 0.5, "technique": 0.5, "culture": 0.45, "bureau": 0.25, "chambre": 0.25 },
+		"maille": 0.04,
+		"depot": { "largeur_passage": 1.3, "largeur_bord": 0.4, "sol_vide": 0.15, "mur": [0.12, 0.95] },
+		"restes": { "rayon": [0.4, 0.8], "resistance": 4.0 },
+		"eau_rendue": 0.6,
+		"fini": 0.95,
+		"pas_mesure": 0.24,
+		"buse": { "debit": 0.15, "portee": 5.0, "rayon": [0.2, 0.48], "duree": 0.1, "trace": 1.5 },
+		"avis": { "effet": 0.6, "sale": 0.5, "impeccable": 0.9 }
+	},
+	"extincteur": {
+		"_note": "Durées en secondes réelles : jet d'un plein, et recharge une fois raccroché. « portee » en mètres, « angle » en degrés.",
+		"capacite": 1.0,
+		"secondes_de_jet": 14.0,
+		"secondes_de_plein": 30.0,
+		"portee": 4.0,
+		"angle": 14.0
+	},
 	"culture": {
 		"_note": "Un bac d'algues. Durée en heures de la station, eau en litres, oxygène et récolte en kilogrammes. « eau_rendue » : part de l'eau bue qui revient en eau usée. « pousse_depart » : avancement de chaque bac au début, 1 pour mûr.",
 		"duree_pousse": 6.0,
@@ -117,7 +174,8 @@
 		"eau_rendue": 0.98,
 		"oxygene_par_heure": 0.004,
 		"recolte": 2.0,
-		"pousse_depart": [1.0, 0.7, 0.4, 0.85, 0.55, 0.2]
+		"pousse_depart": [1.0, 0.7, 0.4, 0.85, 0.55, 0.2],
+		"usure": { "_note": "« usure » : « vie », ce qu'elle fait avant d'être complètement encrassée, en heures de pousse ; « seuil » : à partir de là, le nettoyage est possible et le rendement baisse, jusqu'à « rendement_mini » ; « duree » : secondes réelles du geste ; « departs » : encrassement au début de la partie.", "vie": 240.0, "seuil": 0.5, "rendement_mini": 0.4, "duree": 4.0, "departs": [0.35, 0.1, 0.25, 0.0, 0.3, 0.2], "geste": "Nettoyer la cuve", "alerte": "parois encrassées" }
 	},
 	"machine_a_pate": {
 		"_note": "Pour une portion ou un verre : algues en kilogrammes, eau en litres, durée en secondes réelles. Chaque recette porte le nom de la réserve qu'elle remplit. « eau_rendue » : part de l'eau, de rinçage surtout, qui revient en eau usée.",
@@ -125,7 +183,8 @@
 		"recettes": {
 			"pate": { "algues": 1.0, "eau": 1.5, "duree": 12.0 },
 			"jus": { "algues": 0.5, "eau": 4.0, "duree": 6.0 }
-		}
+		},
+		"usure": { "_note": "Voir « culture ». « vie » en plats. Bouchée, elle ne prépare plus rien.", "vie": 160.0, "seuil": 0.5, "rendement_mini": 0.4, "duree": 5.0, "departs": [0.2], "geste": "Déboucher les tuyaux", "alerte": "tuyaux bouchés" }
 	},
 	"filtration": {
 		"_note": "Recycle l'eau usée en eau propre. Débit en litres par heure de la station. « niveaux » : les machines qu'on peut avoir, de la première à la meilleure ; « rendement » : part de l'eau usée qui redevient propre ; « puissance » : kilowatts demandés quand elle tourne ; « prix » : crédits pour passer à ce niveau. Elle démarre à partir de « litres_pour_demarrer » et tourne jusqu'à la dernière goutte.",
@@ -135,10 +194,12 @@
 			{ "rendement": 0.65, "puissance": 2.0, "prix": 45.0 },
 			{ "rendement": 0.8, "puissance": 3.0, "prix": 90.0 }
 		],
-		"litres_pour_demarrer": 5.0
+		"litres_pour_demarrer": 5.0,
+		"usure": { "_note": "Voir « culture ». « vie » en litres filtrés. C'est la part d'eau rendue qui baisse.", "vie": 1200.0, "seuil": 0.5, "rendement_mini": 0.5, "duree": 5.0, "departs": [0.25], "geste": "Changer les filtres", "alerte": "filtres colmatés" }
 	},
 	"drone": {
-		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. « chargements » : ce qu'il peut rapporter, en kilogrammes par voyage, et le « module » sans lequel c'est inutile. « niveaux » : nombre de drones dans le rack, et prix du dernier ajouté. « sas » : secondes réelles de chaque mouvement.",
+		"_note": "Durées en heures de la station : aller-retour jusqu'aux anneaux, puis recharge à quai. « charge_au_retour » : part de batterie qui reste à l'arrivée. « chargements » : ce qu'il peut rapporter, en kilogrammes par voyage, et le « module » sans lequel c'est inutile. « places » : drones que porte un rack. « niveaux » : nombre de drones de la station, et prix du dernier ajouté ; ils remplissent les hangars l'un après l'autre. « sas » : secondes réelles de chaque mouvement.",
+		"places": 3,
 		"duree_vol": 10.0,
 		"duree_charge": 4.0,
 		"charge_au_retour": 0.1,
@@ -186,6 +247,27 @@
 			{ "appareils": 1, "prix": 60.0 }
 		]
 	},
+	"ecran_air": {
+		"_note": "Écran mural du bureau qui trace le taux d'oxygène et l'oxygène stocké. Absent au départ. « niveaux » : écrans au mur, et prix.",
+		"niveaux": [
+			{ "appareils": 0, "prix": 0.0 },
+			{ "appareils": 1, "prix": 60.0 }
+		]
+	},
+	"ecran_plan": {
+		"_note": "Plan mural du bureau : la station en fil de fer et ce qui ne va pas dans chaque pièce. Absent au départ. « niveaux » : écrans au mur, et prix.",
+		"niveaux": [
+			{ "appareils": 0, "prix": 0.0 },
+			{ "appareils": 1, "prix": 90.0 }
+		]
+	},
+	"ecran_drones": {
+		"_note": "Terminal du bureau qui commande tous les drones de la station, comme l'écran du hangar. Absent au départ. « niveaux » : terminaux posés, et prix.",
+		"niveaux": [
+			{ "appareils": 0, "prix": 0.0 },
+			{ "appareils": 1, "prix": 120.0 }
+		]
+	},
 	"ravitaillement": {
 		"_note": "Vente de carburant aux vaisseaux. Prix en crédits par kilogramme : normal, bornes du réglage et cran. « refus_par_credit » : part des vaisseaux qui s'en passent, pour un crédit au-dessus du prix normal. Débit de la pompe et durée du branchement en secondes réelles.",
 		"prix": 1.0,
@@ -230,18 +312,20 @@
 		"pas": 0.25
 	},
 	"commandes": {
-		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit ; « evacue » : ce que le vaisseau du fournisseur emporte. « fournisseur » : la compagnie qui approvisionne la station.",
+		"_note": "Ressources commandées et payées depuis le bureau. Délai de livraison en heures de la station, prix en crédits. « reserve » : ce que la livraison remplit ; « evacue » : ce que le vaisseau du fournisseur emporte ; « exige » : le module sans lequel il ne livre pas. « fournisseur » : la compagnie qui approvisionne la station.",
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
 			"eau": { "nom": "Eau", "reserve": "eau_propre", "quantite": 100.0, "prix": 40.0 },
+			"citerne": { "nom": "Eau", "libelle": "Eau, citerne de 400 L", "reserve": "eau_propre", "quantite": 400.0, "prix": 130.0, "exige": "reserve" },
 			"uranium": { "nom": "Uranium", "libelle": "Uranium, 1 barre", "reserve": "uranium", "quantite": 1.0, "prix": 100.0 },
 			"dechets": { "nom": "Déchets", "libelle": "Évacuer 1 barre de déchets", "evacue": "dechets", "quantite": 1.0, "prix": 30.0 },
-			"carburant": { "nom": "Carburant", "reserve": "carburant", "quantite": 100.0, "prix": 70.0 }
+			"carburant": { "nom": "Carburant", "reserve": "carburant", "quantite": 100.0, "prix": 70.0 },
+			"kit_medical": { "nom": "Kit médical", "libelle": "Kit médical, 1 kit", "reserve": "kit_medical", "quantite": 1.0, "prix": 35.0 }
 		}
 	},
 	"ameliorations": {
-		"_note": "Machines améliorées depuis le bureau, à part des commandes. Délai d'installation en heures de la station. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « module » : le type de pièce où elle se trouve. « schema » : l'appareil dessiné en fil de fer sur l'écran, en mètres, comme dans la station ; « neuf » : ce que l'amélioration remplace ou ajoute.",
+		"_note": "Machines améliorées depuis le bureau, à part des commandes. Délai d'installation en heures de la station. « ameliore » : la machine que l'article fait passer au niveau suivant, avec le prix de ce niveau. « module » : le type de pièce où elle se trouve. « schema » : l'appareil dessiné en fil de fer sur l'écran, en mètres, comme dans la station ; « neuf » : ce que l'amélioration remplace ou ajoute. « apparait » : le nœud de la pièce qui reste caché tant que l'article n'est pas posé.",
 		"fournisseur": "Kessler-Moriyama",
 		"delai": 12.0,
 		"articles": {
@@ -278,6 +362,26 @@
 				{ "rayon": 0.3, "hauteur": 2.5, "centre": [-1.1, 1.25, 0.0] },
 				{ "rayon": 0.3, "hauteur": 2.5, "centre": [-1.8, 1.25, 0.0], "neuf": true },
 				{ "rayon": 0.22, "hauteur": 0.9, "centre": [0.0, 1.95, 0.0], "neuf": true }
+			] },
+			"ecran_air": { "nom": "Écran oxygène", "libelle": "Écran oxygène", "ameliore": "ecran_air", "module": "bureau", "apparait": "Mur_air", "schema": [
+				{ "taille": [2.0, 1.7, 0.1], "centre": [0.0, 0.85, -0.1] },
+				{ "taille": [1.25, 1.0, 0.1], "centre": [0.0, 0.95, 0.0], "neuf": true },
+				{ "taille": [1.0, 0.3, 0.02], "centre": [0.0, 1.17, 0.06], "neuf": true },
+				{ "taille": [1.0, 0.3, 0.02], "centre": [0.0, 0.73, 0.06], "neuf": true }
+			] },
+			"ecran_plan": { "nom": "Plan mural", "libelle": "Plan mural", "ameliore": "ecran_plan", "module": "bureau", "apparait": "Mur_plan", "schema": [
+				{ "taille": [2.0, 1.7, 0.1], "centre": [0.0, 0.85, -0.1] },
+				{ "taille": [1.25, 1.0, 0.1], "centre": [0.0, 0.95, 0.0], "neuf": true },
+				{ "taille": [0.2, 0.7, 0.02], "centre": [0.1, 0.95, 0.06], "neuf": true },
+				{ "taille": [0.3, 0.16, 0.02], "centre": [0.35, 1.05, 0.06], "neuf": true },
+				{ "taille": [0.4, 0.16, 0.02], "centre": [-0.2, 0.8, 0.06], "neuf": true }
+			] },
+			"ecran_drones": { "nom": "Terminal drones", "libelle": "Écran drones", "ameliore": "ecran_drones", "module": "bureau", "apparait": "Mur_drones", "schema": [
+				{ "taille": [2.0, 2.2, 0.1], "centre": [0.0, 1.1, -0.35] },
+				{ "taille": [1.6, 0.85, 0.6], "centre": [0.0, 0.425, 0.0], "neuf": true },
+				{ "taille": [0.6, 0.04, 0.2], "centre": [0.0, 0.87, 0.16], "neuf": true },
+				{ "taille": [1.2, 0.95, 0.1], "centre": [0.0, 1.5, -0.25], "neuf": true },
+				{ "taille": [1.0, 0.75, 0.02], "centre": [0.0, 1.5, -0.19], "neuf": true }
 			] }
 		}
 	},
@@ -295,7 +399,7 @@
 		}
 	},
 	"arrimage": {
-		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix », au prix normal. « prix_reglage » : bornes du prix que le joueur choisit, et part des clients qui renoncent pour chaque crédit au-dessus du prix normal. « delai_service » : temps entre deux clients à l'armoire. « satisfaction » : contentement d'un client pour un plat, de 0 à 1 : pas eu, fait lui-même à la machine, trouvé dans l'armoire, servi par quelqu'un (pas encore dans le jeu). « part_carburant » : part des vaisseaux qui veulent du carburant, une fois la pompe réparée, et kilogrammes voulus au moins et au plus.",
+		"_note": "Vaisseaux et clients. Durées en heures de la station, prix et taxe en crédits. Vaisseaux par jour : « vaisseaux_par_jour » moins « vaisseaux_perdus_par_credit » pour chaque crédit de taxe. Chaque client veut un plat de chaque sorte listée dans « prix », au prix normal. « prix_reglage » : bornes du prix que le joueur choisit, et part des clients qui renoncent pour chaque crédit au-dessus du prix normal. « delai_service » : temps entre deux clients à l'armoire. « satisfaction » : contentement d'un client pour un plat, de 0 à 1 : pas eu, fait lui-même à la machine, trouvé dans l'armoire, servi par quelqu'un (pas encore dans le jeu). « deception_par_credit » : contentement perdu pour chaque crédit au-dessus du prix normal, et gagné en dessous. La propreté compte aussi : « lavage », « avis ». « part_carburant » : part des vaisseaux qui veulent du carburant, une fois la pompe réparée, et kilogrammes voulus au moins et au plus.",
 		"taxe": { "depart": 10.0, "pas": 5.0, "minimum": 0.0, "maximum": 30.0 },
 		"vaisseaux_par_jour": 4.0,
 		"vaisseaux_perdus_par_credit": 0.1,
@@ -304,6 +408,7 @@
 		"duree_visite": 5.0,
 		"delai_service": 0.5,
 		"satisfaction": { "rien": 0.0, "machine": 0.6, "armoire": 0.8, "servi": 1.0 },
+		"deception_par_credit": 0.08,
 		"part_carburant": 0.7,
 		"kilos_carburant": [20.0, 60.0],
 		"clients_min": 1,

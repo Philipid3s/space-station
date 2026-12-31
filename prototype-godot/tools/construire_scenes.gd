@@ -7,6 +7,8 @@ const CHAUD: Color = Color(1.0, 0.70, 0.38)
 const VERT: Color = Atelier.VERT_ECRAN
 ## Seules les images des caméras sont bleues : les écrans de texte restent verts.
 const BLEU_CAMERA: Color = Color(0.5, 0.74, 1.0)
+## Un néon de plafond couché contre un mur, tubes vers la pièce.
+const COUCHE: Basis = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
 const POCHOIR: Color = Color(0.72, 0.70, 0.60)
 
 # Puits de la colonne, vus de dessus (x, z). L'ascenseur des clients s'ouvre vers -Z, face au contrôle ;
@@ -20,6 +22,8 @@ const TROU_ECHELLE_PLAFOND: Rect2 = Rect2(0.21, -0.09, 1.29, 2.39)
 const TROU_ECHELLE_SOL: Rect2 = Rect2(0.21, -0.09, 1.29, 1.14)
 ## Nombre de niveaux ouverts aux clients, depuis le bas : ils ne montent pas chez le joueur.
 const NIVEAUX_CLIENTS: int = 2
+## Fosses de la colonne : largeur, longueur et distance au centre.
+const FOSSE_COLONNE: Vector3 = Vector3(1.3, 3.0, 3.72)
 const X_PERSONNEL: float = -0.65
 const X_ECHELLE: float = 0.85
 ## Hauteur des conduites d'eau sous le plafond, et distance de leur axe au mur.
@@ -29,14 +33,19 @@ const Z_CONDUITE: float = 0.08
 const Z_IMAGE: float = 0.014
 ## Finesse des écrans CRT du bureau, la même que celle du terminal.
 const POINTS_PAR_METRE: float = 800.0
+## Pupitre -> son clavier (tools/objets/claviers.py), et où il est sur le plan de travail : vers la droite, vers le mur.
+const CLAVIERS: Dictionary[String, Array] = {"Console_terminal": ["Clavier_grand", 0.0, -0.1], "Console_regie": ["Clavier_court", -1.05, -0.08],
+	"Console_drones": ["Clavier_court", 0.0, -0.09], "Console_poste": ["Clavier_encastre", 0.0, -0.02]}
 
 var _atelier: Atelier
 var _modules: Dictionary
+var _bouches: Dictionary
 var _echecs: int = 0
 
 
 func _initialize() -> void:
 	_modules = Reglages.charger("res://data/modules.json")
+	_bouches = Reglages.charger("res://data/ambiance.json")["bouches"]
 	_atelier = Atelier.new(_modules["gabarit"])
 	_enregistrer(_bouchon(), "res://scenes/modules/bouchon.tscn")
 	_enregistrer(_colonne(), "res://scenes/modules/colonne.tscn")
@@ -58,6 +67,8 @@ func _initialize() -> void:
 	_enregistrer(_raffinerie(), "res://scenes/modules/raffinerie.tscn")
 	_enregistrer(_soute(), "res://scenes/modules/soute.tscn")
 	_enregistrer(_quai(), "res://scenes/modules/quai.tscn")
+	_enregistrer(_flammes(), "res://scenes/flammes.tscn")
+	_enregistrer(_gouttes(), "res://scenes/eclats.tscn")
 	_enregistrer(_joueur(), "res://scenes/joueur.tscn")
 	_enregistrer(_station(), "res://scenes/station.tscn")
 	quit(1 if _echecs > 0 else 0)
@@ -100,18 +111,16 @@ func _bouchon() -> Node3D:
 	var g: Dictionary = _modules["gabarit"]
 	var l: float = g["passage_largeur"]
 	var h: float = g["passage_hauteur"]
-	_atelier.boite(r, "Panneau", Vector3(l, h - 0.01, 0.09), Vector3(0, (h - 0.01) / 2, 0.065), "machine")
-	_atelier.boite(r, "Bande", Vector3(l, 0.14, 0.02), Vector3(0, 1.05, 0.12), "jaune", false)
-	for x: float in [-0.65, 0.65]:
-		for y: float in [0.15, 0.8, 1.5, 2.15]:
-			_atelier.boite(r, "Boulon", Vector3(0.06, 0.06, 0.03), Vector3(x, y, 0.12), "sombre", false)
-	_atelier.texte(r, "Texte", "RACCORD LIBRE", _pose(0, 1.6, 0.13), 0.11, POCHOIR)
+	_atelier.boite(r, "Panneau", Vector3(l, h - 0.01, 0.06), Vector3(0, (h - 0.01) / 2, 0.04), "sombre")
+	_atelier.objet(r, "Tape", "Bouchon", _pose(0, 0, 0.02))
+	_atelier.texte(r, "Texte", "RACCORD\nLIBRE", _pose(0, 1.45, 0.16), 0.11, POCHOIR)
 	return r
 
 
 func _colonne() -> Node3D:
 	var r: Node3D = _racine("Colonne")
 	var a: Atelier = _atelier
+	a.commencer("colonne")
 	var def: Dictionary = _modules["colonne"].duplicate()
 	def["forme"] = PlanStation.COLONNE
 	var points: PackedVector2Array = PlanStation.contour(def)
@@ -133,13 +142,38 @@ func _colonne() -> Node3D:
 			trous_sol.append(TROU_CLIENTS)
 		if n < NIVEAUX_CLIENTS - 1:
 			trous_plafond.append(TROU_CLIENTS)
-		a.dalle(r, "Sol_%d" % n, points, trous_sol, y, d, "sol")
+		# Un caillebotis devant chacun des six passages, sur une fosse où courent les tuyaux du palier.
+		var fosses: Array[Transform3D] = []
+		var biais: Array[PackedVector2Array] = []
+		for k: int in points.size():
+			var sens: Basis = Basis(Vector3.UP, -TAU * k / points.size())
+			var fosse: Transform3D = Transform3D(sens * Basis(Vector3.UP, PI / 2.0), sens * Vector3(0, 0, -FOSSE_COLONNE.z) + Vector3.UP * y)
+			fosses.append(fosse)
+			var coins: PackedVector2Array = []
+			for coin: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var ici: Vector3 = fosse * Vector3(coin.x * FOSSE_COLONNE.x / 2.0, 0, coin.y * FOSSE_COLONNE.y / 2.0)
+				coins.append(Vector2(ici.x, ici.z))
+			biais.append(coins)
+		a.dalle(r, "Sol_%d" % n, points, trous_sol, y, d, "sol", biais)
+		for fosse: Transform3D in fosses:
+			a.fosse(r.get_node("Sol_%d" % n), fosse, Vector2(FOSSE_COLONNE.x, FOSSE_COLONNE.y))
 		a.dalle(r, "Plafond_%d" % n, points, trous_plafond, y + h + d, d, "plafond")
 	a.boite(r, "Fond_puits", Vector3(3.2, 0.1, 4.8), Vector3(0, bas - 0.4, 0), "sombre")
 	for y: float in niveaux:
 		for k: int in points.size():
 			a.mur(r, "Mur_%d_%d" % [roundi(y), k], points[k], points[(k + 1) % points.size()], y, true)
 	a.reperes(r, def)
+	for y: float in niveaux:
+		for coin: Vector2 in points:
+			var pied: Vector2 = coin * 0.955
+			a.objet(r, "Pilier", "Pilier", _pose(pied.x, y, pied.y, rad_to_deg(-coin.angle())))
+
+	for bouche: Array in _bouches["colonne"]:
+		var appui: Node3D = _contre(points, bouche[1], bouche[2])
+		appui.name = "Bouche"
+		appui.position.y = niveaux[bouche[0]]
+		r.add_child(appui, true)
+		_bouche(appui, bouche[3])
 
 	# Parois des puits, d'un bout à l'autre de la colonne.
 	var hp: float = sommet - bas
@@ -148,6 +182,7 @@ func _colonne() -> Node3D:
 		a.boite(r, "Paroi", Vector3(0.1, hp, 4.7), Vector3(x, yp, 0), "mur")
 	a.boite(r, "Paroi_centrale", Vector3(2.9, hp, 0.1), Vector3(0, yp, -0.1), "mur")
 	a.boite(r, "Paroi_echelle", Vector3(0.1, hp, 2.4), Vector3(0.2, yp, 1.15), "mur")
+	_puits_lavable(r, niveaux)
 	_facade(r, "Face_clients", 0.0, 2.9, -2.3, 1.8, 2.2, niveaux.slice(0, NIVEAUX_CLIENTS), sommet)
 	_facade(r, "Face_personnel", X_PERSONNEL, 1.6, 2.3, 1.0, 2.2, niveaux, sommet)
 	_facade(r, "Face_echelle", X_ECHELLE, 1.2, 2.3, 0.9, 2.1, niveaux, sommet)
@@ -165,10 +200,10 @@ func _colonne() -> Node3D:
 
 	for n: int in niveaux.size():
 		var y: float = niveaux[n]
-		a.neon(r, Vector3(0, y + 2.9, -3.7), BLANC, 1.5, 6.5, "neon_blanc", true)
-		a.neon(r, Vector3(3.2, y + 2.9, 0), CHAUD, 0.9, 5.5, "neon_chaud", false, true)
-		a.neon(r, Vector3(-3.2, y + 2.9, 0), BLANC, 0.9, 5.5, "neon_blanc", false, true)
-		a.neon(r, Vector3(0, y + 2.9, 3.8), CHAUD, 1.1, 6.0, "neon_chaud", false)
+		a.neon(r, Vector3(0, y + 3.0, -3.7), 1.5, 6.5, true)
+		a.neon(r, Vector3(3.2, y + 3.0, 0), 0.9, 5.5, false, true)
+		a.neon(r, Vector3(-3.2, y + 3.0, 0), 0.9, 5.5, false, true)
+		a.neon(r, Vector3(0, y + 3.0, 3.8), 1.1, 6.0, false)
 		for z: float in [0.5, 0.75, 1.0]:
 			a.cylindre(r, "Tuyau", 0.06, h, Vector3(-1.63, y + h / 2, z), "tuyau", false)
 		a.texte(r, "Niveau", "NIVEAU %d" % n, _pose(-1.56, y + 1.7, -1.1, -90), 0.3, POCHOIR)
@@ -176,6 +211,8 @@ func _colonne() -> Node3D:
 		# Le tableau est à droite, loin de l'eau ; la vanne est sur un tuyau de la paroi de gauche.
 		_tableau(r, niveau, n, _pose(1.55, y, 0, 90))
 		_vanne(r, niveau, n, _pose(-1.63, y, 1.0, -90))
+		_extincteur(r, n, _pose(1.55, y, -1.35, 90))
+		a.logo(r, _pose(1.55, y + 1.6, 1.5, 90), 0.95)
 		a.secours(r, Vector3(2.4, y + h, -3.4))
 		a.secours(r, Vector3(-0.2, y + h, 3.3))
 		# De l'autre côté du raccord, en face de l'ascenseur du personnel.
@@ -215,7 +252,7 @@ func _ecran_alertes(mur: Node3D, nom: String, centre: Vector3, taille: Vector2, 
 	e.sur_pile = true
 	e.position = centre
 	mur.add_child(e)
-	_cadre(e, taille, "machine", bord)
+	_cadre(e, taille, "tele", bord)
 	var verre: Vector2 = taille - Vector2.ONE * 2.0 * bord
 	var image: ImageAlertes = ImageAlertes.new()
 	image.name = "Ecran"
@@ -326,6 +363,24 @@ func _vanne(r: Node3D, niveau: String, numero: int, pose: Transform3D) -> void:
 	alerte.shaded = false
 
 
+## L'extérieur des puits, étage par étage : les parois, elles, vont d'un bout à l'autre de la colonne.
+func _puits_lavable(r: Node3D, niveaux: Array) -> void:
+	var h: float = _modules["gabarit"]["hauteur"]
+	var cote: Array[Rect2] = [Rect2(0, 0, 4.7, h)]
+	for n: int in niveaux.size():
+		var y: float = niveaux[n]
+		_atelier.lavable(r, "Paroi", Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(-1.55, y, -2.35)), Vector2(4.7, h), [], cote)
+		_atelier.lavable(r, "Paroi", Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(1.55, y, 2.35)), Vector2(4.7, h), [], cote)
+		# Autour des portes ; au dernier niveau, le puits des clients est muré.
+		var clients: Array[Rect2] = [Rect2(0, 0, 0.55, h), Rect2(2.35, 0, 0.55, h), Rect2(0.55, 2.2, 1.8, h - 2.2)]
+		if n >= NIVEAUX_CLIENTS:
+			clients = [Rect2(0, 0, 2.9, h)]
+		_atelier.lavable(r, "Façade", Transform3D(Basis(Vector3.UP, PI), Vector3(1.45, y, -2.35)), Vector2(2.9, h), [], clients)
+		var personnel: Array[Rect2] = [Rect2(0, 0, 0.3, h), Rect2(1.3, 0, 0.3, h), Rect2(0.3, 2.2, 1.0, h - 2.2),
+			Rect2(1.7, 0, 0.15, h), Rect2(2.75, 0, 0.15, h), Rect2(1.85, 2.1, 0.9, h - 2.1)]
+		_atelier.lavable(r, "Façade", _pose(-1.45, y, 2.35), Vector2(2.9, h), [], personnel)
+
+
 ## Façade d'un puits, percée d'une ouverture à chaque niveau.
 func _facade(r: Node3D, nom: String, x: float, largeur: float, z: float, ouverture: float,
 		hauteur: float, niveaux: Array, sommet: float) -> void:
@@ -368,7 +423,7 @@ func _ascenseur(r: Node3D, nom: String, enseigne: PackedStringArray, mat: String
 		a.plaque(cabine, "Cote", Vector3(0.06, 2.4, p), Vector3(s * (l / 2.0 - 0.03), 1.2, 0), "machine")
 	a.plaque(cabine, "Fond", Vector3(l - 0.12, 2.4, 0.06), Vector3(0, 1.2, p / 2.0 - 0.03), "machine")
 	a.boite(cabine, "Lisse_fond", Vector3(l - 0.14, 0.08, 0.03), Vector3(0, 0.95, p / 2.0 - 0.07), mat, false)
-	a.boite(cabine, "Tube", Vector3(l * 0.42, 0.04, 0.1), Vector3(0, 2.38, 0.3), "neon_chaud", false)
+	a.reglette(cabine, "Reglette", _pose(0, 2.4, 0.3), true)
 	var lampe: OmniLight3D = OmniLight3D.new()
 	lampe.name = "Lampe"
 	lampe.position = Vector3(0, 2.1, 0.2)
@@ -394,7 +449,8 @@ func _ascenseur(r: Node3D, nom: String, enseigne: PackedStringArray, mat: String
 	for n: int in nombre:
 		var y: float = asc.hauteurs[n]
 		var porte: AnimatableBody3D = a.mobile(asc, "Porte_%d" % n, Vector3(0, y + 1.1, bord - 0.05))
-		a.plaque(porte, "Panneau", Vector3(ouverture, 2.2, 0.06), Vector3.ZERO, "inox")
+		a._ajouter_collision(porte, _bloc(Vector3(ouverture, 2.2, 0.06)))
+		a.objet(porte, "Lames", "Porte_ascenseur" if ouverture > 1.4 else "Porte_ascenseur_etroite", _pose(0, -1.1, 0))
 		a.boite(porte, "Bande", Vector3(ouverture - 0.02, 0.12, 0.07), Vector3(0, -0.2, 0), mat, false)
 		a.zone(asc, "Seuil_%d" % n, Vector3(ouverture, 2.0, 0.3), Vector3(0, y + 1.1, bord))
 		_enseigne(asc, enseigne[0], _pose(0, y + 2.45, bord - 0.12, 180), mat, enseigne[1])
@@ -402,9 +458,26 @@ func _ascenseur(r: Node3D, nom: String, enseigne: PackedStringArray, mat: String
 		a.voyant(appel, Vector3(0, 0.2, 0))
 		a.son(appel, "Son", Vector3.ZERO, -4.0)
 		a.bouton(asc, "Coupure_%d" % n, _pose(-x, y + 1.2, bord - 0.14, 180), "voyant_rouge")
+		_treuil(asc, n, _pose(-x, y + 0.6, bord - 0.12, 180))
 		a.texte(asc, "Etat_%d" % n, "EN SERVICE", _pose(x, y + 1.62, bord - 0.11, 180), 0.07, VERT)
 		a.texte(asc, "Legende_appel_%d" % n, "APPEL", _pose(x, y + 0.95, bord - 0.11, 180), 0.06, POCHOIR)
 		a.texte(asc, "Legende_coupure_%d" % n, "COUPURE", _pose(-x, y + 0.95, bord - 0.11, 180), 0.06, POCHOIR)
+
+
+## La trappe du treuil, sous le bouton de coupure : une manivelle à tourner pour graisser le câble.
+func _treuil(asc: Node3D, n: int, pose: Transform3D) -> void:
+	var a: Atelier = _atelier
+	var treuil: Interactif = a.commande(asc, "Treuil_%d" % n, pose, _bloc(Vector3(0.28, 0.36, 0.12)))
+	a.boite(treuil, "Trappe", Vector3(0.26, 0.34, 0.04), Vector3.ZERO, "machine", false)
+	a.voyant(treuil, Vector3(0.08, 0.12, 0.0))
+	a.texte(treuil, "Legende", "TREUIL", _pose(-0.045, 0.125, 0.022), 0.045, POCHOIR)
+	var manivelle: Node3D = _racine("Manivelle")
+	manivelle.position = Vector3(0, -0.04, 0.04)
+	treuil.add_child(manivelle)
+	a.cylindre(manivelle, "Axe", 0.02, 0.05, Vector3.ZERO, "inox", false).rotation.x = PI / 2.0
+	a.boite(manivelle, "Bras", Vector3(0.02, 0.1, 0.014), Vector3(0, 0.045, 0.02), "inox", false)
+	a.cylindre(manivelle, "Poignee", 0.012, 0.06, Vector3(0, 0.09, 0.05), "rouge", false).rotation.x = PI / 2.0
+	a.son(treuil, "Son", Vector3(0, 0, 0.1), -6.0)
 
 
 func _bloc(taille: Vector3) -> BoxShape3D:
@@ -457,23 +530,39 @@ func _echelle(r: Node3D, n: int, niveaux: Array) -> void:
 
 func _module(nom: String) -> Node3D:
 	var r: Node3D = _racine(nom.capitalize())
+	_atelier.commencer(nom)
 	_atelier.coque(r, _modules["modules"][nom])
+	_atelier.projecteurs(r)
+	for bouche: Array in _bouches["modules"].get(nom, []):
+		_bouche(_appui(r, nom, "Bouche", bouche[0], bouche[1]), bouche[2])
 	return r
+
+
+## Petite bouche d'aération au pied d'un mur, voir « bouches » dans data/ambiance.json.
+func _bouche(appui: Node3D, fume: bool) -> void:
+	_atelier.objet(appui, "Grille", "Bouche", _pose(0, 0, 0, 90))
+	if fume:
+		_vapeur(appui, Vector3(0, 0.24, 0.04), Vector3(0.1, 0.25, 1.0))
 
 
 ## Repère pour plaquer des meubles contre un mur, même en biais : origine au sol sur la face intérieure,
 ## X le long du mur, +Z vers la pièce. « cote » est le numéro du côté du contour, « decalage » la
 ## distance au milieu du mur.
 func _appui(r: Node3D, module: String, nom: String, cote: int, decalage: float) -> Node3D:
-	var points: PackedVector2Array = PlanStation.contour(_modules["modules"][module])
+	var appui: Node3D = _contre(PlanStation.contour(_modules["modules"][module]), cote, decalage)
+	appui.name = nom
+	r.add_child(appui, true)
+	return appui
+
+
+func _contre(points: PackedVector2Array, cote: int, decalage: float) -> Node3D:
 	var a: Vector2 = points[cote]
 	var b: Vector2 = points[(cote + 1) % points.size()]
 	var sortie: Vector2 = (b - a).normalized().rotated(-PI / 2.0)
 	var milieu: Vector2 = (a + b) / 2.0
-	var appui: Node3D = _racine(nom)
+	var appui: Node3D = Node3D.new()
 	appui.transform = (Transform3D(Basis.looking_at(Vector3(sortie.x, 0, sortie.y)), Vector3(milieu.x, 0, milieu.y))
 		* Transform3D(Basis.IDENTITY, Vector3(decalage, 0, _modules["gabarit"]["mur"])))
-	r.add_child(appui)
 	return appui
 
 
@@ -556,10 +645,11 @@ func _culture() -> Node3D:
 	for cote: Array in [["Ecran_gauche", 0, -2.8], ["Ecran_droite", 4, 2.8]]:
 		var mur: Node3D = _appui(r, "culture", cote[0], cote[1], cote[2])
 		_moniteur(mur, Moniteur.CULTURES, "jaune").numero = 1 if cote[1] == 0 else 2
-	a.neon(r, Vector3(0, 2.9, -2.2), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc", true)
-	a.neon(r, Vector3(0, 2.9, -6.0), VERT.lerp(BLANC, 0.6), 0.9, 6.0, "neon_blanc")
+	a.neon(r, Vector3(0, 3.0, -2.2), 0.9, 6.0, true, false, VERT.lerp(BLANC, 0.6))
+	a.neon(r, Vector3(0, 3.0, -6.0), 0.9, 6.0, false, false, VERT.lerp(BLANC, 0.6))
 	a.secours(r, Vector3(0, 3.0, -4.1))
 	_camera_securite(r)
+	_atelier.boitier_electrique(_appui(r, "culture", "Appui_boitier", 5, -1.45))
 	return r
 
 
@@ -571,11 +661,12 @@ func _bac(r: Node3D, numero: int, position: Vector3) -> void:
 	b.numero = numero
 	b.position = position
 	r.add_child(b)
-	a.cylindre(b, "Socle", 0.62, 0.5, Vector3(0, 0.25, 0), "machine")
+	a.habiller(a.cylindre(b, "Socle", 0.62, 0.5, Vector3(0, 0.25, 0), "machine"), "Bac_socle")
 	var cote: float = -signf(position.x)
 	a.texte(b, "Numero", str(numero + 1), _pose(cote * 0.45, 0.25, 0.45, cote * 45.0), 0.3, BLANC)
 	a.cylindre(b, "Verre", 0.52, 1.5, Vector3(0, 1.25, 0), "vitre")
-	a.cylindre(b, "Couvercle", 0.62, 0.2, Vector3(0, 2.1, 0), "machine")
+	a.cylindre(b, "Crasse", 0.527, 1.48, Vector3(0, 1.25, 0), "crasse", false)
+	a.habiller(a.cylindre(b, "Couvercle", 0.62, 0.2, Vector3(0, 2.1, 0), "machine"), "Bac_couvercle")
 	a.cylindre(b, "Tuyau", 0.07, 0.9, Vector3(0, 2.6, 0), "tuyau", false)
 	var algues: Node3D = _racine("Algues")
 	algues.position = Vector3(0, 0.51, 0)
@@ -605,14 +696,15 @@ func _cuisine() -> Node3D:
 		_table(mur, "Table_4", cote[3], 4)
 		# Une petite lampe au mur au-dessus de chaque table : on y voit les visages de ceux qui mangent.
 		for table: Array in [[cote[2], 0.35], [cote[3], 0.65]]:
-			a.boite(mur, "Applique", Vector3(0.34, 0.1, 0.14), Vector3(table[0], 1.95, 0.07), "sombre", false)
-			a.boite(mur, "Tube", Vector3(0.28, 0.03, 0.1), Vector3(table[0], 1.89, 0.08), "neon_chaud", false)
+			a.objet(mur, "Applique", "Applique", _pose(table[0], 1.95, 0))
+			a.objet(mur, "Tube", "Applique_verre", _pose(table[0], 1.95, 0), "tube_chaud")
 			_lampe(mur, "Lampe_table", Vector3(table[0], 1.75, float(table[1]) + 0.1), 0.55, 2.6, CHAUD)
-	a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine")
-	a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox")
+	a.habiller(a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine"), "Comptoir", _pose(-1.25, 0, -8.2))
+	a.logo(r, _pose(-1.25, 0.53, -7.6), 0.85)
+	a.habiller(a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox"))
 	# Le bout gauche du comptoir reste libre : la grande table est derrière, et on doit pouvoir s'y asseoir.
 	for k: int in range(1, 6):
-		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74)
+		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74, "Tabouret_bar")
 	# Barre de repose-pieds, tout le long.
 	a.boite(r, "Repose_pieds", Vector3(8.3, 0.045, 0.045), Vector3(-1.25, 0.27, -7.36), "inox", false)
 	for x: float in [-5.2, -2.6, 0.0, 2.7]:
@@ -624,16 +716,22 @@ func _cuisine() -> Node3D:
 	_ecran_salle(gauche, Vector3(0.55, 2.1, 0), Vector2(2.6, 1.55), 0.35)
 	var droite: Node3D = _appui(r, "cuisine", "Appui_droite", 3, -0.4)
 	_armoire_froide(droite, -0.75)
-	a.boite(droite, "Plan_de_travail", Vector3(1.44, 0.92, 0.7), Vector3(0.78, 0.46, 0.35), "inox")
+	a.habiller(a.boite(droite, "Plan_de_travail", Vector3(1.44, 0.92, 0.7), Vector3(0.78, 0.46, 0.35), "inox"), "Plan_de_travail", _pose(0.78, 0, 0))
 	for y: float in [1.45, 1.95]:
-		a.boite(droite, "Etagere", Vector3(1.44, 0.04, 0.35), Vector3(0.78, y, 0.175), "inox", false)
+		a.objet(droite, "Etagere", "Etagere_cuisine", _pose(0.78, y, 0))
 		_provisions(droite, 0.78, 1.44, y + 0.02, 0.175, int(y * 10.0))
-	a.neon(r, Vector3(0, 2.9, -3.4), CHAUD, 1.3, 7.0, "neon_chaud", true)
-	a.neon(r, Vector3(-1.2, 2.9, -6.8), CHAUD, 1.4, 7.0, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -9.9), CHAUD, 1.0, 6.5, "neon_chaud")
+	a.retro(droite, "Micro_ondes", "Micro_ondes", _pose(1.16, 0.92, 0.22), 0.5)
+	# L'enseigne pend au-dessus du comptoir, face à ceux qui entrent. Le comptoir luit de ses couleurs.
+	a.objet(r, "Enseigne_neon", "Enseigne_bar", _pose(1.75, 2.36, -7.72))
+	_lampe(r, "Lueur_enseigne", Vector3(2.0, 2.15, -7.25), 1.1, 4.0, Color(1.0, 0.16, 0.34))
+	_lampe(r, "Lueur_enseigne", Vector3(1.2, 2.0, -7.4), 0.6, 2.6, Color(0.42, 1.0, 0.12))
+	a.neon(r, Vector3(0, 3.0, -3.4), 1.3, 7.0, true)
+	a.neon(r, Vector3(-1.2, 3.0, -6.8), 1.4, 7.0, true)
+	a.neon(r, Vector3(0, 3.0, -9.9), 1.0, 6.5)
 	a.secours(r, Vector3(0.5, 3.0, -5.0), 7.0)
 	a.secours(r, Vector3(0.5, 3.0, -9.0), 6.0)
 	_camera_securite(r)
+	_atelier.boitier_electrique(_appui(r, "cuisine", "Appui_boitier", 5, -1.45))
 	return r
 
 
@@ -643,11 +741,12 @@ func _etagere(mur: Node3D, nom: String, x: float, largeur: float, planches: Arra
 	var haut: float = planches[-1]
 	# Fond et planches tiennent entre les montants, sans face commune : elle clignoterait.
 	var dedans: float = largeur - 0.06
-	a.boite(mur, nom, Vector3(dedans, haut, 0.04), Vector3(x, haut / 2.0, 0.02), "sombre")
+	a.habiller(a.boite(mur, nom, Vector3(dedans, haut, 0.04), Vector3(x, haut / 2.0, 0.02), "sombre"),
+		"Rayonnage_haut" if haut > 1.5 else "Rayonnage_bas", _pose(x, 0, 0))
 	for cote: float in [-0.5, 0.5]:
-		a.boite(mur, "Montant", Vector3(0.05, haut, 0.45), Vector3(x + cote * largeur, haut / 2.0, 0.225), "machine")
+		a.habiller(a.boite(mur, "Montant", Vector3(0.05, haut, 0.45), Vector3(x + cote * largeur, haut / 2.0, 0.225), "machine"))
 	for i: int in planches.size():
-		a.boite(mur, "Planche", Vector3(dedans, 0.04, 0.39), Vector3(x, planches[i], 0.24), "inox")
+		a.habiller(a.boite(mur, "Planche", Vector3(dedans, 0.04, 0.39), Vector3(x, planches[i], 0.24), "inox"))
 		if i < planches.size() - 1:
 			_provisions(mur, x, largeur - 0.2, planches[i] + 0.02, 0.24, suite + i)
 
@@ -657,16 +756,9 @@ func _provisions(mur: Node3D, x: float, largeur: float, y: float, z: float, suit
 	var places: int = floori(largeur / 0.34)
 	for k: int in places:
 		var place: Vector3 = Vector3(x + (k - (places - 1) / 2.0) * 0.34, y, z)
-		match (k * 2 + suite * 3) % 7:
-			0, 4:
-				_atelier.boite(mur, "Caisse", Vector3(0.29, 0.24, 0.26), place + Vector3(0, 0.12, 0), "machine", false)
-			1:
-				_atelier.cylindre(mur, "Bidon", 0.11, 0.3, place + Vector3(0, 0.15, 0), "bleu", false)
-			2, 6:
-				_atelier.cylindre(mur, "Boite", 0.07, 0.16, place + Vector3(-0.07, 0.08, 0), "jaune", false)
-				_atelier.cylindre(mur, "Boite", 0.07, 0.16, place + Vector3(0.08, 0.08, 0.03), "inox", false)
-			3:
-				_atelier.cylindre(mur, "Bidon", 0.12, 0.26, place + Vector3(0, 0.13, 0), "tuyau", false)
+		var modele: String = {0: "Caisse", 1: "Bidon", 2: "Boites", 3: "Bonbonne", 4: "Caisse", 6: "Boites"}.get((k * 2 + suite * 3) % 7, "")
+		if modele != "":
+			_atelier.objet(mur, "Provision", modele, _pose(place.x, place.y, place.z, ((k * 7 + suite * 5) % 5 - 2) * 4.0))
 
 
 ## Écran de Canal K-M, la chaîne du conglomérat, voir EcranSalle. « taille » compte le cadre.
@@ -675,7 +767,7 @@ func _ecran_salle(mur: Node3D, centre: Vector3, taille: Vector2, lueur: float) -
 	e.name = "Ecran_salle"
 	e.position = centre
 	mur.add_child(e)
-	_cadre(e, taille, "jaune")
+	_cadre(e, taille, "tele_boutons")
 	var image: ImageSalle = ImageSalle.new()
 	image.name = "Ecran"
 	image.size = Vector2(1140, 660)
@@ -691,22 +783,23 @@ func _machine_a_pate(appui: Node3D) -> void:
 	var m: MachineVue = MachineVue.new()
 	m.name = "Machine_a_pate"
 	appui.add_child(m)
-	a.boite(m, "Caisson", Vector3(1.6, 1.9, 0.9), Vector3(0, 0.95, 0.45), "machine")
-	a.cylindre(m, "Cuve", 0.45, 0.8, Vector3(0, 2.3, 0.47), "inox", false)
+	a.habiller(a.boite(m, "Caisson", Vector3(1.6, 1.9, 0.9), Vector3(0, 0.95, 0.45), "machine"), "Distributeur")
 	var tremie: Interactif = a.commande(m, "Tremie", _pose(-0.45, 1.3, 1.0), _bloc(Vector3(0.56, 0.5, 0.3)))
 	a.boite(tremie, "Bac", Vector3(0.5, 0.4, 0.22), Vector3.ZERO, "inox", false)
 	a.boite(tremie, "Ouverture", Vector3(0.42, 0.02, 0.14), Vector3(0, 0.2, 0.01), "sombre", false)
-	a.texte(m, "Legende_tremie", "ALGUES", _pose(-0.45, 1.3, 1.12), 0.1, POCHOIR)
+	# Pas de nom : « IN », une flèche, et ce qui a débordé disent assez que la matière entre par là.
+	a.objet(tremie, "Habit", "Tremie", Transform3D.IDENTITY)
+	a.texte(m, "Legende_tremie", "IN", _pose(-0.53, 1.265, 1.122), 0.2, POCHOIR)
 	var image: ImageMachine = ImageMachine.new()
 	image.name = "Ecran"
 	image.size = Vector2(396, 264)
 	_vue(m, Vector2i(396, 264), image).disable_3d = true
 	_verre(m, Vector2(0.6, 0.4), {"lueur": VERT, "balayage": 88.0})
 	_encastrer(m, Vector3(0.36, 1.61, 0.9), Vector2(0.7, 0.5), "jaune")
-	for recette: Array in [[Mains.PATE, "PÂTE", 0.1], [Mains.JUS, "JUS", 0.5]]:
+	for recette: Array in [[Mains.PATE, "NUTRI-G", 0.1], [Mains.JUS, "FLUX", 0.5]]:
 		var commande: Interactif = a.bouton(m, "Commande_" + recette[0], _pose(recette[2], 1.2, 0.94), "jaune")
 		a.voyant(commande, Vector3(0.16, 0, 0))
-		a.texte(commande, "Legende", recette[1], _pose(0, -0.095, 0.045), 0.055, POCHOIR)
+		a.texte(commande, "Legende", recette[1], _pose(0, -0.095, 0.045), 0.055 if recette[0] == Mains.JUS else 0.042, POCHOIR)
 	var sortie: Interactif = a.commande(m, "Sortie", _pose(0.3, 0.86, 1.12), _bloc(Vector3(0.94, 0.24, 0.46)))
 	# Un plateau large sous les deux boutons : la pâte sort sous le sien, le jus aussi.
 	a.boite(sortie, "Plateau", Vector3(0.92, 0.04, 0.44), Vector3(0, -0.105, 0), "inox", false)
@@ -715,6 +808,14 @@ func _machine_a_pate(appui: Node3D) -> void:
 		a.boite(sortie, "Equerre", Vector3(0.04, 0.16, 0.3), Vector3(cote, -0.205, -0.07), "sombre", false)
 	a.portion(sortie, Mains.PATE, Vector3(-0.2, -0.084, 0))
 	a.verre(sortie, Mains.JUS, Vector3(0.2, -0.084, 0))
+	# Les tuyaux se débouchent par une trappe, sous la trémie.
+	var trappe: Interactif = a.commande(m, "Trappe", _pose(-0.46, 0.5, 0.92), _bloc(Vector3(0.6, 0.62, 0.2)))
+	a.boite(trappe, "Porte", Vector3(0.54, 0.54, 0.04), Vector3.ZERO, "inox", false)
+	a.boite(trappe, "Poignee", Vector3(0.2, 0.04, 0.05), Vector3(0, 0.02, 0.04), "jaune", false)
+	a.texte(trappe, "Legende", "TUYAUX", _pose(0, 0.16, 0.022), 0.08, POCHOIR)
+	a.voyant(trappe, Vector3(0.19, -0.18, 0.045))
+	_vapeur(m, Vector3(0, 2.72, 0.5), Vector3(0, 0.35, 1.0), true)
+	a.logo(m, _pose(-0.46, 1.72, 0.9), 0.3, true)
 	a.son(m, "Son", Vector3(0, 1.5, 1.0), 0.0)
 	a.son(m, "Moteur", Vector3(0, 1.0, 1.0), -10.0)
 
@@ -726,17 +827,16 @@ func _armoire_froide(mur: Node3D, x: float) -> void:
 	f.name = "Armoire_froide"
 	f.position = Vector3(x, 0, 0)
 	mur.add_child(f)
-	a.boite(f, "Socle", Vector3(1.46, 0.9, 0.75), Vector3(0, 0.45, 0.375), "inox")
-	a.boite(f, "Fond", Vector3(1.36, 1.06, 0.05), Vector3(0, 1.43, 0.025), "faience")
-	a.boite(f, "Bandeau", Vector3(1.36, 0.14, 0.72), Vector3(0, 2.03, 0.36), "machine")
+	a.habiller(a.boite(f, "Socle", Vector3(1.46, 0.9, 0.75), Vector3(0, 0.45, 0.375), "inox"), "Armoire_froide")
+	a.habiller(a.boite(f, "Fond", Vector3(1.36, 1.06, 0.05), Vector3(0, 1.43, 0.025), "faience"))
+	a.habiller(a.boite(f, "Bandeau", Vector3(1.36, 0.14, 0.72), Vector3(0, 2.03, 0.36), "machine"))
 	for cote: float in [-0.705, 0.705]:
-		a.boite(f, "Cote", Vector3(0.05, 1.2, 0.75), Vector3(cote, 1.5, 0.375), "inox")
-	a.boite(f, "Planche", Vector3(1.36, 0.03, 0.62), Vector3(0, 1.42, 0.37), "inox", false)
-	a.boite(f, "Tube", Vector3(1.2, 0.03, 0.03), Vector3(0, 1.94, 0.62), "neon_blanc", false)
+		a.habiller(a.boite(f, "Cote", Vector3(0.05, 1.2, 0.75), Vector3(cote, 1.5, 0.375), "inox"))
+	a.objet(f, "Tube", "Tube", _pose(0, 1.94, 0.62), "tube_blanc")
 	_lampe(f, "Lumiere", Vector3(0, 1.75, 0.68), 0.5, 2.6)
-	a.texte(f, "Texte", "PÂTES ET JUS", _pose(0, 2.03, 0.73), 0.09, POCHOIR)
-	_passe_plat(f, "Passe_pate", Mains.PATE, "la portion de pâte", Vector3(0, 0.9, 0.4))
-	_passe_plat(f, "Passe_jus", Mains.JUS, "le verre de jus", Vector3(0, 1.435, 0.4))
+	a.texte(f, "Texte", "NUTRI-G ET FLUX", _pose(0, 2.045, 0.745), 0.09, POCHOIR)
+	_passe_plat(f, "Passe_pate", Mains.PATE, "la portion de Nutri-G", Vector3(0, 0.9, 0.4))
+	_passe_plat(f, "Passe_jus", Mains.JUS, "le verre de Flux", Vector3(0, 1.435, 0.4))
 	for porte: Array in [["Porte_gauche", -1.0], ["Porte_droite", 1.0]]:
 		var battant: Node3D = _racine(porte[0])
 		battant.position = Vector3(porte[1] * 0.73, 1.43, 0.77)
@@ -771,22 +871,56 @@ func _passe_plat(r: Node3D, nom: String, plat: String, designation: String, posi
 			a.portion(portions, "Portion", place)
 
 
+## Pharmacie murale. Origine : au sol, contre la paroi, +Z vers la pièce.
+func _pharmacie(mur: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.objet(mur, "Coffret", "Pharmacie", Transform3D.IDENTITY)
+	a.boite(mur, "Bandeau", Vector3(0.58, 0.11, 0.01), Vector3(0, 1.87, 0.186), "vert_soin", false)
+	a.texte(mur, "Enseigne", "PHARMACIE", _pose(0, 1.87, 0.194), 0.06, Color.WHITE)
+	var p: PassePlat = PassePlat.new()
+	p.name = "Kits"
+	p.plat = Mains.KIT
+	p.designation = "le kit médical"
+	p.meuble = "la pharmacie"
+	mur.add_child(p)
+	a.commande(p, "Commande", _pose(0, 1.45, 0.1), _bloc(Vector3(0.62, 0.66, 0.2)))
+	var kits: Node3D = _sur(p, "Portions", Vector3.ZERO)
+	for k: int in 4:
+		_forme_kit(_sur(kits, "Kit", Vector3(-0.145 + 0.29 * (k % 2), 1.2 + 0.32 * floori(k / 2.0), 0.1)))
+
+
+## Kit médical : une boîte blanche à croix verte.
+func _forme_kit(p: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.objet(p, "Boite", "Kit_medical", Transform3D.IDENTITY)
+	a.boite(p, "Croix", Vector3(0.08, 0.026, 0.006), Vector3(0, 0, 0.052), "vert_soin", false)
+	a.boite(p, "Croix", Vector3(0.026, 0.08, 0.007), Vector3(0, 0, 0.052), "vert_soin", false)
+
+
+func _sur(parent: Node3D, nom: String, place: Vector3) -> Node3D:
+	var n: Node3D = _racine(nom)
+	n.position = place
+	parent.add_child(n, true)
+	return n
+
+
 ## Petite table de réfectoire, un bout contre le mur du repère « mur » (voir _appui).
 ## « places » : 2 (face à face) ou 4 (deux de chaque côté).
 func _table(mur: Node3D, nom: String, decalage: float, places: int) -> void:
 	var a: Atelier = _atelier
 	var longueur: float = 0.7 if places == 2 else 1.3
-	a.boite(mur, nom, Vector3(0.75, 0.05, longueur), Vector3(decalage, 0.75, longueur / 2.0), "inox")
-	a.cylindre(mur, "Pied_table", 0.06, 0.72, Vector3(decalage, 0.36, longueur / 2.0), "sombre")
+	a.habiller(a.boite(mur, nom, Vector3(0.75, 0.05, longueur), Vector3(decalage, 0.75, longueur / 2.0), "inox"),
+		"Table_deux" if places == 2 else "Table_quatre", _pose(decalage, 0, 0))
+	a.habiller(a.cylindre(mur, "Pied_table", 0.06, 0.72, Vector3(decalage, 0.36, longueur / 2.0), "sombre"))
 	for s: int in [-1, 1]:
 		for z: float in ([0.35] if places == 2 else [0.35, 0.95]):
-			_tabouret(mur, Vector3(decalage + s * 0.62, 0, z), 0.46)
+			_tabouret(mur, Vector3(decalage + s * 0.62, 0, z), 0.46, "Siege", -90.0 * s)
 
 
 ## « hauteur » : milieu de l'assise.
-func _tabouret(parent: Node3D, position: Vector3, hauteur: float) -> void:
-	_atelier.cylindre(parent, "Pied", 0.05, hauteur - 0.04, position + Vector3(0, (hauteur - 0.04) / 2.0, 0), "sombre", false)
-	_atelier.cylindre(parent, "Tabouret", 0.19, 0.08, position + Vector3(0, hauteur, 0), "tuyau")
+func _tabouret(parent: Node3D, position: Vector3, hauteur: float, modele: String, lacet: float = 0.0) -> void:
+	_atelier.habiller(_atelier.cylindre(parent, "Tabouret", 0.19, 0.08, position + Vector3(0, hauteur, 0), "tuyau"), modele,
+		_pose(position.x, position.y, position.z, lacet))
 
 
 ## Une allée au milieu. À gauche le courant : pupitre, réacteur, générateur de secours. À droite l'eau
@@ -799,32 +933,33 @@ func _technique() -> Node3D:
 	_marquer_zone(r, 1.0, "bleu_vif", "EAU")
 	a.boite(r, "Bande_oxygene", Vector3(7.7, 0.012, 0.1), Vector3(0, 0.006, -9.6), "faience", false)
 	a.texte(r, "Zone", "OXYGÈNE ET HYDROGÈNE", Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0.013, -9.35)), 0.2, POCHOIR)
-	a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-2.85, 1.2, -5.9), "machine")
-	a.cylindre(r, "Anneau_reacteur", 1.02, 0.18, Vector3(-2.85, 1.4, -5.9), "neon_chaud", false)
+	a.habiller(a.cylindre(r, "Reacteur", 0.95, 2.4, Vector3(-2.85, 1.2, -5.9), "machine"), "Reacteur", _pose(-2.85, 0, -5.9))
+	# Le cœur éclaire le sol et le mur entre ses barreaux.
+	_lampe(r, "Lueur_reacteur", Vector3(-1.75, 1.3, -6.9), 0.9, 4.5, Color(1.0, 0.42, 0.12))
 	_enseigne(r, "RÉACTEUR", _pose(-2.2, 2.6, -4.7, 35), "jaune")
 	# Sur le réacteur, face à l'allée : l'uranium qui lui reste.
 	_boitier(r, "Reserve_uranium", "uranium", _pose(-2.17, 1.35, -4.93, 35), "jaune")
+	_refroidissement(r, _pose(-1.9, 1.05, -5.9, 90))
 	# Le courant part du réacteur vers la colonne, par un chemin de câbles au plafond.
 	a.boite(r, "Cable", Vector3(0.1, 0.45, 0.1), Vector3(-2.85, 2.62, -5.9), "sombre", false)
 	a.boite(r, "Cable", Vector3(0.95, 0.08, 0.1), Vector3(-2.33, 2.89, -5.9), "sombre", false)
 	a.boite(r, "Chemin_cables", Vector3(0.3, 0.06, 5.85), Vector3(-1.8, 2.89, -3.125), "machine", false)
 	var secours: Node3D = _appui(r, "technique", "Appui_secours", 1, 0.55)
 	# Il allume les lampes de secours quand le réacteur s'arrête.
-	a.boite(secours, "Groupe_electrogene", Vector3(1.4, 0.95, 0.7), Vector3(0, 0.475, 0.35), "machine")
-	a.boite(secours, "Bande_groupe", Vector3(1.42, 0.1, 0.36), Vector3(0, 0.75, 0.53), "jaune", false)
+	a.habiller(a.boite(secours, "Groupe_electrogene", Vector3(1.4, 0.95, 0.7), Vector3(0, 0.475, 0.35), "machine"), "Groupe_electrogene")
 	a.cylindre(secours, "Echappement", 0.06, 2.1, Vector3(-0.5, 1.95, 0.2), "tuyau", false)
 	_enseigne(secours, "GÉNÉRATEUR DE SECOURS", _pose(0, 1.75, 0.29), "jaune")
 	var cuve: Node3D = _appui(r, "technique", "Appui_cuve", 3, 2.95)
-	a.cylindre(cuve, "Cuve_eau_propre", 0.6, 2.2, Vector3(0, 1.1, 0.75), "inox")
+	a.habiller(a.cylindre(cuve, "Cuve_eau_propre", 0.6, 2.2, Vector3(0, 1.1, 0.75), "inox"), "Cuve_eau", _pose(0, 0, 0.75))
 	_enseigne(cuve, "CUVE D'EAU", _pose(0, 2.5, 0.9), "bleu_vif")
 	_conduite_murale(r, "technique", [[4, 1.9], [4, 1.35]])
 	# Le tuyau longe les murs sous l'écran jusqu'à la cuve.
 	_arrivee(r, "technique", "Arrivee_cuve", 4, 1.35)
 	_conduite_murale(r, "technique", [[4, 1.35], [3, 2.95]], "tuyau", 0.4)
 	var eau: Node3D = _appui(r, "technique", "Appui_filtration", 3, 0.95)
-	a.boite(eau, "Filtration", Vector3(1.6, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
+	a.habiller(a.boite(eau, "Filtration", Vector3(1.6, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine"), "Filtration")
 	for x: float in [-0.5, 0.0, 0.5]:
-		a.cylindre(eau, "Filtre", 0.17, 0.75, Vector3(x, 1.27, 0.35), "bleu")
+		a.habiller(a.cylindre(eau, "Filtre", 0.17, 0.75, Vector3(x, 1.27, 0.35), "bleu"))
 	a.conduite(eau, [Vector3(0.75, 0.4, 0.3), Vector3(1.85, 0.4, 0.3)])
 	var filtration: FiltrationVue = FiltrationVue.new()
 	filtration.name = "Recyclage"
@@ -839,7 +974,7 @@ func _technique() -> Node3D:
 	_enseigne(eau, "FILTRATION", _pose(0, 2.1, 0.06), "bleu_vif")
 	# La glace fond ici, et l'eau passe dans les filtres voisins.
 	var glace: Node3D = _appui(r, "technique", "Appui_fondoir", 3, -1.0)
-	a.boite(glace, "Fondoir", Vector3(1.3, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine")
+	a.habiller(a.boite(glace, "Fondoir", Vector3(1.3, 0.9, 0.7), Vector3(0, 0.45, 0.35), "machine"), "Fondoir")
 	a.conduite(glace, [Vector3(0.6, 0.4, 0.3), Vector3(1.25, 0.4, 0.3)])
 	var fondoir: FondoirVue = FondoirVue.new()
 	fondoir.name = "Fonte"
@@ -852,7 +987,7 @@ func _technique() -> Node3D:
 	_tableau_de_bord(fondoir, Vector3(1.3, 1.5, 0.74), 0.55, 0.71, Vector3(0.52, 0.55, 0.0))
 	_enseigne(glace, "FONDOIR", _pose(0, 2.1, 0.06), "bleu_vif")
 	var oxygene: Node3D = _appui(r, "technique", "Appui_electrolyseur", 2, 3.05)
-	a.boite(oxygene, "Electrolyseur", Vector3(1.25, 1.7, 0.7), Vector3(0, 0.85, 0.35), "machine")
+	a.habiller(a.boite(oxygene, "Electrolyseur", Vector3(1.25, 1.7, 0.7), Vector3(0, 0.85, 0.35), "machine"), "Electrolyseur")
 	var electrolyseur: ElectrolyseurVue = ElectrolyseurVue.new()
 	electrolyseur.name = "Electrolyse"
 	oxygene.add_child(electrolyseur)
@@ -870,25 +1005,49 @@ func _technique() -> Node3D:
 	a.conduite(oxygene, [Vector3(0.4, Y_CONDUITE, Z_CONDUITE), Vector3(0.4, 1.6, Z_CONDUITE)])
 	_oxygene(r, oxygene)
 	# Lumière froide du côté de l'eau, chaude du côté du courant.
-	a.neon(r, Vector3(2.3, 2.9, -6.6), BLANC, 0.6, 5.0, "neon_blanc", false, true)
-	a.neon(r, Vector3(0, 2.9, -9.4), BLANC, 0.6, 5.0, "neon_blanc")
+	a.neon(r, Vector3(2.3, 3.0, -6.6), 0.6, 5.0, false, true)
+	a.neon(r, Vector3(0, 3.0, -9.4), 0.6, 5.0)
 	# Écran de l'électricité dans le mur de gauche.
 	_moniteur(_appui(r, "technique", "Mur_electricite", 0, -1.5), Moniteur.ELECTRICITE, "jaune").sur_pile = true
 	# À côté, le poste qui regroupe toutes les commandes. Sur pile : le réacteur ne se relance que d'ici.
 	var poste: Node3D = _appui(r, "technique", "Appui_poste", 0, -0.35)
-	a.boite(poste, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
-	a.boite(poste, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.3), "sombre", false)
+	_console(poste, "Console_poste", Vector3(1.3, 0.85, 0.45))
 	_poste(poste, "Poste_commande", "S'asseoir au poste de commande", Vector3(0, 1.5, 0), Vector2(1.4, 1.1),
 		EcranTechnique.new(), Vector2i(1040, 800), Vector3(0, 0, 1.05)).sur_pile = true
 	_enseigne(poste, "COMMANDES", _pose(0, 2.3, 0.06), "jaune")
+	_armoire_a_bandes(_appui(r, "technique", "Bandes_technique", 0, 0.75))
 	# En face, l'écran de l'eau et de l'oxygène.
 	_moniteur(_appui(r, "technique", "Mur_eau", 4, 0.0), Moniteur.EAU, "bleu_vif").sur_pile = true
-	a.neon(r, Vector3(0, 2.9, -2.2), CHAUD, 0.9, 6.0, "neon_chaud", true)
-	a.neon(r, Vector3(-1.2, 2.9, -6.4), Color(1.0, 0.45, 0.2), 1.0, 6.5, "neon_chaud", false, true)
+	a.neon(r, Vector3(0, 3.0, -2.2), 0.9, 6.0, true)
+	a.neon(r, Vector3(-1.2, 3.0, -6.4), 1.0, 6.5, false, true, Color(1.0, 0.45, 0.2))
 	a.secours(r, Vector3(0, 3.0, -3.6))
 	a.secours(r, Vector3(0, 3.0, -8.4))
 	_camera_securite(r)
+	_atelier.boitier_electrique(_appui(r, "technique", "Appui_boitier", 5, -1.45))
 	return r
+
+
+## Volant de purge du circuit de refroidissement, sur le réacteur. +Z vers le joueur.
+func _refroidissement(r: Node3D, pose: Transform3D) -> void:
+	var a: Atelier = _atelier
+	var v: RefroidissementVue = RefroidissementVue.new()
+	v.name = "Refroidissement"
+	v.transform = pose
+	r.add_child(v)
+	a.boite(v, "Caisson", Vector3(0.62, 0.8, 0.14), Vector3(0, 0.05, 0), "machine", false)
+	a.boite(v, "Vitre", Vector3(0.52, 0.22, 0.02), Vector3(0, 0.29, 0.07), "sombre", false)
+	a.texte(v, "Etat", "", _pose(0, 0.29, 0.085), 0.055, VERT).shaded = false
+	var commande: Interactif = a.commande(v, "Commande", _pose(0, 0, 0.1), _bloc(Vector3(0.62, 0.9, 0.2)))
+	a.voyant(commande, Vector3(0.23, -0.27, -0.01))
+	var volant: Node3D = _racine("Volant")
+	volant.position = Vector3(0, -0.06, 0.05)
+	commande.add_child(volant)
+	a.anneau(volant, "Roue", 0.12, 0.16, "bleu_vif").rotation.x = PI / 2.0
+	for angle: float in [0.0, PI / 2.0]:
+		a.boite(volant, "Rayon", Vector3(0.27, 0.025, 0.025), Vector3.ZERO, "bleu_vif", false).rotation.z = angle
+	_vapeur(v, Vector3(0.12, 0.47, 0), Vector3(0.25, 1.0, 0.35))
+	a.texte(v, "Legende", "PURGE", _pose(-0.08, -0.27, 0.075), 0.07, POCHOIR)
+	a.son(v, "Son", Vector3(0, 0, 0.2), -4.0)
 
 
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de
@@ -922,9 +1081,7 @@ func _oxygene(r: Node3D, electrolyseur: Node3D) -> void:
 		Vector3(-6.45, 2.68, 0.47), Vector3(-6.45, 2.0, 0.47)], "rouge")
 
 	var mur: Node3D = _appui(r, "technique", "Appui_diffuseur", 2, -2.15)
-	a.boite(mur, "Diffuseur", Vector3(1.2, 1.0, 0.6), Vector3(0, 0.5, 0.3), "machine")
-	for k: int in 4:
-		a.boite(mur, "Ouie", Vector3(1.0, 0.03, 0.04), Vector3(0, 0.12 + k * 0.08, 0.61), "sombre", false)
+	a.habiller(a.boite(mur, "Diffuseur", Vector3(1.2, 1.0, 0.6), Vector3(0, 0.5, 0.3), "machine"), "Diffuseur")
 	var diffuseur: DiffuseurVue = DiffuseurVue.new()
 	diffuseur.name = "Diffusion"
 	mur.add_child(diffuseur)
@@ -1042,27 +1199,26 @@ func _sanitaire() -> Node3D:
 	# Face intérieure du mur du fond.
 	var z: float = _cote_module("sanitaire", "fond").origin.z + float(_modules["gabarit"]["mur"])
 
-	a.boite(r, "Lavabo", Vector3(0.62, 0.16, 0.46), Vector3(0, 0.82, z + 0.23), "faience")
-	a.cylindre(r, "Bonde", 0.17, 0.01, Vector3(0, 0.903, z + 0.25), "sombre", false)
-	a.cylindre(r, "Siphon", 0.035, 0.74, Vector3(0, 0.37, z + 0.14), "tuyau", false)
-	a.cylindre(r, "Robinet", 0.018, 0.2, Vector3(0, 1.0, z + 0.06), "inox", false)
-	a.boite(r, "Bec", Vector3(0.03, 0.03, 0.16), Vector3(0, 1.09, z + 0.12), "inox", false)
-	a.boite(r, "Cadre_miroir", Vector3(0.72, 0.92, 0.03), Vector3(0, 1.65, z + 0.015), "sombre", false)
+	a.habiller(a.boite(r, "Lavabo", Vector3(0.62, 0.16, 0.46), Vector3(0, 0.82, z + 0.23), "faience"), "Lavabo", _pose(0, 0, z))
+	a.objet(r, "Arche_miroir", "Arche_miroir", _pose(0, 1.65, z))
 	a.boite(r, "Miroir", Vector3(0.64, 0.84, 0.03), Vector3(0, 1.65, z + 0.025), "miroir", false)
-	a.boite(r, "Tablette", Vector3(0.62, 0.03, 0.14), Vector3(0, 1.17, z + 0.07), "inox", false)
-	a.boite(r, "Tube_miroir", Vector3(0.6, 0.06, 0.07), Vector3(0, 2.22, z + 0.05), "neon_blanc", false)
+	a.reglette(r, "Etanche", Transform3D(COUCHE, Vector3(0, 2.24, z)), true)
 	_lampe(r, "Lampe_miroir", Vector3(0, 2.1, z + 0.45), 0.7, 3.0)
 	a.boite(r, "Tuyau_plafond", Vector3(5.0, 0.1, 0.1), Vector3(0, 2.72, z + 0.7), "tuyau", false)
+	a.goutte(r, Vector3(0, 1.07, z + 0.19), 0.17)
+	a.goutte(r, Vector3(0.95, 2.66, z + 0.7), 2.66, true)
 	# L'eau vient de l'entrée par le tuyau du plafond, puis descend à côté du lavabo.
 	a.conduite(r, [Vector3(1.4, 2.72, -0.1), Vector3(1.4, 2.72, z + 0.7)])
 	_arrivee(r, "sanitaire", "Arrivee_lavabo", 2, 0.55, [Vector3(-0.55, 0.55, 0.14), Vector3(0, 2.72, 0.7)])
 	_conduite_murale(r, "sanitaire", [[0, -2.15], [0, -1.3]])
 	_arrivee(r, "sanitaire", "Arrivee_entree", 0, -1.3)
-	a.neon(r, Vector3(0, 2.9, -1.9), BLANC, 0.9, 6.0, "neon_blanc", true)
+	a.neon(r, Vector3(0, 3.0, -1.9), 0.9, 6.0, true)
 
 	_douche(_cabine(r, "Douche", "gauche"), 1.0)
 	_toilettes(_cabine(r, "Toilettes", "droite"), -1.0)
-	a.secours(r, Vector3(0, 3.0, -3.0))
+	a.secours(r, Vector3(-1.05, 3.0, -2.2))
+	_atelier.boitier_electrique(_appui(r, "sanitaire", "Appui_boitier", 5, -1.45))
+	_pharmacie(_appui(r, "sanitaire", "Appui_pharmacie", 5, 1.45))
 	return r
 
 
@@ -1106,12 +1262,8 @@ func _arrivee_cabine(c: Node3D, x: float, flaque: Vector3, rayon: float, apparei
 
 func _douche(c: Node3D, sens: float) -> void:
 	var a: Atelier = _atelier
-	a.boite(c, "Receveur", Vector3(0.85, 0.03, 1.35), Vector3(sens * 1.35, 0.015, 0.86), "faience", false)
-	a.cylindre(c, "Bonde", 0.08, 0.012, Vector3(sens * 1.35, 0.032, 0.8), "sombre", false)
-	a.cylindre(c, "Colonne", 0.022, 1.3, Vector3(sens * 1.35, 1.55, 0.2), "inox", false)
-	a.boite(c, "Bras", Vector3(0.03, 0.03, 0.36), Vector3(sens * 1.35, 2.18, 0.37), "inox", false)
-	a.cylindre(c, "Pomme", 0.11, 0.04, Vector3(sens * 1.35, 2.15, 0.55), "inox", false)
-	a.boite(c, "Mitigeur", Vector3(0.24, 0.07, 0.08), Vector3(sens * 1.35, 1.05, 0.2), "inox", false)
+	a.objet(c, "Colonne", "Douche", _pose(sens * 1.35, 0, 0.12))
+	a.goutte(c, Vector3(sens * 1.35, 2.125, 0.55), 2.09)
 	# À côté de la colonne de douche ; l'eau tombe dans le receveur.
 	_arrivee_cabine(c, sens * 1.0, Vector3(sens * 0.35, 0.036, 0.71), 0.42, [Vector3(sens * 0.35, 1.05, 0.05)])
 	_lampe(c, "Lampe", Vector3(sens * 1.0, 2.3, 0.8), 0.45, 2.2)
@@ -1119,12 +1271,11 @@ func _douche(c: Node3D, sens: float) -> void:
 
 func _toilettes(c: Node3D, sens: float) -> void:
 	var a: Atelier = _atelier
-	a.boite(c, "Cuvette", Vector3(0.38, 0.42, 0.5), Vector3(sens * 1.35, 0.21, 0.56), "faience")
-	a.boite(c, "Lunette", Vector3(0.4, 0.03, 0.46), Vector3(sens * 1.35, 0.435, 0.6), "sombre", false)
-	a.boite(c, "Reservoir", Vector3(0.42, 0.4, 0.17), Vector3(sens * 1.35, 0.75, 0.235), "faience")
+	a.habiller(a.boite(c, "Cuvette", Vector3(0.38, 0.42, 0.5), Vector3(sens * 1.35, 0.21, 0.56), "faience"), "Toilettes", _pose(sens * 1.35, 0, 0.12))
+	a.habiller(a.boite(c, "Reservoir", Vector3(0.42, 0.4, 0.17), Vector3(sens * 1.35, 0.75, 0.235), "faience"))
 	# Le tuyau qui remplit le réservoir : c'est lui qui peut fuir.
 	_arrivee_cabine(c, sens * 1.35, Vector3(-sens * 0.35, 0.006, 0.75), 0.6)
-	a.boite(c, "Tube", Vector3(0.5, 0.05, 0.07), Vector3(sens * 0.7, 2.2, 0.185), "neon_blanc", false)
+	a.reglette(c, "Etanche", Transform3D(COUCHE, Vector3(sens * 0.7, 2.2, 0.15)), true)
 	_lampe(c, "Lampe", Vector3(sens * 0.8, 2.1, 0.7), 0.5, 2.2)
 
 
@@ -1137,10 +1288,19 @@ func _porte(parent: Node3D, nom: String, position: Vector3, largeur: float, desi
 	porte.designation = designation
 	parent.add_child(porte)
 	var panneau: AnimatableBody3D = _atelier.mobile(porte, "Panneau", Vector3(0, 1.05, 0))
-	_atelier.plaque(panneau, "Plaque", Vector3(largeur, 2.1, 0.05), Vector3.ZERO, "inox")
-	_atelier.boite(panneau, "Bande", Vector3(largeur - 0.02, 0.12, 0.06), Vector3(0, 0.1, 0), "jaune", false)
+	_atelier._ajouter_collision(panneau, _bloc(Vector3(largeur, 2.1, 0.1)))
+	_atelier.objet(panneau, "Lames", "Porte_lames_portail" if largeur > 1.0 else "Porte_lames_etroite", _pose(0, -1.05, 0))
+	_coffre_de_porte(porte, largeur, 2.1)
 	_atelier.zone(porte, "Seuil", Vector3(largeur, 2.0, 0.5), Vector3(0, 1.1, 0))
 	return porte
+
+
+## Le caisson où la porte remonte, au-dessus du passage.
+func _coffre_de_porte(porte: Node3D, largeur: float, bas: float) -> void:
+	var h: float = _modules["gabarit"]["hauteur"]
+	_atelier.boite(porte, "Coffre", Vector3(largeur + 0.2, h - bas - 0.01, 0.24), Vector3(0, (h + bas) / 2.0, 0), "machine", false)
+	for z: float in [-0.122, 0.122]:
+		_atelier.boite(porte, "Bande_coffre", Vector3(largeur + 0.2, 0.06, 0.012), Vector3(0, bas + 0.06, z), "jaune", false)
 
 
 ## Petite lampe d'appoint, sans ombre.
@@ -1177,26 +1337,29 @@ func _controle() -> Node3D:
 	var personnel: Porte = _porte(r, "Porte_personnel", Vector3(-1.95, 0, z), 0.9, "la porte du personnel")
 	a.bouton(personnel, "Bouton_station", _pose(0.75, 1.2, 0.1), "voyant_vert")
 	a.bouton(personnel, "Bouton_visiteurs", _pose(0.75, 1.2, -0.1, 180), "voyant_vert")
-	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z + 0.07), 0.16, POCHOIR)
-	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.35, z - 0.07, 180), 0.16, POCHOIR)
+	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.45, z + 0.13), 0.16, POCHOIR)
+	a.texte(r, "Texte_personnel", "PERSONNEL", _pose(-1.95, 2.45, z - 0.13, 180), 0.16, POCHOIR)
 
 	# Pupitre du joueur : dans la cloison, la fiche de la personne qui se présente. La vitre est à sa gauche.
 	var garde: Node3D = _racine("Mur_portail")
 	garde.position = Vector3(2.72, 0, z + 0.06)
 	r.add_child(garde)
-	a.boite(garde, "Console", Vector3(1.3, 0.85, 0.45), Vector3(0, 0.425, 0.225), "machine")
-	a.boite(garde, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.3), "sombre", false)
+	_console(garde, "Console_poste", Vector3(1.3, 0.85, 0.45))
 	_poste(garde, "Pupitre_portail", "Contrôler les visiteurs", Vector3(0, 1.5, 0), Vector2(1.24, 0.94),
 		EcranIdentite.new(), Vector2i(1040, 768), Vector3(0, 0, 0.75))
 	var portail: PortailVue = PortailVue.new()
 	portail.name = "Portail"
 	r.add_child(portail)
 	_porte(portail, "Porte", Vector3(0, 0, z), 1.2, "le portail")
-	var feu: Label3D = a.texte(portail, "Feu", "ATTENDEZ", _pose(0, 2.52, z - 0.07, 180), 0.24, Color(1.0, 0.25, 0.15))
+	var feu: Label3D = a.texte(portail, "Feu", "ATTENDEZ", _pose(0, 2.55, z - 0.13, 180), 0.24, Color(1.0, 0.25, 0.15))
 	feu.shaded = false
 
+	var archives: Node3D = _appui(r, "controle", "Bandes_portail", 0, -3.0)
+	for x: float in [-0.32, 0.32]:
+		_armoire_a_bandes(archives, x)
 	# À droite du pupitre, l'écran qui dit quel vaisseau est amarré.
 	_moniteur(_appui(r, "controle", "Mur_arrimage", 4, 1.9), Moniteur.ARRIMAGE, "jaune")
+	_radar(_appui(r, "controle", "Mur_radar", 4, 2.68), Vector3(0, 1.62, 0))
 
 	# L'eau traverse la pièce vers le bras d'arrimage.
 	_conduite_murale(r, "controle", [[0, -3.65], [1, 0.0], [2, -1.22]])
@@ -1205,14 +1368,36 @@ func _controle() -> Node3D:
 	# Bancs des visiteurs, le long des murs.
 	for cote: Array in [["Appui_gauche", 0, 1.9], ["Appui_droite", 4, -1.9]]:
 		var appui: Node3D = _appui(r, "controle", cote[0], cote[1], cote[2])
-		a.boite(appui, "Banc", Vector3(2.6, 0.45, 0.5), Vector3(0, 0.225, 0.25), "machine")
+		a.habiller(a.boite(appui, "Banc", Vector3(2.6, 0.45, 0.5), Vector3(0, 0.225, 0.25), "machine"), "Banc")
 	a.boite(r, "Ligne_attente", Vector3(2.0, 0.006, 0.12), Vector3(0, 0.004, z - 1.1), "jaune", false)
-	a.neon(r, Vector3(0.4, 2.9, -1.9), CHAUD, 0.9, 5.5, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -5.7), BLANC, 1.3, 7.0, "neon_blanc", true)
+	a.neon(r, Vector3(0.4, 3.0, -1.9), 1.3, 5.5, true)
+	a.neon(r, Vector3(0, 3.0, -5.7), 2.0, 7.0, true)
 	a.secours(r, Vector3(-0.8, 3.0, -2.6), 5.0)
 	a.secours(r, Vector3(1.4, 3.0, -4.9))
 	_camera_securite(r)
+	_atelier.boitier_electrique(_appui(r, "controle", "Appui_boitier", 5, -1.45))
 	return r
+
+
+## Radar d'approche, encastré : sa façade affleure le mur, voir RadarVue.
+func _radar(mur: Node3D, centre: Vector3) -> void:
+	var v: RadarVue = RadarVue.new()
+	v.name = "Radar"
+	v.position = centre
+	mur.add_child(v)
+	_atelier.retro(v, "Boitier", "Instrument", _pose(0, 0, -0.04), 1.35)
+	var ecran: MeshInstance3D = MeshInstance3D.new()
+	ecran.name = "Ecran"
+	var forme: QuadMesh = QuadMesh.new()
+	forme.size = Vector2.ONE * 0.2
+	ecran.mesh = forme
+	ecran.position = Vector3(-0.108, 0.0, 0.09)
+	var image: ShaderMaterial = ShaderMaterial.new()
+	image.shader = load("res://shaders/radar.gdshader")
+	ecran.material_override = image
+	ecran.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	v.add_child(ecran)
+	_atelier.texte(v, "Texte_radar", "APPROCHE", _pose(0, 0.26, 0.012), 0.09, POCHOIR)
 
 
 ## Bureau du joueur : trois consoles sur le mur du fond, en arc, et leurs écrans de suivi.
@@ -1222,10 +1407,10 @@ func _bureau() -> Node3D:
 	var gauche: Node3D = _appui(r, "bureau", "Appui_gauche", 1, 0.0)
 	var fond: Node3D = _appui(r, "bureau", "Appui_fond", 2, 0.0)
 	var droite: Node3D = _appui(r, "bureau", "Appui_droite", 3, 0.0)
-	for appui: Node3D in [gauche, fond, droite]:
-		a.boite(appui, "Console", Vector3(2.9, 0.85, 0.7), Vector3(0, 0.425, 0.35), "machine")
-		a.boite(appui, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.56), "sombre", false)
-	# Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
+	_console(gauche, "Console_fenetre", Vector3(2.9, 0.85, 0.7))
+	_console(fond, "Console_terminal", Vector3(2.9, 0.85, 0.7))
+	_console(droite, "Console_regie", Vector3(2.9, 0.85, 0.7))
+	# À gauche, la console est sous la baie vitrée (« fenetre » dans data/modules.json). Au centre, le seul écran pour agir. Autour, on ne fait que surveiller.
 	_poste(fond, "Terminal", "S'asseoir au terminal", Vector3(0, 1.5, 0), Vector2(1.4, 1.1), EcranOs.new(),
 		Vector2i(1040, 800), Vector3(0, 0, 0.68)).secouru = true
 	# Assis, le terminal remplit la vue : les écrans d'à côté sont assez loin pour ne plus s'y voir.
@@ -1233,29 +1418,64 @@ func _bureau() -> Node3D:
 	_ecran_suivi(fond, "Eau_propre", Vector3(-1.26, 1.22, 0), Vector2(0.68, 0.5), "eau_propre")
 	_ecran_suivi(fond, "Oxygene", Vector3(1.26, 1.78, 0), Vector2(0.68, 0.5), "oxygene")
 	_ecran_alertes(fond, "Alertes", Vector3(1.26, 1.22, 0), Vector2(0.68, 0.5), 0.05, POINTS_PAR_METRE)
-	_ecran_suivi(gauche, "Ressources", Vector3(-0.93, 1.45, 0), Vector2(1.0, 0.85), "ressources")
-	_ecran_suivi(gauche, "Modules", Vector3(0.08, 1.45, 0), Vector2(0.95, 0.85), "modules")
-	_ecran_suivi(gauche, "Arrimage", Vector3(1.0, 1.45, 0), Vector2(0.84, 0.85), "arrimage")
 	for k: int in 4:
 		_ecran_camera(droite, k + 1, Vector3(-0.17 + 1.05 * (k % 2), 2.05 - 0.7 * floori(k / 2.0), 0))
 	# Petit écran qui choisit ce que montrent les quatre autres. Assis, on voit les cinq.
 	_poste(droite, "Regie", "Choisir les caméras", Vector3(-1.08, 1.4, 0), Vector2(0.72, 0.62), EcranPoste.new(),
 		Vector2i(600, 504), Vector3(0.75, 0.28, 1.15))
-	# Sur le mur de gauche, le même suivi de l'air qu'au local technique.
+	# Sur le mur de gauche, deux des trois améliorations à acheter, cachées au départ (« apparait » dans
+	# data/simulation.json). D'abord le même suivi de l'air qu'au local technique.
 	_ecran_air(_appui(r, "bureau", "Mur_air", 0, 0.9), Vector3(0, 1.6, 0), "machine")
+	# À sa gauche, la station en fil de fer, à la même taille.
+	_ecran_plan(_appui(r, "bureau", "Mur_plan", 0, -0.45), Vector3(0, 1.6, 0), "machine")
+	# Sur le mur de droite, le terminal des drones, à acheter aussi : le même que celui du hangar.
+	var drones: Node3D = _appui(r, "bureau", "Mur_drones", 4, -1.0)
+	_console(drones, "Console_drones", Vector3(1.6, 0.85, 0.6))
+	_poste(drones, "Pupitre_drone", "S'asseoir au terminal des drones", Vector3(0, 1.5, 0), Vector2(1.2, 0.95),
+		EcranPoste.new(), Vector2i(980, 758), Vector3(0, 0, 0.95))
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
 	# Fauteuil, et un peu de désordre.
-	a.cylindre(r, "Pied_fauteuil", 0.06, 0.45, Vector3(0, 0.225, -4.7), "sombre", false)
-	a.boite(r, "Assise", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.5, -4.7), "couverture")
-	a.boite(r, "Dossier", Vector3(0.55, 0.65, 0.09), Vector3(0, 0.88, -4.42), "couverture")
-	a.cylindre(fond, "Gobelet", 0.04, 0.1, Vector3(-0.42, 0.9, 0.6), "faience", false)
-	a.boite(fond, "Papiers", Vector3(0.22, 0.02, 0.3), Vector3(-0.65, 0.86, 0.52), "faience", false)
-	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 0.7, 6.0, "neon_chaud", true)
+	a.habiller(a.boite(r, "Assise", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.5, -4.7), "couverture"), "Fauteuil", _pose(0, 0, -4.7, 180))
+	a.habiller(a.boite(r, "Dossier", Vector3(0.55, 0.65, 0.09), Vector3(0, 0.88, -4.42), "couverture"))
+	_armoire_a_bandes(_appui(r, "bureau", "Bandes_bureau", 5, -1.5))
+	# Une lampe sur la console de la baie vitrée : sans elle, ce côté du bureau reste noir.
+	a.objet(gauche, "Lampe_bureau", "Lampe_bureau", _pose(-1.22, 0.85, 0.3, 200))
+	# Une autre au-dessus du clavier, pour qu'on voie ses touches crème malgré le vert de l'écran.
+	a.objet(fond, "Lampe_clavier", "Lampe_bureau", _pose(0.82, 0.85, 0.2, 215))
+	_lampe(fond, "Lampe_terminal", Vector3(0.5, 1.26, 0.5), 0.7, 1.8, CHAUD)
+	_lampe(gauche, "Lampe_console", Vector3(-1.0, 1.3, 0.55), 0.8, 3.4, CHAUD)
+	a.objet(fond, "Tasse", "Tasse", _pose(-0.42, 0.838, 0.58, 40))
+	a.objet(fond, "Papiers", "Papiers", _pose(-0.88, 0.843, 0.45, 12))
+	a.objet(droite, "Cassettes", "Cassettes", _pose(1.25, 0.846, 0.42, -20))
+	a.neon(r, Vector3(0, 3.0, -2.0), 0.7, 6.0, true)
 	_lampe(r, "Lueur_ecrans", Vector3(0, 1.7, -5.0), 0.45, 4.0, VERT)
 	a.secours(r, Vector3(0, 3.0, -3.4))
 	_camera_securite(r)
 	return r
+
+
+## Pupitre contre un mur, voir tools/objets/mobilier.py. « taille » : son volume solide.
+func _console(mur: Node3D, modele: String, taille: Vector3) -> void:
+	_atelier.habiller(_atelier.boite(mur, "Console", taille, Vector3(0, taille.y / 2.0, taille.z / 2.0), "machine"), modele)
+	if not CLAVIERS.has(modele):
+		return
+	# Le plan de travail monte de 3 cm vers le mur : même calcul que « console » dans mobilier.py.
+	var place: Array = CLAVIERS[modele]
+	var plan: Transform3D = Transform3D(Basis(Vector3.RIGHT, atan2(0.03, taille.z - 0.195)), Vector3(0, 0.85, (taille.z + 0.145) / 2.0))
+	_atelier.objet(mur, "Clavier", place[0], plan * Transform3D(Basis.IDENTITY, Vector3(place[1], 0, -place[2])))
+
+
+## Armoire à bandes contre un mur, voir BandesVue.
+func _armoire_a_bandes(mur: Node3D, x: float = 0.0) -> void:
+	var a: Atelier = _atelier
+	a.habiller(a.boite(mur, "Armoire", Vector3(0.62, 1.9, 0.49), Vector3(x, 0.95, 0.245), "machine"), "Armoire_bandes", _pose(x, 0, 0))
+	var b: BandesVue = BandesVue.new()
+	b.name = "Bandes"
+	b.position = Vector3(x, 1.61, 0.478)
+	mur.add_child(b, true)
+	a.objet(b, "Bobine_pleine", "Bobine_pleine", _pose(-0.13, 0, 0))
+	a.objet(b, "Bobine_vide", "Bobine_vide", _pose(0.13, 0, 0))
 
 
 ## Terminal du bureau, encastré comme les autres écrans. Le joueur s'y assoit : ses yeux vont à « Assise ».
@@ -1292,7 +1512,7 @@ func _ecran_suivi(parent: Node3D, nom: String, centre: Vector3, taille: Vector2,
 	e.position = centre
 	e.sujet = sujet
 	parent.add_child(e)
-	_cadre(e, taille, "machine")
+	_cadre(e, taille, "tele")
 	var verre: Vector2 = taille - Vector2(0.1, 0.1)
 	var image: ImageSuivi = ImageSuivi.new()
 	image.name = "Ecran"
@@ -1352,6 +1572,20 @@ func _ecran_air(mur: Node3D, centre: Vector3, mat: String) -> void:
 	_verre(ecran, Vector2(1.15, 0.9), {"lueur": VERT, "balayage": 240.0})
 
 
+## Plan mural de la station en fil de fer, voir EcranPlan. Même taille que l'écran de l'air.
+func _ecran_plan(mur: Node3D, centre: Vector3, mat: String) -> void:
+	var ecran: EcranPlan = EcranPlan.new()
+	ecran.name = "Plan_mural"
+	ecran.position = centre
+	mur.add_child(ecran)
+	_cadre(ecran, Vector2(1.25, 1.0), mat)
+	var image: ImagePlan = ImagePlan.new()
+	image.name = "Ecran"
+	image.size = Vector2(920, 720)
+	_vue(ecran, Vector2i(920, 720), image).disable_3d = true
+	_verre(ecran, Vector2(1.15, 0.9), {"lueur": VERT, "balayage": 240.0})
+
+
 ## Écran de surveillance : l'image en direct d'une caméra de la station.
 func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
 	var e: EcranCamera = EcranCamera.new()
@@ -1359,7 +1593,7 @@ func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
 	e.numero = numero
 	e.position = centre
 	parent.add_child(e)
-	_cadre(e, Vector2(1.0, 0.66), "machine")
+	_cadre(e, Vector2(1.0, 0.66), "tele")
 	# Une caméra éclaircit l'image, et ne montre ni brouillard ni halo.
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -1381,17 +1615,26 @@ func _ecran_camera(parent: Node3D, numero: int, centre: Vector3) -> void:
 
 
 ## Caméra de sécurité au-dessus de l'entrée d'un module, tournée vers le fond.
-func _camera_securite(r: Node3D) -> void:
+func _camera_securite(r: Node3D, place: Vector3 = Vector3(0, 2.8, -0.55), lacet: float = 0.0) -> void:
 	var camera: CameraSecurite = CameraSecurite.new()
 	camera.name = "Camera_securite"
-	camera.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-22.0)), Vector3(0, 2.8, -0.55))
+	camera.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(lacet)) * Basis(Vector3.RIGHT, deg_to_rad(-22.0)), place)
 	r.add_child(camera)
-	_atelier.boite(camera, "Boitier", Vector3(0.12, 0.1, 0.22), Vector3(0, 0, 0.16), "sombre", false)
+	# Le modèle regarde vers -Z, le capot juste derrière l'œil. La tête suit l'inclinaison, le bras reste droit jusqu'au mur.
+	var pied: Vector3 = Vector3(0, -0.07, 0.29)
+	_atelier.retro(camera, "Tete", "Camera_tete", _pose(pied.x, pied.y, pied.z, 180), 0.85)
+	var mur: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(lacet)), camera.transform * pied)
+	var bras: MeshInstance3D = _atelier.retro(r, "Bras_camera", "Camera_bras", mur * _pose(0, 0, 0, 180), 0.85)
+	bras.basis = bras.basis * Basis.from_scale(Vector3(1, 1, -mur.origin.z / (0.243 * 0.85)))
 
 
-## Vitre et cadre d'un écran encastré.
+## Vitre et cadre d'un écran encastré. « mat » : une matière, ou « tele » et « tele_boutons » pour l'encadrement du
+## téléviseur choisi par Julien.
 func _cadre(e: Node3D, taille: Vector2, mat: String, bord: float = 0.05) -> void:
 	_atelier.boite(e, "Vitre", Vector3(taille.x - 2.0 * bord, taille.y - 2.0 * bord, 0.02), Vector3.ZERO, "sombre", false)
+	if mat.begins_with("tele"):
+		_atelier.cadre_tele(e, taille - Vector2.ONE * 2.0 * bord, bord + 0.01, mat == "tele_boutons")
+		return
 	for s: float in [-1.0, 1.0]:
 		_atelier.boite(e, "Cadre", Vector3(taille.x, bord, 0.05), Vector3(0, s * (taille.y - bord) / 2.0, 0.015), mat, false)
 		_atelier.boite(e, "Cadre", Vector3(bord, taille.y - 2.0 * bord, 0.05), Vector3(s * (taille.x - bord) / 2.0, 0, 0.015), mat, false)
@@ -1403,31 +1646,31 @@ func _chambre() -> Node3D:
 	var r: Node3D = _module("chambre")
 	var a: Atelier = _atelier
 	var gauche: Node3D = _appui(r, "chambre", "Appui_gauche", 0, 1.05)
-	a.boite(gauche, "Lit", Vector3(2.05, 0.38, 0.95), Vector3(0, 0.19, 0.475), "machine")
-	a.boite(gauche, "Matelas", Vector3(1.97, 0.14, 0.87), Vector3(0, 0.45, 0.475), "matelas", false)
-	a.boite(gauche, "Couverture", Vector3(1.3, 0.05, 0.93), Vector3(-0.3, 0.52, 0.475), "couverture", false)
-	a.boite(gauche, "Oreiller", Vector3(0.35, 0.1, 0.6), Vector3(0.75, 0.56, 0.475), "faience", false)
-	a.boite(gauche, "Etagere", Vector3(1.4, 0.04, 0.25), Vector3(0.2, 1.55, 0.125), "inox", false)
+	a.habiller(a.boite(gauche, "Lit", Vector3(2.05, 0.38, 0.95), Vector3(0, 0.19, 0.475), "machine"), "Lit")
+	a.objet(gauche, "Etagere", "Etagere_chambre", _pose(0.2, 1.55, 0))
+	a.objet(gauche, "Livres", "Livres", _pose(-0.1, 1.57, 0.02))
+	a.retro(gauche, "Radiocassette", "Boombox", _pose(0.56, 1.57, 0.09, 6), 0.7)
+	a.objet(gauche, "Cassettes", "Cassettes", _pose(0.26, 1.57, 0.14, 15))
 	_conduite_murale(r, "chambre", [[0, -2.4], [0, -1.2]])
 	a.radiateur(_arrivee(r, "chambre", "Arrivee_radiateur", 0, -1.2, [Vector3(0.4, 0.24, 0.1)]), 0.7)
 	var droite: Node3D = _appui(r, "chambre", "Appui_droite", 4, -1.1)
 	for k: int in 3:
-		a.boite(droite, "Casier", Vector3(0.58, 1.95, 0.5), Vector3(-0.6 + k * 0.6, 0.975, 0.25), "machine")
-		a.boite(droite, "Poignee", Vector3(0.03, 0.18, 0.03), Vector3(-0.42 + k * 0.6, 1.05, 0.51), "inox", false)
+		a.habiller(a.boite(droite, "Casier", Vector3(0.58, 1.95, 0.5), Vector3(-0.6 + k * 0.6, 0.975, 0.25), "machine"), "Casier", _pose(-0.6 + k * 0.6, 0, 0))
 	var fond: Node3D = _appui(r, "chambre", "Appui_fond", 2, 0.0)
-	a.boite(fond, "Table", Vector3(1.3, 0.05, 0.55), Vector3(0, 0.75, 0.275), "inox")
+	a.habiller(a.boite(fond, "Table", Vector3(1.3, 0.05, 0.55), Vector3(0, 0.75, 0.275), "inox"), "Table_chambre")
 	for x: float in [-0.6, 0.6]:
-		a.boite(fond, "Pied_table", Vector3(0.05, 0.72, 0.5), Vector3(x, 0.36, 0.275), "sombre")
-	a.cylindre(fond, "Pied_lampe", 0.02, 0.3, Vector3(0.45, 0.925, 0.2), "sombre", false)
-	a.boite(fond, "Tube_lampe", Vector3(0.2, 0.08, 0.12), Vector3(0.45, 1.1, 0.22), "neon_chaud", false)
+		a.habiller(a.boite(fond, "Pied_table", Vector3(0.05, 0.72, 0.5), Vector3(x, 0.36, 0.275), "sombre"))
+	a.objet(fond, "Lampe_bureau", "Lampe_bureau", _pose(0.46, 0.775, 0.14))
+	a.objet(fond, "Tasse", "Tasse", _pose(0.2, 0.775, 0.36, 200))
+	a.retro(fond, "Lecteur_cassettes", "Lecteur_cassettes", Transform3D(Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(-0.3, 0.775, 0.28)))
 	_lampe(fond, "Lampe_table", Vector3(0.4, 1.25, 0.45), 0.8, 3.5, CHAUD)
 	_ecran_salle(_appui(r, "chambre", "Appui_ecran", 4, 1.1), Vector3(0, 1.6, 0), Vector2(1.7, 1.03), 0.25)
 	# Demandé par Julien : sur le mur de la porte, à sa droite vue de l'intérieur.
 	_petites_alertes(_appui(r, "chambre", "Mur_alertes", 5, 1.5))
-	a.cylindre(r, "Tabouret", 0.19, 0.08, Vector3(0, 0.46, -4.1), "tuyau")
-	a.cylindre(r, "Pied_tabouret", 0.04, 0.42, Vector3(0, 0.21, -4.1), "sombre", false)
-	a.neon(r, Vector3(0, 2.9, -2.4), CHAUD, 0.6, 5.5, "neon_chaud", true)
+	_tabouret(r, Vector3(0, 0, -4.1), 0.46, "Tabouret_bas")
+	a.neon(r, Vector3(0, 3.0, -2.4), 0.9, 5.5, true)
 	a.secours(r, Vector3(0.9, 3.0, -3.3))
+	_atelier.boitier_electrique(_appui(r, "chambre", "Appui_boitier", 5, -1.45))
 	return r
 
 
@@ -1437,7 +1680,7 @@ func _armurerie() -> Node3D:
 	var r: Node3D = _module("armurerie")
 	var a: Atelier = _atelier
 	var armes: Node3D = _appui(r, "armurerie", "Ratelier_armes", 0, 0.0)
-	_ratelier(armes, "ARMES", 3)
+	_ratelier(armes, "ARMES", 3, [1])
 	var prise: RatelierVue = _emplacement(armes, "Place_lance_flammes", Mains.LANCE_FLAMMES, "le lance-flammes", Vector3(0, 1.38, 0.2), Vector3(1.0, 0.5, 0.34))
 	_forme_lance_flammes(prise.get_node("Objet"))
 	(prise.get_node("Objet") as Node3D).transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0.05, 0.02, 0.02))
@@ -1447,30 +1690,33 @@ func _armurerie() -> Node3D:
 	a.cylindre(armes, "Manometre", 0.06, 0.02, Vector3(1.32, 1.46, 0.15), "ecran", false).rotation.x = PI / 2.0
 	a.texte(armes, "Texte_plein", "H2", _pose(1.32, 1.33, 0.145), 0.09, POCHOIR)
 	var outils: Node3D = _appui(r, "armurerie", "Ratelier_outils", 4, 0.0)
-	_ratelier(outils, "OUTILS", 3)
+	_ratelier(outils, "OUTILS", 3, [0, 1, 2])
 	var soudeuse: RatelierVue = _emplacement(outils, "Place_poste_a_souder", Mains.POSTE_A_SOUDER, "le poste à souder", Vector3(0, 1.38, 0.2), Vector3(0.6, 0.5, 0.34))
 	_forme_poste_a_souder(soudeuse.get_node("Objet"))
+	var trousse: RatelierVue = _emplacement(outils, "Place_trousse", Mains.TROUSSE, "la trousse d'électricien", Vector3(0, 1.9, 0.2), Vector3(0.6, 0.36, 0.34))
+	_forme_trousse(trousse.get_node("Objet"))
+	var laveur: RatelierVue = _emplacement(outils, "Place_nettoyeur", Mains.NETTOYEUR, "le nettoyeur haute pression", Vector3(0, 0.9, 0.2), Vector3(1.1, 0.36, 0.34))
+	_forme_nettoyeur(laveur.get_node("Objet"))
+	(laveur.get_node("Objet") as Node3D).transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0.1, 0.0, 0.02))
 	a.boite(r, "Marquage", Vector3(1.6, 0.006, 0.12), Vector3(0, 0.004, -0.5), "jaune", false)
-	a.neon(r, Vector3(0, 2.9, -2.6), BLANC, 1.5, 7.0, "neon_blanc", true)
+	a.neon(r, Vector3(0, 3.0, -2.6), 1.5, 7.0, true)
 	for mur: Node3D in [armes, outils]:
-		a.boite(mur, "Rampe", Vector3(1.6, 0.04, 0.07), Vector3(0, 2.7, 0.3), "neon_chaud", false)
+		a.reglette(mur, "Rampe", _pose(0, 3.0, 0.4))
 		_lampe(mur, "Lampe_ratelier", Vector3(0, 2.5, 0.7), 1.1, 3.2, CHAUD)
 	a.secours(r, Vector3(0.9, 3.0, -3.8))
 	return r
 
 
 ## Panneau perforé contre un mur, avec des crochets et des silhouettes peintes pour ce qui viendra plus tard.
-func _ratelier(mur: Node3D, titre: String, rangs: int) -> void:
+## « occupes » : rangs qui portent déjà un objet, du haut vers le bas.
+func _ratelier(mur: Node3D, titre: String, rangs: int, occupes: Array[int]) -> void:
 	var a: Atelier = _atelier
-	a.boite(mur, "Panneau", Vector3(2.2, 1.5, 0.05), Vector3(0, 1.45, 0.025), "sombre", false)
-	for y: float in [0.72, 2.18]:
-		a.boite(mur, "Rail", Vector3(2.3, 0.06, 0.07), Vector3(0, y, 0.05), "jaune", false)
-	a.boite(mur, "Tablette", Vector3(2.2, 0.06, 0.36), Vector3(0, 0.62, 0.18), "machine")
+	a.habiller(a.boite(mur, "Tablette", Vector3(2.2, 0.06, 0.36), Vector3(0, 0.62, 0.18), "machine"), "Ratelier")
 	for x: float in [-1.0, 1.0]:
-		a.boite(mur, "Montant", Vector3(0.06, 0.59, 0.34), Vector3(x, 0.295, 0.17), "machine")
+		a.habiller(a.boite(mur, "Montant", Vector3(0.06, 0.59, 0.34), Vector3(x, 0.295, 0.17), "machine"))
 	for k: int in rangs:
 		var y: float = 1.9 - k * 0.5
-		if k == 1:
+		if k in occupes:
 			continue
 		a.boite(mur, "Silhouette", Vector3(1.3, 0.22, 0.004), Vector3(0, y, 0.053), "machine", false)
 		for x: float in [-0.45, 0.45]:
@@ -1520,34 +1766,89 @@ func _forme_poste_a_souder(p: Node3D) -> void:
 	a.cylindre(p, "Electrode", 0.005, 0.1, Vector3(0, -0.02, -0.25), "inox", false).rotation.x = PI / 2.0
 
 
-## Le jet de feu, sa lumière et son bruit, à la bouche du lance-flammes.
-func _flamme(arme: LanceFlammesVue) -> void:
-	var feu: CPUParticles3D = CPUParticles3D.new()
-	feu.name = "Flamme"
-	feu.position = Vector3(0, 0.01, -0.56)
-	feu.emitting = false
-	feu.amount = 80
-	feu.lifetime = 0.55
-	feu.local_coords = false
-	feu.direction = Vector3(0, 0, -1)
-	feu.spread = 7.0
-	feu.gravity = Vector3(0, 1.2, 0)
-	feu.initial_velocity_min = 8.0
-	feu.initial_velocity_max = 10.5
-	feu.damping_min = 3.0
-	feu.damping_max = 6.0
-	feu.angle_min = 0.0
-	feu.angle_max = 360.0
+## Trousse d'électricien : une mallette jaune, et une pince isolée dessus.
+func _forme_trousse(p: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.boite(p, "Mallette", Vector3(0.26, 0.15, 0.1), Vector3(0, -0.02, 0), "jaune", false)
+	a.boite(p, "Fermeture", Vector3(0.265, 0.02, 0.105), Vector3(0, 0.02, 0), "sombre", false)
+	a.boite(p, "Poignee", Vector3(0.12, 0.02, 0.025), Vector3(0, 0.1, 0), "sombre", false)
+	for x: float in [-0.055, 0.055]:
+		a.boite(p, "Montant", Vector3(0.018, 0.045, 0.025), Vector3(x, 0.075, 0), "sombre", false)
+	a.boite(p, "Eclair_haut", Vector3(0.016, 0.05, 0.004), Vector3(0.008, 0.0, 0.053), "sombre", false).rotation.z = -0.5
+	a.boite(p, "Eclair_bas", Vector3(0.016, 0.05, 0.004), Vector3(-0.008, -0.045, 0.053), "sombre", false).rotation.z = -0.5
+
+
+## Nettoyeur haute pression, la buse vers -Z : un pistolet jaune, une longue lance et sa buse plate.
+func _forme_nettoyeur(p: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.boite(p, "Corps", Vector3(0.07, 0.09, 0.26), Vector3(0, 0.0, 0.1), "jaune", false)
+	a.boite(p, "Crosse", Vector3(0.045, 0.14, 0.055), Vector3(0, -0.1, 0.17), "sombre", false).rotation.x = 0.3
+	a.boite(p, "Manchon", Vector3(0.05, 0.05, 0.14), Vector3(0, -0.005, -0.12), "sombre", false)
+	a.cylindre(p, "Lance", 0.012, 0.42, Vector3(0, 0, -0.36), "inox", false).rotation.x = PI / 2.0
+	a.boite(p, "Buse", Vector3(0.05, 0.022, 0.05), Vector3(0, 0, -0.58), "jaune", false)
+	a.cylindre(p, "Manometre", 0.013, 0.01, Vector3(0, 0.05, 0.0), "inox", false)
+	a.cylindre(p, "Flexible", 0.016, 0.2, Vector3(0, -0.02, 0.31), "tuyau", false).rotation.x = PI / 2.4
+
+
+## Extincteur debout, l'embout vers -Z.
+func _forme_extincteur(p: Node3D) -> void:
+	var a: Atelier = _atelier
+	a.cylindre(p, "Bouteille", 0.075, 0.36, Vector3(0, -0.06, 0), "rouge", false)
+	a.cylindre(p, "Col", 0.03, 0.06, Vector3(0, 0.15, 0), "inox", false)
+	a.boite(p, "Etiquette", Vector3(0.09, 0.12, 0.01), Vector3(0, -0.05, 0.072), "faience", false)
+	a.boite(p, "Poignee", Vector3(0.03, 0.025, 0.15), Vector3(0, 0.2, 0.02), "sombre", false)
+	a.cylindre(p, "Tuyau", 0.014, 0.2, Vector3(0, 0.17, -0.12), "sombre", false).rotation.x = PI / 2.0
+	a.cylindre(p, "Embout", 0.028, 0.09, Vector3(0, 0.17, -0.25), "sombre", false).rotation.x = PI / 2.0
+
+
+## Extincteur accroché dans la colonne, un par niveau. Origine : au sol, contre la paroi, +Z vers l'anneau.
+func _extincteur(r: Node3D, numero: int, pose: Transform3D) -> void:
+	var a: Atelier = _atelier
+	var mur: Node3D = _racine("Mur_extincteur_%d" % numero)
+	mur.transform = pose
+	r.add_child(mur)
+	a.boite(mur, "Plaque", Vector3(0.36, 0.7, 0.02), Vector3(0, 1.2, 0.01), "faience", false)
+	a.boite(mur, "Bandeau", Vector3(0.36, 0.16, 0.025), Vector3(0, 1.63, 0.012), "rouge", false)
+	a.texte(mur, "Enseigne", "EXTINCTEUR", _pose(0, 1.63, 0.03), 0.055, Color.WHITE)
+	a.retro(mur, "Alarme_feu", "Alarme_feu", _pose(0.3, 1.45, 0.0), 1.35)
+	var place: RatelierVue = _emplacement(mur, "Extincteur", Mains.EXTINCTEUR, "l'extincteur", Vector3(0, 1.2, 0.13), Vector3(0.36, 0.7, 0.26))
+	place.plusieurs = true
+	_forme_extincteur(place.get_node("Objet"))
+	(place.get_node("Objet") as Node3D).rotation.y = PI / 2.0
+
+
+## Un foyer d'incendie : des bouffées additives qui montent. FeuVue en pose une par foyer.
+func _flammes() -> Node3D:
+	var feu: CPUParticles3D = _bouffees("Flammes", [Color(1.0, 0.75, 0.25, 0.32), Color(1.0, 0.4, 0.06, 0.3), Color(0.7, 0.12, 0.0, 0.18), Color(0.2, 0.02, 0.0, 0.0)], true)
+	feu.amount = 26
+	feu.lifetime = 0.9
+	feu.preprocess = 0.9
+	feu.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	feu.emission_sphere_radius = 0.28
+	feu.direction = Vector3.UP
+	feu.spread = 8.0
+	feu.gravity = Vector3(0, 1.5, 0)
+	feu.initial_velocity_min = 0.7
+	feu.initial_velocity_max = 1.5
 	var taille: Curve = Curve.new()
-	taille.add_point(Vector2(0.0, 0.07))
-	taille.add_point(Vector2(0.35, 0.3))
-	taille.add_point(Vector2(0.7, 0.75))
-	taille.add_point(Vector2(1.0, 1.0))
+	taille.add_point(Vector2(0.0, 0.55))
+	taille.add_point(Vector2(0.25, 1.0))
+	taille.add_point(Vector2(1.0, 0.2))
 	feu.scale_amount_curve = taille
-	var teintes: Gradient = Gradient.new()
-	teintes.offsets = PackedFloat32Array([0.0, 0.15, 0.5, 1.0])
-	teintes.colors = PackedColorArray([Color(0.12, 0.2, 0.5, 0.12), Color(0.9, 0.42, 0.1, 0.16), Color(0.8, 0.2, 0.02, 0.12), Color(0.3, 0.05, 0.0, 0.0)])
-	feu.color_ramp = teintes
+	return feu
+
+
+## Bouffées rondes et floues, tournées vers le joueur, qui passent par ces teintes. « lumineux » : elles
+## s'ajoutent à l'image, comme une flamme.
+func _bouffees(nom: String, teintes: Array[Color], lumineux: bool) -> CPUParticles3D:
+	var jet: CPUParticles3D = CPUParticles3D.new()
+	jet.name = nom
+	jet.angle_min = 0.0
+	jet.angle_max = 360.0
+	var degrade: Gradient = Gradient.new()
+	degrade.offsets = PackedFloat32Array([0.0, 0.15, 0.5, 1.0])
+	degrade.colors = PackedColorArray(teintes)
+	jet.color_ramp = degrade
 	var bouffee: QuadMesh = QuadMesh.new()
 	bouffee.size = Vector2(0.7, 0.7)
 	var rond: GradientTexture2D = GradientTexture2D.new()
@@ -1563,12 +1864,121 @@ func _flamme(arme: LanceFlammesVue) -> void:
 	var matiere: StandardMaterial3D = StandardMaterial3D.new()
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	if lumineux:
+		matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	matiere.vertex_color_use_as_albedo = true
 	matiere.albedo_texture = rond
 	bouffee.material = matiere
-	feu.mesh = bouffee
+	jet.mesh = bouffee
+	return jet
+
+
+## Vapeur d'une machine, voir VapeurVue.
+func _vapeur(machine: Node3D, position: Vector3, direction: Vector3, continue_: bool = false) -> void:
+	var v: VapeurVue = VapeurVue.new()
+	v.name = "Vapeur"
+	v.position = position
+	v.continue_ = continue_
+	machine.add_child(v)
+	var jet: CPUParticles3D = _bouffees("Jet", [Color(0.62, 0.66, 0.66, 0.0), Color(0.62, 0.66, 0.66, 0.13), Color(0.55, 0.59, 0.6, 0.07), Color(0.5, 0.54, 0.55, 0.0)], false)
+	_garder_la_taille(jet)
+	jet.emitting = false
+	jet.amount = 30 if continue_ else 26
+	jet.lifetime = 2.2 if continue_ else 1.5
+	jet.local_coords = false
+	jet.direction = direction
+	jet.spread = 22.0 if continue_ else 12.0
+	jet.gravity = Vector3(0, 0.03 if continue_ else 0.35, 0)
+	jet.initial_velocity_min = 0.35 if continue_ else 0.8
+	jet.initial_velocity_max = 0.7 if continue_ else 1.3
+	jet.damping_min = 0.5
+	jet.damping_max = 0.9
+	var taille: Curve = Curve.new()
+	taille.add_point(Vector2(0.0, 0.12))
+	taille.add_point(Vector2(1.0, 0.6 if continue_ else 0.85))
+	jet.scale_amount_curve = taille
+	var brume: StandardMaterial3D = (jet.mesh as QuadMesh).material
+	brume.billboard_keep_scale = true
+	# Elle s'estompe contre le plafond et les murs, au lieu d'y être coupée net.
+	brume.proximity_fade_enabled = true
+	brume.proximity_fade_distance = 0.3
+	v.add_child(jet)
+	_atelier.son(v, "Son", Vector3.ZERO, -16.0)
+
+
+## Le jet de l'extincteur : la même gerbe que le lance-flammes, en poudre blanche.
+func _poudre(arme: LanceFlammesVue) -> void:
+	arme.mousse = true
+	_flamme(arme, [Color(0.95, 0.97, 1.0, 0.35), Color(0.9, 0.93, 0.96, 0.3), Color(0.8, 0.84, 0.88, 0.16), Color(0.7, 0.75, 0.8, 0.0)], false)
+	(arme.get_node("Flamme") as Node3D).position = Vector3(0, 0.17, -0.3)
+
+
+## Le jet d'eau : fin, droit et rapide, presque un trait.
+func _eau(arme: LanceFlammesVue) -> void:
+	arme.eau = true
+	_flamme(arme, [Color(0.8, 0.88, 0.95, 0.28), Color(0.8, 0.88, 0.95, 0.24), Color(0.8, 0.88, 0.95, 0.18), Color(0.8, 0.88, 0.95, 0.1)], false)
+	var jet: CPUParticles3D = arme.get_node("Flamme")
+	_garder_la_taille(jet)
+	jet.position = Vector3(0, 0, -0.62)
+	jet.amount = 160
+	jet.lifetime = 0.2
+	jet.spread = 1.2
+	jet.gravity = Vector3.ZERO
+	jet.initial_velocity_min = 20.0
+	jet.initial_velocity_max = 22.0
+	jet.damping_min = 0.0
+	jet.damping_max = 0.0
+	var taille: Curve = Curve.new()
+	taille.add_point(Vector2(0.0, 0.03))
+	taille.add_point(Vector2(1.0, 0.3))
+	jet.scale_amount_curve = taille
+
+
+## Sans cela, Godot dessine chaque bouffée à sa taille d'origine, quelle que soit celle de la particule.
+func _garder_la_taille(jet: CPUParticles3D) -> void:
+	((jet.mesh as QuadMesh).material as StandardMaterial3D).billboard_keep_scale = true
+
+
+## Là où le jet frappe : des gouttes et un peu de brume. Lavage le déplace et le teinte de crasse.
+func _gouttes() -> Node3D:
+	var gouttes: CPUParticles3D = _bouffees("Eclats", [Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.0)], false)
+	_garder_la_taille(gouttes)
+	gouttes.emitting = false
+	gouttes.amount = 70
+	gouttes.lifetime = 0.4
+	gouttes.local_coords = false
+	gouttes.spread = 70.0
+	gouttes.gravity = Vector3(0, -7.0, 0)
+	gouttes.initial_velocity_min = 0.6
+	gouttes.initial_velocity_max = 3.0
+	gouttes.scale_amount_min = 0.02
+	gouttes.scale_amount_max = 0.14
+	return gouttes
+
+
+## Le jet de feu, sa lumière et son bruit, à la bouche du lance-flammes.
+func _flamme(arme: LanceFlammesVue, teintes: Array[Color] = [Color(0.12, 0.2, 0.5, 0.12), Color(0.9, 0.42, 0.1, 0.16),
+		Color(0.8, 0.2, 0.02, 0.12), Color(0.3, 0.05, 0.0, 0.0)], lumineux: bool = true) -> void:
+	var feu: CPUParticles3D = _bouffees("Flamme", teintes, lumineux)
+	feu.position = Vector3(0, 0.01, -0.56)
+	feu.emitting = false
+	feu.amount = 80
+	feu.lifetime = 0.55
+	feu.local_coords = false
+	feu.direction = Vector3(0, 0, -1)
+	feu.spread = 7.0
+	feu.gravity = Vector3(0, 1.2, 0)
+	feu.initial_velocity_min = 8.0
+	feu.initial_velocity_max = 10.5
+	feu.damping_min = 3.0
+	feu.damping_max = 6.0
+	var taille: Curve = Curve.new()
+	taille.add_point(Vector2(0.0, 0.07))
+	taille.add_point(Vector2(0.35, 0.3))
+	taille.add_point(Vector2(0.7, 0.75))
+	taille.add_point(Vector2(1.0, 1.0))
+	feu.scale_amount_curve = taille
 	arme.add_child(feu)
 	var lueur: OmniLight3D = OmniLight3D.new()
 	lueur.name = "Lueur"
@@ -1587,11 +1997,10 @@ func _sas_module() -> Node3D:
 	var l: float = _modules["gabarit"]["passage_largeur"]
 	var h: float = _modules["gabarit"]["passage_hauteur"]
 	var panneau: AnimatableBody3D = _atelier.mobile(s, "Panneau", Vector3.ZERO)
-	_atelier.plaque(panneau, "Tole", Vector3(l, h, 0.1), Vector3(0, h / 2.0, 0), "machine")
-	for y: float in [0.5, 1.75]:
-		_atelier.boite(panneau, "Nervure", Vector3(l, 0.12, 0.13), Vector3(0, y, 0), "jaune", false)
+	_atelier._ajouter_collision(panneau, _bloc(Vector3(l, h, 0.1)), Vector3(0, h / 2.0, 0))
+	_atelier.objet(panneau, "Lames", "Porte_lames", Transform3D.IDENTITY)
 	for cote: float in [0.0, 180.0]:
-		_atelier.texte(panneau, "Texte", "SAS FERMÉ", Transform3D(Basis(Vector3.UP, deg_to_rad(cote)), Vector3(0, 1.15, 0.056 if cote == 0.0 else -0.056)), 0.2, POCHOIR)
+		_atelier.texte(panneau, "Texte", "SAS FERMÉ", Transform3D(Basis(Vector3.UP, deg_to_rad(cote)), Vector3(0, 1.66, 0.056 if cote == 0.0 else -0.056)), 0.17, Color(0.08, 0.07, 0.05))
 	_atelier.son(s, "Son", Vector3(0, 1.5, 0), -6.0)
 	return s
 
@@ -1611,7 +2020,7 @@ func _energie() -> Node3D:
 	var droite: Node3D = _appui(r, "energie", "Batteries", 4, 0.3)
 	for k: int in 3:
 		var x: float = -0.95 + k * 0.95
-		a.boite(droite, "Batterie", Vector3(0.85, 1.9, 0.6), Vector3(x, 0.95, 0.35), "machine")
+		a.habiller(a.boite(droite, "Batterie", Vector3(0.85, 1.9, 0.6), Vector3(x, 0.95, 0.35), "machine"), "Batterie", _pose(x, 0, 0.05))
 		a.boite(droite, "Bandeau", Vector3(0.65, 0.1, 0.02), Vector3(x, 1.6, 0.655), "ecran", false)
 		a.boite(droite, "Etiquette", Vector3(0.65, 0.16, 0.02), Vector3(x, 0.3, 0.655), "jaune", false)
 	a.conduite(droite, [Vector3(-0.95, 2.05, 0.35), Vector3(0.95, 2.05, 0.35)] as Array[Vector3], "inox")
@@ -1619,8 +2028,8 @@ func _energie() -> Node3D:
 	# L'eau refroidit la génératrice.
 	_conduite_murale(r, "energie", [[0, -2.9], [0, 2.0]])
 	_arrivee(r, "energie", "Arrivee_froid", 0, 2.0, [Vector3(-0.9, 0.4, 0.4)])
-	a.neon(r, Vector3(0, 2.9, -1.8), CHAUD, 0.9, 6.0, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -5.0), CHAUD, 0.8, 5.5, "neon_chaud")
+	a.neon(r, Vector3(0, 3.0, -1.8), 0.9, 6.0, true)
+	a.neon(r, Vector3(0, 3.0, -5.0), 0.8, 5.5)
 	a.secours(r, Vector3(0, 3.0, -3.4))
 	_camera_securite(r)
 	return r
@@ -1641,8 +2050,8 @@ func _reserve() -> Node3D:
 		_conduite_murale(r, "reserve", [[cote[1], cote[2] * -3.1], [cote[1], cote[2] * 1.75]])
 		_arrivee(r, "reserve", "Arrivee_" + String(cote[0]).to_lower(), cote[1], cote[2] * 1.75, [Vector3(cote[2] * -0.8, 0.35, 0.5)])
 	_moniteur(_appui(r, "reserve", "Suivi", 1, 0.0), Moniteur.EAU, "jaune")
-	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 0.9, 6.0, "neon_blanc", true)
-	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 0.8, 5.5, "neon_blanc")
+	a.neon(r, Vector3(0, 3.0, -2.0), 0.9, 6.0, true)
+	a.neon(r, Vector3(0, 3.0, -5.4), 0.8, 5.5)
 	a.secours(r, Vector3(0, 3.0, -3.7))
 	_camera_securite(r)
 	return r
@@ -1674,7 +2083,7 @@ func _traitement() -> Node3D:
 		var x: float = -1.45 + k * 0.8
 		a.cylindre(droite, "Centrifugeuse", 0.33, 1.9, Vector3(x, 0.95, 0.5), "inox")
 		a.cylindre(droite, "Cerclage", 0.35, 0.1, Vector3(x, 1.5, 0.5), "jaune", false)
-	a.boite(droite, "Bloc", Vector3(1.3, 1.5, 0.7), Vector3(1.1, 0.75, 0.35), "machine")
+	a.habiller(a.boite(droite, "Bloc", Vector3(1.3, 1.5, 0.7), Vector3(1.1, 0.75, 0.35), "machine"), "Bloc_haut", _pose(1.1, 0, 0))
 	a.conduite(droite, [Vector3(-1.45, 2.05, 0.5), Vector3(0.95, 2.05, 0.5), Vector3(0.95, 1.4, 0.5)], "inox")
 	var traitement: TraitementVue = TraitementVue.new()
 	traitement.name = "Enrichissement"
@@ -1693,8 +2102,8 @@ func _traitement() -> Node3D:
 	# La piscine prend son eau au tuyau du mur.
 	_conduite_murale(r, "traitement", [[0, -3.1], [0, 2.2]])
 	_arrivee(r, "traitement", "Arrivee_piscine", 0, 2.2, [Vector3(-0.4, 0.5, 0.4)])
-	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 1.1, 6.5, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 1.0, 6.0, "neon_blanc")
+	a.neon(r, Vector3(0, 3.0, -2.0), 1.1, 6.5, true)
+	a.neon(r, Vector3(0, 3.0, -5.4), 1.0, 6.0)
 	a.secours(r, Vector3(0, 3.0, -3.7))
 	_camera_securite(r)
 	return r
@@ -1717,7 +2126,7 @@ func _raffinerie() -> Node3D:
 	_enseigne(gauche, "ÉLECTROLYSE", _pose(1.3, 2.3, 0.06), "bleu_vif")
 
 	var droite: Node3D = _appui(r, "raffinerie", "Colonnes", 4, 0.0)
-	a.boite(droite, "Bloc", Vector3(1.3, 1.5, 0.7), Vector3(1.5, 0.75, 0.35), "machine")
+	a.habiller(a.boite(droite, "Bloc", Vector3(1.3, 1.5, 0.7), Vector3(1.5, 0.75, 0.35), "machine"), "Bloc_haut", _pose(1.5, 0, 0))
 	var machine: RaffinerieVue = RaffinerieVue.new()
 	machine.name = "Raffinage"
 	machine.position = Vector3(1.5, 0, 0)
@@ -1734,8 +2143,8 @@ func _raffinerie() -> Node3D:
 	_jauge(_appui(r, "raffinerie", "Suivi_carburant", 3, 0.0), "Cuve_carburant", "carburant", _pose(0, 1.5, 0), "jaune")
 	_conduite_murale(r, "raffinerie", [[0, -3.1], [0, 2.3]])
 	_arrivee(r, "raffinerie", "Arrivee_electrolyse", 0, 2.3, [Vector3(-0.45, 0.5, 0.4)])
-	a.neon(r, Vector3(0, 2.9, -2.0), CHAUD, 1.1, 6.5, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -5.4), BLANC, 1.0, 6.0, "neon_blanc")
+	a.neon(r, Vector3(0, 3.0, -2.0), 1.1, 6.5, true)
+	a.neon(r, Vector3(0, 3.0, -5.4), 1.0, 6.0)
 	a.secours(r, Vector3(0, 3.0, -3.7))
 	_camera_securite(r)
 	return r
@@ -1747,6 +2156,8 @@ func _colonne_raffinage(parent: Node3D, x: float) -> void:
 	for y: float in [0.4, 1.1, 1.8]:
 		a.cylindre(parent, "Cerclage", 0.36, 0.08, Vector3(x, y, 0.5), "jaune", false)
 	a.cylindre(parent, "Collecteur", 0.09, 0.4, Vector3(x, 2.6, 0.5), "tuyau", false)
+	if parent.find_children("*", "VapeurVue", false, false).is_empty():
+		_vapeur(parent, Vector3(x + 0.2, 2.42, 0.6), Vector3(0.2, 1.0, 0.4))
 
 
 ## Soute à carburant, à acheter : quatre cuves.
@@ -1765,8 +2176,8 @@ func _soute() -> Node3D:
 	_jauge(_appui(r, "soute", "Suivi", 1, 0.0), "Cuve_carburant", "carburant", _pose(0, 1.5, 0), "jaune")
 	_conduite_murale(r, "soute", [[0, -3.1], [0, 1.75]])
 	a.radiateur(_arrivee(r, "soute", "Arrivee_radiateur", 0, 1.75, [Vector3(0.4, 0.24, 0.1)]), 0.7)
-	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 0.9, 6.0, "neon_blanc", true)
-	a.neon(r, Vector3(0, 2.9, -5.4), CHAUD, 0.8, 5.5, "neon_chaud")
+	a.neon(r, Vector3(0, 3.0, -2.0), 0.9, 6.0, true)
+	a.neon(r, Vector3(0, 3.0, -5.4), 0.8, 5.5)
 	a.secours(r, Vector3(0, 3.0, -3.7))
 	_camera_securite(r)
 	return r
@@ -1786,15 +2197,21 @@ func _quai() -> Node3D:
 	_pompe(r, _pose(2.6, 0, -6.85), -1.0)
 	for caisse: Array in [[Vector3(1.2, 1.0, 1.2), Vector3(-2.6, 0.5, -2.2)], [Vector3(0.9, 0.7, 0.9), Vector3(-2.7, 1.35, -2.3)],
 			[Vector3(1.0, 0.8, 1.0), Vector3(-2.7, 0.4, -3.6)]]:
-		a.boite(r, "Caisse", caisse[0], caisse[1], "tuyau")
+		_caisse(r, caisse[0], caisse[1])
 	a.boite(r, "Marquage", Vector3(5.0, 0.006, 0.18), Vector3(0, 0.004, -5.4), "jaune", false)
 	_conduite_murale(r, "quai", [[3, 1.22], [0, 0.6]])
 	a.radiateur(_arrivee(r, "quai", "Arrivee_radiateur", 0, 0.6, [Vector3(0.4, 0.24, 0.1)]), 0.7)
-	a.neon(r, Vector3(0, 2.9, -2.0), BLANC, 1.2, 7.0, "neon_blanc", true)
-	a.neon(r, Vector3(0, 2.9, -5.2), CHAUD, 1.0, 6.0, "neon_chaud")
+	a.neon(r, Vector3(0, 3.0, -2.0), 1.2, 7.0, true)
+	a.neon(r, Vector3(0, 3.0, -5.2), 1.0, 6.0)
 	a.secours(r, Vector3(0, 3.0, -3.7))
 	_camera_securite(r)
 	return r
+
+
+## Caisse de fret. « centre » : son milieu.
+func _caisse(r: Node3D, taille: Vector3, centre: Vector3) -> void:
+	_atelier.habiller(_atelier.boite(r, "Caisse", taille, centre, "tuyau"), "Fret",
+		Transform3D(Basis.from_scale(taille), centre - Vector3(0, taille.y / 2.0, 0)))
 
 
 ## Pompe à carburant contre un mur, voir PompeVue. « cote » : de quel côté est la prise du vaisseau.
@@ -1834,17 +2251,93 @@ func _bras() -> Node3D:
 	var r: Node3D = _module("bras")
 	var a: Atelier = _atelier
 	for z: float in [-2.0, -6.0, -10.0]:
-		a.neon(r, Vector3(0, 2.9, z), BLANC if z != -6.0 else CHAUD, 0.9, 5.0,
-			"neon_blanc" if z != -6.0 else "neon_chaud", z == -6.0)
-	for x: float in [-1.22, 1.22]:
-		a.boite(r, "Conduite", Vector3(0.12, 0.12, 11.6), Vector3(x, 2.75, -6), "tuyau", false)
-	_arrivee(r, "bras", "Arrivee_passage", 0, -3.0)
-	for z: float in [-0.6, -11.4]:
-		a.boite(r, "Marquage", Vector3(2.6, 0.006, 0.18), Vector3(0, 0.004, z), "jaune", false)
+		a.neon(r, Vector3(0, 3.0, z), 0.65, 5.0, z == -6.0)
+	var bord: float = float(_modules["modules"]["bras"]["largeur"]) / 2.0 - float(_modules["modules"]["bras"]["doublure"]) - float(_modules["gabarit"]["mur"])
+	# Deux travées de part et d'autre des raccords du milieu, chacune entre deux arches.
+	for z: float in [-0.36, -4.9, -7.1, -11.64]:
+		a.objet(r, "Portique", "Portique", _pose(0, 0, z))
+		var pieds: StaticBody3D = StaticBody3D.new()
+		pieds.name = "Mur_portique"
+		pieds.collision_mask = 0
+		pieds.position = Vector3(0, 1.1, z)
+		r.add_child(pieds, true)
+		for s: float in [-1.0, 1.0]:
+			a._ajouter_collision(pieds, _bloc(Vector3(0.26, 2.2, 0.44)), Vector3(s * (bord - 0.12), 0, 0))
+	for cote: Array in [[-1, -0.15, -4.9, -3.2], [1, -0.15, -4.9, -2.1], [-1, -7.1, -11.85, -8.8], [1, -7.1, -11.85, -9.9]]:
+		_doublure(r, cote[0], bord, cote[1], cote[2], cote[3])
+	_paroi(r, "Panneau", bord, -1, -10.86)
+	_paroi(r, "Panneau", bord, 1, -7.86)
+	_paroi(r, "Bouche", bord, -1, -10.86)
+	_paroi(r, "Bouche", bord, 1, -4.15)
+	# Le circuit d'air souffle un peu de vapeur au ras du sol, de temps en temps.
+	_vapeur(r, Vector3(-bord + 0.04, 0.24, -10.86), Vector3(1.0, 0.25, 0.1))
+	_vapeur(r, Vector3(bord - 0.04, 0.24, -4.15), Vector3(-1.0, 0.25, 0.1))
+	# Le tuyau à raccord descend de la conduite, sur la paroi de gauche.
+	var arrivee: Node3D = _racine("Arrivee_passage")
+	arrivee.transform = _pose(-bord, 0, -1.15, 90)
+	r.add_child(arrivee)
+	a.point_fuite(arrivee)
+	for ou: Array in [[1.235, -3.05], [-1.235, -9.2]]:
+		a.goutte(r, Vector3(ou[0], 2.18, ou[1]), 2.18, true)
+	a.logo(r, _pose(bord, 1.6, -4.15, -90), 0.95, true)
+	for travee: float in [-2.63, -9.37]:
+		for x: float in [-0.42, 0.42]:
+			a.objet(r, "Poutre", "Poutre", _pose(x, 0, travee))
+		a.objet(r, "Cables", "Cables", _pose(0, 0, travee, 0.0 if travee > -6.0 else 180.0))
 	for z: float in [-4.0, -8.0]:
 		a.secours(r, Vector3(0, 3.0, z), 5.0)
-	_camera_securite(r)
+	# De côté, pour ne pas cacher le nom peint sur l'arche.
+	_camera_securite(r, Vector3(0.62, 2.7, -0.78), 8.0)
 	return r
+
+
+## Pièce de paroi du kit des couloirs, contre la paroi de droite (sens 1) ou de gauche (sens -1).
+func _paroi(r: Node3D, modele: String, bord: float, sens: int, z: float) -> MeshInstance3D:
+	return _atelier.objet(r, modele, modele, _pose(sens * bord, 0, z, 0.0 if sens > 0 else 180.0))
+
+
+## Paroi technique d'un couloir, de « debut » à « fin » : pleine, sauf une niche de 3 m centrée sur « niche », avec son
+## coffre et ses machines devant un claustra éclairé.
+func _doublure(r: Node3D, sens: int, bord: float, debut: float, fin: float, niche: float) -> void:
+	var a: Atelier = _atelier
+	var h: float = _modules["gabarit"]["hauteur"]
+	var e: float = _modules["modules"]["bras"]["doublure"]
+	var x: float = sens * (bord + e / 2.0)
+	var formes: Array = []
+	# « Mur » : c'est une paroi, pas un meuble.
+	var paroi: Node3D = _racine("Mur_technique")
+	r.add_child(paroi, true)
+	for pan: Array in [[debut, niche + 1.5, 0.0, h], [niche + 1.5, niche - 1.5, 0.0, 0.52], [niche + 1.5, niche - 1.5, 2.34, h], [niche - 1.5, fin, 0.0, h]]:
+		var corps: Node3D = a.boite(paroi, "Doublure", Vector3(e, pan[3] - pan[2], pan[0] - pan[1]), Vector3(x, (pan[2] + pan[3]) / 2.0, (pan[0] + pan[1]) / 2.0), "mur")
+		if pan[2] == 0.0:
+			formes.append(corps.get_node("Forme"))
+	var coin: float = debut if sens < 0 else fin
+	a.lavable(paroi, "Mur", _pose(sens * bord, 0, coin, -sens * 90.0), Vector2(debut - fin, h), formes)
+	_paroi(r, "Niche", bord, sens, niche)
+	_paroi(r, "Coffre", bord, sens, niche + 0.68)
+	_paroi(r, "Mecanique", bord, sens, niche - 0.75)
+	# On ne passe ni dans la niche, ni à travers ce qui en dépasse.
+	var garde: StaticBody3D = StaticBody3D.new()
+	garde.name = "Garde_niche"
+	garde.collision_mask = 0
+	garde.position = Vector3(sens * (bord + 0.32), 1.43, niche)
+	paroi.add_child(garde, true)
+	var plein: BoxShape3D = BoxShape3D.new()
+	plein.size = Vector3(0.86, 1.82, 3.0)
+	a._ajouter_collision(garde, plein)
+	# Tôle inclinée, tuyau et câbles, avec un groupe de tubes froids par travée.
+	var travee: float = (debut + fin) / 2.0
+	for k: int in 4:
+		var z: float = travee + 1.55 - 1.035 * k
+		var pose: Transform3D = _pose(sens * bord, 0, z, 0.0 if sens > 0 else 180.0) * Transform3D(Basis.from_scale(Vector3(1, 1, 1.035)), Vector3.ZERO)
+		a.objet(r, "Gorge", "Gorge", pose)
+		if absf(z - niche) < 0.7:
+			a.objet(r, "Gorge_tubes", "Gorge_tubes", pose)
+			a.objet(r, "Tubes", "Gorge_lumiere", pose, "tube_froid")
+	var regles: Dictionary = Reglages.charger("res://data/ambiance.json")["couloirs"]
+	for lueur: Array in [["claustra", Vector3(sens * (bord - 0.05), 1.75, niche - 0.1)], ["tubes", Vector3(sens * (bord - 0.55), 2.45, niche)]]:
+		var v: Array = regles[lueur[0]]
+		_lampe(r, "Lueur_" + String(lueur[0]), lueur[1], v[3], v[4], Color(v[0], v[1], v[2]))
 
 
 func _baie() -> Node3D:
@@ -1856,10 +2349,11 @@ func _baie() -> Node3D:
 	for s: int in [-1, 1]:
 		a.boite(r, "Cloison", Vector3(0.12, h, 3.0), Vector3(s * 1.56, h / 2, -7.35), "mur")
 		a.boite(r, "Facade", Vector3(0.75, h, 0.12), Vector3(s * 1.245, h / 2, z_sas), "mur")
-		a.boite(r, "Montant", Vector3(0.14, 2.24, 0.2), Vector3(s * 0.92, 1.12, z_sas), "jaune", false)
-		a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine")
-	a.boite(r, "Caisse", Vector3(1.1, 0.9, 1.1), Vector3(-2.9, 0.45, -7.9), "tuyau")
+		a.habiller(a.boite(r, "Banc", Vector3(0.5, 0.45, 2.6), Vector3(s * 3.4, 0.225, -3.0), "machine"), "Banc", _pose(s * 3.65, 0, -3.0, -90.0 * s))
+	_caisse(r, Vector3(1.1, 0.9, 1.1), Vector3(-2.9, 0.45, -7.9))
 	_pompe(r, _pose(3.25, 0, -8.85), -1.0)
+	a.logo(r, _pose(-2.9, 0.45, -7.35), 0.75)
+	a.logo(r, _pose(-3.85, 1.75, -3.0, 90), 2.2)
 	a.boite(r, "Linteau", Vector3(1.74, h - 2.2, 0.12), Vector3(0, (h + 2.2) / 2, z_sas), "mur")
 	var porte: Porte = Porte.new()
 	porte.name = "Porte_sas"
@@ -1867,22 +2361,28 @@ func _baie() -> Node3D:
 	porte.course = 2.25
 	r.add_child(porte)
 	var panneau: AnimatableBody3D = a.mobile(porte, "Panneau", Vector3(0, 1.1, 0))
-	a.plaque(panneau, "Plaque", Vector3(1.74, 2.2, 0.07), Vector3.ZERO, "inox")
-	a.boite(panneau, "Bande", Vector3(1.72, 0.14, 0.08), Vector3(0, -0.1, 0), "jaune", false)
+	a._ajouter_collision(panneau, _bloc(Vector3(1.74, 2.2, 0.1)))
+	a.objet(panneau, "Lames", "Porte_lames_sas", _pose(0, -1.1, 0))
+	_coffre_de_porte(porte, 1.74, 2.28)
+	for cote: Array in [[-0.06, 0.0], [0.06, 180.0]]:
+		a.objet(r, "Arche_sas", "Cadre_porte", _pose(0, 0, z_sas + cote[0], cote[1]) * Transform3D(Basis.from_scale(Vector3(1.75 / 1.6, 2.2 / 2.3, 1.0)), Vector3.ZERO))
 	a.zone(porte, "Seuil", Vector3(1.7, 2.0, 0.5), Vector3(0, 1.1, 0))
 	a.bouton(porte, "Bouton_salle", _pose(1.25, 1.2, 0.1), "voyant_vert")
 	a.bouton(porte, "Bouton_sas", _pose(1.25, 1.2, -0.1, 180), "voyant_vert")
 	_conduite_murale(r, "baie", [[3, 1.22], [0, 0.6]])
 	a.radiateur(_arrivee(r, "baie", "Arrivee_radiateur", 0, 0.6, [Vector3(0.4, 0.24, 0.1)]), 0.7)
 	# Porte extérieure, fermée tant qu'aucun vaisseau n'est amarré (étape 6).
-	a.boite(r, "Porte_exterieure", Vector3(1.9, 2.3, 0.1), Vector3(0, 1.15, -8.8), "inox")
-	a.boite(r, "Bande_exterieure", Vector3(1.9, 0.16, 0.02), Vector3(0, 1.0, -8.74), "jaune", false)
-	a.boite(r, "Voyant_exterieur", Vector3(0.3, 0.1, 0.05), Vector3(0, 2.5, -8.8), "voyant_rouge", false)
-	a.texte(r, "Texte_exterieur", "AUCUN VAISSEAU", _pose(0, 1.6, -8.73), 0.16, POCHOIR)
-	a.texte(r, "Texte_sas", "SAS A1", _pose(0, 2.55, z_sas + 0.07), 0.28, POCHOIR)
-	a.neon(r, Vector3(0, 2.9, -2.4), BLANC, 1.4, 7.5, "neon_blanc", true)
-	a.neon(r, Vector3(-2.8, 2.9, -7.2), CHAUD, 0.6, 4.0, "neon_chaud")
-	a.neon(r, Vector3(0, 2.9, -7.4), Color(1.0, 0.4, 0.25), 0.9, 3.5, "neon_chaud")
+	a.boite(r, "Porte_exterieure", Vector3(1.9, 2.3, 0.08), Vector3(0, 1.15, -8.8), "sombre")
+	a.objet(r, "Lames_exterieures", "Porte_lames_exterieure", _pose(0, 0, -8.8))
+	a.objet(r, "Arche_exterieure", "Cadre_porte", _pose(0, 0, -8.86) * Transform3D(Basis.from_scale(Vector3(1.9 / 1.6, 1.0, 1.0)), Vector3.ZERO))
+	a.boite(r, "Voyant_exterieur", Vector3(0.3, 0.1, 0.05), Vector3(0, 2.68, -8.83), "voyant_rouge", false)
+	a.texte(r, "Texte_exterieur", "AUCUN VAISSEAU", _pose(0, 1.41, -8.735), 0.15, Color(0.08, 0.07, 0.05))
+	a.texte(r, "Texte_sas", "SAS A1", _pose(0, 2.72, z_sas + 0.13), 0.24, POCHOIR)
+	a.neon(r, Vector3(0, 3.0, -2.4), 2.1, 7.5, true)
+	a.neon(r, Vector3(-2.8, 3.0, -7.2), 0.9, 4.5)
+	# Côté pompe, une lumière chaude tombe sur l'avertissement.
+	_lampe(r, "Lampe_pompe", Vector3(2.7, 2.2, -5.6), 1.0, 4.0, CHAUD)
+	a.neon(r, Vector3(0, 3.0, -7.4), 0.9, 3.5, false, false, Color(1.0, 0.4, 0.25))
 	a.secours(r, Vector3(1.6, 3.0, -3.6))
 	a.secours(r, Vector3(0.9, 3.0, -7.4), 4.0)
 	_camera_securite(r)
@@ -1925,6 +2425,22 @@ func _joueur() -> Node3D:
 	var poste: Node3D = _racine(Mains.POSTE_A_SOUDER)
 	main.add_child(poste)
 	_forme_poste_a_souder(poste)
+	var trousse: Node3D = _racine(Mains.TROUSSE)
+	main.add_child(trousse)
+	_forme_trousse(trousse)
+	_forme_kit(_sur(main, Mains.KIT, Vector3.ZERO))
+	var extincteur: LanceFlammesVue = LanceFlammesVue.new()
+	extincteur.name = Mains.EXTINCTEUR
+	extincteur.position = Vector3(-0.06, -0.06, 0)
+	main.add_child(extincteur)
+	_forme_extincteur(extincteur)
+	_poudre(extincteur)
+	var laveur: LanceFlammesVue = LanceFlammesVue.new()
+	laveur.name = Mains.NETTOYEUR
+	laveur.position = Vector3(-0.08, 0, 0.1)
+	main.add_child(laveur)
+	_forme_nettoyeur(laveur)
+	_eau(laveur)
 	var visee: RayCast3D = RayCast3D.new()
 	visee.name = "Visee"
 	visee.collision_mask = 1 | Interactif.COUCHE
@@ -1949,6 +2465,24 @@ func _joueur() -> Node3D:
 	var trouble: ShaderMaterial = ShaderMaterial.new()
 	trouble.shader = load("res://shaders/vertige.gdshader")
 	flou.material = trouble
+	# Sous toute l'interface : la barre et les textes restent nets.
+	var fond: CanvasLayer = CanvasLayer.new()
+	fond.name = "Pellicule"
+	fond.layer = -1
+	j.add_child(fond)
+	var pellicule: ColorRect = ColorRect.new()
+	pellicule.name = "Image"
+	pellicule.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pellicule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var film: ShaderMaterial = ShaderMaterial.new()
+	film.shader = load("res://shaders/pellicule.gdshader")
+	var regles: Dictionary = Reglages.charger("res://data/ambiance.json")["image"]
+	for effet: String in ["halo", "contraste", "saturation", "grain", "vignette", "frange"]:
+		film.set_shader_parameter(effet, float(regles[effet]))
+	for teinte: String in ["ombres", "clartes"]:
+		film.set_shader_parameter(teinte, Vector3(regles[teinte][0], regles[teinte][1], regles[teinte][2]))
+	pellicule.material = film
+	fond.add_child(pellicule)
 	interface.add_child(flou)
 	interface.add_child(voile)
 	interface.add_child(viseur)
@@ -2001,6 +2535,7 @@ func _station() -> Node3D:
 	var s: Station = Station.new()
 	s.name = "Station"
 	s.add_child(_environnement())
+	s.add_child(_espace())
 	var alarme: AudioStreamPlayer = AudioStreamPlayer.new()
 	alarme.name = "Alarme"
 	alarme.volume_db = -8.0
@@ -2020,7 +2555,10 @@ func _station() -> Node3D:
 	var bandeau: Label = Label.new()
 	bandeau.name = "Texte"
 	bandeau.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bandeau.offset_top = 70.0
+	bandeau.offset_top = 46.0
+	bandeau.offset_left = 120.0
+	bandeau.offset_right = -120.0
+	bandeau.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bandeau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bandeau.add_theme_font_size_override("font_size", 34)
 	bandeau.add_theme_color_override("font_color", Color(1.0, 0.45, 0.25))
@@ -2033,6 +2571,24 @@ func _station() -> Node3D:
 	return s
 
 
+## Ce qu'on voit par les vitres et les sas ouverts : une grande sphère peinte, voir shaders/espace.gdshader.
+func _espace() -> MeshInstance3D:
+	var forme: SphereMesh = SphereMesh.new()
+	# Plus loin que les derniers blocs de glace, plus près que la limite de la vue.
+	forme.radius = 3600.0
+	forme.height = 7200.0
+	forme.radial_segments = 24
+	forme.rings = 12
+	var matiere: ShaderMaterial = ShaderMaterial.new()
+	matiere.shader = load("res://shaders/espace.gdshader")
+	var espace: MeshInstance3D = MeshInstance3D.new()
+	espace.name = "Espace"
+	espace.mesh = forme
+	espace.material_override = matiere
+	espace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return espace
+
+
 func _environnement() -> WorldEnvironment:
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -2040,12 +2596,37 @@ func _environnement() -> WorldEnvironment:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.65, 0.7)
 	env.ambient_light_energy = 0.12
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var regles: Dictionary = Reglages.charger("res://data/ambiance.json")["image"]
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = regles["exposition"]
 	env.ssao_enabled = true
+	env.ssao_radius = 0.7
+	env.ssao_intensity = 2.6
+	env.ssao_power = 1.7
+	# La lumière qui rebondit d'une surface à l'autre : l'orange d'une fosse remonte sur les murs.
+	env.ssil_enabled = true
+	env.ssil_radius = 3.0
+	env.ssil_intensity = 1.2
+	env.ssr_enabled = true
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.12
+	env.ssr_fade_out = 1.6
 	env.glow_enabled = true
-	env.glow_intensity = 0.5
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.9
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.set_glow_level(0, 0.4)
+	env.set_glow_level(1, 0.8)
+	env.set_glow_level(2, 1.0)
+	env.set_glow_level(4, 0.8)
+	env.set_glow_level(5, 0.5)
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.02
+	env.volumetric_fog_density = regles["brume"]
+	# Vers une lampe, la brume s'éclaire ; dos à elle, elle s'efface.
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 40.0
+	env.volumetric_fog_albedo = Color(0.92, 0.96, 1.0)
 	var monde: WorldEnvironment = WorldEnvironment.new()
 	monde.name = "Environnement"
 	monde.environment = env
@@ -2058,20 +2639,26 @@ func _hangar() -> Node3D:
 	var a: Atelier = _atelier
 	_rack(r)
 	var mur: Node3D = _appui(r, "hangar", "Appui_pupitre", 4, 1.0)
-	a.boite(mur, "Console", Vector3(1.6, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine")
-	a.boite(mur, "Clavier", Vector3(0.6, 0.04, 0.2), Vector3(0, 0.87, 0.46), "sombre", false)
+	_console(mur, "Console_drones", Vector3(1.6, 0.85, 0.6))
 	_poste(mur, "Pupitre_drone", "S'asseoir à l'écran des drones", Vector3(0, 1.5, 0), Vector2(1.2, 0.95),
 		EcranPoste.new(), Vector2i(980, 758), Vector3(0, 0, 0.95))
 	var gauche: Node3D = _appui(r, "hangar", "Appui_outils", 0, 1.0)
-	a.boite(gauche, "Etabli", Vector3(1.8, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine")
-	a.boite(gauche, "Caisse_outils", Vector3(0.5, 0.25, 0.3), Vector3(-0.4, 0.975, 0.3), "couverture", false)
+	a.habiller(a.boite(gauche, "Etabli", Vector3(1.8, 0.85, 0.6), Vector3(0, 0.425, 0.3), "machine"), "Etabli")
+	a.objet(gauche, "Caisse_outils", "Caisse_outils", _pose(-0.25, 0.85, 0.32, 8))
+	a.retro(gauche, "Multimetre", "Multimetre", _pose(-0.66, 0.85, 0.33, 12), 1.1)
+	var fond: Node3D = _appui(r, "hangar", "Appui_rack", 4, -1.9)
+	a.boite(fond, "Rack_pieces", Vector3(0.94, 1.9, 0.6), Vector3(0, 0.95, 0.32), "machine").visible = false
+	a.retro(fond, "Rack_use", "Rack_use", _pose(0, 0, 0.32))
+	for i: int in 3:
+		_provisions(fond, 0.0, 0.8, 0.435 + i * 0.49, 0.32, i + 1)
 	a.cylindre(gauche, "Propulseur_rechange", 0.12, 0.5, Vector3(0.45, 1.1, 0.3), "inox", false)
 	_conduite_murale(r, "hangar", [[0, -2.9], [0, -2.4]])
 	a.radiateur(_arrivee(r, "hangar", "Arrivee_radiateur", 0, -2.4, [Vector3(0.4, 0.24, 0.1)]), 0.7)
-	a.neon(r, Vector3(0, 2.9, -1.5), CHAUD, 0.8, 6.0, "neon_chaud", true)
-	a.neon(r, Vector3(0, 2.9, -5.3), BLANC, 0.8, 5.0, "neon_blanc")
+	a.neon(r, Vector3(0, 3.0, -1.5), 0.8, 6.0, true)
+	a.neon(r, Vector3(0, 3.0, -5.3), 0.8, 5.0)
 	a.secours(r, Vector3(0, 3.0, -2.4))
 	_camera_securite(r)
+	_atelier.boitier_electrique(_appui(r, "hangar", "Appui_boitier", 5, -1.45))
 	return r
 
 
@@ -2116,7 +2703,6 @@ func _rack(r: Node3D) -> void:
 	a.voyant(panneau, Vector3(0, 0, 0.05))
 	a.son(v, "Moteur", Vector3(0, 1.0, -3.8), -16.0)
 	a.son(v, "Son", Vector3(0, 1.0, -4.6), -8.0)
-	_etoiles(r)
 
 
 ## Une place du rack : son chariot, son drone et sa plaque.
@@ -2140,23 +2726,3 @@ func _place_drone(v: Node3D, numero: int, position: Vector3) -> void:
 	zone.size = Vector3(1.2, 2.6, 1.2)
 	a.voyant(a.commande(place, "Commande", _pose(0, 1.6, 0), zone), Vector3(0.45, -1.45, 0.64))
 	a.texte(place, "Numero", "%d" % numero, _pose(-0.45, 0.14, 0.632), 0.18, POCHOIR)
-
-
-## Quelques étoiles, vues par la porte extérieure.
-func _etoiles(r: Node3D) -> void:
-	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
-	hasard.seed = 8
-	var matiere: StandardMaterial3D = StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.disable_fog = true
-	var forme: BoxMesh = BoxMesh.new()
-	forme.size = Vector3(0.09, 0.09, 0.09)
-	var ciel: SurfaceTool = SurfaceTool.new()
-	for i: int in 60:
-		ciel.append_from(forme, 0, Transform3D(Basis().scaled(Vector3.ONE * hasard.randf_range(0.5, 1.6)),
-			Vector3(hasard.randf_range(-7.0, 7.0), hasard.randf_range(-4.0, 6.0), -20.0)))
-	var etoiles: MeshInstance3D = MeshInstance3D.new()
-	etoiles.name = "Etoiles"
-	etoiles.mesh = ciel.commit()
-	etoiles.material_override = matiere
-	r.add_child(etoiles)

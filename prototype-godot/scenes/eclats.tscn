@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[sub_resource type="Gradient" id="Gradient_ohycj"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_65b7u"]
+gradient = SubResource("Gradient_ohycj")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ya4cp"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("GradientTexture2D_65b7u")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_tq5qv"]
+material = SubResource("StandardMaterial3D_ya4cp")
+size = Vector2(0.7, 0.7)
+
+[sub_resource type="Gradient" id="Gradient_repx7"]
+offsets = PackedFloat32Array(0, 0.15, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 0.5, 1, 1, 1, 0.3, 1, 1, 1, 0.12, 1, 1, 1, 0)
+
+[node name="Eclats" type="CPUParticles3D" unique_id=983790910]
+emitting = false
+amount = 70
+lifetime = 0.4
+mesh = SubResource("QuadMesh_tq5qv")
+spread = 70.0
+gravity = Vector3(0, -7, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 3.0
+angle_max = 360.0
+scale_amount_min = 0.02
+scale_amount_max = 0.14
+color_ramp = SubResource("Gradient_repx7")

@@ -5,6 +5,8 @@ extends RefCounted
 
 signal apparu(piece: String)
 signal fini(piece: String)
+## Un amas vient d'être détruit à cet endroit de la station.
+signal eclate(piece: String, point: Vector3)
 
 ## Pièce envahie, ou texte vide.
 var piece: String = ""
@@ -114,6 +116,7 @@ func _reduire(rangs: Array, part: float) -> void:
 			amas[rang] -= part
 			if amas[rang] <= 0.0:
 				amas.erase(rang)
+				eclate.emit(piece, position(rang))
 	if piece != "" and amas.is_empty():
 		var nettoyee: String = piece
 		piece = ""

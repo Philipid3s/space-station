@@ -27,9 +27,19 @@ var sante: float = 1.0
 var repos: bool = false
 ## Niveau de la station où se trouve un intrus, ou -1.
 var intrusion: int = -1
+## Pièce qui brûle, et pièce dont le boîtier électrique a grillé, ou texte vide.
+var incendie: String = ""
+var panne: String = ""
+## Pièce où il reste de la gelée du blob à laver, ou texte vide.
+var souillee: String = ""
+## Encrassement de chaque machine qui s'use. Elles s'y inscrivent toutes seules.
+var usures: Array[Usure] = []
+## Vrai après l'arrêt d'urgence, tant que le refroidissement du réacteur est bouché.
+var surchauffe: bool = false
 
 ## Machine -> rang de son niveau, 0 pour la première. Les niveaux sont dans les réglages de la machine.
-var niveaux_machines: Dictionary[String, int] = {"reacteur": 0, "filtration": 0, "drone": 0, "raffinerie": 0, "pompe": 0}
+var niveaux_machines: Dictionary[String, int] = {"reacteur": 0, "filtration": 0, "drone": 0, "raffinerie": 0, "pompe": 0,
+	"ecran_air": 0, "ecran_plan": 0, "ecran_drones": 0}
 
 ## Minutes réelles pour une journée de 24 heures dans la station.
 var minutes_par_journee: float = 0.0
@@ -123,6 +133,9 @@ func tout_retablir() -> void:
 	ralenti = false
 	a_sec = false
 	elan = 1.0
+	surchauffe = false
+	for usure: Usure in usures:
+		usure.remettre_a_neuf()
 	secours_actif = false
 	_sans_reacteur = 0.0
 	_etages_coupes.clear()
@@ -188,8 +201,10 @@ func couper_reacteur() -> void:
 	reacteur_actif = false
 
 
-func relancer_reacteur() -> void:
-	reacteur_actif = true
+## Renvoie faux si le refroidissement est bouché : il faut d'abord le purger.
+func relancer_reacteur() -> bool:
+	reacteur_actif = not surchauffe
+	return reacteur_actif
 
 
 ## Coupe une pièce à la main : elle ne demande plus de courant.
@@ -206,6 +221,23 @@ func retablir_module(id: String) -> void:
 ## Vrai si cette pièce est coupée seule, sans compter le disjoncteur de son étage.
 func module_coupe(id: String) -> bool:
 	return _modules[id]["coupe"]
+
+
+## Son boîtier a grillé : la pièce reste éteinte jusqu'à la réparation.
+func griller(id: String) -> void:
+	panne = id
+	_distribuer()
+
+
+func degriller(id: String) -> void:
+	if panne == id:
+		panne = ""
+	_distribuer()
+
+
+## Vrai si le joueur a coupé le courant de cette pièce, seule ou avec son étage, ou si le réacteur ne donne rien.
+func hors_tension(id: String) -> bool:
+	return _modules[id]["coupe"] or etage_coupe(_niveaux.get(id, "")) or production <= 0.0
 
 
 ## Coupe le disjoncteur général d'un étage : aucune de ses pièces ne demande plus de courant.
@@ -266,9 +298,9 @@ func _surveiller_secours(delta: float) -> void:
 			secours_actif = false
 
 
-## Vrai si la pièce est coupée à la main, seule ou avec tout son étage.
+## Vrai si la pièce est coupée à la main, seule ou avec tout son étage, ou si son boîtier a grillé.
 func _est_coupee(id: String) -> bool:
-	return _modules[id]["coupe"] or etage_coupe(_niveaux.get(id, ""))
+	return _modules[id]["coupe"] or etage_coupe(_niveaux.get(id, "")) or panne == id
 
 
 func _besoin(id: String) -> float:

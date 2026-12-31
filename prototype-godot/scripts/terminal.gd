@@ -4,9 +4,9 @@ extends Poste
 ## du bureau a toutes les pages, ceux des étages n'en ont que deux. Expliqué dans tests/simulation.md.
 ## L'image est dans EcranOs, le clavier dans PosteVue.
 
-enum Page { MESSAGES, ARRIMAGE, COMMANDES, ADMINISTRATION, STATION, MODULES }
+enum Page { MESSAGES, ARRIMAGE, RESSOURCES, COMMANDES, ADMINISTRATION, STATION }
 
-const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "COMMANDES", "ADMINISTRATION", "STATION", "MODULES"]
+const TITRES: Array[String] = ["MESSAGES", "ARRIMAGE", "RESSOURCES", "COMMANDES", "ADMINISTRATION", "STATION"]
 ## Pages des terminaux d'étage.
 const PAGES_ETAGE: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE]
 ## Alerte (voir Annonces) -> ce qu'affichent les écrans.
@@ -17,21 +17,29 @@ const ALERTES: Dictionary[String, String] = {
 	"taux": "Taux d'oxygène bas",
 	"oxygene": "Oxygène bas", "eau": "Eau basse",
 	"uranium": "Uranium bas", "dechets": "Trop de déchets"}
+## Ce qui peut manquer à une pièce, voir defauts().
+const SAS: String = "sas"
+const AIR: String = "air"
+const COURANT: String = "courant"
+## Troisième sous-menu d'un module, avec COURANT et AIR.
+const AMELIORATIONS: String = "ameliorations"
 ## Valeurs écrites en rouge.
 const PANNES: Array[String] = ["COUPÉ", "ÉTEINT", "À SOUDER", "TROP GRAND", "FERMÉS", "DÉTECTÉ"]
 
 var page: Page = Page.MESSAGES
 ## Pages de ce terminal, dans l'ordre de la barre.
-var pages: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE, Page.COMMANDES, Page.ADMINISTRATION, Page.STATION, Page.MODULES]
+var pages: Array[Page] = [Page.MESSAGES, Page.ARRIMAGE, Page.RESSOURCES, Page.COMMANDES, Page.ADMINISTRATION, Page.STATION]
 ## Vrai pendant qu'on règle un tarif : les touches de déplacement servent à cela, et Échap en sort.
 var en_reglage: bool = false
-## Dans Station et Modules : 0 devant la page, 1 quand on se déplace dans le plan, 2 quand on a ouvert un
-## emplacement ou un module. Échap remonte d'un cran.
+## Dans Station : 0 devant la page, 1 quand on se déplace dans l'étage, 2 quand on a ouvert un module ou une
+## place libre, 3 dans un sous-menu du module. Échap remonte d'un cran.
 var profondeur: int = 0
 var journal: Journal
 var carte: CarteStation
-## Pièce choisie dans le plan.
+## Pièce choisie dans l'étage, ou texte vide si c'est une place libre.
 var module: String = PlanStation.COLONNE
+## Sous-menu ouvert : COURANT, AIR ou AMELIORATIONS.
+var sous_menu: String = ""
 ## Niveau de la colonne montré par la page Station.
 var etage: String
 ## Article à améliorer -> son dessin.
@@ -78,7 +86,14 @@ func _init(simulation: Simulation, commandes: Commandes, ameliorations: Commande
 
 func _refaire_la_carte(_nouvelle: String) -> void:
 	carte = CarteStation.new(_plan)
+	_recaler()
+
+
+## Revient à la première place libre, ou à la colonne s'il n'y en a plus à cet étage.
+func _recaler() -> void:
 	_place = 0
+	if module == "" and _chantier.emplacements(etage).is_empty():
+		module = PlanStation.COLONNE
 
 
 func systeme() -> PackedStringArray:
@@ -90,12 +105,12 @@ func titre() -> String:
 
 
 func gestes() -> Dictionary[String, String]:
+	if profondeur == 3:
+		return {"cotes": "", "lignes": "ligne", "valider": "valider", "echap": "retour au module"}
 	if profondeur == 2:
 		return {"cotes": "", "lignes": "ligne", "valider": "valider", "echap": "retour au plan"}
-	if profondeur == 1 and page == Page.MODULES:
-		return {"cotes": "gauche, droite", "lignes": "haut, bas", "valider": "zoomer", "echap": "sortir"}
 	if profondeur == 1:
-		return {"cotes": "emplacement", "lignes": "niveau", "valider": "choisir un module", "echap": "sortir"}
+		return {"cotes": "module", "lignes": "niveau", "valider": "ouvrir", "echap": "sortir"}
 	if en_reglage:
 		return {"cotes": "baisser, monter", "lignes": "", "valider": "enregistrer", "echap": ""}
 	return {"cotes": "programme", "lignes": "ligne", "valider": "valider", "echap": "quitter"}
@@ -110,14 +125,14 @@ func lignes() -> Array[Dictionary]:
 	match page:
 		Page.ARRIMAGE:
 			return _quai()
+		Page.RESSOURCES:
+			return _reserves()
 		Page.COMMANDES:
 			return _articles()
 		Page.STATION:
-			return _agrandir()
+			return _station()
 		Page.ADMINISTRATION:
 			return _reglages()
-		Page.MODULES:
-			return _modules()
 	return _messages()
 
 
@@ -166,10 +181,13 @@ func valider() -> bool:
 			return _repondre(_arrimage.refuser(), "%s refusé" % _arrimage.vaisseau)
 		"plan":
 			profondeur = 1
-			return _repondre(true, "Déplacez-vous de module en module" if page == Page.MODULES
-				else "Choisissez un emplacement libre")
+			return _repondre(true, "Choisissez un module ou une place libre")
 		"ouvrir":
 			profondeur = 2
+			return _repondre(true, "")
+		"menu":
+			profondeur = 3
+			sous_menu = cible
 			return _repondre(true, "")
 		"batir":
 			return _batir(cible)
@@ -193,6 +211,8 @@ func revenir() -> bool:
 		return false
 	profondeur -= 1
 	message = ""
+	if profondeur == 2:
+		_choix = "menu:" + sous_menu
 	return true
 
 
@@ -222,6 +242,27 @@ func module_allume(id: String) -> bool:
 	return _simulation.est_alimente(id)
 
 
+## Ce qui ne va pas dans une pièce : sas fermés, oxygène coupé ou trop bas, plus de courant.
+func defauts(id: String) -> Array[String]:
+	var liste: Array[String] = []
+	if isolement != null and isolement.fermee(id):
+		liste.append(SAS)
+	if (isolement != null and isolement.air_coupe(id)) or _taux(id) < _simulation.taux_alerte():
+		liste.append(AIR)
+	if not module_allume(id):
+		liste.append(COURANT)
+	return liste
+
+
+## Vrai si la pièce fuit, brûle, est en panne ou si le blob y est.
+func en_danger(id: String) -> bool:
+	return id in [piece_qui_fuit(), piece_envahie(), _simulation.incendie, _simulation.panne]
+
+
+func _taux(id: String) -> float:
+	return isolement.taux(id) if isolement != null else _simulation.taux_oxygene
+
+
 func piece_qui_fuit() -> String:
 	return _fuites.piece
 
@@ -238,16 +279,23 @@ func numero(id: String) -> String:
 ## Ce qui ne va pas dans la station, en toutes lettres.
 static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dictionary[String, String]) -> PackedStringArray:
 	var liste: PackedStringArray = []
+	if simulation.incendie != "":
+		liste.append("Incendie : " + noms[simulation.incendie])
+	if simulation.panne != "":
+		liste.append("Panne électrique : " + noms[simulation.panne])
 	if fuites.piece != "":
 		liste.append("Fuite : " + noms[fuites.piece])
 	for alerte: String in Annonces.alertes(simulation):
 		liste.append(ALERTES[alerte])
+	for usure: Usure in simulation.usures:
+		if usure.bouchee():
+			liste.append(usure.alerte())
 	return liste
 
 
 ## Machine choisie dans un module ouvert, ou texte vide.
 func article_choisi() -> String:
-	return _choix.get_slice(":", 1) if page == Page.MODULES and rang() >= 0 and _choix.begins_with("ameliorer:") else ""
+	return _choix.get_slice(":", 1) if page == Page.STATION and rang() >= 0 and _choix.begins_with("ameliorer:") else ""
 
 
 ## Ce que l'amélioration choisie change, voir Commandes.gains.
@@ -277,14 +325,38 @@ func places() -> Array[PackedVector2Array]:
 	return liste
 
 
-## Rang de l'emplacement choisi, ou -1 si cet étage n'en a pas.
+## Rang de l'emplacement choisi, ou -1 si c'est un module qui est choisi.
 func place_choisie() -> int:
-	return mini(_place, _chantier.emplacements(etage).size() - 1)
+	return -1 if module != "" else mini(_place, _chantier.emplacements(etage).size() - 1)
+
+
+## Module ouvert, ou texte vide.
+func module_ouvert() -> String:
+	return module if page == Page.STATION and profondeur >= 2 else ""
+
+
+## Ce qu'on peut choisir à cet étage : la colonne, puis en tournant autour d'elle les modules et les places
+## libres. « module » est vide pour une place, « place » vaut -1 pour un module.
+func cibles() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for id: String in pieces_de_l_etage():
+		var milieu: Vector2 = Vector2.ZERO
+		var contour: PackedVector2Array = _plan.contour_pose(id)
+		for point: Vector2 in contour:
+			milieu += point / contour.size()
+		liste.append({"module": id, "place": -1, "distance": milieu.length(),
+			"angle": -1.0 if id == PlanStation.COLONNE else fposmod(atan2(milieu.x, -milieu.y) + 0.01, TAU)})
+	var libres: Array = _chantier.emplacements(etage)
+	for i: int in libres.size():
+		liste.append({"module": "", "place": i, "distance": libres[i]["distance"], "angle": libres[i]["angle"]})
+	liste.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["angle"] < b["angle"] if absf(a["angle"] - b["angle"]) > 0.01 else a["distance"] < b["distance"])
+	return liste
 
 
 ## Module proposé pour l'emplacement ouvert, ou texte vide.
 func module_propose() -> String:
-	return _choix.get_slice(":", 1) if page == Page.STATION and rang() >= 0 and _choix.begins_with("batir:") else ""
+	return _choix.get_slice(":", 1) if page == Page.STATION and place_choisie() >= 0 and rang() >= 0 and _choix.begins_with("batir:") else ""
 
 
 ## Place que prendrait le module proposé, et s'il tient.
@@ -315,6 +387,8 @@ func _emplacement() -> Dictionary:
 func _acheter(vendeur: Commandes, article: String) -> bool:
 	var prix: int = int(vendeur.prix(article))
 	var refus: String = _refus(vendeur.manque(article), prix, "installation" if vendeur == _ameliorations else "livraison")
+	if vendeur.manque(article) == "module":
+		refus = "Il faut d'abord poser : %s" % _chantier.nom(vendeur.fiche(article)["exige"])
 	var accord: String = "Livré à crédit, %d crédits à rendre" if vendeur.a_credit(article) else "Payé, %d crédits"
 	return _repondre(vendeur.passer(article), accord % prix, refus)
 
@@ -324,23 +398,29 @@ func _batir(type: String) -> bool:
 	if not _chantier.acheter(type, _emplacement()):
 		return _repondre(false, "", refus)
 	profondeur = 1
-	_place = 0
+	_recaler()
 	return _repondre(true, "%s : payé, posé dans %d h" % [_chantier.piece["nom"], ceili(_chantier.attente)])
 
 
-## Dans un plan. « direction » : x vers la droite, y vers le bas.
+## Dans un étage : gauche et droite vont d'un module ou d'une place à l'autre, haut et bas changent d'étage.
 func _naviguer(direction: Vector2) -> void:
 	message = ""
-	if page == Page.MODULES:
-		module = carte.voisin(module, direction)
-	elif direction.x != 0.0:
-		_place = posmod(place_choisie() + int(direction.x), maxi(1, _chantier.emplacements(etage).size()))
-	else:
-		var etages: Array = (_plan.pieces[PlanStation.COLONNE]["niveaux"] as Dictionary).keys()
-		var suivant: int = etages.find(etage) - int(direction.y)
-		if suivant in range(etages.size()):
-			etage = etages[suivant]
-			_place = 0
+	if direction.x != 0.0:
+		var liste: Array[Dictionary] = cibles()
+		var ici: int = 0
+		for i: int in liste.size():
+			if liste[i]["module"] == module and liste[i]["place"] == place_choisie():
+				ici = i
+		var suivante: Dictionary = liste[posmod(ici + int(direction.x), liste.size())]
+		module = suivante["module"]
+		_place = maxi(0, suivante["place"])
+		return
+	var etages: Array = (_plan.pieces[PlanStation.COLONNE]["niveaux"] as Dictionary).keys()
+	var suivant: int = etages.find(etage) - int(direction.y)
+	if suivant in range(etages.size()):
+		etage = etages[suivant]
+		module = PlanStation.COLONNE
+		_place = 0
 
 
 func _ajuster(sens: float) -> void:
@@ -378,10 +458,18 @@ func _isoler(id: String, refus: String) -> bool:
 func _lignes_isolement() -> Array[Dictionary]:
 	var ferme: bool = isolement.fermee(module)
 	var liste: Array[Dictionary] = [_ligne("Intrus", "DÉTECTÉ" if piece_envahie() == module else "aucun"),
-		_ligne("Oxygène", ("%.1f %%" % isolement.taux(module)).replace(".", ",")),
+		_ligne("Oxygène", _taux_affiche()),
 		_ligne("Ouvrir les sas" if ferme else "Fermer les sas", "FERMÉS" if ferme else "ouverts", "sas:" + module)]
 	if ferme:
 		liste.append(_ligne("Rétablir l'oxygène" if isolement.air_coupe(module) else "Couper l'oxygène", "", "air:" + module))
+	return liste
+
+
+## Tout ce que la station a en réserve, avec en plus « part » et « grave », voir Suivi.
+func _reserves() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = Suivi.new("ressources", _simulation).lignes()
+	for ligne: Dictionary in liste:
+		ligne["action"] = ""
 	return liste
 
 
@@ -394,65 +482,132 @@ func _messages() -> Array[Dictionary]:
 	return liste
 
 
-## Fiche de la pièce choisie dans le plan. Ouverte, elle dit tout et permet d'agir.
-func _modules() -> Array[Dictionary]:
-	var coupee: bool = _simulation.module_coupe(module)
-	var etat: String = "ok" if _simulation.est_alimente(module) else "ÉTEINT"
-	var liste: Array[Dictionary] = [_ligne("Module", _noms[module]),
-		_ligne("Étage", "tous" if module == PlanStation.COLONNE else "%d" % _plan.numero_niveau(module)),
-		_ligne("État", "COUPÉ" if coupee else etat),
-		_ligne("Courant", "%.0f kW" % _simulation.puissance(module))]
-	if profondeur == 0:
-		return liste + ([_ligne("Naviguer", ">", "plan")] as Array[Dictionary])
-	if profondeur == 1:
-		return liste + ([_ligne("Zoomer", ">", "ouvrir")] as Array[Dictionary])
+## Page de la station : l'étage, le module ou la place choisie, puis ce qu'on peut y faire.
+func _station() -> Array[Dictionary]:
+	match profondeur:
+		0:
+			return _etage()
+		1:
+			return _survol()
+		2:
+			return _fiche_module() if module != "" else _offres()
+	return _sous_menu()
+
+
+func _etage() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = [_ligne("Niveau", "%d" % _rang_de_l_etage()),
+		_ligne("Modules", "%d" % (pieces_de_l_etage().size() - 1)),
+		_ligne("Places libres", "%d" % _chantier.emplacements(etage).size())]
+	liste.append_array(_travaux())
+	liste.append(_ligne("Naviguer", ">", "plan"))
+	return liste
+
+
+func _rang_de_l_etage() -> int:
+	return (_plan.pieces[PlanStation.COLONNE]["niveaux"] as Dictionary).keys().find(etage)
+
+
+func _travaux() -> Array[Dictionary]:
+	if _chantier.piece.is_empty():
+		return [_ligne("Chantier", "aucun")]
+	return [_ligne("Chantier", "dans %d h" % ceili(_chantier.attente)), _ligne("En route", _chantier.piece["nom"])]
+
+
+## Ce qu'on survole dans l'étage.
+func _survol() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = [_ligne("Niveau", "%d" % _rang_de_l_etage())]
+	if module == "":
+		liste.append(_ligne("Place libre", "%d sur %d" % [place_choisie() + 1, _chantier.emplacements(etage).size()]))
+		liste.append(_ligne("Derrière", _noms[_emplacement()["sur"]]))
+		liste.append_array(_travaux())
+		liste.append(_ligne("Agrandir", ">", "ouvrir"))
+		return liste
+	liste.append_array(_etat_du_module())
+	liste.append(_ligne("Ouvrir", ">", "ouvrir"))
+	return liste
+
+
+func _etat_du_module() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = [_ligne("Module", _noms[module]), _ligne("Électricité", _etat_du_courant())]
+	if _isolable():
+		liste.append(_ligne("Oxygène", _taux_affiche()))
+		liste.append(_ligne("Sas", _etat_des_sas()))
 	liste.append(_ligne("Fuite", "À SOUDER" if _fuites.piece == module else "aucune"))
+	return liste
+
+
+func _etat_du_courant() -> String:
+	if _simulation.module_coupe(module):
+		return "COUPÉ"
+	return "ok" if _simulation.est_alimente(module) else "ÉTEINT"
+
+
+func _etat_des_sas() -> String:
+	return "FERMÉS" if isolement.fermee(module) else "ouverts"
+
+
+func _taux_affiche() -> String:
+	return ("%.1f %%" % isolement.taux(module)).replace(".", ",")
+
+
+## La colonne ne se ferme pas, ni la pièce d'où l'on commande.
+func _isolable() -> bool:
+	return isolement != null and module != PlanStation.COLONNE and module != _piece
+
+
+## Machines qui s'améliorent dans le module choisi.
+func _machines() -> Array:
+	return _ameliorations.articles().filter(func(nom: String) -> bool:
+		return _ameliorations.fiche(nom)["module"] == _plan.types[module])
+
+
+## Le module ouvert : ce qu'il apporte, et ses trois sous-menus.
+func _fiche_module() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = [_ligne("Module", _noms[module]),
+		_ligne("Fuite", "À SOUDER" if _fuites.piece == module else "aucune")]
 	for apport: Dictionary in _chantier.apports(_plan.types[module]):
 		liste.append(_ligne(apport["titre"], apport["valeur"]))
-	var machines: Array = _ameliorations.articles().filter(func(nom: String) -> bool:
-		return _ameliorations.fiche(nom)["module"] == _plan.types[module])
-	if _ameliorations.article in machines:
-		liste.append(_ligne("Installation", "dans %d h" % ceili(_ameliorations.attente)))
-	if machines.is_empty():
+	liste.append(_ligne("Électricité", _etat_du_courant(), "menu:" + COURANT))
+	if _isolable():
+		liste.append(_ligne("Oxygène, sas", _etat_des_sas(), "menu:" + AIR))
+	else:
+		liste.append(_ligne("Sas", "toujours ouverts"))
+	if _machines().is_empty():
 		liste.append(_ligne("Améliorations", "aucune"))
-	liste.append(_ligne("Rétablir" if coupee else "Couper", "courant", "module:" + module))
-	if isolement != null and module != PlanStation.COLONNE and module != _piece:
-		liste.append_array(_lignes_isolement())
-	for nom: String in machines:
-		liste.append(_ligne(_ameliorations.designation(nom), _prix(_ameliorations, nom), "ameliorer:" + nom))
+	else:
+		liste.append(_ligne("Améliorations", "%d" % _machines().size(), "menu:" + AMELIORATIONS))
 	return liste
 
 
-## Page de la station : ce qu'il y a à cet étage, puis les modules à vendre pour l'emplacement ouvert.
-func _agrandir() -> Array[Dictionary]:
-	var etages: Array = (_plan.pieces[PlanStation.COLONNE]["niveaux"] as Dictionary).keys()
-	var libres: int = _chantier.emplacements(etage).size()
-	var travaux: String = "aucun"
-	if not _chantier.piece.is_empty():
-		travaux = "dans %d h" % ceili(_chantier.attente)
-	if profondeur == 2:
-		var offres: Array[Dictionary] = []
-		for type: String in _chantier.articles():
-			offres.append(_ligne(_chantier.nom(type), "%d cr" % int(_chantier.prix(type)), "batir:" + type))
-		var type_choisi: String = _type_choisi(offres)
-		for apport: Dictionary in _chantier.apports(type_choisi):
-			offres.append(_ligne(apport["titre"], apport["valeur"]))
-		offres.append(_ligne("Courant demandé", "%d kW" % int(_simulation.fiche_module(type_choisi)["puissance"])))
-		offres.append(_ligne("Courant libre", "%d kW" % floori(maxf(0.0, _simulation.production - _simulation.demande()))))
-		offres.append(_ligne("Place", "ok" if _chantier.tient(type_choisi, _emplacement()) else "TROP GRAND"))
-		return offres
-	var liste: Array[Dictionary] = [_ligne("Niveau", "%d" % etages.find(etage)),
-		_ligne("Modules", "%d" % (pieces_de_l_etage().size() - 1)),
-		_ligne("Places libres", "%d" % libres),
-		_ligne("Chantier", travaux)]
-	if not _chantier.piece.is_empty():
-		liste.append(_ligne("En route", _chantier.piece["nom"]))
-	if profondeur == 0:
-		liste.append(_ligne("Agrandir", ">", "plan"))
-	elif libres > 0:
-		liste.append(_ligne("Derrière", _noms[_emplacement()["sur"]]))
-		liste.append(_ligne("Choisir un module", ">", "ouvrir"))
+func _sous_menu() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = [_ligne("Module", _noms[module])]
+	match sous_menu:
+		COURANT:
+			liste.append(_ligne("Électricité", _etat_du_courant()))
+			liste.append(_ligne("Demande", "%.0f kW" % _simulation.puissance(module)))
+			liste.append(_ligne("Rétablir le courant" if _simulation.module_coupe(module) else "Couper le courant", "", "module:" + module))
+		AIR:
+			liste.append_array(_lignes_isolement())
+		AMELIORATIONS:
+			if _ameliorations.article in _machines():
+				liste.append(_ligne("Installation", "dans %d h" % ceili(_ameliorations.attente)))
+			for nom: String in _machines():
+				liste.append(_ligne(_ameliorations.designation(nom), _prix(_ameliorations, nom), "ameliorer:" + nom))
 	return liste
+
+
+## Les modules à vendre pour la place ouverte.
+func _offres() -> Array[Dictionary]:
+	var offres: Array[Dictionary] = []
+	for type: String in _chantier.articles():
+		offres.append(_ligne(_chantier.nom(type), "%d cr" % int(_chantier.prix(type)), "batir:" + type))
+	var type_choisi: String = _type_choisi(offres)
+	for apport: Dictionary in _chantier.apports(type_choisi):
+		offres.append(_ligne(apport["titre"], apport["valeur"]))
+	offres.append(_ligne("Courant demandé", "%d kW" % int(_simulation.fiche_module(type_choisi)["puissance"])))
+	offres.append(_ligne("Courant libre", "%d kW" % floori(maxf(0.0, _simulation.production - _simulation.demande()))))
+	offres.append(_ligne("Place", "ok" if _chantier.tient(type_choisi, _emplacement()) else "TROP GRAND"))
+	return offres
 
 
 ## Le module de la ligne choisie, ou le premier.

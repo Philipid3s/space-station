@@ -30,7 +30,7 @@ func relier(simulation: Simulation, _piece: String, _mains: Mains) -> void:
 
 func _process(delta: float) -> void:
 	_attente -= delta
-	if _simulation == null or _attente > 0.0:
+	if _simulation == null or _attente > 0.0 or not Veille.reveille(self):
 		return
 	_attente = PERIODE
 	_ecran.part = _simulation.reserves[gaz] / _simulation.capacite(gaz)

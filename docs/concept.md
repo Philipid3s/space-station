@@ -6,7 +6,9 @@ Ce document sépare ce qui est décidé de ce qui reste une proposition.
 
 ## Direction artistique
 
-- **Univers :** rétro-futuriste, dans l’esprit de Blade Runner et du premier Alien.
+Le **cassette futurism** est la pierre angulaire de la direction artistique. Ce choix est définitif : chaque décor, objet, écran et son du jeu doit s’y rattacher.
+
+- **Univers :** rétro-futuriste, dans l’esprit de Blade Runner et du premier Alien. Ce style de science-fiction low-tech s’appelle le cassette futurism : un futur imaginé avec la technologie des années 1970 et 1980. Les données y circulent sur des supports physiques : cassettes, bandes magnétiques et disquettes 3,5 pouces, comme celles de l’Atari de Julien.
 - **Style industriel :** une priorité. La station ressemble à une installation lourde et utilitaire, dans l’esprit de Weyland-Yutani dans Alien. Pistes proposées : panneaux modulaires boulonnés, tuyaux et grilles apparents, marquages au pochoir, bandes jaune et noir, pictogrammes de sécurité, numéros de module, peinture écaillée.
 - **La compagnie :** Kessler-Moriyama, une marque inventée pour le jeu. Son logo montre une station au centre d’une orbite qui se brise en débris (logo 3 du moodboard). Il apparaît sur les murs, les machines, les gobelets et les droïdes. Le nom reste à vérifier avant une sortie, au cas où il serait déjà pris.
 - **Écrans :** des écrans cathodiques, comme dans le premier Alien. Leur style suit l’écran « Tritium » de Blade Runner : vert et jaune sur fond sombre, grille visible, données denses en petits caractères, image granuleuse.
@@ -124,6 +126,27 @@ Pistes proposées pour le bureau :
 - **Un écran par sujet :** ressources, état des modules, demandes d’arrimage, marché.
 - **Caméras :** le joueur en installe dans les modules et sur les baies d’arrimage. L’image est granuleuse, en noir et blanc ou en vert.
 - **Angles morts :** une caméra sale, en panne ou sans courant ne montre plus rien.
+
+## Lecteur de bandes magnétiques
+
+La station a un lecteur de bandes à bobines, un appareil physique que le joueur utilise pour lire des bandes et écouter de la musique. Le modèle de référence est le Philips Stereo 4500, en photo sur le moodboard dans la zone « Objets à modéliser ».
+
+À reprendre de la référence : les deux grandes bobines, la façade en métal clair sur fond noir, les côtés en bois, les deux cadrans à aiguille, le compteur à chiffres, la rangée de grosses touches et les curseurs.
+
+Pistes proposées :
+
+- **Marque :** l’appareil du jeu porte le logo Kessler-Moriyama à la place de celui de Philips, avec de l’usure et de la crasse.
+- **Animation :** les bobines tournent, les aiguilles suivent le son, le compteur défile et les touches s’enfoncent.
+- **Bandes :** le joueur les trouve, les achète ou les échange avec les clients. Elles contiennent de la musique.
+- **Son :** la musique vient de l’appareil et s’étouffe quand le joueur s’éloigne. Elle ralentit et devient grave quand le courant baisse.
+
+### Supports physiques
+
+Dans la station, chaque type de support a son rôle :
+
+- **Bandes magnétiques :** la musique, sur le lecteur à bobines.
+- **Cassettes :** les messages enregistrés.
+- **Disquettes 3,5 pouces :** les programmes du terminal. Le modèle 3D suit la photo du moodboard, zone « Objets à modéliser » : coque en plastique bleu, volet métallique coulissant, étiquette blanche. Seul l’objet sert de référence, pas le texte de l’étiquette. Proposition : des étiquettes propres au jeu, tapées à la machine ou écrites à la main.
 
 ## Services
 

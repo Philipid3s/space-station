@@ -11,6 +11,8 @@ var article: String = ""
 var attente: float = 0.0
 ## Quantité qui reste à décharger.
 var reste: float = 0.0
+## Heures de la station entre la commande et la livraison.
+var delai: float
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -18,6 +20,7 @@ var _simulation: Simulation
 
 func _init(regles: Dictionary, simulation: Simulation) -> void:
 	_regles = regles
+	delai = regles["delai"]
 	_simulation = simulation
 
 
@@ -85,9 +88,11 @@ func prix(nom: String) -> float:
 	return fiche(nom)["prix"]
 
 
-## Ce qui empêche de commander : « maximum » si la machine est déjà la meilleure, « vide » s'il n'y a pas
+## Ce qui empêche de commander : « module » s'il manque celui que l'article exige, « maximum » si la machine est déjà la meilleure, « vide » s'il n'y a pas
 ## assez à évacuer, « livraison », « argent », ou texte vide si c'est possible.
 func manque(nom: String) -> String:
+	if fiche(nom).has("exige") and not _simulation.possede(fiche(nom)["exige"]):
+		return "module"
 	if fiche(nom).has("ameliore") and _simulation.niveau_machine(fiche(nom)["ameliore"], 1).is_empty():
 		return "maximum"
 	if fiche(nom).has("evacue") and _simulation.reserves[fiche(nom)["evacue"]] < float(fiche(nom)["quantite"]):
@@ -109,7 +114,7 @@ func passer(nom: String) -> bool:
 		return false
 	_simulation.reserves["argent"] -= prix(nom)
 	article = nom
-	attente = _regles["delai"]
+	attente = delai
 	reste = fiche(nom).get("quantite", 0.0)
 	return true
 

@@ -109,7 +109,7 @@ Ajoute l'usure : le circuit du réacteur chauffe, les tuyaux de la machine à p�
 ## Étape 8 : l’ambiance
 
 ```
-Travaille l'ambiance décrite dans le concept : couloirs sombres, néons fatigués, brouillard volumétrique, vapeur, condensation, métal gras. Le style est industriel, lourd et utilitaire : panneaux boulonnés, tuyaux et grilles apparents, marquages au pochoir, bandes jaune et noir, numéros de module. La station appartient à la compagnie fictive Kessler-Moriyama : prends le fichier logo-kessler-moriyama.svg que je te donne et place-le sur les murs, les machines et les objets. N'utilise aucun nom ni logo de film. Ajoute les sons : ventilation, gouttes, tôle, relais. Place un hublot sur la géante gazeuse et ses anneaux de glace. N'utilise que des modèles, textures et sons dont la licence permet un usage commercial, et tiens leur liste dans CREDITS.md.
+Travaille l'ambiance décrite dans le concept : couloirs sombres, néons fatigués, brouillard volumétrique, vapeur, condensation, métal gras. La pierre angulaire de la direction artistique est le cassette futurism : un futur imaginé avec la technologie des années 1970 et 1980 (écrans cathodiques, grosses touches, bandes, cassettes, disquettes 3,5 pouces). Rien de tactile, d'holographique ou de lisse. Le style est industriel, lourd et utilitaire : panneaux boulonnés, tuyaux et grilles apparents, marquages au pochoir, bandes jaune et noir, numéros de module. La station appartient à la compagnie fictive Kessler-Moriyama : prends le fichier logo-kessler-moriyama.svg que je te donne et place-le sur les murs, les machines et les objets. N'utilise aucun nom ni logo de film. Ajoute les sons : ventilation, gouttes, tôle, relais. Place un hublot sur la géante gazeuse et ses anneaux de glace. N'utilise que des modèles, textures et sons dont la licence permet un usage commercial, et tiens leur liste dans CREDITS.md.
 ```
 
 **Terminé quand :** une capture d’écran donne envie de jouer.
@@ -140,6 +140,8 @@ Les nouvelles idées de Julien arrivent ici, avec leur date et leur module. Clau
 | 28 décembre 2026 | Droïdes : le joueur achète des droïdes d’apparence humaine et les affecte à des tâches précises. Des équipiers humains pourront s’ajouter plus tard. Détails dans le concept, section « Droïdes ». | Équipage (après le prototype) |
 | 28 décembre 2026 | Nettoyage : le joueur s’équipe d’un nettoyeur haute pression pour décrasser parois et sols, comme dans PowerWash Simulator. Une version simple est déjà prévue à l’étape 7 ; restent les buses, les courts-circuits et les améliorations. Détails dans le concept, section « Nettoyage au jet haute pression ». | Usure et ambiance |
 | 28 décembre 2026 | Baies d’arrimage : une seule au début, puis le joueur en achète de nouvelles pour développer son activité. Détails dans le concept, section « Construction modulaire ». | Clients |
+| 31 décembre 2026 | Lecteur de bandes : un appareil à bobines, à modéliser d’après les photos du moodboard, pour lire des bandes et écouter de la musique dans la station. Détails dans le concept, section « Lecteur de bandes magnétiques ». | Usure et ambiance |
+| 31 décembre 2026 | Supports physiques : les bandes portent la musique, les cassettes les messages enregistrés, les disquettes 3,5 pouces les programmes du terminal. Détails dans le concept, section « Supports physiques ». | Terminal |
 
 ## Ce que Claude Code ne pourra pas faire seul
 

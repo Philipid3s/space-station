@@ -11,6 +11,8 @@ var avancement: float = 0.0
 var recette: String = ""
 ## Vrai si un client l'a lancée : le plat est à lui.
 var pour_client: bool = false
+## Encrassement de ses tuyaux : elle travaille moins vite, puis plus du tout.
+var usure: Usure
 
 var _recettes: Dictionary
 var _eau_rendue: float
@@ -24,6 +26,7 @@ func _init(regles: Dictionary, simulation: Simulation, piece: String) -> void:
 	_eau_rendue = regles["eau_rendue"]
 	_simulation = simulation
 	_piece = piece
+	usure = Usure.new(regles.get("usure", {}), simulation, "Machine à Nutri-G", piece)
 
 
 func etat() -> Etat:
@@ -34,9 +37,11 @@ func etat() -> Etat:
 	return Etat.LIBRE if recette == "" else Etat.EN_COURS
 
 
-## Ce qui manque pour cette recette : « algues », « eau », ou texte vide si tout y est.
+## Ce qui manque pour cette recette : « entretien », « algues », « eau », ou texte vide si tout y est.
 func manque(nom: String) -> String:
 	var besoins: Dictionary = _recettes[nom]
+	if usure.bouchee():
+		return "entretien"
 	if _simulation.reserves["algues"] < float(besoins["algues"]):
 		return "algues"
 	if not _simulation.eau_arrive(_piece) or _simulation.reserves["eau_propre"] < float(besoins["eau"]):
@@ -57,6 +62,7 @@ func lancer(nom: String, client: bool = false) -> bool:
 	_simulation.utiliser_eau(_recettes[nom]["eau"], _eau_rendue)
 	recette = nom
 	pour_client = client
+	usure.user(1.0)
 	avancement = 0.0
 	return true
 
@@ -65,7 +71,7 @@ func lancer(nom: String, client: bool = false) -> bool:
 func avancer(delta: float) -> void:
 	if etat() != Etat.EN_COURS:
 		return
-	avancement = minf(1.0, avancement + delta / float(_recettes[recette]["duree"]))
+	avancement = minf(1.0, avancement + delta * usure.rendement() / float(_recettes[recette]["duree"]))
 	_pret = avancement >= 1.0
 
 

@@ -66,7 +66,7 @@ func _afficher(delta: float) -> void:
 	elif coule:
 		_commande.informer("Fuite ! Fermez d'abord la vanne d'eau du niveau %d" % _numero_niveau)
 	elif not _peut_souder():
-		_commande.informer("Il faut avoir les mains libres pour souder")
+		_commande.informer(_mains.mains_prises())
 	else:
 		_commande.proposer("Souder la fuite (maintenir) : %d %%" % floori(_fuites.soudure * 100.0))
 

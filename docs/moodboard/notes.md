@@ -3,7 +3,7 @@
 ## Ambiance et lumière
 
 - Quelle émotion en arrivant dans le jeu ?
-- **Rétro-futuriste**, comme Blade Runner et le premier Alien
+- **Cassette futurism, la pierre angulaire du jeu**, comme Blade Runner et le premier Alien
 - Image : Bureau rétro-futuriste dans la pénombre, éclairé en rouge par un écran cathodique, avec gobelets, dossier et magazine.
 - L'écran éclaire la pièce, le reste est dans la pénombre
 
@@ -44,6 +44,25 @@
 ## À éviter
 
 - Ce que le jeu ne doit pas évoquer
+
+## Objets à modéliser
+
+- Image : Magnétophone à bobines Philips Stereo 4500 vu de trois quarts : deux bobines, façade métallique, cadrans à aiguille et grosses touches.
+- Image : Le même magnétophone vu de face, sous son capot transparent fumé.
+- **Lecteur de bandes** (Philips Stereo 4500) : pour lire des bandes et écouter de la musique dans la station
+- Image : Disquette 3,5 pouces bleue avec volet métallique et étiquette blanche.
+- **Disquette 3,5 pouces** : les programmes du terminal. L'objet sert de modèle, pas le texte de l'étiquette
+- Image : Ordinateur Atari ST beige vu de dessus : clavier crème, touches de fonction inclinées et grille striée.
+- **Claviers et consoles** : l'esthétique de l'Atari ST, sans le nom ni le logo
+
+## Chambres, consoles et terminaux
+
+- Image : Poste de commande beige à écrans cathodiques, clavier à grosses touches, boutons lumineux, lecteur de bandes et fauteuil industriel.
+- **Consoles et terminaux** : plastique beige, petits écrans cathodiques, touches lumineuses, bobine à gauche, métal usé au sol
+- Image : Chambre de vaisseau avec un lit aux draps clairs, un hublot rond, une plante et un petit écran orange.
+- **Chambre** : lit bas, hublot rond, plante
+- Image : Coin de lecture étroit avec un fauteuil orange, un plaid, des livres et des écrans verts.
+- **Coin fauteuil** : livres, plaid, écrans
 
 ## Logos de Kessler-Moriyama, la compagnie du jeu
 

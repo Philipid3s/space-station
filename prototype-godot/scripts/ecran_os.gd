@@ -1,7 +1,7 @@
 class_name EcranOs
 extends EcranPoste
 ## Image d'un terminal : la fenêtre du programme ouvert, et une barre de programmes en bas.
-## Modules est un plan filaire où l'on zoome sur une pièce, Station une vue de dessus, étage par étage.
+## Station est une vue de dessus, étage par étage ; un module ouvert s'y montre en fil de fer, avec ses meubles.
 
 ## Titres raccourcis, pour tenir sous une icône.
 const COURTS: Dictionary[String, String] = {"ADMINISTRATION": "ADMIN."}
@@ -11,12 +11,12 @@ const DUREE_ZOOM: float = 0.35
 const ICONES: Array[Array] = [
 	["###########", "##.......##", "#.#.....#.#", "#..#...#..#", "#...#.#...#", "#....#....#", "#.........#", "#.........#", "###########"],
 	[".....#.....", "....###....", "....###....", "...#####...", "...##.##...", "..#######..", ".#########.", ".##.###.##.", ".#..#.#..#."],
+	["###.###.###", "#.#.#.#.#.#", "#.#.#.#.#.#", "#.#.###.#.#", "#.#.###.#.#", "###.###.#.#", "###.###.###", "###.###.###", "###.###.###"],
 	["###########", "#...###...#", "#...###...#", "#...###...#", "###########", "#.........#", "#.###.....#", "#.........#", "###########"],
 	["...##......", "##.##.#####", "...##......", ".......##..", "######.##.#", ".......##..", "....##.....", "###.##.####", "....##....."],
-	["....###....", "....#.#....", "....###....", "###..#..###", "#.#######.#", "###..#..###", "....###....", "....#.#....", "....###...."],
-	["####...####", "#..#...#..#", "#..#####..#", "#..#...#..#", "####...####", "..#.....#..", "..#######..", "..#.....#..", "..#######.."]]
+	["....###....", "....#.#....", "....###....", "###..#..###", "#.#######.#", "###..#..###", "....###....", "....#.#....", "....###...."]]
 
-## 0 : toute la station, 1 : la pièce ouverte remplit le cadre.
+## 0 : tout l'étage vu de dessus, 1 : le module ouvert remplit le cadre, en fil de fer.
 var _zoom: float = 0.0
 var _dernier: int = 0
 
@@ -43,7 +43,7 @@ func periode() -> float:
 
 
 func _zoom_voulu() -> float:
-	return 1.0 if _terminal().page == Terminal.Page.MODULES and _terminal().profondeur == 2 else 0.0
+	return 0.0 if _terminal().module_ouvert() == "" else 1.0
 
 
 func _cadre() -> Rect2:
@@ -53,19 +53,39 @@ func _cadre() -> Rect2:
 func _contenu(place: Rect2) -> void:
 	var ecoule: float = minf((Time.get_ticks_msec() - _dernier) / 1000.0, 0.1)
 	_dernier = Time.get_ticks_msec()
-	_zoom = move_toward(_zoom, _zoom_voulu(), ecoule / DUREE_ZOOM)
-	var page: Terminal.Page = _terminal().page
-	if page != Terminal.Page.MODULES and page != Terminal.Page.STATION:
+	_zoom = 0.0 if _zoom_voulu() == 0.0 else move_toward(_zoom, 1.0, ecoule / DUREE_ZOOM)
+	if _terminal().page == Terminal.Page.RESSOURCES:
+		_reserves(place)
+		return
+	if _terminal().page != Terminal.Page.STATION:
 		super(place)
 		return
 	var dessin: Rect2 = Rect2(place.position + Vector2(-8, 16), Vector2(530, place.size.y - 66))
-	if page == Terminal.Page.STATION:
+	if _zoom < 1.0:
 		_vue_de_dessus(dessin)
-	elif _terminal().article_choisi() != "" and _zoom >= 1.0:
+	elif _terminal().article_choisi() != "":
 		_appareil(dessin)
 	else:
-		_plan(dessin)
+		_maquette(dessin)
 	_fiche(Rect2(place.position.x + 540, place.position.y + 8, place.size.x - 540, place.size.y))
+
+
+## Les réserves sur deux colonnes, chacune avec sa barre. En rouge, celles qui sont basses.
+func _reserves(place: Rect2) -> void:
+	var lignes: Array[Dictionary] = _terminal().lignes()
+	var par_colonne: int = ceili(lignes.size() / 2.0)
+	var largeur: float = place.size.x / 2.0 - 24.0
+	var pas: float = minf(72.0, (place.size.y - 24.0) / par_colonne)
+	for i: int in lignes.size():
+		var x: float = place.position.x + floorf(i / float(par_colonne)) * (largeur + 48.0)
+		var base: float = place.position.y + 44.0 + (i % par_colonne) * pas
+		var grave: bool = lignes[i]["grave"]
+		_ecrire(x, base, lignes[i]["titre"], PETIT, ROUGE if grave else SOMBRE)
+		_ecrire(x, base, lignes[i]["valeur"], GRAND, ROUGE if grave else CLAIR, largeur, HORIZONTAL_ALIGNMENT_RIGHT)
+		var part: float = lignes[i]["part"]
+		if part >= 0.0:
+			draw_rect(Rect2(x, base + 10, largeur, 8), Color(SOMBRE, 0.35))
+			draw_rect(Rect2(x, base + 10, largeur * minf(part, 1.0), 8), ROUGE if grave else CHOISI)
 
 
 ## À droite d'un plan : ce qu'on sait, puis ce qu'on peut faire, en négatif si c'est choisi.
@@ -89,7 +109,8 @@ func _fiche(place: Rect2) -> void:
 		if i == rang:
 			draw_rect(Rect2(place.position.x - 10, base - 31, place.size.x + 20, LIGNE - 2), CHOISI)
 		_ecrire(place.position.x, base, lignes[i]["titre"], GRAND, FOND if i == rang else CLAIR)
-		_ecrire(place.position.x, base, valeur, GRAND, FOND if i == rang else CLAIR, place.size.x, HORIZONTAL_ALIGNMENT_RIGHT)
+		var couleur: Color = ROUGE if valeur in Terminal.PANNES else CLAIR
+		_ecrire(place.position.x, base, valeur, GRAND, FOND if i == rang else couleur, place.size.x, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _programmes() -> void:
@@ -118,84 +139,63 @@ func _programmes() -> void:
 			_ecrire(pastille.position.x + 1, pastille.position.y + 25, signal_page, PETIT, FOND, 32, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-## La station en fil de fer. La maquette oscille un peu, pour que l'œil voie le relief. En zoomant, les
-## autres pièces s'effacent et les meubles de la pièce choisie apparaissent.
-func _plan(dessin: Rect2) -> void:
+## Le module ouvert, en fil de fer, avec ses meubles. Il oscille un peu, pour que l'œil voie le relief.
+func _maquette(dessin: Rect2) -> void:
 	var terminal: Terminal = _terminal()
 	var carte: CarteStation = terminal.carte
-	var part: float = smoothstep(0.0, 1.0, _zoom)
-	var ecart: float = (7.0 + 13.0 * part) * sin(Time.get_ticks_msec() / 2600.0)
-	var tout: Rect2 = Rect2(carte.centre(PlanStation.COLONNE), Vector2.ZERO)
-	for id: String in carte.volumes:
-		tout = tout.merge(_bornes(carte.volumes[id]))
-	# Un peu de marge pour l'oscillation.
-	tout = tout.grow(1.2)
-	var piece: Rect2 = _bornes(carte.volumes[terminal.module]).grow(1.0)
-	var bornes: Rect2 = Rect2(tout.position.lerp(piece.position, part), tout.size.lerp(piece.size, part))
-	var poser: Callable = _cadrer(bornes, dessin)
+	var ecart: float = 20.0 * sin(Time.get_ticks_msec() / 2600.0)
+	var poser: Callable = PlanFilaire.cadrer(PlanFilaire.bornes(carte.volumes[terminal.module]).grow(1.0), dessin)
 	# La maquette tourne autour de la colonne : on suit la pièce pour qu'elle reste au centre.
-	var suivi: Vector2 = (poser.call(carte.centre(terminal.module)) - poser.call(carte.centre(terminal.module, ecart))) * part
+	var suivi: Vector2 = poser.call(carte.centre(terminal.module)) - poser.call(carte.centre(terminal.module, ecart))
 	var placer: Callable = func(point: Vector2) -> Vector2: return poser.call(point) + suivi
-	var autres: float = clampf(1.0 - part * 2.0, 0.0, 1.0)
-	for id: String in carte.volumes:
-		var choisie: bool = id == terminal.module
-		if not choisie and autres <= 0.0:
-			continue
-		var couleur: Color = CLAIR if choisie else SOMBRE
-		if not terminal.module_allume(id) or (id in [terminal.piece_qui_fuit(), terminal.piece_envahie()] and _clignote()):
-			couleur = ROUGE
-		_volume(carte.volumes[id], ecart, placer, couleur if choisie else Color(couleur, autres),
-			choisie and part <= 0.0 and (assis or _clignote()))
-	if part > 0.0:
-		var meubles: PackedVector3Array = terminal.meubles(terminal.module)
-		for k: int in range(0, meubles.size(), 2):
-			draw_line(placer.call(CarteStation.projeter(meubles[k], ecart)), placer.call(CarteStation.projeter(meubles[k + 1], ecart)),
-				Color(SOMBRE, part), 2.0)
-		return
-	for id: String in carte.volumes:
-		if terminal.numero(id) != "":
-			var milieu: Vector2 = placer.call(carte.centre(id, ecart))
-			_ecrire(milieu.x - 30, milieu.y + 8, terminal.numero(id), PETIT, FOND if id == terminal.module and assis else CLAIR,
-				60, HORIZONTAL_ALIGNMENT_CENTER)
+	PlanFilaire.volume(self, carte.volumes[terminal.module], ecart, placer, CLAIR if _saine(terminal.module) else ROUGE, false)
+	var meubles: PackedVector3Array = terminal.meubles(terminal.module)
+	for k: int in range(0, meubles.size(), 2):
+		draw_line(placer.call(CarteStation.projeter(meubles[k], ecart)), placer.call(CarteStation.projeter(meubles[k + 1], ecart)),
+			SOMBRE, 2.0)
 
 
-## Place d'une pièce à l'écran, avant la mise à l'échelle.
-static func _bornes(tranches: Array) -> Rect2:
-	var bornes: Rect2 = Rect2(CarteStation.projeter(tranches[0][0][0]), Vector2.ZERO)
-	for tranche: Array in tranches:
-		for contour: PackedVector3Array in tranche:
-			for point: Vector3 in contour:
-				bornes = bornes.expand(CarteStation.projeter(point))
-	return bornes
+## Faux si la pièce a un défaut. Une pièce qui fuit ou envahie clignote.
+func _saine(id: String) -> bool:
+	return _terminal().defauts(id).is_empty() and not (_terminal().en_danger(id) and _clignote())
 
 
-## Fonction qui fait tenir ces bornes au milieu de ce cadre.
-static func _cadrer(bornes: Rect2, dessin: Rect2) -> Callable:
-	var echelle: float = minf(dessin.size.x / bornes.size.x, dessin.size.y / bornes.size.y)
-	return func(point: Vector2) -> Vector2: return dessin.get_center() + (point - bornes.get_center()) * echelle
-
-
-## Un étage vu de dessus : les pièces en place, et en pointillé les emplacements libres.
+## Un étage vu de dessus : les pièces en place, et en pointillé les emplacements libres. Quand un module
+## s'ouvre, la vue zoome sur lui et le reste s'efface.
 func _vue_de_dessus(dessin: Rect2) -> void:
 	var terminal: Terminal = _terminal()
 	var pieces: Dictionary[String, PackedVector2Array] = terminal.pieces_de_l_etage()
 	var places: Array[PackedVector2Array] = terminal.places()
 	var travaux: PackedVector2Array = terminal.contour_en_travaux()
 	var bornes: Rect2 = Rect2()
+	# Ce qui reste visible de l'étage pendant le zoom.
+	var autres: float = 1.0
 	for contour: PackedVector2Array in pieces.values() + places + [travaux]:
 		for point: Vector2 in contour:
 			bornes = bornes.expand(point)
-	var poser: Callable = _cadrer(bornes.grow(1.0), dessin)
+	bornes = bornes.grow(1.0)
+	if _zoom > 0.0:
+		var part: float = smoothstep(0.0, 1.0, _zoom)
+		var ouvert: Rect2 = Rect2(pieces[terminal.module][0], Vector2.ZERO)
+		for point: Vector2 in pieces[terminal.module]:
+			ouvert = ouvert.expand(point)
+		ouvert = ouvert.grow(1.0)
+		bornes = Rect2(bornes.position.lerp(ouvert.position, part), bornes.size.lerp(ouvert.size, part))
+		autres = clampf(1.0 - part * 2.0, 0.0, 1.0)
+	var poser: Callable = PlanFilaire.cadrer(bornes, dessin)
 	var choisie: int = terminal.place_choisie() if assis and terminal.profondeur > 0 else -1
 	for i: int in places.size():
 		if i != choisie:
-			_pointiller(_poser(places[i], poser), SOMBRE)
+			_pointiller(_poser(places[i], poser), Color(SOMBRE, autres))
 	for id: String in pieces:
 		var contour: PackedVector2Array = _poser(pieces[id], poser)
-		draw_colored_polygon(contour, Color(SOMBRE, 0.28))
-		_fermer(contour, CLAIR if terminal.module_allume(id) else ROUGE, 3.0)
-		_nommer(contour, terminal.numero(id), CLAIR)
-	if not travaux.is_empty():
+		var ici: bool = id == terminal.module
+		var visee: bool = assis and terminal.profondeur == 1 and ici
+		var force: float = 1.0 if ici else autres
+		draw_colored_polygon(contour, CHOISI if visee else Color(SOMBRE, 0.28 * force))
+		_fermer(contour, Color(CLAIR if _saine(id) else ROUGE, force), 3.0 if _saine(id) else 5.0)
+		_nommer(contour, terminal.numero(id), FOND if visee else Color(CLAIR, force))
+	if not travaux.is_empty() and autres >= 1.0:
 		var chantier: PackedVector2Array = _poser(travaux, poser)
 		if _clignote():
 			draw_colored_polygon(chantier, Color(CHOISI, 0.3))
@@ -261,29 +261,3 @@ func _appareil(cadre: Rect2) -> void:
 		var base: float = pied + 38.0 + i * 42.0
 		_ecrire(cadre.position.x + 14, base, gains[i]["titre"], PETIT, SOMBRE)
 		_ecrire(cadre.position.x, base, gains[i]["valeur"], GRAND, CLAIR, cadre.size.x - 14, HORIZONTAL_ALIGNMENT_RIGHT)
-
-
-## Arêtes d'une pièce, étage par étage. Les étages de la colonne sont reliés entre eux.
-func _volume(tranches: Array, ecart: float, poser: Callable, couleur: Color, pleine: bool) -> void:
-	var epaisseur: float = 3.0 if pleine else 2.0
-	var dessous: PackedVector2Array = []
-	for tranche: Array in tranches:
-		var sol: PackedVector2Array = _placer(tranche[0], ecart, poser)
-		var plafond: PackedVector2Array = _placer(tranche[1], ecart, poser)
-		if pleine:
-			draw_colored_polygon(plafond, couleur)
-		for k: int in sol.size():
-			var suivant: int = (k + 1) % sol.size()
-			draw_line(sol[k], sol[suivant], couleur, epaisseur)
-			draw_line(plafond[k], plafond[suivant], couleur, epaisseur)
-			draw_line(sol[k], plafond[k], couleur, epaisseur)
-			if not dessous.is_empty():
-				draw_line(dessous[k], sol[k], couleur * Color(1, 1, 1, 0.5), 1.0)
-		dessous = plafond
-
-
-func _placer(points: PackedVector3Array, ecart: float, poser: Callable) -> PackedVector2Array:
-	var places: PackedVector2Array = []
-	for point: Vector3 in points:
-		places.append(poser.call(CarteStation.projeter(point, ecart)))
-	return places

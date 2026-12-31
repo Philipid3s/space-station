@@ -40,6 +40,8 @@ var regarde: Vector3 = Vector3.INF
 var fini: bool = false
 ## Secondes passées dans l'étape en cours.
 var temps: float = 0.0
+## À table, le moment où il aura fini, compté comme « temps ».
+var fin_du_repas: float = INF
 ## Allure de marche qui lui est propre, en mètres par seconde.
 var vitesse: float = 1.3
 

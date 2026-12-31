@@ -52,7 +52,7 @@ func _afficher() -> void:
 	var valeurs: PackedStringArray = ["COUPÉ" if coupe else ""]
 	for id: String in _simulation.pieces_de_l_etage(niveau):
 		titres.append(_noms[id])
-		valeurs.append("ok" if _simulation.est_alimente(id) else "ÉTEINT")
+		valeurs.append("PANNE" if _simulation.panne == id else "ok" if _simulation.est_alimente(id) else "ÉTEINT")
 	_titres.text = "\n".join(titres)
 	_valeurs.text = "\n".join(valeurs)
 	# Beaucoup de pièces : le texte rapetisse pour rester dans la vitre.

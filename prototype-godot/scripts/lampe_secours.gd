@@ -5,7 +5,7 @@ extends Node3D
 ##
 ## Enfants attendus : Ampoule (MeshInstance3D, matière lumineuse) et Lampe (OmniLight3D).
 
-@export var force: float = 1.6
+@export var force: float = 2.4
 
 var allumee: bool = false
 ## Un intrus est à bord.

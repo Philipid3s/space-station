@@ -96,7 +96,7 @@ func _montrer(place: Node3D, rang: int) -> void:
 	appareil.position = Vector3(-place.position.x * centrage, levee * drone.hauteur,
 		lerpf(lerpf(0.0, z_sas - place.position.z, entree), z_dehors - place.position.z, sortie * sortie))
 	appareil.rotation.y = PI * smoothstep(0.75, 1.0, drone.place) if drone.lieu == Drone.Lieu.DEPART else 0.0
-	commande.informer("Drone %d : %s" % [rang + 1, PupitreDrone.texte(drone)])
+	commande.informer("Drone %d : %s" % [_hangar.numero(rang), PupitreDrone.texte(drone)])
 	match drone.etat():
 		Drone.Etat.PRET:
 			voyant.montrer(voyant.vert)

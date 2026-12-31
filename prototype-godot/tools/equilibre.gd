@@ -12,6 +12,8 @@ extends SceneTree
 ##   soude=1       répare les fuites
 ##   sans=-1       rang d'un achat à sauter dans ACHATS, pour voir à quoi il sert
 ##   blob=1        chasse le blob dès qu'il apparaît
+##   lavage=1      lave au jet les pièces où passent les clients quand elles deviennent sales
+##   entretien=1   nettoie les machines, répare les pannes et éteint les incendies
 ##   actif=1       0 : ne fait rien du tout
 ##   detail=1      une ligne par jour
 
@@ -19,14 +21,15 @@ extends SceneTree
 const PAS_FIN: float = 1.0 / 15.0
 const PAS_LARGE: float = 0.2
 const PIECES: Dictionary[String, int] = {"controle": 0, "hangar": 0, "palier_0": 0, "cuisine": 1, "culture": 1,
-	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2, "baie": 0, "quai": 0, "armurerie": 2, "bras": 0}
+	"technique": 1, "palier_1": 1, "bureau": 2, "palier_2": 2, "baie": 0, "quai": 0, "armurerie": 2, "bras": 0,
+	"sanitaire": 1, "chambre": 2}
 ## Ce que le joueur achète, dans l'ordre : il économise pour le suivant. Une majuscule : un module.
 const ACHATS: Array[String] = ["drone", "pompe", "Raffinerie", "Energie", "reacteur", "Soute", "drone", "raffinerie",
-	"Traitement", "Quai", "Culture", "reacteur", "raffinerie", "recycleur", "recycleur", "Reserve"]
+	"Traitement", "Quai", "Culture", "reacteur", "raffinerie", "recycleur", "recycleur", "Reserve", "ecran_air", "ecran_plan", "ecran_drones"]
 
 var _o: Dictionary[String, float] = {"jours": 28.0, "graine": 1.0, "taxe": 10.0, "pate": 4.0, "jus": 5.0, "minutes": 15.0,
 	"stock": 8.0, "lenteur": 1.0, "achats": 1.0, "drone": 1.0, "air": 1.0, "soude": 1.0, "actif": 1.0, "detail": 0.0,
-	"sans": -1.0, "blob": 1.0}
+	"sans": -1.0, "blob": 1.0, "entretien": 1.0, "lavage": 1.0}
 var _st: Station
 var _s: Simulation
 var _arr: Arrimage
@@ -50,6 +53,7 @@ var _genre: String = ""
 var _temps_par: Dictionary[String, float] = {}
 var _n: Dictionary[String, float] = {}
 var _achats: Array[String] = []
+var _brulant: bool = false
 
 
 func _initialize() -> void:
@@ -85,10 +89,15 @@ func _preparer() -> void:
 	_arr.ravitaillement.decroche.connect(func(_livre: float, recette: float) -> void: _compter("recette_plein", recette))
 	_st.ameliorations.livree.connect(func(article: String) -> void: _achats.append("%s j%.1f" % [article, _jour()]))
 	_s.minutes_par_journee = _o["minutes"]
-	for hasard: RandomNumberGenerator in [_arr._hasard, _f._hasard, _st.fuites._hasard, _st.defense.intrus._hasard]:
+	for hasard: RandomNumberGenerator in [_arr._hasard, _f._hasard, _st.fuites._hasard, _st.defense.intrus._hasard,
+			_st.defense.incendie._hasard, _st.defense.pannes._hasard]:
 		hasard.seed = int(_o["graine"]) * 7919
 	_st.fuites.attente = _st.fuites._hasard.randf_range(24.0, 72.0)
 	_st.defense.intrus.attente = _st.defense.intrus._hasard.randf_range(96.0, 168.0)
+	_st.defense.incendie.attente = _st.defense.incendie._hasard.randf_range(120.0, 216.0)
+	_st.defense.pannes.attente = _st.defense.pannes._hasard.randf_range(60.0, 120.0)
+	_st.defense.incendie.apparu.connect(func(_piece: String) -> void: _compter("incendies"))
+	_st.defense.pannes.apparue.connect(func(_piece: String) -> void: _compter("pannes"))
 	_st.defense.intrus.apparu.connect(func(_piece: String) -> void: _compter("blobs"))
 	while _arr.taxe != _o["taxe"] and _arr.peut_changer_taxe(signf(_o["taxe"] - _arr.taxe)):
 		_arr.changer_taxe(signf(_o["taxe"] - _arr.taxe))
@@ -102,6 +111,14 @@ func _preparer() -> void:
 		for v: Visiteur in _arr.visiteurs:
 			_compter("voulus", v.envies.size()))
 	_arr.appel.connect(func() -> void: _compter("appels"))
+	_arr.accueil = _st.lavage.accueil
+	for crasse: Crasse in _st.lavage.crasses.values():
+		for pan: int in crasse.pans.size():
+			crasse.relever(pan, func(_point: Vector3, _normale: Vector3) -> bool: return true)
+	_arr.parti.connect(func(_accepte: bool) -> void:
+		if _arr.satisfaction() >= 0.0:
+			_compter("avis", _arr.satisfaction())
+			_compter("visites"))
 	_st.defense.intrus.apparu.connect(func(piece: String) -> void:
 		if _o["detail"] > 0.0:
 			print("  j%.2f blob en %s, arrimage %s" % [_jour(), piece, Arrimage.Etat.keys()[_arr.etat]]))
@@ -186,12 +203,12 @@ func _jouer() -> void:
 	var emploi: String = ""
 	for genre: String in _temps_par:
 		emploi += "%s %d%% " % [genre, roundi(100.0 * _temps_par[genre] / _t)]
-	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d, dont %d à la machine | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d, blobs %d, quarantaine %.0f h | temps : %s| achats : %s" % [
+	print("# %s | jours %.1f%s | recette/j %.0f (taxe %.0f, plats %.0f, pleins %.0f, cargos %.0f sur %d) | par semaine %s | uranium %.1f, dépensé %d+%d, carburant acheté %d | argent fin %d | vaisseaux/j %.2f sur %.2f | clients/j %.1f | vendus %d%% de %d, dont %d à la machine | eau mini %d, à sec %.1f h | air mini %.1f | pièces éteintes %.1f h, réfectoire %.1f h (électrolyseur %.1f h) | H2 %.1f kg, plein j%.0f | eau achetée %d | fuites %d, blobs %d, incendies %d, pannes %d, nettoyages %d, surchauffes %d, trajets d'ascenseur %d, lavages %d (%d L), clients contents à %d %%, quarantaine %.0f h | temps : %s| achats : %s" % [
 		" ".join(OS.get_cmdline_user_args()), jours, " MORT" if mort >= 0.0 else "", recette / jours, _n.get("recette_taxe", 0.0) / jours,
 		_n.get("recette_plats", 0.0) / jours, _n.get("recette_plein", 0.0) / jours, _n.get("recette_cargo", 0.0) / jours, _n.get("cargos", 0.0),
 		semaines, _s.reserves["uranium"], _n.get("depense_uranium", 0.0), _n.get("depense_dechets", 0.0), _n.get("depense_carburant", 0.0), _s.reserves["argent"], _n.get("accostes", 0.0) / jours, _n.get("appels", 0.0) / jours,
 		_n.get("clients", 0.0) / jours, roundi(100.0 * _n.get("vendus", 0.0) / maxf(1.0, _n.get("voulus", 0.0))), _n.get("voulus", 0.0), _n.get("machine", 0.0), eau_mini, _s.heures(seches),
-		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), _n.get("blobs", 0.0), _n.get("quarantaine", 0.0), emploi, ", ".join(_achats)])
+		air_mini, _s.heures(noir), _s.heures(fermee), _s.heures(fermee_electro), _s.reserves["hydrogene"], h2_plein, _n.get("eau_achetee", 0.0), _n.get("fuites", 0.0), _n.get("blobs", 0.0), _n.get("incendies", 0.0), _n.get("pannes", 0.0), _n.get("nettoyages", 0.0), _n.get("surchauffes", 0.0), _n.get("trajets", 0.0), _n.get("lavages", 0.0), _n.get("eau_lavage", 0.0), roundi(100.0 * _n.get("avis", 0.0) / maxf(1.0, _n.get("visites", 0.0))), _n.get("quarantaine", 0.0), emploi, ", ".join(_achats)])
 
 
 func _recette() -> float:
@@ -214,9 +231,24 @@ func _monde() -> void:
 		return c.niveau == 0 and c.position.distance_to(_f.trajet.portail) < 0.6))
 	_asc.obstacle = _f.clients.any(func(c: Client) -> bool:
 		return c.niveau == _asc.niveau and absf(c.position.y + 2.25) < 0.35 and absf(c.position.x) < 1.1)
+	var asc_avant: Ascenseur.Etat = _asc.etat
 	_asc.avancer(_pas)
+	var treuil: Usure = (_st.get_node("colonne/Ascenseur_clients") as AscenseurVue).usure
+	if _asc.etat == Ascenseur.Etat.TRAJET and asc_avant != Ascenseur.Etat.TRAJET:
+		treuil.user(1.0)
+		_compter("trajets")
+	if treuil.bouchee() == _asc.en_service:
+		if treuil.bouchee():
+			_asc.couper()
+		else:
+			_asc.retablir()
 	_arr.ravitaillement.avancer(_pas)
 	_st.defense.avancer(_pas)
+	for crasse: Crasse in _st.lavage.crasses.values():
+		crasse.avancer(_s.heures(_pas))
+	if _s.surchauffe and not _brulant:
+		_compter("surchauffes")
+	_brulant = _s.surchauffe
 	_compter("quarantaine", _s.heures(_pas) if _arr.quarantaine else 0.0)
 	_arr.avancer(_pas)
 	if _st.quai != null:
@@ -291,6 +323,8 @@ func _choisir() -> void:
 				_st.defense.intrus.bruler(_st.defense.intrus.amas.keys().slice(0, 4), 0.2)],
 			["armurerie", 2.0, Callable()]])
 		return
+	if _o["entretien"] > 0.0 and _depanner():
+		return
 	if _arr.etat == Arrimage.Etat.APPEL:
 		_faire("vaisseau", [[_palier(), 4.0, _arr.accepter]])
 		return
@@ -322,10 +356,83 @@ func _choisir() -> void:
 		return
 	if _acheter():
 		return
+	if _o["entretien"] > 0.0 and _nettoyer():
+		return
 	if _cuisiner():
+		return
+	if _o["lavage"] > 0.0 and _laver():
 		return
 	_genre = ""
 	_reste = 0.5
+
+
+## Passe le jet dans la plus sale des pièces ouvertes aux clients, s'il reste assez d'eau.
+func _laver() -> bool:
+	if _t < _prochain_controle:
+		return false
+	# Il y pense toutes les deux heures de la station.
+	_prochain_controle = _t + 2.0 / _s.heures(1.0)
+	var crasses: Dictionary[String, Crasse] = _st.lavage.crasses
+	var sales: Array = crasses.keys().filter(func(id: String) -> bool:
+		return (_st.plan.types[id] in Defense.CHEMIN_CLIENTS or id == "colonne") and crasses[id].proprete() < 0.6)
+	if sales.is_empty() or _s.reserves["eau_propre"] < 0.5 * _s.capacite("eau_propre"):
+		return false
+	var id: String = sales[0]
+	var surface: float = 0.0
+	for pan: Crasse.Pan in crasses[id].pans:
+		surface += pan.taille.x * pan.taille.y * 0.7
+	# Une trace d'un demi-mètre, à 2,5 mètres par seconde.
+	var duree: float = surface / 1.25
+	_faire("lavage", [["armurerie", 2.0, Callable()], [_st.plan.types[id] if id != "colonne" else "palier_1", duree, func() -> void:
+		var eau: float = _s.prelever("eau_propre", duree * float(_st.lavage._buse["debit"]))
+		_s.ajouter("eau_usee", eau * float(_st.lavage._regles["eau_rendue"]))
+		_compter("lavages")
+		_compter("eau_lavage", eau)
+		for pan: int in crasses[id].pans.size():
+			crasses[id].finir(pan)], ["armurerie", 2.0, Callable()]])
+	return true
+
+
+var _prochain_controle: float = 0.0
+
+
+## L'incendie, la surchauffe, puis la panne électrique.
+func _depanner() -> bool:
+	var feu: Intrus = _st.defense.incendie
+	var pannes: Pannes = _st.defense.pannes
+	if feu.piece != "":
+		# Décrocher l'extincteur de l'étage, éteindre, le raccrocher.
+		_faire("incendie", [["palier_%d" % _st.plan.numero_niveau(feu.piece), 2.0, Callable()], [_st.plan.types[feu.piece], 9.0, func() -> void:
+			var extincteur: Extincteur = Extincteur.new(_st.defense._regles["extincteur"], _s)
+			while feu.piece != "" and extincteur.tirer(0.2):
+				feu.bruler(feu.amas.keys().slice(0, 2), 0.2)],
+			["palier_%d" % _st.plan.numero_niveau(feu.piece), 2.0, Callable()]])
+		return true
+	if _s.surchauffe:
+		_faire("entretien", [["technique", 8.0, func() -> void:
+			_st.combustible.refroidissement.remettre_a_neuf()
+			_s.relancer_reacteur()]])
+		return true
+	if pannes.piece == "":
+		return false
+	var id: String = pannes.piece
+	var etage: String = "palier_%d" % _st.plan.numero_niveau(id)
+	_faire("panne", [["armurerie", 2.0, Callable()], [etage, 3.0, func() -> void: _s.couper_module(id)],
+		[_st.plan.types[id], 6.0, func() -> void: pannes.reparer(5.0, true)], [etage, 3.0, func() -> void: _s.retablir_module(id)],
+		["armurerie", 2.0, Callable()]])
+	return true
+
+
+## Nettoie la machine la plus sale, quand rien ne presse.
+func _nettoyer() -> bool:
+	var sales: Array = _s.usures.filter(func(u: Usure) -> bool: return u.part > 0.6)
+	if sales.is_empty():
+		return false
+	sales.sort_custom(func(a: Usure, b: Usure) -> bool: return a.part > b.part)
+	var usure: Usure = sales[0]
+	_compter("nettoyages")
+	_faire("entretien", [["palier_1" if usure.piece == PlanStation.COLONNE else _st.plan.types.get(usure.piece, usure.piece), float(usure._regles["duree"]) + 1.0, usure.remettre_a_neuf]])
+	return true
 
 
 ## Le deuxième drone va au méthane, le troisième au minerai quand il en manque.

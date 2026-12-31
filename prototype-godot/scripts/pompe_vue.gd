@@ -53,7 +53,7 @@ func _afficher() -> void:
 	($Tuyau_range as Node3D).visible = not _branche
 	match etat:
 		Ravitaillement.Etat.HORS_SERVICE:
-			_montrer("HORS SERVICE", _voyant.rouge, "Pompe hors service : à réparer au bureau, dans Modules")
+			_montrer("HORS SERVICE", _voyant.rouge, "Pompe hors service : à réparer au bureau, dans Station")
 		Ravitaillement.Etat.SANS_COURANT:
 			_montrer("PAS DE COURANT", _voyant.rouge, "Pompe à carburant : pas de courant")
 		Ravitaillement.Etat.CUVE_VIDE:

@@ -82,12 +82,12 @@ func test_le_petit_ecran_reunit_toutes_les_alertes() -> void:
 	var textes: Callable = func(grave: bool) -> Array:
 		return moniteur.lignes().filter(func(l: Dictionary) -> bool: return l["grave"] == grave).map(
 			func(l: Dictionary) -> String: return l["titre"])
-	_s.ajouter("pate", 5.0)
 	_s.ajouter("algues", 3.0)
 	verifier(moniteur.lignes().is_empty(), "rien à signaler")
-	_s.prelever("pate", 1.0)
+	_s.prelever("algues", 1.0)
+	verifier_egal(textes.call(false), ["Peu d'algues"], "stock bas, sans danger")
 	_s.prelever("algues", 3.0)
-	verifier_egal(textes.call(false), ["Peu de pâte", "Plus d'algues"], "stocks bas, sans danger")
+	verifier_egal(textes.call(false), ["Plus d'algues"], "vide ; la pâte et le jus, qu'on en tire, n'ont pas d'alerte")
 	arrimage.attente = 0.0
 	arrimage.avancer(0.01)
 	verifier_egal(textes.call(false)[0], "Demande d'arrimage", "un vaisseau attend une réponse")
@@ -150,5 +150,8 @@ func test_il_ferme_l_eau_et_coupe_les_modules() -> void:
 	_poste.changer(1)
 	verifier_egal(_poste.lignes().size(), _s.pieces().size(), "une ligne par module")
 	verifier(_faire("module:chambre") and _s.module_coupe("chambre"), "chambre coupée")
+	_poste.changer(1)
+	verifier_egal(_poste.lignes().size(), _s.usures.size(), "une ligne par machine qui s'use")
+	verifier(not _poste.valider(), "l'entretien se fait à la main")
 	_poste.changer(1)
 	verifier_egal(_poste.titre(), "ÉNERGIE", "les pages tournent en boucle")

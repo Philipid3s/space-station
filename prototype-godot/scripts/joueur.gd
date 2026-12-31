@@ -13,15 +13,20 @@ var echelle: Echelle = null
 var cible: Interactif = null
 ## Terminal où le joueur est assis : ses touches y vont, et il ne marche plus.
 var terminal: PosteVue = null
-## Ce que le joueur porte : un seul objet à la fois.
+## Ce que le joueur porte, dans son sac et en main.
 var mains: Mains = Mains.new()
 ## Vrai quand le joueur a perdu connaissance, faute d'air.
 var evanoui: bool = false
 ## Manque d'oxygène, de 0 à 1 : le joueur ralentit, sa tête tourne et sa vue se trouble.
 var vertige: float = 0.0
 var corps: CorpsJoueur
+## Son sac à dos et sa barre rapide, à l'écran.
+var inventaire: Inventaire
 ## Ce que dit le viseur quand il n'y a rien devant : comment se servir de ce qu'on porte.
 var aide: String = ""
+## Deux jauges sous le viseur, de 0 à 1, et leurs noms : la surface qu'on lave et sa pièce. Négatif : rien.
+var progres: Vector2 = Vector2(-1, -1)
+var progres_noms: PackedStringArray = ["", ""]
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -51,6 +56,8 @@ func _ready() -> void:
 	_camera.cull_mask &= ~CorpsJoueur.CACHE
 	corps = CorpsJoueur.new(self, _reglages["corps"])
 	add_child(corps)
+	inventaire = Inventaire.new(mains, _main)
+	add_child(inventaire)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -59,6 +66,8 @@ func _input(evenement: InputEvent) -> void:
 	if terminal != null and (evenement is InputEventKey or evenement is InputEventAction):
 		get_viewport().set_input_as_handled()
 		terminal.recevoir(evenement)
+	elif terminal == null and not evanoui and inventaire.recevoir(evenement):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(evenement: InputEvent) -> void:
@@ -91,6 +100,7 @@ func tourner(lacet: float, tangage: float) -> void:
 
 func s_asseoir(nouveau: PosteVue) -> void:
 	terminal = nouveau
+	inventaire.ouvrir(false)
 	cible = null
 	velocity = Vector3.ZERO
 	_debout = _camera.transform
@@ -121,6 +131,8 @@ func respirer(souffle: float, respirable: bool, manque: float) -> void:
 	_flou.visible = vertige > 0.0
 	(_flou.material as ShaderMaterial).set_shader_parameter("force", vertige)
 	evanoui = evanoui or souffle <= 0.0
+	if evanoui:
+		inventaire.ouvrir(false)
 	var message: String = "" if respirable else "AIR IRRESPIRABLE"
 	if evanoui:
 		message = "VOUS AVEZ PERDU CONNAISSANCE   %s recommencer" % touche("interagir")
@@ -140,6 +152,7 @@ func se_reveiller(endroit: Vector3) -> void:
 
 ## Le met debout à cet endroit, où qu'il soit : assis, sur l'échelle ou en marche.
 func placer(endroit: Vector3) -> void:
+	inventaire.ouvrir(false)
 	if terminal != null:
 		terminal.quitter()
 	if _en_mouvement():
@@ -157,13 +170,22 @@ func regarder(point: Vector3) -> void:
 	_camera.rotation.x = clampf(atan2(ecart.y, Vector2(ecart.x, ecart.z).length()), -REGARD_MAX, REGARD_MAX)
 
 
-## Le lance-flammes qu'il a en main.
-func arme() -> LanceFlammesVue:
-	return _main.get_node(Mains.LANCE_FLAMMES)
+## Le lance-flammes ou l'extincteur, dans ses mains.
+func arme(nom: String = Mains.LANCE_FLAMMES) -> LanceFlammesVue:
+	return _main.get_node(nom)
 
 
 func appuie_sur_la_detente() -> bool:
-	return Input.is_action_pressed("tirer") and terminal == null and echelle == null and not evanoui and not _en_mouvement()
+	return Input.is_action_pressed("tirer") and _mains_libres()
+
+
+## Le nettoyeur en main, il cherche ce qui reste à laver.
+func repere_la_salete() -> bool:
+	return Input.is_action_pressed("reperer") and _mains_libres()
+
+
+func _mains_libres() -> bool:
+	return terminal == null and echelle == null and not evanoui and not inventaire.ouvert and not _en_mouvement()
 
 
 func prendre_echelle(nouvelle: Echelle) -> void:
@@ -195,6 +217,7 @@ func _quitter_en_bas() -> void:
 func _process(_delta: float) -> void:
 	_tituber()
 	_main.visible = terminal == null
+	inventaire.montrer_la_barre(terminal == null and not evanoui)
 	for objet: Node3D in _main.get_children():
 		objet.visible = objet.name == mains.objet
 
@@ -214,7 +237,7 @@ func _vitesse(nom: String) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if evanoui:
+	if evanoui or inventaire.ouvert:
 		_viseur.afficher("", false)
 		return
 	if terminal != null or _en_mouvement():
@@ -270,6 +293,7 @@ func _grimper(delta: float) -> void:
 
 
 func _viser() -> void:
+	_viseur.mesurer(progres, progres_noms)
 	var visee: Interactif = _visee.get_collider() as Interactif
 	cible = visee if visee != null and visee.actif and echelle == null else null
 	if echelle != null:
@@ -280,7 +304,8 @@ func _viser() -> void:
 	elif cible != null:
 		_viseur.afficher("%s   %s" % [touche("interagir"), cible.libelle], true)
 	elif visee != null:
-		_viseur.afficher(visee.info if visee.info != "" else aide, false)
+		# Le geste du soin passe avant ce que dit l'objet regardé.
+		_viseur.afficher(visee.info if visee.info != "" and mains.objet != Mains.KIT else aide, false)
 	else:
 		_viseur.afficher(aide, false)
 

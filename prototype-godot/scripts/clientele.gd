@@ -756,7 +756,8 @@ func _manger(c: Client, delta: float) -> void:
 		return
 	var mange: bool = "pate" in c.plats
 	c.geste = Client.Geste.MANGE if mange else Client.Geste.BOIT
-	if c.temps > _duree_repas(c, mange) or _rappeles():
+	c.fin_du_repas = _duree_repas(c, mange)
+	if c.temps > c.fin_du_repas or _rappeles():
 		c.plats.clear()
 		c.fini = true
 

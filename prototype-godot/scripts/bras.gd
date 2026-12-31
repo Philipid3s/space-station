@@ -3,17 +3,27 @@ extends SkeletonModifier3D
 ## Amène les mains d'un personnage à un endroit précis, par-dessus ses animations : prendre un plat, le porter,
 ## le manger. L'épaule et le coude suivent.
 
+## Pli des trois phalanges d'une main qui serre un gobelet, en radians.
+const PLI: Array[float] = [0.55, 0.75, 0.45]
+const PLI_DU_POUCE: Array[float] = [0.35, 0.3, 0.25]
+
 ## Où va chaque main (0 gauche, 1 droite), dans le monde, et avec quelle force, de 0 à 1.
 var cibles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var forces: Array[float] = [0.0, 0.0]
 ## Ce qu'on amène au but : 0 la paume, 1 le bout des doigts.
 var bouts: Array[float] = [0.0, 0.0]
+## Main refermée sur un objet, de 0 à 1 : vers où pointent les doigts, et de quel côté est l'objet, dans le monde.
+var serres: Array[float] = [0.0, 0.0]
+var pointes: Array[Vector3] = [Vector3.FORWARD, Vector3.FORWARD]
+var dedans: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT]
 ## Buste penché en avant, en radians.
 var penche: float = 0.0
 ## Où sont les paumes une fois tout calculé, dans le squelette.
 var paumes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 var _os: Array[PackedInt32Array] = []
+## Pour chaque main, ses cinq doigts, pouce d'abord, trois os chacun.
+var _doigts: Array[Array] = []
 var _dos: Array[int] = []
 var _bas: Vector3
 var _cote: Vector3
@@ -26,6 +36,10 @@ func preparer(squelette: Skeleton3D, repere: Basis) -> void:
 		_os.append(PackedInt32Array([squelette.find_bone("Bip01 %s UpperArm" % cote), squelette.find_bone("Bip01 %s Forearm" % cote),
 			squelette.find_bone("Bip01 %s Hand" % cote), squelette.find_bone("Bip01 %s Finger2" % cote),
 			squelette.find_bone("Bip01 %s Finger21" % cote), squelette.find_bone("Bip01 %s Finger22" % cote)]))
+		var main: Array = []
+		for doigt: int in 5:
+			main.append(["", "1", "2"].map(func(bout: String) -> int: return squelette.find_bone("Bip01 %s Finger%d%s" % [cote, doigt, bout])))
+		_doigts.append(main)
 	_dos.assign([squelette.find_bone("Bip01 Spine1"), squelette.find_bone("Bip01 Spine2")])
 	var inverse: Basis = repere.inverse()
 	_bas = (inverse * Vector3.DOWN).normalized()
@@ -44,11 +58,60 @@ func _process_modification_with_delta(_delta: float) -> void:
 			squelette.set_bone_global_pose(os, pose)
 	for k: int in 2:
 		if forces[k] > 0.01:
-			_tendre(squelette, k)
+			var but: Vector3 = _bout(squelette, k).lerp(squelette.global_transform.affine_inverse() * cibles[k], forces[k])
+			_tendre(squelette, k, but)
+			if serres[k] > 0.01:
+				# Tourner le poignet déplace la paume : on la ramène au but à chaque fois.
+				for tour: int in 2:
+					_orienter(squelette, k)
+					_tendre(squelette, k, but)
+				_refermer(squelette, k)
 		paumes[k] = squelette.get_bone_global_pose(_os[k][2]).origin.lerp(squelette.get_bone_global_pose(_os[k][3]).origin, 0.8)
 
 
-func _tendre(squelette: Skeleton3D, k: int) -> void:
+## Tourne la main pour que sa paume soit contre l'objet.
+func _orienter(squelette: Skeleton3D, k: int) -> void:
+	var main: Transform3D = squelette.get_bone_global_pose(_os[k][2])
+	var droit: Basis = squelette.global_transform.basis.orthonormalized().inverse()
+	var voulu: Basis = _reperer(droit * pointes[k], droit * dedans[k])
+	var tourne: Quaternion = (voulu * _reperer(_vers_les_doigts(squelette, k), _creux(squelette, k)).inverse()).get_rotation_quaternion()
+	main.basis = Basis(Quaternion.IDENTITY.slerp(tourne, serres[k])) * main.basis
+	squelette.set_bone_global_pose(_os[k][2], main)
+
+
+## Plie les doigts autour de l'objet.
+func _refermer(squelette: Skeleton3D, k: int) -> void:
+	var creux: Vector3 = _creux(squelette, k)
+	for doigt: int in 5:
+		for os: int in 3:
+			var pose: Transform3D = squelette.get_bone_global_pose(_doigts[k][doigt][os])
+			var bout: int = _doigts[k][doigt][mini(os + 1, 2)]
+			var vers: Vector3 = _vers_les_doigts(squelette, k) if doigt > 0 or os == 2 \
+				else squelette.get_bone_global_pose(bout).origin - pose.origin
+			var axe: Vector3 = vers.cross(creux)
+			if axe.length() < 0.0001:
+				continue
+			pose.basis = Basis(axe.normalized(), (PLI_DU_POUCE if doigt == 0 else PLI)[os] * serres[k]) * pose.basis
+			squelette.set_bone_global_pose(_doigts[k][doigt][os], pose)
+
+
+func _vers_les_doigts(squelette: Skeleton3D, k: int) -> Vector3:
+	return (squelette.get_bone_global_pose(_os[k][3]).origin - squelette.get_bone_global_pose(_os[k][2]).origin).normalized()
+
+
+## Du dos de la main vers la paume.
+func _creux(squelette: Skeleton3D, k: int) -> Vector3:
+	var travers: Vector3 = squelette.get_bone_global_pose(_doigts[k][1][0]).origin - squelette.get_bone_global_pose(_doigts[k][4][0]).origin
+	return travers.cross(_vers_les_doigts(squelette, k)).normalized() * (-1.0 if k == 0 else 1.0)
+
+
+static func _reperer(doigts: Vector3, creux: Vector3) -> Basis:
+	var x: Vector3 = doigts.normalized()
+	var y: Vector3 = (creux - x * creux.dot(x)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+func _tendre(squelette: Skeleton3D, k: int, but: Vector3) -> void:
 	var os: PackedInt32Array = _os[k]
 	var bras: Transform3D = squelette.get_bone_global_pose(os[0])
 	var avant_bras: Transform3D = squelette.get_bone_global_pose(os[1])
@@ -56,7 +119,6 @@ func _tendre(squelette: Skeleton3D, k: int) -> void:
 	var paume: Vector3 = _bout(squelette, k)
 	var a: float = bras.origin.distance_to(avant_bras.origin)
 	var b: float = avant_bras.origin.distance_to(paume)
-	var but: Vector3 = paume.lerp(squelette.global_transform.affine_inverse() * cibles[k], forces[k])
 	var vers: Vector3 = but - bras.origin
 	var loin: float = clampf(vers.length(), absf(a - b) + 0.5, (a + b) * 0.995)
 	vers = vers.normalized()

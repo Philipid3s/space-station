@@ -114,6 +114,8 @@ func _pousses() -> Array[Dictionary]:
 				valeur = "PAS D'EAU"
 			BacAlgues.Etat.SANS_COURANT:
 				valeur = "PAS DE COURANT"
+			BacAlgues.Etat.POUSSE when cuve.usure.a_nettoyer():
+				valeur += "  À NETTOYER"
 		liste.append(_ligne("Cuve %d" % numero, valeur,
 			cuve.etat() in [BacAlgues.Etat.SANS_EAU, BacAlgues.Etat.SANS_COURANT], cuve.pousse))
 	var recolte: float = _simulation.reserves["algues"]
@@ -131,6 +133,11 @@ func _alertes() -> Array[Dictionary]:
 		liste.append(_ligne("Manque de courant", "", true))
 	if _arrimage.etat == Arrimage.Etat.APPEL:
 		liste.append(_ligne("Demande d'arrimage", "", false))
+	var sales: Array[Usure] = _simulation.usures.filter(func(u: Usure) -> bool: return u.a_nettoyer() and not u.bouchee())
+	if _simulation.souillee != "":
+		liste.append(_ligne("Gelée à laver : %s" % _noms[_simulation.souillee], "", false))
+	if not sales.is_empty():
+		liste.append(_ligne("À nettoyer : %s" % (sales[0].nom if sales.size() == 1 else "%d machines" % sales.size()), "", false))
 	for stock: String in _stocks:
 		var reste: float = _simulation.reserves[stock]
 		if reste < float(_stocks[stock]["seuil"]):

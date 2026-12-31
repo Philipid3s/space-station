@@ -49,11 +49,15 @@ func _remettre_en_ordre() -> void:
 	_station.arrimage.renvoyer()
 	_station.fuites.arreter()
 	_station.defense.intrus.retirer()
+	for crasse: Crasse in _station.lavage.crasses.values():
+		crasse.essuyer()
 	_station.defense.isolement.rouvrir_tout()
 	_simulation.tout_retablir()
 	_station.voix().taire()
 	_joueur.evanoui = false
-	_joueur.mains.objet = ""
+	_joueur.mains.vider()
+	_station.defense.pannes.arreter()
+	_station.defense.incendie.retirer()
 	# Il en reste assez pour qu'aucune autre alerte ne se mêle au scénario.
 	for ressource: String in ["eau_propre", "oxygene", "uranium"]:
 		_au_moins(ressource, _simulation.capacite(ressource) * 0.4)
@@ -116,12 +120,100 @@ func _blob_combat() -> void:
 	_joueur.mains.prendre(Mains.LANCE_FLAMMES)
 
 
+func _soleil() -> void:
+	_station.ciel.orbite.aller_a(38.0)
+
+
+func _eclipse() -> void:
+	_station.ciel.orbite.aller_a_l_eclipse()
+
+
+func _blob_restes() -> void:
+	_blob_combat()
+	var intrus: Intrus = _station.defense.intrus
+	while intrus.piece != "":
+		intrus.bruler([intrus.amas.keys()[0]] as Array[int], 10.0)
+	_joueur.mains.vider()
+	_joueur.mains.prendre(Mains.NETTOYEUR)
+	_au_moins("eau_propre", 100.0)
+
+
 func _blob_bureau() -> void:
 	_station.defense.intrus.declencher(_station.plan.types.find_key("hangar"))
 
 
+func _ecrans_poses() -> void:
+	for ecran: String in ["ecran_air", "ecran_plan", "ecran_drones"]:
+		_simulation.niveaux_machines[ecran] = 1
+
+
+func _ecrans_bureau() -> void:
+	for ecran: String in ["ecran_air", "ecran_plan", "ecran_drones"]:
+		_simulation.niveaux_machines[ecran] = 0
+	_au_moins("argent", 300.0)
+	_station.ameliorations.delai = _simulation.heures(10.0)
+
+
+func _plan_mural() -> void:
+	_simulation.niveaux_machines["ecran_plan"] = 1
+	var isolement: Isolement = _station.defense.isolement
+	for type: String in ["culture", "hangar"]:
+		isolement.basculer_sas(_station.plan.types.find_key(type))
+	isolement.basculer_air(_station.plan.types.find_key("culture"))
+	_simulation.couper_module(_station.plan.types.find_key("cuisine"))
+
+
 func _blesse() -> void:
 	_simulation.sante = 0.2
+	_joueur.mains.prendre(Mains.KIT)
+
+
+func _ascenseur_grippe() -> void:
+	(_station.get_node("colonne/Ascenseur_clients") as AscenseurVue).usure.part = 1.0
+
+
+func _crasse() -> void:
+	_station.lavage.crasses[_station.plan.types.find_key("cuisine")].salir(1.0)
+	_simulation.reserves["eau_propre"] = maxf(_simulation.reserves["eau_propre"], 100.0)
+	_joueur.mains.prendre(Mains.NETTOYEUR)
+
+
+func _panne() -> void:
+	_station.defense.pannes.declencher(_station.plan.types.find_key("cuisine"))
+	_joueur.mains.prendre(Mains.TROUSSE)
+
+
+func _incendie() -> void:
+	var incendie: Intrus = _station.defense.incendie
+	incendie.declencher(_station.plan.types.find_key("culture"))
+	while incendie.amas.size() < 7:
+		incendie.avancer(5.0)
+	_decrocher_un_extincteur()
+
+
+## Celui du niveau 1 : il revient à sa place dans la colonne.
+func _decrocher_un_extincteur() -> void:
+	_joueur.mains.prendre(Mains.EXTINCTEUR, _station.get_node("colonne").find_child("Mur_extincteur_1", true, false).get_node("Extincteur"))
+
+
+func _entretien() -> void:
+	for usure: Usure in _simulation.usures:
+		usure.part = 0.8
+	# Mûre, la cuve se récolterait d'abord.
+	var cuve: BacVue = _station.get_node(_station.plan.types.find_key("culture")).get_node("Bac_0")
+	cuve.logique.pousse = minf(cuve.logique.pousse, 0.5)
+
+
+func _surchauffe() -> void:
+	_station.combustible.refroidissement.part = 1.0
+
+
+func _sac() -> void:
+	for objet: String in [Mains.LANCE_FLAMMES, Mains.POSTE_A_SOUDER, Mains.PATE]:
+		_joueur.mains.prendre(objet)
+		_joueur.mains.tenir(_joueur.mains.tenu)
+	_decrocher_un_extincteur()
+	_joueur.mains.tenir(_joueur.mains.tenu)
 
 
 func _soins() -> void:

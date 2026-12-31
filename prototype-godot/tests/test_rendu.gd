@@ -49,7 +49,10 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 	var modele_colonne: bool = chemin.ends_with("colonne.tscn")
 	var niveaux: Array = Reglages.charger("res://data/modules.json")["colonne"]["niveaux"].values()
 	for image: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
-		if not (image.mesh is BoxMesh or image.mesh is ArrayMesh):
+		if not (image.mesh is BoxMesh or image.mesh is Biseau or image.mesh is ArrayMesh):
+			continue
+		# Les objets faits dans Blender ont plusieurs matières et se vérifient sur les photos.
+		if image.mesh.resource_path.begins_with("res://assets/objets/"):
 			continue
 		var place: Transform3D = Transform3D.IDENTITY
 		var noeud: Node = image
@@ -71,7 +74,7 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 				if n != Vector3.ZERO:
 					faces.append({"nom": nom, "matiere": matiere, "normale": n, "distance": n.dot(coins[0]), "coins": coins})
 			continue
-		var demi: Vector3 = (image.mesh as BoxMesh).size / 2.0
+		var demi: Vector3 = ((image.mesh as Biseau).taille if image.mesh is Biseau else (image.mesh as BoxMesh).size) / 2.0
 		for axe: int in 3:
 			for sens: float in [-1.0, 1.0]:
 				var normale: Vector3 = place.basis[axe] * sens

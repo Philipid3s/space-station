@@ -1,100 +1,150 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/station.gd" id="1_7hcop"]
-[ext_resource type="Script" path="res://scripts/voix_station.gd" id="2_fmmug"]
-[ext_resource type="Script" path="res://scripts/menu.gd" id="3_g6ujh"]
-[ext_resource type="PackedScene" path="res://scenes/joueur.tscn" id="4_h3w3f"]
-[ext_resource type="Script" path="res://scripts/joueur.gd" id="5_4y37s"]
+[ext_resource type="Script" path="res://scripts/station.gd" id="1_fmmug"]
+[ext_resource type="Shader" path="res://shaders/espace.gdshader" id="2_g6ujh"]
+[ext_resource type="Script" path="res://scripts/voix_station.gd" id="3_h3w3f"]
+[ext_resource type="Script" path="res://scripts/menu.gd" id="4_4y37s"]
+[ext_resource type="PackedScene" path="res://scenes/joueur.tscn" id="5_7jr8c"]
+[ext_resource type="Script" path="res://scripts/joueur.gd" id="6_7rhj6"]
 
-[sub_resource type="Environment" id="Environment_7jr8c"]
+[sub_resource type="Environment" id="Environment_k7fqp"]
 background_mode = 1
 ambient_light_source = 2
 ambient_light_color = Color(0.55, 0.65, 0.7, 1)
 ambient_light_energy = 0.12
-tonemap_mode = 2
+tonemap_mode = 4
+tonemap_exposure = 1.9
+ssr_enabled = true
+ssr_max_steps = 48
+ssr_fade_in = 0.12
+ssr_fade_out = 1.6
 ssao_enabled = true
+ssao_radius = 0.7
+ssao_intensity = 2.6
+ssao_power = 1.7
+ssil_enabled = true
+ssil_radius = 3.0
+ssil_intensity = 1.2
 glow_enabled = true
-glow_intensity = 0.5
+glow_levels/1 = 0.4
+glow_levels/3 = 1.0
+glow_levels/5 = 0.8
+glow_levels/6 = 0.5
+glow_intensity = 0.7
+glow_bloom = 0.04
+glow_hdr_threshold = 0.9
 volumetric_fog_enabled = true
-volumetric_fog_density = 0.02
+volumetric_fog_density = 0.022
+volumetric_fog_albedo = Color(0.92, 0.96, 1, 1)
+volumetric_fog_anisotropy = 0.55
+volumetric_fog_length = 40.0
 
-[node name="Station" type="Node3D" unique_id=1130839896]
-script = ExtResource("1_7hcop")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hskvp"]
+render_priority = 0
+shader = ExtResource("2_g6ujh")
+shader_parameter/planete = null
+shader_parameter/soleil = null
+shader_parameter/axe = null
+shader_parameter/distance_planete = null
+shader_parameter/anneau_debut = null
+shader_parameter/anneau_fin = null
+shader_parameter/teinte_claire = null
+shader_parameter/teinte_sombre = null
+shader_parameter/teinte_glace = null
+shader_parameter/force = null
+shader_parameter/rotation = null
 
-[node name="Environnement" type="WorldEnvironment" parent="." unique_id=201637039]
-environment = SubResource("Environment_7jr8c")
+[sub_resource type="SphereMesh" id="SphereMesh_7d7pg"]
+radius = 3600.0
+height = 7200.0
+radial_segments = 24
+rings = 12
 
-[node name="Alarme" type="AudioStreamPlayer" parent="." unique_id=38595246]
+[node name="Station" type="Node3D" unique_id=704356289]
+script = ExtResource("1_fmmug")
+
+[node name="Environnement" type="WorldEnvironment" parent="." unique_id=289991972]
+environment = SubResource("Environment_k7fqp")
+
+[node name="Espace" type="MeshInstance3D" parent="." unique_id=1591244687]
+material_override = SubResource("ShaderMaterial_hskvp")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_7d7pg")
+
+[node name="Alarme" type="AudioStreamPlayer" parent="." unique_id=1405013075]
 volume_db = -8.0
 
-[node name="Appel" type="AudioStreamPlayer" parent="." unique_id=1393087630]
+[node name="Appel" type="AudioStreamPlayer" parent="." unique_id=1418131781]
 volume_db = -14.0
 
-[node name="Voix" type="AudioStreamPlayer" parent="." unique_id=1899111514]
-script = ExtResource("2_fmmug")
+[node name="Voix" type="AudioStreamPlayer" parent="." unique_id=278030731]
+script = ExtResource("3_h3w3f")
 
-[node name="Bandeau" type="CanvasLayer" parent="Voix" unique_id=402116341]
+[node name="Bandeau" type="CanvasLayer" parent="Voix" unique_id=1748279497]
 layer = 2
 
-[node name="Texte" type="Label" parent="Voix/Bandeau" unique_id=1384684960]
+[node name="Texte" type="Label" parent="Voix/Bandeau" unique_id=1327720894]
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 70.0
+offset_left = 120.0
+offset_top = 46.0
+offset_right = -120.0
 theme_override_font_sizes/font_size = 34
 theme_override_colors/font_color = Color(1, 0.45, 0.25, 1)
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="Menu" type="CanvasLayer" parent="." unique_id=1059576331]
+[node name="Menu" type="CanvasLayer" parent="." unique_id=1020637163]
 process_mode = 3
 layer = 10
 visible = false
-script = ExtResource("3_g6ujh")
+script = ExtResource("4_4y37s")
 
-[node name="Fond" type="ColorRect" parent="Menu" unique_id=1098945544]
+[node name="Fond" type="ColorRect" parent="Menu" unique_id=1752717657]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.02, 0.03, 0.03, 0.8)
 
-[node name="Centre" type="CenterContainer" parent="Menu" unique_id=691071913]
+[node name="Centre" type="CenterContainer" parent="Menu" unique_id=1141902389]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Liste" type="VBoxContainer" parent="Menu/Centre" unique_id=1881592585]
+[node name="Liste" type="VBoxContainer" parent="Menu/Centre" unique_id=1635082527]
 custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Titre" type="Label" parent="Menu/Centre/Liste" unique_id=1950191769]
+[node name="Titre" type="Label" parent="Menu/Centre/Liste" unique_id=1055292116]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 theme_override_colors/font_color = Color(0.45, 1, 0.45, 1)
 text = "PAUSE"
 horizontal_alignment = 1
 
-[node name="Journee" type="Label" parent="Menu/Centre/Liste" unique_id=547587265]
+[node name="Journee" type="Label" parent="Menu/Centre/Liste" unique_id=1755556664]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 theme_override_colors/font_color = Color(0.45, 1, 0.45, 1)
 horizontal_alignment = 1
 
-[node name="Duree" type="HSlider" parent="Menu/Centre/Liste" unique_id=1719678820]
+[node name="Duree" type="HSlider" parent="Menu/Centre/Liste" unique_id=945194835]
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
-[node name="Reprendre" type="Button" parent="Menu/Centre/Liste" unique_id=890060318]
+[node name="Reprendre" type="Button" parent="Menu/Centre/Liste" unique_id=1043340341]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Reprendre"
 
-[node name="Quitter" type="Button" parent="Menu/Centre/Liste" unique_id=252806515]
+[node name="Quitter" type="Button" parent="Menu/Centre/Liste" unique_id=1894533436]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Quitter le jeu"
 
-[node name="Joueur" type="CharacterBody3D" parent="." unique_id=2051086835 instance=ExtResource("4_h3w3f")]
+[node name="Joueur" type="CharacterBody3D" parent="." unique_id=440526124 instance=ExtResource("5_7jr8c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.05, -3.2)
 collision_layer = 4
 floor_snap_length = 0.3
-script = ExtResource("5_4y37s")
+script = ExtResource("6_7rhj6")

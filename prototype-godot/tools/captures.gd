@@ -62,7 +62,7 @@ func _photographier_l_intrus(station: Station, dossier: String) -> void:
 			["c-outils", Vector3(-0.4, 0.05, -2.8), Vector3(2.8, 1.4, -2.6)]]:
 		voir.call("armurerie", vue[1], vue[2])
 		await _photographier(dossier.path_join(vue[0] + ".png"), 40)
-	joueur.mains.objet = Mains.LANCE_FLAMMES
+	joueur.mains.prendre(Mains.LANCE_FLAMMES)
 	intrus.declencher("bras_a")
 	voir.call("bras_a", Vector3(0, 0.05, -0.5), Vector3(0, 0.9, -8))
 	await create_timer(2.0).timeout
@@ -76,7 +76,7 @@ func _photographier_l_intrus(station: Station, dossier: String) -> void:
 	await create_timer(0.8).timeout
 	await _photographier(dossier.path_join("f-feu.png"), 3)
 	Input.action_release("tirer")
-	joueur.mains.objet = ""
+	joueur.mains.vider()
 	station.defense.isolement._fermees.append("hangar")
 	voir.call("colonne", Vector3(2.6, 0.05, -1.5), station.plan.poses["colonne"].affine_inverse() * station.plan.poses["hangar"] * Vector3(0, 1.3, 0))
 	await create_timer(2.0).timeout
@@ -85,7 +85,8 @@ func _photographier_l_intrus(station: Station, dossier: String) -> void:
 
 ## Scénario -> secondes avant la photo.
 const ESSAIS: Dictionary[String, float] = {"fuite": 1.5, "reacteur": 1.0, "blob_combat": 1.0, "blob_bureau": 1.0, "portail": 7.0,
-	"ascenseur": 3.0, "armoire": 3.0, "machine": 3.5, "table": 14.0, "depart": 2.0, "plein": 1.0, "cargo": 1.0}
+	"ascenseur": 3.0, "armoire": 3.0, "machine": 3.5, "table": 14.0, "depart": 2.0, "plein": 1.0, "cargo": 1.0,
+	"panne": 1.0, "incendie": 1.5, "entretien": 1.0, "surchauffe": 1.0, "blesse": 1.0, "sac": 1.0}
 
 
 func _photographier_les_essais(station: Station, dossier: String) -> void:
@@ -95,6 +96,22 @@ func _photographier_les_essais(station: Station, dossier: String) -> void:
 		await create_timer(ESSAIS[id]).timeout
 		await _photographier(dossier.path_join("e-%s.png" % id), 3)
 	_planche(dossier, ESSAIS.keys().map(func(id: String) -> String: return "e-" + id), "planche-essais.png")
+	# Le sac ouvert, puis un objet qu'on traîne au-dessus d'une place prise.
+	station.essais.essais.lancer("sac")
+	var inventaire: Inventaire = (station.get_node("Joueur") as Joueur).inventaire
+	inventaire.ouvrir(true)
+	await create_timer(0.6).timeout
+	await _photographier(dossier.path_join("sac.png"), 5)
+	for geste: InputEventMouse in [InputEventMouseButton.new(), InputEventMouseMotion.new()]:
+		geste.position = inventaire.coin() + ImageSac.GRILLE + Vector2(120, 60)
+		if geste is InputEventMouseButton:
+			(geste as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
+			(geste as InputEventMouseButton).pressed = true
+		else:
+			geste.position += Vector2(60, 130)
+		inventaire.recevoir(geste)
+	await _photographier(dossier.path_join("sac-glisse.png"), 20)
+	inventaire.ouvrir(false)
 	station.essais.essais.lancer("armoire")
 	await create_timer(3.0).timeout
 	station.essais.ouvrir(true)

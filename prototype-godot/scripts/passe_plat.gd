@@ -1,13 +1,14 @@
 class_name PassePlat
 extends Node3D
-## Étage de l'armoire froide où l'on range les pâtes ou les jus. Ils forment une réserve de la station.
+## Endroit où l'on range une sorte d'objet : un étage de l'armoire froide, ou la pharmacie. Ils forment une réserve de la station.
 ##
 ## Enfants attendus : Commande (Interactif) et Portions (un enfant par portion visible).
 
-## « pate » ou « jus » : l'objet accepté, et la réserve qu'il remplit.
+## « pate », « jus » ou « kit_medical » : l'objet accepté, et la réserve qu'il remplit.
 @export var plat: String = Mains.PATE
 ## Comment l'appeler : « la portion de pâte ».
 @export var designation: String = ""
+@export var meuble: String = "l'armoire"
 
 var _simulation: Simulation
 var _mains: Mains
@@ -27,7 +28,7 @@ func relier(simulation: Simulation, _piece: String, mains: Mains) -> void:
 func _utiliser() -> void:
 	if _mains.deposer(plat):
 		_simulation.ajouter(plat, 1.0)
-	elif _mains.libres() and _simulation.prelever(plat, 1.0) > 0.0:
+	elif _mains.refus(plat) == "" and _simulation.prelever(plat, 1.0) > 0.0:
 		_mains.prendre(plat)
 
 
@@ -42,8 +43,8 @@ func _afficher() -> void:
 		(_portions.get_child(i) as Node3D).visible = i < stock
 	if _mains.objet == plat:
 		var plein: bool = stock >= roundi(_simulation.capacite(plat))
-		_commande.proposer(("Jeter %s (armoire pleine)" if plein else "Ranger %s dans l'armoire") % designation)
-	elif _mains.libres() and stock > 0:
-		_commande.proposer("Prendre %s (%d dans l'armoire)" % [designation, stock])
+		_commande.proposer("Jeter %s : plus de place" % designation if plein else "Ranger %s dans %s" % [designation, meuble])
+	elif _mains.refus(plat) == "" and stock > 0:
+		_commande.proposer("Prendre %s (%d dans %s)" % [designation, stock, meuble])
 	else:
-		_commande.informer("%s dans l'armoire : %d" % [_simulation.description(plat)["nom"], stock])
+		_commande.informer("%s dans %s : %d" % [_simulation.description(plat)["nom"], meuble, stock])

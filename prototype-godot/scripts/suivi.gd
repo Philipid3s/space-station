@@ -1,28 +1,17 @@
 class_name Suivi
 extends RefCounted
-## Contenu des écrans de suivi du bureau, sans affichage. L'image est dans ImageSuivi, les alertes dans
-## Moniteur.
-
-## Sujets montrés par un gros chiffre et une barre ; les autres sont des listes.
-const JAUGES: Array[String] = ["courant", "eau_propre", "oxygene"]
+## Contenu des écrans de suivi du bureau et de la page Ressources du terminal, sans affichage. L'image est
+## dans ImageSuivi et EcranOs, les alertes dans Moniteur.
 
 var sujet: String
 
 var _simulation: Simulation
-var _arrimage: Arrimage
-var _noms: Dictionary[String, String]
 
 
-## « sujet » : ressources, modules, arrimage, ou une jauge. « noms » : identifiant de pièce -> nom affiché.
-func _init(a_suivre: String, simulation: Simulation, noms: Dictionary[String, String], arrimage: Arrimage) -> void:
+## « sujet » : ressources, la liste de toutes les réserves, ou une jauge : courant, eau_propre, oxygene.
+func _init(a_suivre: String, simulation: Simulation) -> void:
 	sujet = a_suivre
 	_simulation = simulation
-	_noms = noms
-	_arrimage = arrimage
-
-
-func est_une_jauge() -> bool:
-	return sujet in JAUGES
 
 
 func titre() -> String:
@@ -35,10 +24,6 @@ func lignes() -> Array[Dictionary]:
 	match sujet:
 		"ressources":
 			return _ressources()
-		"modules":
-			return _modules()
-		"arrimage":
-			return _quai()
 		"courant":
 			var demande: float = _simulation.demande_totale()
 			return [_jauge("%.0f sur %.0f kW" % [demande, _simulation.production], demande / maxf(_simulation.production, 1.0),
@@ -64,29 +49,6 @@ func _ressources() -> Array[Dictionary]:
 			valeur = "%d %s" % [floori(_simulation.reserves[nom]), fiche["unite"]]
 		var part: float = _part(nom) if fiche.has("capacite") else -1.0
 		liste.append(_ligne(fiche["nom"], valeur, nom in ["eau_propre", "oxygene"] and part < Annonces.RESERVE_BASSE, part))
-	return liste
-
-
-func _modules() -> Array[Dictionary]:
-	var liste: Array[Dictionary] = []
-	for id: String in _simulation.pieces():
-		var allume: bool = _simulation.est_alimente(id)
-		liste.append(_ligne(_noms[id], "ok" if allume else "ÉTEINT", not allume))
-	return liste
-
-
-func _quai() -> Array[Dictionary]:
-	var liste: Array[Dictionary] = [_ligne("Taxe", "%d cr" % int(_arrimage.taxe))]
-	if _arrimage.etat == Arrimage.Etat.LIBRE:
-		liste.append_array([_ligne("Vaisseau", "aucun"), _ligne("Clients", "-"), _ligne("Dernières ventes", "%d cr" % int(_arrimage.ventes))])
-		return liste
-	liste.append_array([
-		_ligne("Vaisseau", _arrimage.vaisseau),
-		_ligne("Taxe due", "%d cr" % int(_arrimage.taxe_due)),
-		_ligne("Clients", "%d" % _arrimage.clients),
-		_ligne("Carburant voulu", "%d kg" % int(_arrimage.ravitaillement.voulu if _arrimage.ravitaillement != null else 0.0)),
-		_ligne("Ventes", "%d cr" % int(_arrimage.ventes)),
-		_ligne("Attente" if _arrimage.etat == Arrimage.Etat.APPEL else "Départ", "%d h" % ceili(_arrimage.attente))])
 	return liste
 
 

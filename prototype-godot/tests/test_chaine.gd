@@ -58,7 +58,7 @@ func test_un_probleme_remplace_les_affiches() -> void:
 func test_elle_donne_les_vraies_informations() -> void:
 	_s.ajouter("pate", 3.0)
 	_arrimage.changer_prix("pate", 1.0)
-	verifier_egal(_chaine.menu()[0], {"nom": "Pâte", "prix": 5.0, "reste": 3}, "le menu, son prix et ce qui reste")
+	verifier_egal(_chaine.menu()[0], {"nom": "Nutri-G", "prix": 5.0, "reste": 3}, "le menu, son prix et ce qui reste")
 	verifier_egal(_chaine.quai(), "Aucun vaisseau à quai", "le quai")
 	_arrimage.attente = 0.0
 	_arrimage.avancer(0.01)

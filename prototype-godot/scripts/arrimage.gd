@@ -58,6 +58,10 @@ var _identites: Dictionary
 var _avant_service: float = 0.0
 ## Heures passées depuis le dernier appel.
 var _depuis_appel: float = 0.0
+## Ce qui a déplu aux clients de ce vaisseau, en toutes lettres.
+var reproches: Array[String] = []
+## Part du contentement qui reste, selon l'état de la station : voir Lavage.accueil.
+var accueil: Callable = func() -> float: return 1.0
 
 
 func _init(regles: Dictionary, simulation: Simulation, hasard: RandomNumberGenerator,
@@ -219,8 +223,19 @@ func satisfaction() -> float:
 	return -1.0 if notes.is_empty() else notes.reduce(func(total: float, note: float) -> float: return total + note, 0.0) / notes.size()
 
 
+func _reprocher(raison: String) -> void:
+	if raison not in reproches:
+		reproches.append(raison)
+
+
 func _encaisser(plat: String, moyen: String) -> void:
-	notes.append(_regles["satisfaction"][moyen])
+	# Chaque crédit au-dessus du prix normal déçoit, chaque crédit en dessous fait plaisir.
+	var surcout: float = prix_dus[plat] - float(_regles["prix"][plat])
+	notes.append(clampf(float(_regles["satisfaction"][moyen]) * float(accueil.call()) - surcout * float(_regles.get("deception_par_credit", 0.0)), 0.0, 1.0))
+	if surcout > 0.0:
+		_reprocher("des prix trop élevés")
+	if moyen == "machine":
+		_reprocher("de devoir se servir à la machine")
 	_simulation.ajouter("argent", prix_dus[plat])
 	ventes += prix_dus[plat]
 	envies.erase(plat)
@@ -249,6 +264,7 @@ func oublier(visiteur: Visiteur) -> void:
 	for plat: String in visiteur.envies:
 		envies.erase(plat)
 		notes.append(_regles["satisfaction"]["rien"])
+		_reprocher("de ne pas trouver ce qu'ils voulaient")
 	visiteur.envies.clear()
 
 
@@ -280,6 +296,7 @@ func _appeler() -> void:
 	_depuis_appel = 0.0
 	ventes = 0.0
 	notes.clear()
+	reproches.clear()
 	clients = _hasard.randi_range(_regles["clients_min"], _regles["clients_max"])
 	var noms: Array = _regles["noms"].filter(func(nom: String) -> bool: return nom != vaisseau)
 	vaisseau = noms[_hasard.randi_range(0, noms.size() - 1)]

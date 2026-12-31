@@ -6,8 +6,12 @@ const COUCHE_DEBOUT: int = 1 | 4
 ## Assis, son tabouret suffit à barrer le passage.
 const COUCHE_ASSIS: int = 4
 
-## Où la paume tient le gobelet, vu de son milieu.
-const PRISE: Vector3 = Vector3(0.04, -0.015, -0.01)
+## De l'axe du gobelet à la paume qui le tient, en mètres.
+const PRISE: float = 0.055
+## Le gobelet est dans la main, revient sur la table, y reste, la main va le chercher, ou il boit.
+enum Verre { TENU, REVIENT, POSE, CHERCHE, GORGEE }
+## Bouchées entre deux gorgées.
+const BOUCHEES: int = 2
 
 var client: Client
 var personnage: Personnage
@@ -19,8 +23,16 @@ var _joueur: Joueur
 var _gobelet: Node3D
 var _barquette: Node3D
 var _assis: float = 0.0
-## Le gobelet quand il boit, et ses mesures.
-var _boisson: Transform3D
+## Le gobelet : où il en est et depuis quand, son inclinaison, sa place sur la table, et ce qui le sépare
+## encore de la main qui vient de le prendre.
+var _verre: Verre = Verre.TENU
+var _depuis: float = 0.0
+var _incline: float = 0.0
+var _tour_de_main: float = 0.35
+var _sur_table: Vector3
+var _reste: Vector3 = Vector3.ZERO
+var _bouchee: float = 0.0
+var _barquette_posee: float = 0.0
 var _haut_du_gobelet: float = 0.0
 var _rayon_du_gobelet: float = 0.0
 ## Où en sont les mains, dans le repère du corps.
@@ -57,7 +69,9 @@ func _ready() -> void:
 	if not personnage.possede(_marche):
 		_marche = "marche"
 	_gobelet = Personnage.accessoire("gobelet")
-	personnage.tenir("R", _gobelet)
+	add_child(_gobelet)
+	# Placé une fois le bras calculé : il ne quitte jamais la main, même entre deux pas du moteur.
+	personnage.bras.modification_processed.connect(_tenir_le_gobelet)
 	_barquette = Personnage.accessoire("barquette")
 	add_child(_barquette)
 	for forme_3d: Node in [_gobelet] + _gobelet.find_children("*", "MeshInstance3D", true, false):
@@ -105,6 +119,9 @@ func _montrer_les_plats(delta: float) -> void:
 	var c: Client = client
 	_gobelet.visible = "jus" in c.plats
 	_barquette.visible = "pate" in c.plats
+	if not _gobelet.visible:
+		_changer(Verre.TENU)
+	_depuis += delta
 	var droit: Basis = Basis(Vector3.UP, rotation.y)
 	var attable: bool = c.est_assis() and c.etat == Client.Etat.MANGE
 	var pose: bool = attable and c.geste != Client.Geste.S_ASSOIT
@@ -118,28 +135,22 @@ func _montrer_les_plats(delta: float) -> void:
 		_appuyer(buts, forces)
 	elif pose:
 		var assiette: Vector3 = c.assise * Vector3(0.0, 0.0, -0.44) + Vector3.UP * 0.275
-		_barquette.global_transform = Transform3D(droit, assiette)
+		_barquette_posee = move_toward(_barquette_posee, 1.0, delta / 0.5)
+		_barquette.global_transform = Transform3D(droit, (personnage.paume("L") + Vector3.UP * 0.02).lerp(assiette, smoothstep(0.0, 1.0, _barquette_posee)))
 		buts[0] = c.assise * Vector3(-0.2, 0.31, -0.36)
 		forces[0] = 0.9
-		if _barquette.visible:
+		_sur_table = c.assise * Vector3(0.24 if _barquette.visible else 0.17, 0.0, -0.36) + Vector3.UP * 0.33
+		if _gobelet.visible and _boire(buts):
+			forces[1] = 1.0
+		elif _barquette.visible:
 			# De la barquette à la bouche, sans se presser.
-			var t: float = fmod(c.temps, _regles["bouchee"]) / float(_regles["bouchee"])
+			_bouchee += delta / float(_regles["bouchee"])
+			var t: float = fmod(_bouchee, 1.0)
 			var leve: float = smoothstep(0.3, 0.48, t) * (1.0 - smoothstep(0.62, 0.82, t))
 			buts[1] = (assiette + Vector3.UP * 0.07 + droit * Vector3(0.05, 0, 0.03)).lerp(personnage.bouche() + droit * Vector3(0.0, -0.012, -0.02), leve)
 			forces[1] = 1.0
 			bout = 1.0
 			personnage.regard.parole = maxf(0.0, sin(c.temps * 7.0)) * 0.35 * (1.0 if t > 0.62 or t < 0.2 else 0.0)
-		elif _gobelet.visible:
-			# Il porte le gobelet à ses lèvres, l'incline, puis le repose.
-			var t: float = fmod(c.temps, _regles["gorgee"]) / float(_regles["gorgee"])
-			var leve: float = smoothstep(0.25, 0.42, t) * (1.0 - smoothstep(0.62, 0.8, t))
-			var incline: float = 0.75 * smoothstep(0.4, 0.5, t) * (1.0 - smoothstep(0.55, 0.64, t))
-			var verre: Basis = droit * Basis(Vector3.RIGHT, incline)
-			var bord: Vector3 = personnage.bouche() - verre * Vector3(0.0, _haut_du_gobelet, _rayon_du_gobelet)
-			_boisson = Transform3D(verre, (c.assise * Vector3(0.17, 0.0, -0.46) + Vector3.UP * 0.33).lerp(bord, leve))
-			buts[1] = _boisson * PRISE
-			forces[1] = 1.0
-			personnage.regard.parole = 0.25 * leve
 		else:
 			forces[1] = 0.0
 			personnage.regard.parole = 0.0
@@ -153,11 +164,19 @@ func _montrer_les_plats(delta: float) -> void:
 		for k: int in 2:
 			buts[k] = c.assise * Vector3(-0.13 if k == 0 else 0.16, 0.0, -0.5) + Vector3.UP * 0.315
 			forces[k] = 1.0
+	if not pose:
+		_barquette_posee = 0.0
+		_bouchee = 0.0
+		_incline = move_toward(_incline, 0.0, delta)
+		if _verre != Verre.TENU:
+			_changer(Verre.TENU)
+	_empoigner(droit, delta)
 	var penche: float = 0.0
 	if c.geste == Client.Geste.SE_SERT:
 		penche = 0.16 * sin(PI * clampf(c.part_du_service(_regles), 0.0, 1.0))
 	elif pose and c.geste == Client.Geste.MANGE:
-		penche = 0.12
+		# Il se penche davantage pour atteindre son verre, à côté de l'assiette.
+		penche = 0.34 if _gobelet.visible and _verre in [Verre.REVIENT, Verre.CHERCHE] else 0.12
 	elif forces[0] > 0.0 and c.etat == Client.Etat.AU_BAR:
 		penche = 0.06
 	personnage.bras.bouts[1] = move_toward(personnage.bras.bouts[1], bout, delta * 1.5)
@@ -169,15 +188,91 @@ func _montrer_les_plats(delta: float) -> void:
 		personnage.bras.cibles[k] = to_global(_mains[k])
 	if _barquette.visible and not pose:
 		_barquette.global_transform = Transform3D(droit, personnage.paume("L") + Vector3.UP * 0.02)
+
+
+## À table, la main pose le gobelet, revient le chercher, le porte aux lèvres et le repose. Il ne bouge que
+## tenu. Renvoie faux quand la main est libre pour la barquette.
+func _boire(buts: Array[Vector3]) -> bool:
+	var reste: float = client.fin_du_repas - client.temps
+	var gorgee: float = _regles["gorgee"]
+	var prise: Vector3 = _sur_table + _vers_la_paume()
+	# Un bras trop court s'arrête en chemin : il s'en contente au bout d'un moment.
+	var ecart: float = personnage.paume("R").distance_to(prise)
+	var arrivee: bool = ecart < 0.012 or (ecart < 0.05 and _depuis > 1.6)
+	personnage.regard.parole = 0.0
+	match _verre:
+		Verre.TENU:
+			_changer(Verre.REVIENT)
+		Verre.REVIENT:
+			buts[1] = prise
+			if arrivee and _depuis > (0.6 if _barquette.visible else gorgee * 0.4):
+				if _barquette.visible:
+					_changer(Verre.POSE)
+				elif reste > gorgee * 0.7:
+					_changer(Verre.GORGEE)
+		Verre.POSE:
+			if _bouchee >= BOUCHEES and reste > gorgee * 1.5:
+				_changer(Verre.CHERCHE)
+				_bouchee = 0.0
+				buts[1] = prise
+				return true
+			return false
+		Verre.CHERCHE:
+			buts[1] = prise
+			if arrivee and _depuis > 0.7:
+				# Ce qui sépare encore la main du verre s'efface sans saut.
+				_reste = _gobelet.global_position - (personnage.paume("R") - _vers_la_paume())
+				_changer(Verre.GORGEE)
+		Verre.GORGEE:
+			var t: float = _depuis / (gorgee * 0.7)
+			var leve: float = smoothstep(0.05, 0.4, t) * (1.0 - smoothstep(0.65, 1.0, t))
+			_incline = 0.75 * smoothstep(0.36, 0.48, t) * (1.0 - smoothstep(0.56, 0.68, t))
+			var verre: Basis = Basis(Vector3.UP, rotation.y) * Basis(Vector3.RIGHT, _incline)
+			var bord: Vector3 = personnage.bouche() - verre * Vector3(0.0, _haut_du_gobelet, _rayon_du_gobelet)
+			_tour_de_main = lerpf(0.35, 0.8, leve)
+			buts[1] = _sur_table.lerp(bord, leve) + _vers_la_paume()
+			personnage.regard.parole = 0.25 * leve
+			if t >= 1.0:
+				_changer(Verre.REVIENT)
+	return true
+
+
+func _changer(etape: Verre) -> void:
+	_verre = etape
+	_depuis = 0.0
+
+
+func _verre_en_main() -> bool:
+	return _verre in [Verre.TENU, Verre.REVIENT, Verre.GORGEE]
+
+
+## Du milieu du gobelet à la paume, dans le monde.
+func _vers_la_paume() -> Vector3:
+	return Basis(Vector3.UP, rotation.y) * Basis(Vector3.RIGHT, _incline) * Basis(Vector3.UP, _tour_de_main) * Vector3(PRISE, 0.0, 0.0)
+
+
+## La main se tourne vers le gobelet dès qu'elle va le chercher, et se referme en le touchant.
+func _empoigner(droit: Basis, delta: float) -> void:
+	var bras: Bras = personnage.bras
+	var serre: float = 0.0
 	if _gobelet.visible:
-		if pose and _barquette.visible:
-			# Le jus attend à côté de l'assiette.
-			_gobelet.global_transform = Transform3D(droit, c.assise * Vector3(0.24, 0.0, -0.5) + Vector3.UP * 0.33)
-		elif c.geste == Client.Geste.BOIT:
-			# Il suit la main, sans jamais la quitter.
-			_gobelet.global_transform = Transform3D(_boisson.basis, personnage.paume("R") - _boisson.basis * PRISE)
-		else:
-			_gobelet.global_transform = Transform3D(droit, personnage.paume("R"))
+		serre = 1.0 if _verre_en_main() else (0.6 if _verre == Verre.CHERCHE else 0.0)
+	bras.serres[1] = move_toward(bras.serres[1], serre, delta * 2.5)
+	var main: Basis = droit * Basis(Vector3.RIGHT, _incline) * Basis(Vector3.UP, _tour_de_main)
+	bras.pointes[1] = -main.z
+	bras.dedans[1] = -main.x
+	_reste = _reste.move_toward(Vector3.ZERO, delta * 0.05)
+
+
+## Dans la main, il la suit ; posé, il ne bouge plus.
+func _tenir_le_gobelet() -> void:
+	if not _gobelet.visible or not is_inside_tree():
+		return
+	var droit: Basis = Basis(Vector3.UP, rotation.y)
+	if _verre_en_main():
+		_gobelet.global_transform = Transform3D(droit * Basis(Vector3.RIGHT, _incline), personnage.paume("R") - _vers_la_paume() + _reste)
+	else:
+		_gobelet.global_transform = Transform3D(droit, _gobelet.global_position.lerp(_sur_table, 0.2))
 
 
 ## Une main ouvre la vitre, l'autre va chercher le plat sur son étage et le ramène.

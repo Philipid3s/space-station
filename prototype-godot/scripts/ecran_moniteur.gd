@@ -57,5 +57,6 @@ func _process(delta: float) -> void:
 	if contenu != null and _attente <= 0.0:
 		_attente = PERIODE
 		_verre.set_shader_parameter("allume", 1.0 if allume() else 0.0)
-		_ecran.queue_redraw()
-		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
+		if Veille.reveille(self):
+			_ecran.queue_redraw()
+			_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

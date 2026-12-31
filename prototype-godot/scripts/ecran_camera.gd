@@ -1,15 +1,13 @@
 class_name EcranCamera
 extends Node3D
 ## Écran du bureau qui montre en direct ce que voit une caméra de sécurité. On n'y agit pas.
-## L'image n'est refaite que quelques fois par seconde, et seulement si le joueur est au bureau.
+## L'image n'est refaite que quelques fois par seconde, et seulement si le joueur peut la voir (Veille).
 ##
 ## Une ligne claire traverse parfois l'image, comme sur un vieux moniteur (« cameras » de data/prototype.json).
 ##
 ## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Oeil (Camera3D), et Nom (Label3D).
 
 const PERIODE: float = 0.25
-## Au-delà de cette distance, en mètres, personne ne regarde.
-const PORTEE: float = 9.0
 
 @export var numero: int = 1
 
@@ -19,7 +17,6 @@ var _camera: CameraSecurite = null
 var _filmee: String
 var _piece: String
 var _designation: String
-var _joueur: Joueur
 var _attente: float = 0.0
 
 @onready var _vue: SubViewport = $Vue
@@ -38,10 +35,9 @@ func _ready() -> void:
 	_image.visible = false
 
 
-func relier(simulation: Simulation, piece: String, joueur: Joueur) -> void:
+func relier(simulation: Simulation, piece: String) -> void:
 	_simulation = simulation
 	_piece = piece
-	_joueur = joueur
 	# Les écrans se relaient, pour ne pas dessiner toutes les images au même moment.
 	_attente = PERIODE * numero / 4.0
 
@@ -66,6 +62,6 @@ func _process(delta: float) -> void:
 	_attente = PERIODE
 	_image.visible = en_direct()
 	_nom.text = "%d  %s%s" % [numero, _designation.to_upper(), "" if en_direct() else "\nSIGNAL PERDU"]
-	if en_direct() and _joueur.global_position.distance_to(global_position) < PORTEE:
+	if en_direct() and Veille.reveille(self, "portee_cameras"):
 		_oeil.global_transform = _camera.global_transform
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

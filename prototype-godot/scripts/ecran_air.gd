@@ -1,6 +1,7 @@
 class_name EcranAir
 extends Node3D
-## Écran mural qui trace l'air de la station, au local technique et au bureau. Il reste allumé sans courant, comme l'écran de l'eau.
+## Écran mural qui trace l'air de la station, au local technique et au bureau. Celui du bureau est une
+## amélioration à acheter. Il reste allumé sans courant, comme l'écran de l'eau.
 ##
 ## Enfants attendus : Image (MeshInstance3D) et Vue (SubViewport) avec Ecran (EcranCourbes).
 
@@ -31,7 +32,8 @@ func _physics_process(delta: float) -> void:
 		return
 	suivi.avancer(_simulation.heures(delta))
 	_attente -= delta
-	if _attente <= 0.0:
+	# Pas encore acheté, il garde ses mesures : les 24 dernières heures sont là dès qu'il est posé.
+	if _attente <= 0.0 and is_visible_in_tree() and Veille.reveille(self):
 		_attente = PERIODE
 		_ecran.queue_redraw()
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

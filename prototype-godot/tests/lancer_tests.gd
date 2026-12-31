@@ -1,5 +1,6 @@
 extends SceneTree
-## Lance tous les tests. Code de sortie : 0 si tout passe, 1 sinon.
+## Lance tous les tests. Code de sortie : 0 si tout passe, 1 sinon. « -- part=1/3 » n'en lance qu'un tiers, pour
+## jouer les trois en même temps.
 
 const DOSSIER: String = "res://tests"
 
@@ -19,8 +20,15 @@ func _initialize() -> void:
 	var rates: int = 0
 	var journal: Releve = Releve.new()
 	OS.add_logger(journal)
-	for fichier: String in DirAccess.get_files_at(DOSSIER):
-		if not (fichier.begins_with("test_") and fichier.ends_with(".gd")):
+	var part: PackedStringArray = ["1", "1"]
+	for mot: String in OS.get_cmdline_user_args():
+		if mot.begins_with("part="):
+			part = mot.trim_prefix("part=").split("/")
+	var fichiers: Array = Array(DirAccess.get_files_at(DOSSIER)).filter(func(nom: String) -> bool:
+		return nom.begins_with("test_") and nom.ends_with(".gd"))
+	for rang: int in fichiers.size():
+		var fichier: String = fichiers[rang]
+		if rang % part[1].to_int() != part[0].to_int() - 1:
 			continue
 		var script: GDScript = load(DOSSIER.path_join(fichier)) as GDScript
 		if script == null or not script.can_instantiate():

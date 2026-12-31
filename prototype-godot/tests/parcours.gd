@@ -25,6 +25,8 @@ func _initialize() -> void:
 	# Aucune fuite au hasard pendant la visite : la partie « fuites » les déclenche elle-même.
 	_station.fuites.attente = INF
 	_station.defense.intrus.attente = INF
+	_station.defense.incendie.attente = INF
+	_station.defense.pannes.attente = INF
 	# « -- visite », « -- algues » ou « -- murs » ne joue qu'une partie, pour les lancer en même temps.
 	var parties: PackedStringArray = OS.get_cmdline_user_args()
 	if parties.is_empty() or "visite" in parties:
@@ -55,6 +57,12 @@ func _initialize() -> void:
 		await _servir_a_la_machine()
 	if parties.is_empty() or "intrus" in parties:
 		await _chasser_le_blob()
+	if parties.is_empty() or "depannage" in parties:
+		await _depanner()
+	if parties.is_empty() or "sac" in parties:
+		await _ranger_le_sac()
+	if parties.is_empty() or "lavage" in parties:
+		await _laver_au_jet()
 	if parties.is_empty() or "essais" in parties:
 		await _jouer_les_scenarios()
 	if parties.is_empty() or "murs" in parties:
@@ -324,6 +332,16 @@ func _commander_de_l_eau() -> void:
 	var place: Vector3 = _joueur.global_position
 	await _s_asseoir()
 	_verifier(_joueur.terminal == terminal, "le joueur s'assoit au terminal")
+	var bureau: Node3D = _station.get_node("bureau")
+	_verifier(bureau.find_children("*", "EcranSuivi", true, false).size() == 3, "autour, il ne reste que trois jauges")
+	# Une droite qui part du bureau s'arrête à la vitre ; sans elle, elle sortirait dans l'espace.
+	var dehors: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(bureau.to_global(Vector3(0, 1.7, -3)), bureau.to_global(Vector3(-6.48, 1.7, -8.8)))
+	var touche: Dictionary = _joueur.get_world_3d().direct_space_state.intersect_ray(dehors)
+	_verifier(not touche.is_empty() and String((touche["collider"] as Node).name).begins_with("Vitre"), "la baie vitrée donne sur l'extérieur")
+	for i: int in Terminal.TITRES.size():
+		if (terminal.logique as Terminal).page != Terminal.Page.RESSOURCES:
+			await _toucher("droite")
+	_verifier(terminal.logique.titre() == "RESSOURCES" and terminal.logique.lignes().size() > 8, "les réserves sont dans leur page")
 	var argent: float = s.reserves["argent"]
 	await _valider_au_terminal(Terminal.Page.COMMANDES, "commander:eau")
 	_verifier(_station.commandes.article == "eau" and s.reserves["argent"] < argent, "l'eau est commandée et payée")
@@ -334,26 +352,69 @@ func _commander_de_l_eau() -> void:
 	var avant: float = s.reserves["eau_propre"]
 	await _attendre(1.5)
 	_verifier(s.reserves["eau_propre"] > avant + 90.0, "la livraison remplit la cuve")
-	await _ouvrir_le_module("technique", "ameliorer:recycleur")
+	await _ouvrir_le_module("technique", Terminal.AMELIORATIONS, "ameliorer:recycleur")
 	_verifier(_station.ameliorations.article == "recycleur", "un meilleur recycleur est commandé")
 	_station.ameliorations.attente = s.heures(1.0)
 	await _attendre(1.5)
 	_verifier(s.niveaux_machines["filtration"] == 1, "il remplace l'ancien à la livraison")
-	await _toucher("ui_cancel")
-	await _toucher("ui_cancel")
-	await _ouvrir_le_module("culture", "module:culture")
+	for i: int in 3:
+		await _toucher("ui_cancel")
+	# Les deux écrans du mur de gauche sont des améliorations du bureau.
+	var murs: Array[Node3D] = [_station.get_node("bureau/Mur_plan"), _station.get_node("bureau/Mur_air")]
+	_verifier(not murs[0].visible and not murs[1].visible, "au départ, rien au mur de gauche du bureau")
+	s.ajouter("argent", 200.0)
+	await _ouvrir_le_module("bureau", Terminal.AMELIORATIONS, "ameliorer:ecran_plan")
+	_verifier(_station.ameliorations.article == "ecran_plan" and not murs[0].visible, "le plan mural est commandé, pas encore posé")
+	_station.ameliorations.attente = s.heures(1.0)
+	await _attendre(1.5)
+	_verifier(murs[0].visible and not murs[1].visible, "il est posé, l'autre non")
+	await _valider_au_terminal(Terminal.Page.STATION, "ameliorer:ecran_air")
+	_station.ameliorations.attente = s.heures(1.0)
+	await _attendre(1.5)
+	_verifier(murs[1].visible and _station.ameliorations.manque("ecran_air") == "maximum", "puis l'écran de l'oxygène")
+	for i: int in 4:
+		await _toucher("ui_cancel")
+	await _attendre(0.6)
+	await _gerer_les_drones_du_bureau()
+	await _aller([(terminal.get_parent() as Node3D).global_transform * Vector3(0.8, 0, 1.3)])
+	await _s_asseoir()
+	await _ouvrir_le_module("culture", Terminal.COURANT, "module:culture")
 	_verifier(not s.est_alimente("culture"), "le terminal coupe un module")
 	await _toucher("interagir")
 	_verifier(s.est_alimente("culture"), "et le rétablit")
-	await _toucher("ui_cancel")
-	await _toucher("ui_cancel")
-	_verifier(_joueur.terminal != null, "Échap sort d'abord du module, puis du plan")
+	for i: int in 3:
+		await _toucher("ui_cancel")
+	_verifier(_joueur.terminal != null, "Échap sort d'abord du sous-menu, du module, puis du plan")
 	await _toucher("ui_cancel")
 	await _attendre(0.6)
 	_verifier(_joueur.terminal == null and not (_station.get_node("Menu") as Menu).visible, "Échap quitte le terminal, sans ouvrir le menu")
 	var camera: Camera3D = _joueur.get_node("Camera")
 	_verifier(_joueur.global_position.distance_to(place) < 0.1 and camera.position.distance_to(Vector3(0, 1.62, 0)) < 0.01,
 		"le joueur se relève où il était")
+
+
+## Le terminal des drones n'est là qu'une fois acheté ; il commande alors les drones du hangar.
+func _gerer_les_drones_du_bureau() -> void:
+	var s: Simulation = _station.simulation
+	var mur: Node3D = _station.get_node("bureau/Mur_drones")
+	var pupitre: PosteVue = mur.get_node("Pupitre_drone")
+	_joueur.global_position = mur.global_transform * Vector3(0, 0.05, 1.2)
+	_regarder(pupitre.global_position)
+	await _attendre(0.3)
+	_verifier(not mur.visible and _joueur.cible == null, "pas encore acheté, le terminal des drones ne se vise pas")
+	s.ameliorer("ecran_drones")
+	await _attendre(0.3)
+	_verifier(mur.visible and _joueur.cible == pupitre.get_node("Commande"), "acheté, on peut s'y asseoir")
+	await _s_asseoir(pupitre)
+	var drone: Drone = _station.hangar.drones[0]
+	var avant: bool = drone.autonome
+	_verifier(pupitre.logique.titre() == "DRONES" and pupitre.logique.lignes()[1]["titre"].contains("Mode"), "il montre les drones de la station")
+	await _toucher("reculer")
+	await _toucher("interagir")
+	_verifier(drone.autonome != avant, "il change le mode d'un drone du hangar")
+	await _toucher("interagir")
+	await _toucher("ui_cancel")
+	await _attendre(0.6)
 
 
 ## Règle la taxe, autorise un vaisseau au terminal et vérifie que ses clients se servent en payant.
@@ -507,6 +568,32 @@ func _refaire_de_l_air() -> void:
 		"le bureau montre les mêmes alertes que les petits écrans")
 	var double: EcranAir = _station.get_node("bureau/Mur_air/Suivi_air")
 	_verifier(double.suivi.taux() == ecran.suivi.taux(), "et celui du bureau trace le même")
+	# Le plan mural ne se dessine qu'une fois posé, si le joueur le voit, et seulement si l'état d'une pièce change.
+	var avant: Vector3 = _joueur.global_position
+	_joueur.global_position = _station.plan.poses["bureau"] * Vector3(1.4, 0.05, -2.2)
+	_regarder(_plan_mural().global_position)
+	_station.simulation.niveaux_machines["ecran_plan"] = 0
+	await _attendre(1.2)
+	var avant_pose: int = _plan_mural().images
+	await _attendre(1.2)
+	_verifier(not _plan_mural().is_visible_in_tree() and _plan_mural().images == avant_pose, "pas encore acheté, il ne coûte rien")
+	s.ameliorer("ecran_plan")
+	await _attendre(1.2)
+	var images: int = _plan_mural().images
+	await _attendre(1.5)
+	_verifier(images > 0 and _plan_mural().images == images, "rien ne change : le plan mural garde son image")
+	s.couper_module("culture")
+	await _attendre(1.2)
+	_verifier(_plan_mural().images == images + 1, "un module coupé : il se redessine une fois")
+	_joueur.rotation.y += PI
+	await _attendre(0.2)
+	s.retablir_module("culture")
+	await _attendre(1.2)
+	_verifier(_plan_mural().images == images + 1, "dans le dos du joueur, il dort")
+	_regarder(_plan_mural().global_position)
+	await _attendre(0.2)
+	_verifier(_plan_mural().images == images + 2, "il se réveille dès qu'on le regarde")
+	_joueur.global_position = avant
 	# Quand l'oxygène manque, le joueur ralentit et sa vue se trouble, puis il s'en remet.
 	var flou: ColorRect = _joueur.get_node("Interface/Flou")
 	_verifier(not flou.visible, "la vue est nette quand l'air est bon")
@@ -612,6 +699,10 @@ func _regarder_la_chaine() -> void:
 	await _attendre(0.5)
 
 
+func _plan_mural() -> EcranPlan:
+	return _station.get_node("bureau/Mur_plan/Plan_mural")
+
+
 func _terminal() -> PosteVue:
 	return _station.get_node("bureau").find_child("Terminal", true, false)
 
@@ -622,22 +713,22 @@ func _s_asseoir(poste: PosteVue = _terminal()) -> void:
 	await _attendre(0.5)
 
 
-## Se déplace dans le plan par le chemin le plus court.
+## Va à un module dans la page Station : son étage, puis le tour de la colonne.
 func _aller_au_module(id: String) -> void:
 	var logique: Terminal = _terminal().logique
-	var directions: Dictionary[String, Vector2] = {"avancer": Vector2.UP, "reculer": Vector2.DOWN, "gauche": Vector2.LEFT,
-		"droite": Vector2.RIGHT}
-	var chemins: Dictionary[String, Array] = {logique.module: []}
-	var file: Array[String] = [logique.module]
-	for piece: String in file:
-		for touche: String in directions:
-			var suivante: String = logique.carte.voisin(piece, directions[touche])
-			if suivante not in chemins:
-				chemins[suivante] = chemins[piece] + [touche]
-				file.append(suivante)
-	for touche: String in chemins.get(id, []):
-		await _toucher(touche)
+	await _aller_a_l_etage(_station.plan.niveaux.get(id, logique.etage))
+	for i: int in logique.cibles().size():
+		if logique.module != id:
+			await _toucher("droite")
 	_verifier(logique.module == id, "le plan mène à « %s »" % id)
+
+
+func _aller_a_l_etage(etage: String) -> void:
+	var logique: Terminal = _terminal().logique
+	var etages: Array = (_station.plan.pieces["colonne"]["niveaux"] as Dictionary).keys()
+	for i: int in etages.size():
+		if logique.etage != etage:
+			await _toucher("reculer" if etages.find(etage) < etages.find(logique.etage) else "avancer")
 
 
 ## Va à la page puis à la ligne voulues avec les touches, et valide.
@@ -653,12 +744,13 @@ func _valider_au_terminal(page: Terminal.Page, action: String) -> void:
 	await _toucher("interagir")
 
 
-## Entre dans le plan, ouvre ce module et y valide cette ligne.
-func _ouvrir_le_module(id: String, action: String) -> void:
-	await _valider_au_terminal(Terminal.Page.MODULES, "plan")
+## Entre dans la page Station, ouvre ce module puis ce sous-menu, et y valide cette ligne.
+func _ouvrir_le_module(id: String, menu: String, action: String) -> void:
+	await _valider_au_terminal(Terminal.Page.STATION, "plan")
 	await _aller_au_module(id)
 	await _toucher("interagir")
-	await _valider_au_terminal(Terminal.Page.MODULES, action)
+	await _valider_au_terminal(Terminal.Page.STATION, "menu:" + menu)
+	await _valider_au_terminal(Terminal.Page.STATION, action)
 
 
 ## Achète un module au terminal, attend sa pose, puis va le visiter à pied.
@@ -671,12 +763,10 @@ func _agrandir_la_station() -> void:
 		await _s_asseoir()
 		await _valider_au_terminal(Terminal.Page.STATION, "plan")
 		var logique: Terminal = _terminal().logique
-		for i: int in 3:
-			if logique.etage != achat[1]:
-				await _toucher("reculer" if achat[1] == "haut" and logique.etage == "sommet" else "avancer")
-		for i: int in logique.places().size():
-			var place: Dictionary = _station.chantier.emplacements(achat[1])[logique.place_choisie()]
-			if place["sur"] != achat[2] or place["raccord"] != achat[3]:
+		await _aller_a_l_etage(achat[1])
+		for i: int in logique.cibles().size():
+			var place: Dictionary = {} if logique.place_choisie() < 0 else _station.chantier.emplacements(achat[1])[logique.place_choisie()]
+			if place.get("sur") != achat[2] or place.get("raccord") != achat[3]:
 				await _toucher("droite")
 		await _toucher("interagir")
 		await _valider_au_terminal(Terminal.Page.STATION, "batir:" + achat[0])
@@ -828,12 +918,57 @@ func _servir_a_la_machine() -> void:
 			Client.Etat.keys()[c.etat], Client.Geste.keys()[c.geste], c.position, c.niveau, c.dans_cabine, c.visiteur.envies, c.temps,
 			_station.clientele.logique._ascenseur.niveau, Ascenseur.Etat.keys()[_station.clientele.logique._ascenseur.etat]])))
 	_joueur.global_position = _station.plan.poses["cuisine"] * Vector3(0, 0.05, -4.0)
+	# Loin de la paume quand il est tenu, saut quand il est posé, gorgées.
+	var verres: Dictionary[String, float] = {"loin": 0.0, "saut": 0.0, "gorgees": 0.0}
+	for vue: ClientVue in _station.clientele._vues.values():
+		_surveiller_le_verre(vue, verres)
 	await _attendre(0.3)
 	_verifier(not (_station.get_node("cuisine").find_child("Commande_jus", true, false) as Interactif).actif, "le joueur attend son tour")
 	await _attendre_que(func() -> bool: return debut[0] >= 4, 120.0)
 	_verifier(debut[0] == 4, "deux pâtes et deux jus, tous faits à la machine, ici %d" % debut[0])
 	await _attendre_que(func() -> bool: return foule.clients.is_empty(), 160.0)
 	_verifier(foule.clients.is_empty(), "puis ils repartent")
+	_verifier(verres["gorgees"] >= 1.0, "ils boivent, ici %d gorgées" % int(verres["gorgees"]))
+	_verifier(verres["loin"] < 0.12, "un verre tenu reste dans la main, au pire à %.3f m" % verres["loin"])
+	_verifier(verres["saut"] < 0.03, "un verre posé ne bouge pas seul, au pire de %.3f m par image" % verres["saut"])
+
+
+## Mesuré juste après les mains, comme le verre lui-même.
+func _surveiller_le_verre(vue: ClientVue, verres: Dictionary[String, float]) -> void:
+	var avant: Array = [null, ClientVue.Verre.TENU]
+	vue.personnage.bras.modification_processed.connect(func() -> void:
+		if not vue._gobelet.visible:
+			avant[0] = null
+			return
+		var ici: Vector3 = vue._gobelet.global_position
+		if vue._verre_en_main():
+			verres["loin"] = maxf(verres["loin"], ici.distance_to(vue.personnage.paume("R")))
+		elif avant[0] != null:
+			verres["saut"] = maxf(verres["saut"], ici.distance_to(avant[0]))
+		if vue._verre == ClientVue.Verre.GORGEE and avant[1] != ClientVue.Verre.GORGEE:
+			verres["gorgees"] += 1.0
+		avant[0] = ici
+		avant[1] = vue._verre)
+
+
+## Vrai si rien ne cache ce point au joueur, comme pour les jets.
+func _voit(point: Vector3) -> bool:
+	var choc: Dictionary = _joueur.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(_joueur.camera().global_position, point, 1, [_joueur.get_rid()]))
+	return choc.is_empty() or (choc["position"] as Vector3).distance_to(point) < 0.4
+
+
+## Ce qui se trouve entre le joueur et l'amas le plus proche, pour comprendre un jet qui n'arrive pas.
+func _ce_qui_cache(menace: Intrus) -> String:
+	if menace.amas.is_empty():
+		return ""
+	var oeil: Vector3 = _joueur.camera().global_position
+	var proches: Array = menace.amas.keys()
+	proches.sort_custom(func(a: int, b: int) -> bool: return oeil.distance_to(menace.position(a)) < oeil.distance_to(menace.position(b)))
+	var point: Vector3 = menace.position(proches[0])
+	var choc: Dictionary = _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(oeil, point, 1, [_joueur.get_rid()]))
+	return ", à %.1f m en %s, caché par %s, joueur en %s, mains %s" % [oeil.distance_to(point), point,
+		"rien" if choc.is_empty() else "%s en %s" % [(choc["collider"] as Node).get_path(), choc["position"]], _joueur.global_position, _joueur.mains.objet]
 
 
 ## Prend l'arme à la salle d'armes, brûle un blob dans le bras d'arrimage, puis en étouffe un autre au hangar.
@@ -848,7 +983,7 @@ func _chasser_le_blob() -> void:
 	await _decrocher(soudeuse)
 	_verifier(_joueur.mains.objet == Mains.POSTE_A_SOUDER, "il décroche le poste à souder")
 	await _decrocher(arme)
-	_verifier(_joueur.mains.objet == Mains.POSTE_A_SOUDER, "et rien d'autre en même temps")
+	_verifier(_joueur.mains.objet == Mains.POSTE_A_SOUDER and _joueur.mains.sac.size() == 1, "et rien d'autre tant qu'il l'a en main")
 	await _decrocher(soudeuse)
 	await _decrocher(arme)
 	_verifier(_joueur.mains.objet == Mains.LANCE_FLAMMES, "il le repose et prend le lance-flammes")
@@ -872,7 +1007,7 @@ func _chasser_le_blob() -> void:
 	_joueur.global_position = _station.plan.poses["bras_a"] * Vector3(0, 0.05, -0.5)
 	await _attendre(0.3)
 	var pose: Vector3 = _joueur.global_position
-	_joueur.global_position = intrus.position(intrus.amas.keys()[0]) * Vector3(1, 0, 1) + Vector3.UP * 0.05
+	_joueur.global_position = _amas_au_sol(intrus) + Vector3.UP * 0.05
 	await _attendre(1.0)
 	_verifier(s.sante < 0.95 and s.sante > 0.7, "il blesse au contact, vie %.2f" % s.sante)
 	_joueur.global_position = pose
@@ -884,8 +1019,16 @@ func _chasser_le_blob() -> void:
 		var oeil: Vector3 = _joueur.camera().global_position
 		var proches: Array = intrus.amas.keys()
 		proches.sort_custom(func(a: int, b: int) -> bool: return oeil.distance_to(intrus.position(a)) < oeil.distance_to(intrus.position(b)))
-		_regarder(intrus.position(proches[0]))
-		if oeil.distance_to(intrus.position(proches[0])) > 3.5:
+		var a_vue: Array = proches.filter(func(rang: int) -> bool: return _voit(intrus.position(rang)))
+		if a_vue.is_empty():
+			# Caché par un pan de mur : il lâche la détente et fait un pas de côté, d'un bord puis de l'autre.
+			Input.action_release("tirer")
+			var ici: Vector3 = _station.plan.poses["bras_a"].affine_inverse() * _joueur.global_position
+			await _aller_dans("bras_a", [Vector2(0.5 if i % 2 == 0 else -0.5, ici.z - 0.5)])
+			Input.action_press("tirer")
+			continue
+		_regarder(intrus.position(a_vue[0]))
+		if oeil.distance_to(intrus.position(a_vue[0])) > 3.5:
 			Input.action_press("avancer")
 		else:
 			Input.action_release("avancer")
@@ -894,7 +1037,8 @@ func _chasser_le_blob() -> void:
 		await physics_frame
 	Input.action_release("avancer")
 	Input.action_release("tirer")
-	_verifier(intrus.piece == "", "le lance-flammes le détruit, il reste %d amas et %d %% de réservoir" % [intrus.amas.size(), defense.arme.part() * 100.0])
+	_verifier(intrus.piece == "", "le lance-flammes le détruit, il reste %d amas et %d %% de réservoir%s" % [intrus.amas.size(),
+		defense.arme.part() * 100.0, _ce_qui_cache(intrus)])
 	await _attendre(0.5)
 	_verifier(s.intrusion == -1 and not _station.arrimage.quarantaine, "fin de l'alerte, les vaisseaux reviennent")
 	intrus.attente = INF
@@ -908,12 +1052,23 @@ func _chasser_le_blob() -> void:
 	await _etouffer_le_blob()
 	s.sante = 0.01
 	intrus.declencher("hangar")
-	_joueur.global_position = intrus.position(intrus.amas.keys()[0]) * Vector3(1, 0, 1) + Vector3.UP * 0.05
+	_joueur.global_position = _amas_au_sol(intrus) + Vector3.UP * 0.05
 	await _attendre(1.0)
 	_verifier(_station.plan.piece_au_point(_joueur.global_position + Vector3.UP * 0.5) == "chambre" and s.sante > 0.4,
 		"trop blessé, il se réveille dans sa chambre")
 	intrus.bruler(intrus.amas.keys(), 100.0)
 	intrus.attente = INF
+
+
+## Un amas posé au sol, pas sur un meuble : le joueur ne tiendrait pas debout à l'intérieur. Recommence l'intrusion
+## s'il n'y en a pas.
+func _amas_au_sol(intrus: Intrus) -> Vector3:
+	for essai: int in 30:
+		for rang: int in intrus.amas:
+			if absf(intrus.position(rang).y - _station.plan.poses[intrus.piece].origin.y) < 0.1:
+				return intrus.position(rang)
+		intrus.declencher(intrus.piece)
+	return intrus.position(intrus.amas.keys()[0])
 
 
 func _decrocher(place: RatelierVue) -> void:
@@ -935,23 +1090,23 @@ func _etouffer_le_blob() -> void:
 	_joueur.global_position = _station.plan.poses["bureau"] * Vector3(0, 0.05, -4.0)
 	await _attendre(0.2)
 	await _s_asseoir()
-	await _ouvrir_le_module("hangar", "sas:hangar")
+	await _ouvrir_le_module("hangar", Terminal.AIR, "sas:hangar")
 	await _attendre(2.0)
 	_verifier(defense.isolement.fermee("hangar") and defense.sas_entre("hangar", "colonne").est_ferme(), "du bureau, il ferme les sas du hangar")
-	await _valider_au_terminal(Terminal.Page.MODULES, "air:hangar")
+	await _valider_au_terminal(Terminal.Page.STATION, "air:hangar")
 	_verifier(defense.isolement.air_coupe("hangar"), "et lui coupe l'oxygène")
 	var minutes: float = s.minutes_par_journee
 	s.minutes_par_journee = 1.0
 	await _attendre_que(func() -> bool: return defense.intrus.piece == "", 40.0)
 	_verifier(defense.intrus.piece == "", "le blob s'étouffe")
 	defense.intrus.attente = INF
-	await _valider_au_terminal(Terminal.Page.MODULES, "air:hangar")
+	await _valider_au_terminal(Terminal.Page.STATION, "air:hangar")
 	await _attendre_que(func() -> bool: return defense.isolement.taux("hangar") > 19.6, 20.0)
-	await _valider_au_terminal(Terminal.Page.MODULES, "sas:hangar")
+	await _valider_au_terminal(Terminal.Page.STATION, "sas:hangar")
 	await _attendre(2.0)
 	_verifier(not defense.isolement.fermee("hangar") and not defense.sas_entre("hangar", "colonne").est_ferme(), "l'air revenu, il rouvre")
 	s.minutes_par_journee = minutes
-	for i: int in 3:
+	for i: int in 4:
 		if _joueur.terminal != null:
 			await _toucher("ui_cancel")
 	_verifier(_joueur.terminal == null, "il quitte l'écran")
@@ -1088,6 +1243,202 @@ func _faire_une_portion() -> void:
 	_verifier(jeune.pousse > avant, "la pousse reprend avec l'eau")
 
 
+## Entretien, panne électrique, incendie et soin, avec les gestes du joueur.
+func _depanner() -> void:
+	var s: Simulation = _station.simulation
+	var defense: Defense = _station.defense
+	var essais: Essais = _station.essais.essais
+	essais.lancer("entretien")
+	await _attendre(0.3)
+	var cuve: BacVue = _station.get_node("culture/Bac_0")
+	# Mûre, elle se récolte d'abord.
+	if cuve.logique.etat() == BacAlgues.Etat.MUR:
+		cuve.logique.recolter()
+	_regarder((cuve.get_node("Commande") as Node3D).global_position)
+	await _appuyer("interagir", 5.0)
+	_verifier(cuve.logique.usure.part < 0.1, "il nettoie la cuve en maintenant la touche, reste %.2f" % cuve.logique.usure.part)
+
+	essais.lancer("surchauffe")
+	await _attendre(0.5)
+	_verifier(s.surchauffe and not s.relancer_reacteur(), "refroidissement bouché : arrêt d'urgence, et il ne repart pas")
+	await _appuyer("interagir", 9.0)
+	_verifier(not _station.combustible.refroidissement.a_nettoyer() and s.relancer_reacteur(), "purgé au volant, il repart")
+
+	essais.lancer("panne")
+	await _attendre(0.3)
+	var boitier: Interactif = _station.get_node("cuisine").find_child("Boitier_electrique", true, false).get_node("Commande")
+	_regarder(boitier.global_position)
+	await _attendre(0.2)
+	_verifier(_joueur.cible == null and not s.est_alimente("cuisine"), "sous tension, le boîtier refuse la réparation")
+	s.couper_module("cuisine")
+	await _appuyer("interagir", 6.0)
+	_verifier(defense.pannes.piece == "", "courant coupé, il répare avec la trousse")
+	s.retablir_module("cuisine")
+	_verifier(s.est_alimente("cuisine"), "le réfectoire se rallume")
+
+	essais.lancer("incendie")
+	await _attendre(0.3)
+	var feu: Intrus = defense.incendie
+	var air: float = s.taux_oxygene
+	Input.action_press("tirer")
+	for i: int in 30 * IMAGES:
+		if feu.piece == "":
+			break
+		var oeil: Vector3 = _joueur.camera().global_position
+		var visibles: Array = feu.amas.keys().filter(func(rang: int) -> bool: return _voit(feu.position(rang)))
+		if visibles.is_empty():
+			# Caché par une cuve : il lâche la détente et change de place dans l'allée.
+			Input.action_release("tirer")
+			var la_bas: Vector3 = _station.plan.poses["culture"].affine_inverse() * feu.position(feu.amas.keys()[0])
+			await _aller_dans("culture", [Vector2(0, clampf(la_bas.z + (0.8 if i % 2 == 0 else -0.8), -7.4, -0.8))])
+			Input.action_press("tirer")
+			continue
+		var proches: Array = visibles
+		proches.sort_custom(func(a: int, b: int) -> bool: return oeil.distance_to(feu.position(a)) < oeil.distance_to(feu.position(b)))
+		_regarder(feu.position(proches[0]))
+		if oeil.distance_to(feu.position(proches[0])) > 3.0:
+			Input.action_press("avancer")
+		else:
+			Input.action_release("avancer")
+		await physics_frame
+	Input.action_release("avancer")
+	Input.action_release("tirer")
+	_verifier(feu.piece == "", "l'extincteur vient à bout du feu, vie %.2f%s" % [s.sante, _ce_qui_cache(feu)])
+	_verifier(s.taux_oxygene < air + 0.01, "le feu a pris de l'oxygène")
+	await _attendre(0.3)
+	_verifier(s.incendie == "", "fin de l'alerte")
+
+	essais.lancer("blesse")
+	await _attendre(0.2)
+	await _appuyer("tirer", 2.8)
+	_verifier(s.sante > 0.75 and _joueur.mains.sac.is_empty(), "le kit médical rend de la vie et disparaît, vie %.2f" % s.sante)
+	defense.incendie.attente = INF
+	defense.pannes.attente = INF
+
+
+## Ouvre le sac, traîne les objets à la souris, et se sert de la barre rapide.
+func _ranger_le_sac() -> void:
+	var mains: Mains = _joueur.mains
+	_station.essais.essais.lancer("ordre")
+	mains.prendre(Mains.POSTE_A_SOUDER)
+	var poste: Mains.Paquet = mains.tenu
+	mains.tenir(poste)
+	mains.prendre(Mains.KIT)
+	var kit: Mains.Paquet = mains.tenu
+	_verifier(mains.barre[0] == poste and mains.barre[1] == kit, "chaque objet pris va sur une touche libre")
+	await _toucher("barre_2")
+	_verifier(mains.libres(), "sa touche le range")
+	await _toucher("barre_1")
+	_verifier(mains.objet == Mains.POSTE_A_SOUDER and (_joueur.get_node("Camera/Main/poste_a_souder") as Node3D).visible, "une autre touche change d'outil")
+	await _toucher("sac")
+	_verifier(_joueur.inventaire.ouvert, "la touche du sac l'ouvre")
+	var avant: Vector3 = _joueur.global_position
+	await _appuyer("avancer", 0.5)
+	_verifier(_joueur.global_position.distance_to(avant) < 0.05, "le joueur ne marche pas pendant ce temps")
+	var case: Callable = func(x: float, y: float) -> Vector2: return ImageSac.GRILLE + Vector2(x, y) * ImageSac.CASE
+	await _glisser(case.call(poste.place.x + 0.5, poste.place.y + 0.5), case.call(3.5, 2.5))
+	_verifier(poste.place == Vector2i(3, 2), "il traîne le poste à souder ailleurs, ici %s" % poste.place)
+	await _glisser(case.call(3.5, 2.5), ImageSac.BARRE + Vector2(4 * (ImageSac.CASE + ImageSac.ECART) + 50, 50))
+	_verifier(mains.barre[4] == poste and mains.barre[0] == null, "puis sur la cinquième touche")
+	await _glisser(case.call(kit.place.x + 0.5, kit.place.y + 0.5), case.call(3.5, 2.5))
+	_verifier(kit.place != Vector2i(3, 2), "une place prise refuse l'objet")
+	await _toucher("ui_cancel")
+	_verifier(not _joueur.inventaire.ouvert and not (_station.get_node("Menu") as Menu).visible, "Échap referme le sac sans ouvrir le menu")
+	mains.vider()
+
+
+## Prend le nettoyeur au râtelier, lave un bout de sol du réfectoire, puis finit un mur.
+func _laver_au_jet() -> void:
+	var s: Simulation = _station.simulation
+	var place: RatelierVue = _station.get_node("armurerie").find_child("Place_nettoyeur", true, false)
+	(place.get_node("Prise") as Interactif).utilise.emit(_joueur)
+	_verifier(_joueur.mains.objet == Mains.NETTOYEUR, "le nettoyeur se prend au râtelier d'outils")
+	_joueur.mains.vider()
+	_station.essais.essais.lancer("crasse")
+	# Le relevé de ce que le joueur atteint se fait petit à petit.
+	await _attendre(3.0)
+	var crasse: Crasse = _station.lavage.crasses["cuisine"]
+	var pose: Transform3D = _station.plan.poses["cuisine"]
+	var vise: Vector3 = Vector3(0.4, 0, -4.2)
+	var a_cote: Vector3 = Vector3(1.8, 0, -4.2)
+	var salete: Callable = func(point: Vector3) -> float:
+		var ici: Vector3 = crasse.pans[0].inverse * point
+		return crasse.sale(0, Vector2(ici.x, ici.y))
+	_regarder(pose * vise)
+	await _attendre(0.3)
+	var avant: Array[float] = [salete.call(vise), salete.call(a_cote), s.reserves["eau_propre"], s.reserves["eau_usee"], _station.lavage.accueil()]
+	Input.action_press("tirer")
+	await _attendre(0.6)
+	Input.action_release("tirer")
+	_verifier(avant[0] > 0.1 and salete.call(vise) < 0.02, "le sol est propre là où passe le jet, il était sale à %.2f" % avant[0])
+	_verifier(is_equal_approx(salete.call(a_cote), avant[1]), "et inchangé à côté")
+	_verifier(s.reserves["eau_propre"] < avant[2] and s.reserves["eau_usee"] > avant[3], "le jet prend de l'eau propre et en rend en eau usée")
+	_verifier(_joueur.progres.x >= 0.0 and _joueur.progres_noms[0] == "Sol", "la jauge suit la surface visée")
+	# Un mur entier, d'un bout à l'autre.
+	var mur: int = 1
+	while crasse.pans[mur].temoins.size() < 20:
+		mur += 1
+	var pan: Crasse.Pan = crasse.pans[mur]
+	crasse.laver(pan.repere * Vector3(0, 0.4, 0), pan.repere * Vector3(pan.taille.x, 0.4, 0), 0.9, 1.0)
+	await _attendre(0.5)
+	_verifier(crasse.proprete_du_pan(mur) > 0.999 and (_station.lavage._ding as AudioStreamPlayer).stream != null, "le mur est fini, avec sa note")
+	_verifier(_station.lavage.accueil() > avant[4], "les visiteurs trouvent la station plus propre")
+	# Le blob éclate : sa gelée part au jet, en insistant.
+	var bras: Crasse = _station.lavage.crasses[_station.plan.types.find_key("bras")]
+	var propre: float = bras.proprete()
+	_station.essais.essais.lancer("blob_restes")
+	await _attendre(1.5)
+	_verifier(bras.proprete() < propre - 0.1 and s.souillee != "", "les restes du blob salissent le bras : %d %% propre, puis %d %%" % [roundi(propre * 100.0), roundi(bras.proprete() * 100.0)])
+	# Une flaque au milieu du couloir, à un mètre et demi devant le joueur.
+	var flaque: Vector2i = Vector2i(-1, -1)
+	var sol: Crasse.Pan = bras.pans[0]
+	var gelee: Callable = func(case: Vector2i) -> int:
+		return bras.restes[(sol.place.y + case.y) * bras.dimensions.x + sol.place.x + case.x]
+	for case: Vector2i in sol.temoins + sol.rares:
+		var au_sol: Vector3 = sol.repere * Vector3(case.x * 0.04, case.y * 0.04, 0)
+		if absf(au_sol.x) < 0.6 and au_sol.z < -2.0 and au_sol.z > -10.0:
+			flaque = case
+			if gelee.call(flaque) == 255:
+				break
+	var ou: Vector3 = _station.plan.poses[_station.plan.types.find_key("bras")] * (sol.repere * Vector3(flaque.x * 0.04, flaque.y * 0.04, 0))
+	var ici: Transform3D = _station.plan.poses[_station.plan.types.find_key("bras")]
+	_joueur.placer(ici * Vector3(0, 0.05, (ici.affine_inverse() * ou).z + 1.5))
+	_regarder(ou)
+	await _attendre(0.3)
+	var au_debut: int = gelee.call(flaque)
+	Input.action_press("tirer")
+	await _attendre(1.0)
+	Input.action_release("tirer")
+	_verifier(au_debut == 255 and gelee.call(flaque) == 0, "le jet enlève la gelée")
+	for pan_sale: int in bras.pans.size():
+		bras.finir(pan_sale)
+	await _attendre(1.5)
+	_verifier(s.souillee == "" and bras.proprete() > 0.99, "tout lavé, l'écran n'en parle plus")
+	s.reserves["eau_propre"] = 0.0
+	Input.action_press("tirer")
+	await _attendre(0.2)
+	_verifier(not _joueur.arme(Mains.NETTOYEUR).tire and _joueur.aide == "Plus d'eau propre", "sans eau propre, plus de jet")
+	Input.action_release("tirer")
+	_station.essais.essais.lancer("reserves_pleines")
+	_joueur.mains.vider()
+
+
+## Traîne d'un point du sac à un autre, comme avec la souris.
+func _glisser(de: Vector2, vers: Vector2) -> void:
+	var coin: Vector2 = _joueur.inventaire.coin()
+	for etape: Array in [[de, true, false], [(de + vers) / 2.0, false, true], [vers, false, true], [vers, false, false]]:
+		var geste: InputEventMouse
+		if etape[2]:
+			geste = InputEventMouseMotion.new()
+		else:
+			geste = InputEventMouseButton.new()
+			(geste as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
+			(geste as InputEventMouseButton).pressed = etape[1]
+		geste.position = coin + (etape[0] as Vector2)
+		_joueur.inventaire.recevoir(geste)
+		await _attendre(0.05)
+
+
 ## Échap arrête le temps ; la durée choisie s'applique tout de suite et reste pour la partie suivante.
 ## Le panneau de test : chaque scénario met vraiment la station dans la situation annoncée.
 func _jouer_les_scenarios() -> void:
@@ -1104,13 +1455,30 @@ func _jouer_les_scenarios() -> void:
 		"fuite": [2.0, func() -> bool: return _station.fuites.coule() and ici.call("cuisine")],
 		"reacteur": [25.0, func() -> bool: return s.secours_actif and not s.est_alimente("cuisine") and ici.call("technique")],
 		"uranium": [40.0, func() -> bool: return s.a_sec and s.production > 30.0 and not s.est_alimente("sanitaire") and s.est_alimente("bureau")],
+		"soleil": [2.0, func() -> bool: return _station.ciel.orbite.lumiere() == 1.0 and _station.ciel.visible_du_joueur() and ici.call("bureau")],
+		"eclipse": [2.0, func() -> bool: return _station.ciel.orbite.lumiere() == 0.0 and _station.ciel.visible_du_joueur() and ici.call("bureau")],
+		"blob_restes": [2.0, func() -> bool: return _station.plan.types.get(s.souillee, "") == "bras" and intrus.piece == "" and _joueur.mains.objet == Mains.NETTOYEUR],
+		"ascenseur_grippe": [2.0, func() -> bool: return not (_station.get_node("colonne/Ascenseur_clients") as AscenseurVue).logique.en_service and _joueur.cible != null and String(_joueur.cible.name).begins_with("Treuil")],
+		"crasse": [2.0, func() -> bool: return _station.lavage.crasses["cuisine"].proprete() < 0.05 and _joueur.mains.objet == Mains.NETTOYEUR and ici.call("cuisine")],
 		"uranium_fin": [60.0, func() -> bool: return s.production == 0.0 and s.secours_actif and _terminal()._allume() and _station.commandes.manque("uranium") == ""],
 		"reserves_basses": [2.0, func() -> bool: return ["oxygene", "eau", "uranium", "dechets"].all(func(x: String) -> bool: return x in Annonces.alertes(s))],
 		"oxygene": [2.0, func() -> bool: return _joueur.vertige > 0.2 and s.air_respirable()],
 		"air": [2.0, func() -> bool: return not s.air_respirable() and s.souffle < 1.0],
 		"blob_combat": [2.0, func() -> bool: return _station.plan.types.get(intrus.piece, "") == "bras" and _joueur.mains.objet == Mains.LANCE_FLAMMES and s.sante == 1.0],
 		"blob_bureau": [2.0, func() -> bool: return _station.plan.types.get(intrus.piece, "") == "hangar" and ici.call("bureau")],
-		"blesse": [2.0, func() -> bool: return "sante" in Annonces.alertes(s)],
+		"ecrans_poses": [2.0, func() -> bool: return ["Mur_air", "Mur_plan", "Mur_drones"].all(func(mur: String) -> bool:
+			return (_station.get_node("bureau/" + mur) as Node3D).is_visible_in_tree()) and ici.call("bureau")],
+		"ecrans_bureau": [2.0, func() -> bool: return not _plan_mural().is_visible_in_tree() and _station.ameliorations.manque("ecran_plan") == "" \
+			and _station.ameliorations.delai < 1.0 and ici.call("bureau")],
+		"plan_mural": [2.0, func() -> bool: return _plan_mural().is_visible_in_tree() and _plan_mural().logique.defauts("culture") == ([Terminal.SAS, Terminal.AIR] as Array[String]) \
+			and _plan_mural().logique.defauts("hangar") == ([Terminal.SAS] as Array[String]) \
+			and _plan_mural().logique.defauts("cuisine") == ([Terminal.COURANT] as Array[String]) and ici.call("bureau")],
+		"blesse": [2.0, func() -> bool: return "sante" in Annonces.alertes(s) and _joueur.mains.objet == Mains.KIT],
+		"panne": [2.0, func() -> bool: return _station.defense.pannes.sous_tension() and not s.est_alimente("cuisine") and _joueur.mains.objet == Mains.TROUSSE and ici.call("cuisine")],
+		"incendie": [2.0, func() -> bool: return _station.plan.types.get(_station.defense.incendie.piece, "") == "culture" and s.sante > 0.9 and _joueur.mains.objet == Mains.EXTINCTEUR],
+		"entretien": [2.0, func() -> bool: return s.usures.all(func(u: Usure) -> bool: return u.a_nettoyer()) and ici.call("culture")],
+		"surchauffe": [2.0, func() -> bool: return s.surchauffe and not s.reacteur_actif and ici.call("technique")],
+		"sac": [2.0, func() -> bool: return _joueur.mains.sac.size() == 4 and _joueur.mains.refus(Mains.TROUSSE) == "Sac à dos plein" and ici.call("armurerie")],
 		"soins": [2.0, func() -> bool: return ici.call("chambre") and s.sante >= 0.5],
 		"appel": [2.0, func() -> bool: return a.etat == Arrimage.Etat.APPEL and ici.call("bureau")],
 		"portail": [25.0, func() -> bool: return c.clients.size() == 3 and a.visiteurs.size() == 3 and a.visiteurs[0].present and ici.call("controle")],
@@ -1158,8 +1526,8 @@ func _choisir_le_scenario(panneau: PanneauEssais, id: String) -> void:
 
 
 func _regler_la_lumiere(panneau: PanneauEssais) -> void:
-	var lampe: Light3D = _station.get_node("controle").find_children("Lampe", "OmniLight3D", false, false)[0]
-	var ailleurs: Light3D = _station.get_node("cuisine").find_children("Lampe", "OmniLight3D", false, false)[0]
+	var lampe: Light3D = _lampe_saine("controle")
+	var ailleurs: Light3D = _lampe_saine("cuisine")
 	var avant: float = lampe.light_energy
 	var la_bas: float = ailleurs.light_energy
 	await _toucher("essais")
@@ -1169,6 +1537,14 @@ func _regler_la_lumiere(panneau: PanneauEssais) -> void:
 	await _toucher("ui_cancel")
 	_verifier(Ajustements.new().de("controle")["force"] == 2.0, "le réglage est gardé dans le fichier")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ajustements.fichier))
+
+
+## La lumière d'un néon sans usure : elle ne bouge pas toute seule.
+func _lampe_saine(module: String) -> Light3D:
+	for n: Node in _station.get_node(module).find_children("*", "Neon", true, false):
+		if not (n as Neon).est_use():
+			return n.get_node("Lampe")
+	return null
 
 
 func _regler_la_journee() -> void:

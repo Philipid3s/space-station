@@ -8,7 +8,7 @@ Une journée dans la station dure 15 minutes réelles au départ (`minutes_par_j
 
 ## Réserves
 
-Glace, eau propre, eau usée, oxygène, hydrogène, algues, pâte, jus protéiné, uranium, déchets, minerai, méthane gelé, carburant et argent.
+Glace, eau propre, eau usée, oxygène, hydrogène, algues, Nutri-G (pâte d'algues), Flux (boisson), uranium, déchets, minerai, méthane gelé, carburant et argent.
 
 - Une réserve ne passe jamais sous zéro et ne dépasse jamais sa capacité. L'argent n'a pas de limite.
 - Un retrait ou un ajout renvoie la quantité vraiment déplacée. Une machine sait ainsi si elle a eu tout ce qu'il lui fallait.
@@ -17,7 +17,7 @@ L'électricité n'est pas une réserve : ce qui est produit est consommé tout d
 
 ## Courant
 
-- Le réacteur produit 50 kW, puis 75 et 100 une fois amélioré au bureau, dans Modules, pour 250 puis 500 crédits. Coupé, il ne s'arrête pas d'un coup : la production descend jusqu'à zéro en quelques secondes. Relancé, elle remonte, plus lentement.
+- Le réacteur produit 50 kW, puis 75 et 100 une fois amélioré au bureau, dans Station, pour 250 puis 500 crédits. Coupé, il ne s'arrête pas d'un coup : la production descend jusqu'à zéro en quelques secondes. Relancé, elle remonte, plus lentement.
 - Chaque pièce posée demande une puissance fixe, selon son type.
 - Le courant est distribué par ordre de priorité, 1 en premier. À priorité égale, la première pièce posée passe devant.
 - Dès qu'une pièce ne peut pas être servie en entier, elle s'éteint, et toutes les suivantes aussi, même si le reste de courant suffirait à une petite. Une pièce secondaire ne tourne donc jamais à la place d'une pièce importante.
@@ -57,7 +57,7 @@ Règles dans `scripts/raffinerie.gd`, vérifiées par `test_carburant.gd`, chiff
 
 Règles dans `scripts/ravitaillement.gd` et `scripts/quai_cargo.gd`, vérifiées par `test_carburant.gd`, chiffres dans « ravitaillement », « arrimage » et « quai_cargo ».
 
-- La pompe de la baie A1 est en panne au départ. Sa réparation se commande au bureau, dans Modules, en ouvrant la baie, pour 60 crédits.
+- La pompe de la baie A1 est en panne au départ. Sa réparation se commande au bureau, dans Station, en ouvrant la baie, pour 60 crédits.
 - Ensuite, sept vaisseaux sur dix demandent de 20 à 60 kg de carburant, en plus de leur visite. La demande d'arrimage le dit.
 - Le joueur branche le tuyau à la main : il tient la touche d'interaction 4 secondes devant la pompe, les mains libres. Le plein se fait ensuite tout seul, à 2 kg par seconde, et le tuyau se décroche à la fin. Le joueur peut partir.
 - Le vaisseau paie ce qu'il reçoit, au fur et à mesure. Si la cuve se vide, il paie ce qu'il a eu ; si elle se remplit avant son départ, le joueur peut rebrancher.
@@ -83,8 +83,10 @@ Règles dans `scripts/ravitaillement.gd` et `scripts/quai_cargo.gd`, vérifiées
 
 Règles dans `scripts/drone.gd`, `scripts/fondoir.gd` et `scripts/electrolyseur.gd`, vérifiées par `test_glace.gd`, chiffres dans « drone », « fondoir » et « electrolyseur ».
 
-- Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Modules, en ouvrant le hangar, pour 80 puis 120 crédits.
+- Le hangar, au niveau 0, est un module d'entrée de gamme (`scripts/hangar.gd`) : un rack de trois places, livré avec un seul drone. Les deux autres s'achètent au bureau, dans Station, en ouvrant le hangar, pour 80 puis 120 crédits.
 - Le joueur envoie un drone depuis l'écran du hangar (`scripts/pupitre_drone.gd`). Il part vers les anneaux et revient 10 heures de la station plus tard, soit 6 min 15 réelles, avec 60 kg de glace.
+- Le terminal des drones, 120 crédits, s'achète pour le bureau : le même écran que celui du hangar, pour commander tous les drones de la station sans descendre. S'il y a plusieurs hangars, chacun a sa page, avec gauche et droite ; l'écran d'un hangar ne montre que le sien.
+- Les drones ont un numéro unique dans la station. Un drone acheté va dans le premier rack qui a de la place, et un drone autonome compte les voyages de tous les hangars avant de partir. Pour l'instant, un seul hangar existe : les modules plus grands sont le ticket 28.
 - Chaque drone a deux modes. Manuel, il fait un voyage puis attend. Autonome, il repart tout seul dès qu'il est chargé à 100 % et que sa soute est vide.
 - Pour chaque drone, le joueur choisit ce qu'il rapporte (« chargements ») : de la glace, 60 kg de minerai d'uranium si la station a un module de traitement, ou 60 kg de méthane gelé si elle a une raffinerie. Le choix vaut à partir du prochain départ.
 - Un drone autonome attend au hangar si la réserve ne peut pas recevoir un voyage de plus. Pour la glace, c'est la cuve d'eau qui compte, en comptant la glace en réserve, dans les soutes et en route. À la main, le joueur peut toujours l'envoyer.
@@ -116,7 +118,7 @@ Règles dans `scripts/pupitre_technique.gd`, vérifiées par `test_pupitre_techn
 
 - La pièce a trois zones marquées au sol : l'électricité à gauche, l'eau à droite, l'oxygène au fond.
 - De chaque côté, un écran étroit (`scripts/moniteur.gd`) ne montre que l'essentiel : l'électricité à gauche ; l'eau, l'oxygène et la fuite à droite. Ce qui inquiète passe en rouge.
-- Il regroupe les commandes techniques de la station en quatre pages : énergie (réacteur, disjoncteur de chaque niveau), machines (électrolyseur, diffuseur d'air, fondoir, filtration), eau (vanne de chaque niveau) et modules (courant de chaque pièce).
+- Il regroupe les commandes techniques de la station en cinq pages : énergie (réacteur, disjoncteur de chaque niveau), machines (électrolyseur, diffuseur d'air, fondoir, filtration), eau (vanne de chaque niveau), modules (courant de chaque pièce) et entretien (encrassement de chaque machine, sans rien à commander).
 - Le réacteur ne se commande qu'ici.
 - Les autres commandes sur place marchent toujours, et les deux restent d'accord : fermer une vanne au poste tourne son volant.
 - Il reste allumé sans courant, sur pile : le joueur peut relancer le réacteur ou le local technique d'ici.
@@ -128,32 +130,46 @@ Règles dans `Moniteur` (`scripts/moniteur.gd`), vérifiées par `test_pupitre_t
 
 - Il y en a un à chaque niveau de la colonne, face à l'ascenseur du personnel, et un dans la chambre. L'écran des alertes du bureau montre la même liste, en plus large. Ils restent allumés sans courant.
 - En rouge, les dangers : fuite, réacteur, générateur de secours, air, réserves d'oxygène et d'eau, et manque de courant quand le réacteur tourne. La barre du titre clignote.
-- En vert, ce qui attend le joueur : une demande d'arrimage, et les stocks de pâte et d'algues sous leur seuil (« alertes » dans `data/simulation.json`).
-- La voix n'annonce pas les stocks bas.
+- En vert, ce qui attend le joueur : une demande d'arrimage, et le stock d'algues sous son seuil (« alertes » dans `data/simulation.json`). La pâte et le jus n'ont pas d'alerte : ils se font avec les algues.
+- La voix n'annonce pas le stock bas.
 
 ## Terminal du bureau
 
 Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que tous les écrans où l'on s'assoit ont en commun est dans `scripts/poste.gd`.
 
-- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges, réserves, modules et arrimage (`scripts/suivi.gd`, vérifié par `test_suivi.gd`), alertes et quatre caméras.
+- Toute la gestion passe par cet écran. Le joueur s'assoit : ses touches font défiler l'écran, et la station continue de vivre. Les écrans autour ne servent qu'à surveiller : jauges du courant, de l'eau et de l'oxygène (`scripts/suivi.gd`, vérifié par `test_suivi.gd`), alertes et quatre caméras. À gauche, une baie vitrée à mi-hauteur donne sur la géante gazeuse et ses anneaux (« fenetre » dans `data/modules.json`, image dans `shaders/espace.gdshader`).
+- Tous les écrans de la station dorment quand le joueur ne peut pas les voir : autre étage, trop loin, ou dans son dos (`scripts/veille.gd`, « ecrans » dans `data/prototype.json`). Ils gardent leur image et la refont dès qu'il se tourne vers eux.
 - Six pages, une par sujet :
   - Messages : les dix derniers, datés (`scripts/journal.gd`, vérifié par `test_journal.gd`). Une alerte y est notée à son début et à sa fin.
   - Arrimage : autoriser ou refuser le vaisseau qui appelle, rien d'autre.
-  - Commandes : les ressources.
+  - Ressources : tout ce que la station a en réserve, avec une barre. En rouge, l'eau et l'oxygène sous 20 %. On y lit seulement.
+  - Commandes : acheter des ressources.
   - Administration : la taxe d'arrimage et le prix de chaque produit. Valider ouvre le réglage, gauche et droite changent la valeur.
-  - Station : pour agrandir la station, voir « Agrandir la station ».
-  - Modules : un plan de la station en fil de fer (`scripts/carte_station.gd`). On y entre, et les quatre directions mènent à la pièce voisine à l'écran. Valider zoome sur la pièce choisie : ses meubles apparaissent, avec son état, son courant, ce qu'elle apporte, et ce qu'on peut y faire. On y coupe ou rétablit son courant, et on y améliore ses machines : le réacteur et le recycleur au local technique, les drones au hangar, la pompe dans la baie. L'appareil à améliorer se dessine alors à la place du module (« schema » de l'article), avec dessous ce qui change : « 50 > 65 % ». Échap revient au plan, puis en sort. Une pièce sans courant est en rouge, une pièce qui fuit clignote.
+  - Station : un étage à la fois, vu de dessus. Haut et bas changent d'étage ; gauche et droite font le tour de la colonne, d'un module ou d'une place libre à l'autre. Une place libre sert à agrandir la station, voir « Agrandir la station ». Valider sur un module zoome dessus : il apparaît en fil de fer avec ses meubles, ce qu'il apporte et trois sous-menus. Échap remonte d'un cran à chaque fois.
+    - Électricité : couper ou rétablir son courant.
+    - Oxygène, sas : fermer ses sas, puis couper son arrivée d'oxygène. Absent pour la colonne et la pièce du terminal.
+    - Améliorations : le réacteur et le recycleur au local technique, les drones au hangar, la pompe dans la baie, les deux écrans muraux et le terminal des drones au bureau. L'appareil à améliorer se dessine alors à la place du module (« schema » de l'article), avec dessous ce qui change : « 50 > 65 % ». Absent si le module n'a rien à améliorer.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
 - Aux niveaux 0 et 1, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur, sauf si le réacteur est arrêté ou à sec : le groupe électrogène le garde alors allumé, pour commander.
 - Le réacteur, les vannes et les disjoncteurs d'étage ne se commandent pas d'ici.
 
+## Plan mural du bureau
+
+Règles dans `Terminal.defauts` (`scripts/terminal.gd`), vérifiées par `test_terminal.gd`. L'écran est `scripts/ecran_plan.gd`, son dessin `scripts/image_plan.gd`.
+
+- C'est une amélioration du bureau, 90 crédits, comme l'écran de l'air à côté, 60 crédits. Au départ, le mur est nu ; chaque écran apparaît à la livraison (« apparait » dans « ameliorations »).
+- Sur le mur de gauche du bureau, à gauche de l'écran de l'air, toute la station en fil de fer. On le lit, on n'y agit pas.
+- Une pièce qui a un défaut est en rouge, avec un symbole par défaut : sas fermés, sans oxygène (coupé, ou sous le taux d'alerte), sans courant. Une pièce qui fuit ou envahie par le blob est aussi en rouge, sans symbole : l'écran des alertes dit laquelle.
+- L'image est fixe, pour ménager les performances : elle n'est refaite que si l'état d'une pièce change ou si un module s'ajoute.
+- Il reste allumé sans courant.
+
 ## Agrandir la station
 
 Règles dans `scripts/chantier.gd`, vérifiées par `test_chantier.gd`, chiffres dans « extensions ».
 
-- La page Station montre un étage à la fois, vu de dessus : haut et bas changent d'étage, gauche et droite vont d'un emplacement libre à l'autre. Valider ouvre la liste des modules à vendre, avec leur prix, ce qu'ils apportent et le courant qu'ils demandent.
+- Dans la page Station, valider sur une place libre ouvre la liste des modules à vendre, avec leur prix, ce qu'ils apportent et le courant qu'ils demandent.
 - Un emplacement est un raccord libre, sur la colonne ou au fond d'un autre module, où au moins un module à vendre tient. Un module trop grand pour la place s'affiche en rouge et ne s'achète pas.
 - Le joueur paie tout de suite. Le module arrive 12 heures de la station plus tard et se branche tout seul, pendant que la partie continue : son raccord s'ouvre, et l'eau, l'air et le courant y arrivent. Un seul chantier à la fois, à part des livraisons et des améliorations.
 - Les modules à vendre :
@@ -180,10 +196,11 @@ Règles dans `scripts/regie_cameras.gd`, vérifiées par `test_regie_cameras.gd`
 Règles dans `scripts/commandes.gd`, vérifiées par `test_commandes.gd`, chiffres dans « commandes ».
 
 - Le joueur commande au terminal de son bureau. Toutes les commandes passent par le conglomérat Kessler-Moriyama, qui gère l'approvisionnement de la station : il n'y a pas d'autre fournisseur. Le joueur paie tout de suite, et la livraison arrive 12 heures de la station plus tard, soit 7 min 30 réelles.
-- Quatre articles : 100 litres d'eau propre pour 40 crédits, une barre d'uranium pour 100, et l'évacuation d'une barre de déchets pour 30 (« Uranium et déchets »), et 100 kg de carburant pour 70. D'autres s'ajoutent dans « articles ».
-- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant du réacteur ou de la machine de recyclage, ou un drone de plus, livrés 12 heures plus tard.
+- Cinq articles : 100 litres d'eau propre pour 40 crédits, une barre d'uranium pour 100, et l'évacuation d'une barre de déchets pour 30 (« Uranium et déchets »), 100 kg de carburant pour 70, et un kit médical pour 35. D'autres s'ajoutent dans « articles ».
+- Les améliorations suivent les mêmes règles, à part, dans « ameliorations » : le niveau suivant du réacteur ou de la machine de recyclage, un drone de plus, ou un écran au bureau, livrés 12 heures plus tard.
 - Une seule livraison à la fois. Ce qui ne tient pas dans la cuve attend à quai et se vide dès qu'il y a de la place : rien n'est perdu.
 - Bureau coupé à la main, on ne peut pas commander, mais une livraison déjà payée arrive quand même.
+- La citerne de 400 litres d'eau (130 crédits) demande le module Réserve d'eau : sans ses cuves, elle ne tiendrait pas. Les 100 litres ordinaires s'achètent toujours.
 
 ## Vaisseaux et ventes
 
@@ -213,6 +230,8 @@ Règles dans `scripts/clientele.gd` et `scripts/client.gd`, chemins dans `script
 - Si l'armoire n'a pas ce qu'il veut, il va à la machine à pâte, appuie sur le bouton de sa recette, attend, prend son plat et paie le même prix. Il se sert des algues et de l'eau de la station. Un par un aussi, et avant ou après le joueur : la machine sert au premier qui la lance. Le plat d'un client ne se prend pas à sa place.
 - Si la machine ne peut rien faire non plus, il attend devant l'armoire, puis renonce. Dès que le joueur remplit l'armoire, il y revient.
 - Chaque plat laisse une note (« satisfaction ») : 0 s'il ne l'a pas eu, 60 % fait lui-même à la machine, 80 % trouvé dans l'armoire, 100 % quand quelqu'un le servira. La moyenne s'écrit dans les messages au départ du vaisseau. Elle n'a pas encore d'effet : elle servira à la réputation.
+- Cette note baisse avec la saleté des pièces où ils passent, jusqu'à 60 % de moins dans une station tout à fait sale (« lavage », « avis »). Elle perd 8 points par crédit au-dessus du prix normal, et en gagne autant en dessous.
+- En partant, ils disent ce qui leur a déplu : la saleté, les prix, devoir se servir à la machine, ne pas trouver ce qu'ils voulaient.
 - Si des clients veulent monter et d'autres descendre, la cabine prend d'abord ceux qui attendent là où elle se trouve.
 - La cabine a cinq places. Pleine, elle part ; les autres attendent devant les portes et prennent le voyage suivant, à la montée comme à la descente.
 - On sort de la cabine un par un, le plus près des portes d'abord, et on passe à l'armoire dans l'ordre de sortie. Deux personnes debout trop proches s'écartent d'un pas.
@@ -237,6 +256,95 @@ Décidé par Julien le 29 décembre 2026. La station est au bord des anneaux de 
 
 Lunes et avant-postes de Halden 3, d'où viennent les visiteurs (`data/visiteurs.json`) : Skarn, Calder, Varga, Ostrel, Morne, Lysk, Tessier, Port-Halden, Mine 14, Dernier Quai, Corvane et Noroît. La Terre existe, mais elle est très loin.
 
+## Autour de la station
+
+Demandé par Julien le 31 décembre 2026 : par les vitres, on voit en temps réel la géante gazeuse, ses anneaux, des blocs de glace, le soleil et les étoiles. Règles dans `scripts/orbite.gd` (sans affichage), chiffres dans `data/espace.json`, affichage dans `scripts/ciel.gd`. Vérifié par `test_orbite.gd`.
+
+- **Premier mouvement : la station autour de la planète.** Un tour dure 24 heures de la station, soit une journée de 15 minutes réelles. La station montre toujours le même côté à la planète, comme la Lune à la Terre : par la vitre, la planète reste donc à sa place et c'est le soleil qui fait le tour du ciel. La planète passe de pleine à croissant, et la lumière entre dans le bureau sous un angle qui change.
+- **Éclipse.** Une fois par tour, la planète cache le soleil pendant une à deux heures et demie de la station, soit 30 à 90 secondes réelles : plus de lumière par la vitre, blocs et anneaux dans l'ombre.
+- **Second mouvement : la planète autour du soleil.** Une année dure 28 jours de la station. Le soleil monte jusqu'à 10° au-dessus des anneaux, puis descend autant en dessous : l'angle de la lumière et la durée de l'éclipse changent lentement.
+- La planète tourne aussi sur elle-même en 90 heures de la station : ses nuages défilent.
+- Ces mouvements n'ont aucun effet sur les ressources : c'est de l'ambiance.
+- **Ce qui est vrai et ce qui est peint.** Planète, anneaux lointains, soleil et étoiles sont calculés par un shader, avec les bonnes directions et les bonnes proportions, mais pas en objets de milliers de kilomètres. Les blocs à moins de 3 200 mètres sont de vrais objets en 3D, qui dérivent et tournent.
+
+Seul ce que le joueur peut voir est dessiné (`scripts/veille.gd`) :
+
+- l'espace, les blocs et la lumière du soleil, seulement si une vitre ou un sas vers l'extérieur est devant lui, au même étage, à moins de 30 mètres ;
+- les modules de son étage ; les deux étages voisins quand il est entre les deux ; toute la station quand il voit dehors. Chaque étage a son calque d'affichage, à partir du 13e. Les caméras de sécurité, elles, montrent toujours l'étage qu'elles filment.
+
+## Néons et ambiance
+
+Ce que la station fait voir et entendre quand il ne se passe rien. Réglages : `data/ambiance.json`. Rien ici ne change les ressources ni l'opinion des visiteurs.
+
+**Néons.** Trois modèles, choisis par Julien le 31 décembre 2026 : le caisson étanche dans les pièces humides (sanitaire, culture), la rampe à lamelles dans les pièces industrielles (technique, arrimage, hangar, salle d'armes, modules de production), la réglette à deux tubes nus ailleurs. Chaque néon a deux tubes. Le premier est toujours sain ; le second peut être :
+
+- mort : grillé, il reste éteint ;
+- clignotant : allumé presque tout le temps, il a deux à quatre ratés brefs toutes les 18 à 70 secondes, avec un petit claquement de relais ;
+- faible : en fin de vie, sa lumière monte et descend lentement, sans jamais s'éteindre.
+
+La lumière de la pièce suit la moyenne des deux tubes, mais garde toujours au moins 45 % de sa force. Une coupure ne dépasse jamais trois éclairs par seconde, le seuil à partir duquel une lumière peut déclencher une crise d'épilepsie ; un test le vérifie. La plupart des néons sont blancs ; quelques vieux tubes tournent au jaune, un sur trois au plus. Le réglage de lumière du panneau F1 s'applique par-dessus.
+
+**Ventilation.** Chaque pièce a la sienne, plus grave dans les pièces de machines, presque inaudible dans la chambre. Quand le courant tombe, elle ralentit et se tait en quatre secondes : le silence fait partie de la panne.
+
+**Ventilateurs.** Le réfectoire, la chambre et les toilettes-douches ont un ventilateur encastré au plafond, éclairé par-dessus : l'ombre de ses pales tourne au sol. Il suit la ventilation de la pièce et s'arrête avec elle. Il tourne assez lentement pour que moins de trois pales par seconde passent devant la lampe.
+
+**Vapeur.** Le circuit de refroidissement et la raffinerie lâchent une bouffée toutes les 14 à 40 secondes tant qu'ils ont du courant. La machine à pâte fume pendant qu'elle cuit. Une fuite, elle, crache de l'eau, siffle sans arrêt et fait une flaque : on ne peut pas les confondre.
+
+**Gouttes.** Elles tombent du robinet, de la pomme de douche et de quelques tuyaux, toutes les 4 à 15 secondes, avec ou sans courant. Ce n'est pas une fuite : elles ne coûtent pas d'eau.
+
+**Tôle.** La coque grince au loin toutes les 80 à 240 secondes.
+
+## Image, reflets et charpente
+
+Demandé par Julien le 31 décembre 2026 : un rendu qui impressionne, avec trois références, le cassette futurisme, Alien et Blade Runner. Rien ici ne change les règles du jeu.
+
+- **Pellicule.** L'image passe par `shaders/pellicule.gdshader` : halo chaud autour des lumières, ombres froides et clartés ambrées, grain, bords assombris. Elle se pose sous l'interface : la barre, les menus et les textes restent nets. Chaque effet se règle dans « image » de `data/ambiance.json`, et disparaît à 0.
+- **Reflets.** Le sol a des plaques grasses, presque lisses, où se voient les néons. Chaque module porte une sonde qui donne au métal le reflet de sa propre pièce ; Eclairage la baisse quand le courant tombe, sinon le métal brillerait dans le noir. Un test le vérifie.
+- **Charpente.** Poutrelles et échelles à câbles au plafond, gaines dans les angles (« charpente » dans `data/ambiance.json`). Rien de tout cela ne se heurte. Un test vérifie qu'une poutrelle ne traverse ni un néon, ni un ventilateur, ni une lampe de secours.
+- **Machines.** Réacteur, groupe électrogène, cuve d'eau, filtration, fondoir, électrolyseur, diffuseur et cuves d'algues sont modélisés par `tools/objets/machines.py`. Comme pour le mobilier, on heurte toujours le volume simple d'avant.
+- **Arêtes.** Toutes les boîtes de métal et de plastique ont leurs arêtes cassées (`scripts/biseau.gd`), pour accrocher la lumière. Leurs faces ne bougent pas.
+- **Enseigne du bar.** Un néon annonce au-dessus du comptoir le Nutri-G n° 4, une pâte d'algues visqueuse et peu ragoûtante, demandé par Julien. Dessin choisi par lui : une buse qui pousse la pâte en boudin. Il s'éteint avec le courant de la pièce, et ne clignote pas.
+
+## Entrée dans une pièce
+
+Demandé par Julien le 31 décembre 2026 : à chaque nouvelle pièce, l'impression d'entrer dans un film. Réglages : « mise_en_scene » dans `data/ambiance.json`. Rien ici ne change les règles du jeu.
+
+- **Projecteurs.** Chaque pièce a un à trois faisceaux dans la brume, placés pour être vus du seuil, souvent un froid contre un chaud. Un seul par pièce fait des ombres, car elles coûtent cher ; un test le vérifie. Ils suivent le courant de la pièce.
+- **Néons en veille.** Quand personne n'est dans une pièce depuis 12 secondes, ses néons dorment : il ne reste que les projecteurs, les écrans et les petites lampes. Dès que le joueur ou un client entre, ils se rallument un par un, du plus proche au plus lointain, avec un claquement, en 1,6 seconde au plus. Aucun ne clignote. La veille n'économise pas de courant : c'est de l'image, pas une règle.
+- **Sans courant,** entrer n'allume rien. Un test vérifie le tout.
+
+## Radar d'approche
+
+Sur l'instrument de la salle de contrôle (`scripts/radar_vue.gd`). Écran vide sans vaisseau, écho au bord quand un vaisseau appelle, écho près du centre quand il est à quai. Il s'éteint avec le courant. Réglages : « radar » dans `data/ambiance.json`.
+
+## Verre des clients
+
+À table, un verre ne bouge que tenu : la main se tourne, se referme dessus, le porte à la bouche, l'incline, puis le repose. Deux bouchées, une gorgée. La visite automatique (partie `machine`) mesure à chaque image qu'il reste dans la main quand il est tenu, et immobile quand il est posé.
+
+## Entrée de la machine à Nutri-G
+
+Demandé par Julien le 31 décembre 2026 : pas d'étiquette « algues », trop générique. Un « IN » au pochoir, une flèche et de la pâte séchée qui a débordé montrent où entre la matière. L'écran de la machine dit laquelle et combien. Modèle « Tremie » dans `tools/objets/machines.py`.
+
+## Couloirs, sas et tôles
+
+Demandé par Julien le 31 décembre 2026 : du métal industriel partout, et surtout dans les couloirs et les sas. Pièces modélisées par `tools/objets/couloirs.py`, relief des tôles dessiné par `tools/toles.gd`.
+
+- **Bras d'arrimage.** Il fait 4,6 m de large, dont 0,8 m de paroi technique de chaque côté (« doublure » dans `data/modules.json`) : on y marche sur 2,7 m, comme avant. La saleté, le blob et le jet ne comptent que cette partie-là. Les deux raccords latéraux s'ouvrent au fond d'un renfoncement.
+- **Fosses.** Les pièces techniques ont une bande de caillebotis au-dessus d'une fosse à tuyaux (« fosses » : position et taille, longueur en mètres entiers). On marche à plat dessus, elle se salit et se lave comme le reste du sol. Un test vérifie qu'aucun meuble n'y est posé. Le réfectoire, le bureau, la chambre et les sanitaires gardent un sol plein.
+- **Lumière.** Sous les grilles, elle est orange, verte dans la culture, bleue là où passe l'eau (« fosses » et « couloirs » dans `data/ambiance.json`). Elle s'éteint avec le courant de la pièce, comme les claustras, les tubes et les feux ambre des portes.
+- **Portes.** Toutes les portes sont à lames et remontent dans un caisson. Les mêmes dimensions qu'avant, donc les mêmes règles de passage.
+- **Bouches d'aération.** Çà et là au pied des murs, une petite grille ; de certaines sort une bouffée de vapeur, au même rythme que les machines et seulement avec du courant (« bouches » dans `data/ambiance.json`). Rares et irrégulières, exprès.
+- **Tôles.** Les joints, vis et larmes des murs, sols, plafonds et capotages suivent la pièce posée : ils restent d'aplomb sur un mur en biais.
+
+## Mobilier
+
+Demandé par Julien le 31 décembre 2026, dans l'esthétique cassette futurisme : plastique crème, vinyle orange brûlé, claviers mécaniques, lecteurs de cassettes, de disquettes et de bandes. Modèles faits par `tools/objets/mobilier.py`.
+
+- **Volumes solides.** Un modèle ne fait qu'habiller le volume simple d'avant (« habiller » dans `tools/atelier.gd`). On heurte toujours ce volume : les trajets des clients et les places assises ne changent pas quand on redessine un meuble, tant que ses dimensions restent les mêmes.
+- **Claviers.** De vrais claviers mécaniques à l'ancienne (`tools/objets/claviers.py`), d'après la référence de Julien : châssis beige en coin, touches crème hautes et creusées, lettres AZERTY gravées, touches de fonction en biais, grille d'aération, cordon en spirale. Aucune marque. Trois modèles : un grand au terminal du bureau, un court à la régie et aux drones, un court sans cordon aux postes étroits (`CLAVIERS` dans `tools/construire_scenes.gd`).
+- **Consoles.** Leurs boutons ne s'allument pas : ils ne disent rien au joueur, seuls les écrans et les voyants des machines comptent.
+- **Armoires à bandes.** Une dans le bureau, une au local technique, deux au contrôle. Leurs bobines avancent par à-coups tant que la pièce a du courant (« bandes » dans `data/ambiance.json`). C'est un décor, sans effet sur le jeu.
+
 ## Canal K-M
 
 Règles dans `scripts/chaine.gd`, vérifiées par `test_chaine.gd`. Textes et durées dans `data/programmes.json`.
@@ -248,6 +356,64 @@ Règles dans `scripts/chaine.gd`, vérifiées par `test_chaine.gd`. Textes et du
 - Quand la station a un problème, un flash remplace les affiches : le conglomérat assure que tout va bien.
 - Les deux écrans montrent la même émission au même moment. Sans courant dans sa pièce, un écran s'éteint, et la chaîne continue sans lui.
 - La chaîne n'a pas d'effet sur les clients.
+
+## Usure et entretien
+
+Règles dans `scripts/usure.gd`, vérifiées par `test_usure.gd` et la partie « depannage » de la visite. Les chiffres sont dans « usure » de chaque machine.
+
+- Le treuil de chaque ascenseur se graisse à la manivelle, sur la trappe à côté des portes, à n'importe quel étage. Une cabine en route finit son trajet : personne ne reste enfermé.
+- Quatre autres machines s'encrassent en travaillant : chaque cuve d'algues, la machine à pâte, la filtration et le refroidissement du réacteur. Arrêtées, elles ne se salissent pas.
+- Jusqu'à la moitié, rien ne change. Au-delà, le nettoyage est proposé et le rendement baisse peu à peu.
+- Nettoyer : mains libres, maintenir la touche d'interaction quelques secondes sur la machine. Interrompu, l'avancement reste. La machine repart à neuf.
+- Une machine complètement encrassée est en crise :
+
+| Machine | Tient environ | Négligée |
+| --- | --- | --- |
+| Cuve d'algues | 240 heures de pousse | elle pousse à 40 % de sa vitesse |
+| Machine à pâte | 160 plats | bouchée, elle ne prépare plus rien |
+| Filtration | 1 200 litres | elle ne rend plus que la moitié de l'eau |
+| Ascenseur des clients | 170 trajets | grippé, il s'arrête : les clients ne montent plus au réfectoire |
+| Ascenseur du personnel | 420 trajets | grippé, il s'arrête : restent les échelles |
+| Refroidissement du réacteur | 14 000 kWh | surchauffe : arrêt d'urgence, toute la station s'éteint |
+
+- Après une surchauffe, le réacteur ne repart pas tant que le circuit n'est pas purgé, au volant posé sur le réacteur. La purge marche sans courant.
+- Les départs sont décalés, pour que tout ne soit pas sale le même jour.
+- L'écran des cuves signale celles qui sont à nettoyer. La page Entretien du poste technique donne l'état de toutes les machines.
+
+## Crasse et jet haute pression
+
+Règles dans `scripts/crasse.gd` (la saleté d'une pièce) et `scripts/depot.gd` (où elle se dépose), vérifiées par `test_crasse.gd` et la partie « lavage » de la visite. Chiffres dans « lavage » de `data/simulation.json`.
+
+- Le sol se salit surtout là où l'on marche (de chaque porte vers le milieu de la pièce, et tout le tour des ascenseurs dans la colonne) et au pied des murs. Un mur ne se salit que près du sol, à une hauteur irrégulière, moins d'un mètre. Le haut des murs et le plafond restent propres.
+- Une pièce propre devient tout à fait sale en 320 heures (le réfectoire) à 640 heures (le bureau et la chambre) : deux à quatre semaines. La station commence déjà un peu sale ; un module neuf est propre.
+- Chaque surface est découpée en cases de 4 centimètres. Une case se souvient du « niveau » de saleté de la pièce quand le jet l'a lavée ; sa saleté est ce qui s'est ajouté depuis, multipliée par ce qui se dépose à cet endroit. Le temps ne coûte donc aucun calcul.
+- Le nettoyeur haute pression est au râtelier d'outils. Clic gauche tenu : le jet lave un rond de 20 centimètres de rayon de près, 48 au bout de ses 5 mètres, d'un coup ou presque. Il lave les deux côtés d'un angle, jamais derrière une cloison.
+- Il prend 0,15 litre d'eau propre par seconde ; 60 % revient en eau usée, que la filtration recycle. Sans eau propre, il ne marche pas.
+- Deux jauges montrent la propreté de la surface visée et de la pièce. Seul compte ce que le joueur peut atteindre : ce qui est caché derrière un meuble est laissé de côté. À 95 %, le reste part tout seul, la surface brille et une note sonne ; quand la pièce entière est finie, c'est un petit air.
+- Clic droit tenu : ce qui reste à laver ressort en jaune.
+- Un blob détruit, au feu ou privé d'air, éclate : chaque amas laisse une flaque de gelée verte de 40 à 80 centimètres au sol et au pied des murs. Elle ne part pas toute seule, et il faut insister quatre fois plus longtemps au jet. Tant qu'il en reste, les écrans d'alertes indiquent la pièce, et les clients qui y passent s'en plaignent.
+- La propreté des pièces où passent les clients change leur avis (« Vaisseaux et ventes »).
+
+## Pannes électriques
+
+Règles dans `scripts/pannes.gd`, vérifiées par `test_pannes.gd`, chiffres dans « pannes ». Pour essayer sans attendre, lancer le jeu avec `-- panne`.
+
+- Le boîtier électrique d'un module grille, et le module s'éteint. La première panne arrive entre le 3e et le 5e jour, les suivantes 5 à 9 jours après la réparation.
+- Chaque boîtier est près de l'entrée : réfectoire, culture, local sanitaire, chambre, contrôle, hangar. Le local technique, la colonne, le bureau et la salle d'armes n'en ont pas : le joueur garde toujours de quoi réparer.
+- Pour réparer : prendre la trousse d'électricien à la salle d'armes, couper le module ou son niveau, maintenir la touche d'interaction 5 secondes sur le boîtier, puis remettre le courant. Sous tension, le boîtier fait des étincelles et refuse la réparation.
+- Une seule panne à la fois, jamais deux de suite au même endroit, jamais là où des clients passent.
+
+## Incendie
+
+Mêmes règles que le blob (`scripts/intrus.gd`), avec les réglages d'« incendie » et d'« extincteur ». Vérifié par `test_pannes.gd`. Pour essayer, lancer le jeu avec `-- incendie`.
+
+- Le feu prend au réfectoire, à la culture ou au local technique. Le premier entre le 6e et le 9e jour, les suivants tous les 8 à 14 jours.
+- Il part de deux foyers et en gagne un toutes les 20 minutes de la station environ, 20 au plus. Il ne sort pas du module.
+- Il consomme l'oxygène de l'air et brûle le joueur. L'alarme sonne et les lampes rouges clignotent.
+- Négligé jusqu'au bout, il grille le boîtier électrique du module : il faudra aussi réparer la panne. Au local technique, qui n'en a pas, il ne prend que de l'air.
+- Un extincteur est accroché dans la colonne à chaque niveau. Clic gauche tenu : 14 secondes de jet, à 4 mètres. Raccroché, il se recharge en 30 secondes.
+- Couper l'oxygène du module l'étouffe aussi, comme le blob.
+- Un seul malheur à la fois : ni incendie ni panne pendant une fuite, un blob, ou l'un de l'autre.
 
 ## Fuites
 
@@ -274,7 +440,7 @@ Vérifié par `test_intrus.gd`, réglé dans « intrus », « lance_flammes », 
 
 ### Le lance-flammes
 
-- Il est à la salle d'armes, au niveau 2, dès le début. Le joueur le décroche, et ne porte rien d'autre. Clic gauche tenu : il tire, à 4,5 m.
+- Il est à la salle d'armes, au niveau 2, dès le début. Le joueur le décroche, les mains libres. Clic gauche tenu : il tire, à 4,5 m.
 - Un plein donne 14 secondes de feu. Un gros amas brûle en 0,8 seconde, et la flamme en touche plusieurs à la fois.
 - Reposé au râtelier, il se remplit en 20 secondes avec l'hydrogène de la cuve, si la salle a du courant. Un plein prend 0,2 kg. Il est plein au début de la partie.
 - Le feu brûle aussi l'oxygène de l'air : un plein entier coûte environ 0,7 point de taux.
@@ -286,7 +452,7 @@ Vérifié par `test_intrus.gd`, réglé dans « intrus », « lance_flammes », 
 
 ### Isoler un module
 
-- Au bureau, page Modules, un module ouvert montre son oxygène et permet de fermer ses sas, puis de couper son arrivée d'oxygène. Tous les modules se ferment, sauf la colonne et le bureau, d'où l'on commande.
+- Au bureau, page Station, le sous-menu « Oxygène, sas » d'un module montre son oxygène et permet de fermer ses sas, puis de couper son arrivée d'oxygène. Tous les modules se ferment, sauf la colonne et le bureau, d'où l'on commande.
 - On n'enferme personne : refus si le joueur est dedans, ou si un vaisseau est là et que ses clients passent par ce module.
 - L'air du module part en 2 heures. Sous 5 % d'oxygène, le blob s'éteint en 6 heures. C'est plus long que le feu, mais sans danger.
 - Pour rouvrir : rétablir l'oxygène, attendre que l'air revienne (2 heures), puis ouvrir les sas. Remplir le module prend 0,3 kg d'oxygène dans la réserve.
@@ -296,6 +462,7 @@ Vérifié par `test_intrus.gd`, réglé dans « intrus », « lance_flammes », 
 
 - Elle s'affiche en bas à gauche dès qu'elle n'est plus entière. Elle revient seule en 36 heures de la station, ou en 5 heures dans la chambre.
 - Sous 35 %, la voix envoie le joueur dans sa chambre.
+- Un kit médical rend 60 % de vie : le prendre à la pharmacie du local sanitaire, puis maintenir le clic gauche 2,5 secondes. Il ne sert qu'une fois. La station en a un au départ, en garde quatre au plus, et les suivants se commandent au bureau pour 35 crédits.
 - À zéro, il perd connaissance et se réveille dans sa chambre avec la moitié de sa vie. L'arme est revenue au râtelier. La partie continue.
 
 ## Air
@@ -308,7 +475,7 @@ Vérifié par `test_air.gd`.
 - Le diffuseur d'air puise dans le réservoir d'oxygène pour garder les 21 %. Il marche dès le départ, demande 1 kW et repart seul après une coupure de courant. Le joueur l'arrête avec un levier. Voyant vert : il marche. Rouge fixe : il est arrêté. Rouge clignotant : il manque de courant ou d'oxygène.
 - Sans diffuseur, faute de courant ou de réserve, le taux baisse d'un point toutes les 4 heures de la station : alerte sous 19,5 %, soit 6 heures (moins de 4 minutes réelles), et air irrespirable sous 16 %, soit 20 heures (plus de 12 minutes réelles). Dans une vraie station, ce serait beaucoup plus lent.
 - De retour, le diffuseur remonte le taux peu à peu, de plus de 2 points par heure.
-- L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Le même est sur le mur de gauche du bureau. Il reste allumé sans courant.
+- L'écran au-dessus du diffuseur trace les 24 dernières heures : le taux et l'oxygène stocké. Le même s'achète pour le mur de gauche du bureau, 60 crédits ; il montre dès sa pose les 24 dernières heures. Il reste allumé sans courant.
 - Sous 19,5 %, le joueur le ressent, de plus en plus fort jusqu'à 16 % : il marche moitié moins vite, sa tête se balance et sa vue se trouble. Réglages dans `data/prototype.json`, « vertige ».
 - Sous 16 %, l'air est irrespirable dans toute la station. Le souffle du joueur passe de 1 à 0 en 40 secondes. À 0, il perd connaissance.
 - Si le taux remonte, le souffle remonte plus vite qu'il n'est descendu.
@@ -329,13 +496,21 @@ Règles dans `scripts/bac_algues.gd`, vérifiées par `test_culture.gd`, chiffre
 Règles dans `scripts/machine_pate.gd`, vérifiées par `test_culture.gd`, chiffres dans « machine_a_pate ».
 
 - Sa trémie est la réserve d'algues de la station. Ce qui déborde de la trémie est perdu.
-- Elle a deux recettes, au choix du joueur. La **pâte** demande 1 kg d'algues, 1,5 L d'eau et 12 secondes. Le **jus protéiné** demande 0,5 kg d'algues, 4 L d'eau et 6 secondes. Une récolte de 2 kg donne donc deux pâtes ou quatre jus : le jus économise les algues et le temps, mais coûte bien plus d'eau.
+- Elle a deux recettes, au choix du joueur. Le **Nutri-G**, nom que le joueur lit pour la pâte d'algues (« pate » dans les données), demande 1 kg d'algues, 1,5 L d'eau et 12 secondes. Le **Flux**, nom de sa boisson protéinée (« jus » dans les données), demande 0,5 kg d'algues, 4 L d'eau et 6 secondes. Une récolte de 2 kg donne donc deux pâtes ou quatre jus : le jus économise les algues et le temps, mais coûte bien plus d'eau.
 - Elle prend les algues et l'eau au démarrage. Sans courant, elle attend et reprend où elle en était.
 - Elle fait un plat à la fois et ne redémarre pas tant que le plateau est occupé.
 
-## Objet porté
+## Sac à dos et barre rapide
 
-- Le joueur porte un seul objet à la fois : une récolte d'algues, une portion de pâte ou un verre de jus.
+Règles dans `scripts/mains.gd`, vérifiées par `test_sac.gd` et la partie « sac » de la visite. Chiffres dans `data/prototype.json`, « inventaire ».
+
+- Le sac a 20 cases, 5 sur 4. Chaque objet en prend un rectangle : lance-flammes 4 × 2, extincteur 2 × 3, panier d'algues 3 × 2, poste à souder et trousse d'électricien 2 × 2, nettoyeur haute pression 4 × 1, kit médical 2 × 1, pâte et jus 1 × 1.
+- Un objet peut se coucher. Plein, le sac refuse : il faut reposer quelque chose.
+- Le joueur ne tient qu'un objet à la fois. Ce qu'il tient garde sa place dans le sac. Il faut les mains libres pour en prendre un autre, nettoyer ou souder à la main.
+- Six touches de barre rapide, 1 à 6. Un objet pris va sur la première libre. Sa touche le met en main ou le range.
+- Tab ou I ouvre le sac : glisser un objet dans les cases ou sur la barre, cliquer pour le prendre en main, R ou clic droit pour le tourner. Le temps continue, le joueur ne marche pas.
+- Une jauge montre ce qu'il reste dans le lance-flammes et l'extincteur.
+- Un outil se repose à son râtelier même s'il est rangé dans le sac. Si le joueur perd connaissance, le sac se vide et les outils reviennent à leur place.
 - Les pâtes et les jus se rangent chacun à leur étage de l'armoire froide, derrière le bar, où ils forment leur réserve. On peut les reprendre. Le joueur ouvre l'armoire avec la touche d'interaction ; elle se referme quand il s'éloigne. Le comptoir reste libre pour les clients.
 
 ## Panneau de test

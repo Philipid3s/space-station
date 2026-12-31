@@ -7,8 +7,6 @@ extends Node3D
 ## Enfants attendus : Image (MeshInstance3D), Vue (SubViewport) avec Ecran (ImageSalle), et Lueur.
 
 const PERIODE: float = 1.0 / 30.0
-## Au-delà, en mètres, personne ne voit l'écran : il ne se redessine pas.
-const PORTEE: float = 16.0
 
 var chaine: Chaine
 
@@ -46,8 +44,7 @@ func _process(delta: float) -> void:
 		return
 	_ecran.avancer(delta)
 	_attente -= delta
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if _attente <= 0.0 and camera != null and camera.global_position.distance_to(global_position) < PORTEE:
+	if _attente <= 0.0 and Veille.reveille(self):
 		_attente = PERIODE
 		_ecran.queue_redraw()
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE

@@ -9,7 +9,13 @@ var fuites: Fuites
 var commandes: Commandes
 ## Machines à améliorer : mêmes règles que les commandes, mais à part.
 var ameliorations: Commandes
-var hangar: Hangar
+## Tous les hangars à drones, dans l'ordre où ils ont été posés, et leurs drones.
+var hangars: Array[Hangar] = []
+var flotte: Array[Drone] = []
+## Celui qui est livré avec la station.
+var hangar: Hangar:
+	get:
+		return hangars[0]
 ## Modules achetés, posés en cours de partie.
 var chantier: Chantier
 var journal: Journal = Journal.new()
@@ -22,6 +28,11 @@ var chaine: Chaine
 var clientele: ClienteleVue
 ## Écran du portail : la fiche de chaque visiteur.
 var visiteurs: PupitreVisiteurs
+## L'espace autour de la station : planète, soleil, anneaux.
+var ciel: Ciel
+var ambiance: Ambiance
+## La saleté des murs, et le jet qui l'enlève.
+var lavage: Lavage
 ## Le blob, l'arme, les sas et la vie du joueur.
 var defense: Defense
 
@@ -67,7 +78,8 @@ func _ready() -> void:
 	ameliorations = Commandes.new(Reglages.charger("res://data/simulation.json")["ameliorations"], simulation)
 	_ouvrir_les_chantiers()
 	journal.ajouter("%s : bienvenue à bord." % commandes.fournisseur())
-	_relier_hangar()
+	for id: String in plan.pieces:
+		_relier_hangar(id)
 	_relier_arrimage()
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
@@ -78,12 +90,40 @@ func _ready() -> void:
 	add_child(clientele)
 	defense = Defense.new(self, _joueur)
 	add_child(defense)
+	($colonne/Ascenseur_clients as AscenseurVue).relier(simulation, _joueur.mains, "clients")
+	($colonne/Ascenseur_personnel as AscenseurVue).relier(simulation, _joueur.mains, "personnel")
+	lavage = Lavage.new(self, _joueur)
+	add_child(lavage)
+	arrimage.accueil = lavage.accueil
+	ciel = Ciel.new(self)
+	add_child(ciel)
+	ambiance = Ambiance.new(self, _joueur)
+	add_child(ambiance)
+	for id: String in plan.pieces:
+		_ranger(id)
 	for poste: Node in find_children("Terminal", "PosteVue", true, false):
 		((poste as PosteVue).logique as Terminal).isolement = defense.isolement
 		((poste as PosteVue).logique as Terminal).intrus = defense.intrus
 	if OS.is_debug_build():
 		essais = PanneauEssais.new(self, _joueur, $Menu, _ajustements)
 		add_child(essais)
+
+
+## Met un module sur le calque de son étage : les étages que le joueur ne peut pas voir ne sont pas dessinés.
+func _ranger(id: String) -> void:
+	if id == PlanStation.COLONNE:
+		return
+	for objet: Node in get_node(id).find_children("*", "VisualInstance3D", true, false):
+		if (objet as VisualInstance3D).layers == 1:
+			(objet as VisualInstance3D).layers = 1 << (Veille.CALQUE + plan.numero_niveau(id))
+
+
+## Dehors, on voit toute la station ; dedans, seulement l'étage du joueur, et les caméras celui qu'elles filment.
+func _process(_delta: float) -> void:
+	var sols: Array = (plan.pieces[PlanStation.COLONNE]["niveaux"] as Dictionary).values()
+	var tous: int = Veille.tous_les_calques(sols.size())
+	var yeux: Camera3D = _joueur.camera()
+	yeux.cull_mask = (yeux.cull_mask & ~tous) | (tous if ciel.visible_du_joueur() else Veille.calques(yeux.global_position.y, sols))
 
 
 ## Monte une pièce du plan à sa place, avec ses lumières et ses raccords.
@@ -113,7 +153,9 @@ func _relier_piece(id: String) -> void:
 	var cultures: Array[EcranMoniteur] = []
 	for noeud: Node in get_node(id).find_children("*", "Node3D", true, false):
 		if noeud is EcranSuivi:
-			(noeud as EcranSuivi).relier(simulation, _noms, arrimage)
+			(noeud as EcranSuivi).relier(simulation)
+		elif noeud is RadarVue:
+			(noeud as RadarVue).relier(arrimage)
 		elif noeud is EcranMoniteur:
 			(noeud as EcranMoniteur).relier(simulation, fuites, _noms, arrimage, id)
 			if (noeud as EcranMoniteur).sujet == Moniteur.CULTURES:
@@ -124,6 +166,8 @@ func _relier_piece(id: String) -> void:
 			(noeud as TableauElectrique).relier(simulation, _noms)
 		elif noeud is VanneEau:
 			(noeud as VanneEau).relier(simulation, fuites, plan)
+		elif noeud is RefroidissementVue:
+			(noeud as RefroidissementVue).relier(combustible, _joueur.mains)
 		elif noeud is PompeVue:
 			_relier_pompe(noeud as PompeVue, id)
 		elif noeud is PosteVue:
@@ -190,8 +234,13 @@ func _agrandir(id: String) -> void:
 			_bouchons.erase("%s/%s" % [hote, raccord])
 			_equiper_raccord(hote, raccord)
 	_batir(id)
+	_relier_hangar(id)
 	_relier_piece(id)
 	defense.equiper(id)
+	lavage.equiper(id, true)
+	ciel.equiper(id)
+	ambiance.ajouter(id)
+	_ranger(id)
 	_suivre_les_fuites(id)
 	while _cameras.size() > _regie.nombre():
 		_regie.ajouter(_noms[_filmees[_regie.nombre()]])
@@ -221,7 +270,9 @@ func _relier_poste(poste: PosteVue, piece: String) -> void:
 			poste.relier(Terminal.new(simulation, commandes, ameliorations, chantier, arrimage, fuites, journal, plan, piece,
 				Terminal.PAGES_ETAGE), simulation, piece)
 		"Pupitre_drone":
-			poste.relier(PupitreDrone.new(hangar, simulation), simulation, piece)
+			# Au hangar, l'écran gère son rack ; ailleurs, tous ceux de la station.
+			var ici: Array[Hangar] = hangars.filter(func(h: Hangar) -> bool: return h.piece() == piece)
+			poste.relier(PupitreDrone.new(hangars if ici.is_empty() else ici, simulation), simulation, piece)
 		"Regie":
 			_relier_cameras(poste, piece)
 		"Pupitre_portail":
@@ -239,9 +290,30 @@ func _relier_visiteurs(poste: PosteVue, piece: String) -> void:
 		journal.ajouter("%s à quai, %d visiteur%s à contrôler" % [arrimage.vaisseau, arrimage.clients, pluriel]))
 
 
+## Cache ce que le joueur n'a pas encore acheté pour une pièce, comme les écrans du bureau. Caché, un
+## appareil ne se vise pas et n'arrête pas le joueur.
+func _montrer_les_ameliorations() -> void:
+	for nom: String in ameliorations.articles():
+		var fiche: Dictionary = ameliorations.fiche(nom)
+		if not fiche.has("apparait"):
+			continue
+		for id: String in plan.types:
+			if plan.types[id] != fiche["module"]:
+				continue
+			var appareil: Node3D = get_node(id).get_node(fiche["apparait"] as String)
+			var pose: bool = simulation.niveaux_machines[fiche["ameliore"]] > 0
+			if appareil.visible == pose:
+				continue
+			appareil.visible = pose
+			for corps: Node in appareil.find_children("*", "CollisionObject3D", true, false):
+				corps.process_mode = Node.PROCESS_MODE_INHERIT if pose else Node.PROCESS_MODE_DISABLED
+
+
 func _relier_terminal(terminal: PosteVue, piece: String) -> void:
 	terminal.relier(Terminal.new(simulation, commandes, ameliorations, chantier, arrimage, fuites, journal, plan, piece),
 		simulation, piece)
+	for ecran: Node in get_node(piece).find_children("*", "EcranPlan", true, false):
+		(ecran as EcranPlan).relier(terminal.logique as Terminal)
 	for vendeur: Commandes in [commandes, ameliorations]:
 		vendeur.livree.connect(func(article: String) -> void:
 			terminal.prevenir()
@@ -263,20 +335,21 @@ func _relier_cameras(poste: PosteVue, piece: String) -> void:
 				(vue as EcranCamera).montrer(_cameras[rang], _filmees[rang], _regie.nom_camera(rang))
 	_regie.change.connect(montrer)
 	for i: int in ecrans.size():
-		(ecrans[i] as EcranCamera).relier(simulation, piece, _joueur)
+		(ecrans[i] as EcranCamera).relier(simulation, piece)
 		montrer.call(i)
 	poste.relier(_regie, simulation, piece)
 
 
 ## Les drones se rangent dans la pièce où se trouve leur rack.
-func _relier_hangar() -> void:
-	for vue: Node in find_children("*", "HangarVue", true, false):
-		hangar = Hangar.new(Reglages.charger("res://data/simulation.json")["drone"], simulation,
-			get_path_to(vue).get_name(0))
-		(vue as HangarVue).relier(hangar)
-	hangar.rentre.connect(func(numero: int, quantite: float, chargement: String) -> void:
-		journal.ajouter("Drone %d rentré : %s, %d kg" % [numero, hangar.chargement(chargement)["nom"].to_lower(), int(quantite)]))
-	hangar.pret.connect(func(numero: int) -> void: journal.ajouter("Drone %d rechargé, prêt à repartir" % numero))
+func _relier_hangar(id: String) -> void:
+	var regles: Dictionary = Reglages.charger("res://data/simulation.json")["drone"]
+	for vue: Node in get_node(id).find_children("*", "HangarVue", true, false):
+		var nouveau: Hangar = Hangar.new(regles, simulation, id, flotte)
+		hangars.append(nouveau)
+		(vue as HangarVue).relier(nouveau)
+		nouveau.rentre.connect(func(numero: int, quantite: float, chargement: String) -> void:
+			journal.ajouter("Drone %d rentré : %s, %d kg" % [numero, regles["chargements"][chargement]["nom"].to_lower(), int(quantite)]))
+		nouveau.pret.connect(func(numero: int) -> void: journal.ajouter("Drone %d rechargé, prêt à repartir" % numero))
 
 
 func _relier_arrimage() -> void:
@@ -311,7 +384,7 @@ func _relier_arrimage() -> void:
 		journal.ajouter(("%s repart, ventes : %d cr%s" % [arrimage.vaisseau, int(arrimage.ventes), avis]) if accepte
 			else "%s repart sans s'arrimer" % arrimage.vaisseau)
 		if accepte:
-			_voix.montrer("%s repart. Ventes au réfectoire : %d crédits." % [arrimage.vaisseau, int(arrimage.ventes)]))
+			_voix.montrer(("%s repart. Ventes au réfectoire : %d crédits. %s" % [arrimage.vaisseau, int(arrimage.ventes), lavage.remarque(arrimage)]).strip_edges()))
 	# La porte extérieure du sas porte le nom du vaisseau à quai.
 	for texte: Node in find_children("Texte_exterieur", "Label3D", true, false):
 		var vide: String = (texte as Label3D).text
@@ -367,9 +440,9 @@ func _suivre_les_fuites(id: String) -> void:
 		(points[rang] as PointFuite).relier(fuites, id, rang, plan.numero_niveau(id), _joueur.mains)
 
 
-## L'alarme s'entend dans toute la station, tant que l'eau se perd.
+## L'alarme s'entend dans toute la station, tant que l'eau se perd ou que le feu brûle.
 func _sonner(delta: float) -> void:
-	if not fuites.coule():
+	if not fuites.coule() and simulation.incendie == "":
 		_avant_alarme = 0.0
 		return
 	_avant_alarme -= delta
@@ -385,8 +458,10 @@ func _physics_process(delta: float) -> void:
 	fuites.avancer(delta)
 	commandes.avancer(delta)
 	ameliorations.avancer(delta)
+	_montrer_les_ameliorations()
 	chantier.avancer(delta)
-	hangar.avancer(delta)
+	for abri: Hangar in hangars:
+		abri.avancer(delta)
 	arrimage.acces = _refectoire_ouvert()
 	if clientele.logique == null:
 		_ouvrir_aux_clients()
@@ -398,11 +473,16 @@ func _physics_process(delta: float) -> void:
 	visiteurs.avancer(delta)
 	defense.avancer(delta)
 	defense.vivre(delta)
+	lavage.avancer(delta)
+	lavage.vivre(delta)
+	ciel.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
 	chaine.avancer(delta)
 	_sonner(delta)
+	var occupees: Array[String] = _pieces_occupees()
 	for id: String in _eclairages:
-		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id), simulation.intrusion >= 0)
+		_eclairages[id].veiller(id in occupees, delta)
+		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id), simulation.intrusion >= 0 or simulation.incendie != "")
 	for ascenseur: AscenseurVue in [$colonne/Ascenseur_clients, $colonne/Ascenseur_personnel]:
 		ascenseur.alimenter(simulation.est_alimente(PlanStation.COLONNE))
 	for portail: PortailVue in _portails:
@@ -426,6 +506,15 @@ func _regler_ambiante(delta: float) -> void:
 ## Lumière ambiante d'une pièce qui a du courant.
 func _ambiante(piece: String) -> float:
 	return float(_reglages["ambiante"]) * float(_ajustements.de(plan.types[piece])["ambiante"])
+
+
+## Où il y a quelqu'un, joueur ou client : ailleurs, les néons dorment.
+func _pieces_occupees() -> Array[String]:
+	var liste: Array[String] = [piece_du_joueur()]
+	if clientele.logique != null:
+		for client: Client in clientele.logique.clients:
+			liste.append(plan.piece_au_point(Vector3(client.position.x, client.hauteur + 0.5, client.position.y)))
+	return liste
 
 
 func piece_du_joueur() -> String:
@@ -460,7 +549,11 @@ func _equiper_raccord(id: String, nom: String) -> void:
 	panneau.modulate = Color(0.95, 0.72, 0.15)
 	panneau.shaded = false
 	# Face à celui qui est dans la pièce et regarde le passage.
-	panneau.transform = pose * Transform3D(Basis.IDENTITY,
-		Vector3(0, plan.gabarit["passage_hauteur"] + 0.3, plan.gabarit["mur"] + 0.03))
+	var place: Vector3 = Vector3(0, plan.gabarit["passage_hauteur"] + 0.42, plan.gabarit["mur"] + 0.03)
+	if plan.pieces[id].has("doublure") and nom in ["entree", "fond"]:
+		# Aux deux bouts d'un couloir, l'arche cache le mur : le nom est peint dessus.
+		place = Vector3(0, 2.85, 0.58)
+		panneau.pixel_size = 0.0027
+	panneau.transform = pose * Transform3D(Basis.IDENTITY, place)
 	add_child(panneau)
 	_eclairages[id].ajouter_texte(panneau)

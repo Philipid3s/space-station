@@ -7,12 +7,14 @@ const MATIERE: String = "res://shaders/blob.gdshader"
 var _intrus: Intrus
 ## Pièce -> normale de la surface sous chaque point.
 var _normales: Dictionary[String, PackedVector3Array] = {}
-var _masses: Dictionary[int, MeshInstance3D] = {}
+var _masses: Dictionary[int, Node3D] = {}
 var _forme: SphereMesh = SphereMesh.new()
 var _lueur: OmniLight3D = OmniLight3D.new()
 var _son: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 ## Amas touchés par le feu -> chaleur, de 0 à 1.
 var _chauds: Dictionary[int, float] = {}
+## Faux : rien ne pousse sur les murs.
+var _murs: bool = true
 
 
 func _init(intrus: Intrus) -> void:
@@ -36,8 +38,9 @@ func _init(intrus: Intrus) -> void:
 
 
 ## Relève où un amas peut pousser dans une pièce : au sol, sur les meubles bas et sur les murs. À appeler
-## pendant une étape de physique.
-func relever(id: String, plan: PlanStation, pas: float) -> void:
+## pendant une étape de physique. « portee » : celle du jet qui en vient à bout ; ce qu'aucun jet n'atteindrait,
+## derrière un meuble ou une vitre, est laissé de côté.
+func relever(id: String, plan: PlanStation, pas: float, portee: float) -> void:
 	var espace: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var points: PackedVector3Array = []
 	var normales: PackedVector3Array = []
@@ -55,7 +58,7 @@ func relever(id: String, plan: PlanStation, pas: float) -> void:
 			points.append(choc["position"])
 			normales.append(choc["normal"])
 	var pose: Transform3D = plan.poses[id]
-	var contour: PackedVector2Array = PlanStation.contour(plan.pieces[id])
+	var contour: PackedVector2Array = PlanStation.interieur(plan.pieces[id])
 	var dedans: PackedVector2Array = Geometry2D.offset_polygon(contour, -0.45, Geometry2D.JOIN_MITER)[0]
 	var zone: Rect2 = Rect2(contour[0], Vector2.ZERO)
 	for coin: Vector2 in contour:
@@ -65,7 +68,7 @@ func relever(id: String, plan: PlanStation, pas: float) -> void:
 			var ici: Vector2 = zone.position + Vector2(x, z) * pas
 			if Geometry2D.is_point_in_polygon(ici, dedans):
 				viser.call(pose * Vector3(ici.x, 1.3, ici.y), pose * Vector3(ici.x, -0.1, ici.y))
-	for k: int in dedans.size():
+	for k: int in dedans.size() if _murs else 0:
 		var a: Vector2 = dedans[k]
 		var b: Vector2 = dedans[(k + 1) % dedans.size()]
 		var dehors: Vector2 = (b - a).normalized().rotated(-PI / 2.0)
@@ -73,8 +76,15 @@ func relever(id: String, plan: PlanStation, pas: float) -> void:
 			var pied: Vector2 = a + (b - a).normalized() * pas * (i + 0.5)
 			for haut: float in [0.7, 1.4, 2.1]:
 				viser.call(pose * Vector3(pied.x, haut, pied.y), pose * Vector3(pied.x + dehors.x * 0.5, haut, pied.y + dehors.y * 0.5))
-	_normales[id] = normales
-	_intrus.exposer(id, points)
+	var yeux: PackedVector3Array = Portee.yeux(espace, pose, dedans)
+	var points_utiles: PackedVector3Array = []
+	var normales_utiles: PackedVector3Array = []
+	for i: int in points.size():
+		if Portee.atteint(espace, points[i], yeux, portee - 0.3):
+			points_utiles.append(points[i])
+			normales_utiles.append(normales[i])
+	_normales[id] = normales_utiles
+	_intrus.exposer(id, points_utiles)
 
 
 ## Le feu touche ces amas.
@@ -100,15 +110,20 @@ func _process(delta: float) -> void:
 		centre += _intrus.position(rang) / _intrus.amas.size()
 		if not _masses.has(rang):
 			_masses[rang] = _pousser(rang)
-		_chauds[rang] = move_toward(_chauds.get(rang, 0.0), 0.0, delta * 2.0)
-		_masses[rang].set_instance_shader_parameter("chaleur", _chauds[rang])
-		var rayon: float = _intrus.rayon(rang)
-		_masses[rang].scale = _masses[rang].scale.lerp(Vector3(rayon, rayon * (0.45 + 0.25 * fposmod(rang * 0.37, 1.0)), rayon), 1.0 - exp(-delta * 4.0))
+		_habiller(rang, delta)
 	_lueur.global_position = centre + Vector3.UP * 0.8
 	_son.global_position = centre
 
 
-func _pousser(rang: int) -> MeshInstance3D:
+## Grosseur et couleur d'un amas, à chaque image.
+func _habiller(rang: int, delta: float) -> void:
+	_chauds[rang] = move_toward(_chauds.get(rang, 0.0), 0.0, delta * 2.0)
+	(_masses[rang] as MeshInstance3D).set_instance_shader_parameter("chaleur", _chauds[rang])
+	var rayon: float = _intrus.rayon(rang)
+	_masses[rang].scale = _masses[rang].scale.lerp(Vector3(rayon, rayon * (0.45 + 0.25 * fposmod(rang * 0.37, 1.0)), rayon), 1.0 - exp(-delta * 4.0))
+
+
+func _pousser(rang: int) -> Node3D:
 	var masse: MeshInstance3D = MeshInstance3D.new()
 	masse.mesh = _forme
 	var normale: Vector3 = _normales[_intrus.piece][rang]

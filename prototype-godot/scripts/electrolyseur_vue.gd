@@ -46,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	var panne: bool = etat in [Electrolyseur.Etat.SANS_COURANT, Electrolyseur.Etat.SANS_EAU]
 	_signaler(etat == Electrolyseur.Etat.EN_MARCHE, panne)
 	_attente -= delta
-	if _attente <= 0.0:
+	if _attente <= 0.0 and Veille.reveille(self):
 		_attente = PERIODE
 		_dessiner(etat, panne)
 	if etat == Electrolyseur.Etat.SANS_COURANT:

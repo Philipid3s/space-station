@@ -125,7 +125,8 @@ func test_les_meubles_tiennent_dans_leur_module_et_laissent_les_passages() -> vo
 			while parent != racine:
 				place = (parent as Node3D).transform * place
 				parent = parent.get_parent()
-			var boite: AABB = (corps.get_node("Forme") as MeshInstance3D).mesh.get_aabb()
+			var forme: MeshInstance3D = corps.get_node("Forme")
+			var boite: AABB = forme.transform * forme.mesh.get_aabb()
 			var dehors: bool = false
 			var devant: String = ""
 			for i: int in 8:
@@ -139,3 +140,17 @@ func test_les_meubles_tiennent_dans_leur_module_et_laissent_les_passages() -> vo
 			verifier(not dehors, "%s : %s dépasse du module" % [nom, corps.name])
 			verifier(devant == "", "%s : %s bouche le raccord %s" % [nom, corps.name, devant])
 		racine.free()
+
+
+func test_les_baies_vitrees_tiennent_dans_leur_mur() -> void:
+	var tout: Dictionary = Reglages.charger("res://data/modules.json")
+	verifier(tout["modules"]["bureau"].has("fenetre"), "le bureau a la sienne")
+	for nom: String in tout["modules"]:
+		var fenetre: Dictionary = tout["modules"][nom].get("fenetre", {})
+		if fenetre.is_empty():
+			continue
+		var points: PackedVector2Array = PlanStation.contour(tout["modules"][nom])
+		var cote: int = fenetre["cote"]
+		verifier(cote not in PlanStation.cotes_raccords(tout["modules"][nom]).values(), "%s : pas sur un raccord" % nom)
+		verifier(points[cote].distance_to(points[(cote + 1) % points.size()]) > float(fenetre["largeur"]) + 0.3, "%s : assez de mur autour" % nom)
+		verifier(0.0 < fenetre["bas"] and fenetre["bas"] < fenetre["haut"] and fenetre["haut"] < tout["gabarit"]["hauteur"], "%s : entre le sol et le plafond" % nom)

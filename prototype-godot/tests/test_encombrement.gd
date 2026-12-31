@@ -48,9 +48,9 @@ func test_aucun_ecran_ne_rentre_dans_un_mur() -> void:
 			while noeud != racine:
 				place = (noeud as Node3D).transform * place
 				noeud = noeud.get_parent()
-			var demi: Vector3 = (cadre.mesh as BoxMesh).size / 2.0
-			for x: float in [-demi.x, demi.x]:
-				verifier(Geometry2D.is_point_in_polygon(_vers_plan(place, Vector2(x, demi.z)), dedans),
+			var boite: AABB = cadre.mesh.get_aabb()
+			for x: float in [boite.position.x, boite.end.x]:
+				verifier(Geometry2D.is_point_in_polygon(_vers_plan(place, Vector2(x, boite.end.z)), dedans),
 					"%s : %s entre dans un mur" % [module, racine.get_path_to(cadre)])
 		racine.free()
 	verifier(releves > 30, "les cadres sont relevés, ici %d" % releves)
@@ -99,3 +99,27 @@ func _surface(contour: PackedVector2Array) -> float:
 	for i: int in contour.size():
 		total += contour[i].cross(contour[(i + 1) % contour.size()])
 	return absf(total) / 2.0
+
+
+## Un meuble posé sur un caillebotis tiendrait au-dessus du vide.
+func test_aucun_meuble_sur_une_fosse() -> void:
+	var modules: Dictionary = Reglages.charger("res://data/modules.json")["modules"]
+	var fosses: int = 0
+	for module: String in modules:
+		var liste: Array = modules[module].get("fosses", [])
+		if liste.is_empty():
+			continue
+		var racine: Node3D = (load("res://scenes/modules/%s.tscn" % module) as PackedScene).instantiate()
+		var emprises: Array[Dictionary] = _relever(racine)
+		var dedans: PackedVector2Array = Geometry2D.offset_polygon(PlanStation.interieur(modules[module]), -0.15, Geometry2D.JOIN_MITER)[0]
+		for f: Array in liste:
+			fosses += 1
+			verifier(is_equal_approx(f[3], roundf(f[3])), "%s : une longueur en mètres entiers" % module)
+			var trou: PackedVector2Array = [Vector2(f[0], f[1]), Vector2(f[0] + f[2], f[1]), Vector2(f[0] + f[2], f[1] + f[3]), Vector2(f[0], f[1] + f[3])]
+			for coin: Vector2 in trou:
+				verifier(Geometry2D.is_point_in_polygon(coin, dedans), "%s : la fosse reste dans la pièce" % module)
+			for emprise: Dictionary in emprises:
+				verifier(emprise["bas"] > 0.5 or Geometry2D.intersect_polygons(trou, emprise["contour"]).is_empty(),
+					"%s : %s posé sur la fosse" % [module, emprise["nom"]])
+		racine.free()
+	verifier(fosses > 8, "les fosses sont relevées, ici %d" % fosses)

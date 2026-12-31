@@ -76,7 +76,7 @@ func test_les_drones_autonomes_attendent_quand_l_eau_suffit() -> void:
 	verifier_egal(partis.size(), 2, "il manque 130 L : deux voyages de 60 kg, pas trois")
 	_passer(40.0)
 	verifier_egal(_s.reserves["glace"], 120.0, "la glace en réserve compte aussi : personne ne repart")
-	var pupitre: PupitreDrone = PupitreDrone.new(_hangar, _s)
+	var pupitre: PupitreDrone = PupitreDrone.new([_hangar], _s)
 	verifier_egal(pupitre.lignes()[0]["valeur"], "attend, assez d'eau", "l'écran dit pourquoi")
 	verifier(_hangar.envoyer(2), "à la main, on peut toujours en envoyer un")
 	_s.prelever("eau_propre", 120.0)
@@ -270,7 +270,7 @@ func _vivre(pas: float) -> void:
 
 
 func test_l_ecran_du_hangar_gere_les_drones() -> void:
-	var pupitre: PupitreDrone = PupitreDrone.new(_hangar, _s)
+	var pupitre: PupitreDrone = PupitreDrone.new([_hangar], _s)
 	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer:0", "le premier drone")
 	verifier(pupitre.valider(), "parti")
 	verifier_egal(_drone.etat(), Drone.Etat.AU_DEPART, "au départ")
@@ -284,6 +284,41 @@ func test_l_ecran_du_hangar_gere_les_drones() -> void:
 	verifier(not pupitre.valider() and pupitre.message.contains("glace"), "sans module pour le traiter, pas d'autre chargement")
 	pupitre.choisir(1)
 	verifier_egal(pupitre.lignes()[pupitre.rang()]["action"], "envoyer:1", "puis le drone acheté")
+
+
+func test_le_terminal_du_bureau_gere_plusieurs_hangars() -> void:
+	var reglages: Dictionary = _reglages.duplicate(true)
+	for i: int in 2:
+		reglages["drone"]["niveaux"].append({"appareils": 4 + i, "prix": 0.0})
+	var s: Simulation = Simulation.new(reglages, PlanStation.types_livres())
+	var flotte: Array[Drone] = []
+	var hangars: Array[Hangar] = [Hangar.new(reglages["drone"], s, "hangar", flotte)]
+	var bureau: PupitreDrone = PupitreDrone.new(hangars, s)
+	verifier(bureau.titre() == "DRONES" and bureau.gestes()["cotes"] == "", "un seul hangar : une seule page")
+	bureau.changer(1)
+	verifier_egal(bureau.titre(), "DRONES", "rien à côté")
+	s.ajouter_module("hangar_2", "hangar", "niveau_0")
+	hangars.append(Hangar.new(reglages["drone"], s, "hangar_2", flotte))
+	verifier(bureau.titre() == "DRONES, HANGAR 1 / 2" and bureau.gestes()["cotes"] == "hangar", "le nouveau hangar a sa page")
+	bureau.changer(1)
+	verifier(bureau.rang() == -1 and not bureau.gestes().has("valider"), "vide, il n'y a rien à y faire")
+	bureau.changer(-1)
+	for i: int in 4:
+		s.ameliorer("drone")
+	for hangar: Hangar in hangars:
+		hangar.avancer(0.0)
+	verifier_egal([hangars[0].drones.size(), hangars[1].drones.size(), flotte.size()], [3, 2, 5], "le premier rack se remplit d'abord")
+	bureau.changer(1)
+	verifier_egal(bureau.lignes()[bureau.rang()]["titre"], "Drone 4", "chaque drone a son numéro dans la station")
+	verifier(bureau.valider() and bureau.message.begins_with("Drone 4 au départ"), "il part d'ici")
+	hangars[1].avancer(0.05)
+	verifier(hangars[0].en_manoeuvre == null and hangars[1].en_manoeuvre == flotte[3], "par le sas de son hangar")
+	bureau.changer(1)
+	verifier_egal(bureau.titre(), "DRONES, HANGAR 1 / 2", "puis on revient au premier")
+	# La cuve d'eau est commune : les voyages des autres hangars comptent.
+	var place: float = s.capacite("eau_propre") - s.reserves["eau_propre"]
+	verifier_egal(hangars[0].reserve_suffisante("glace"), place < 60.0 * 2, "un voyage en route, d'un autre hangar")
+	verifier(PupitreDrone.new([hangars[1]] as Array[Hangar], s).titre() == "DRONES", "l'écran d'un hangar ne montre que le sien")
 
 
 func test_les_sons_du_sas_s_arretent() -> void:

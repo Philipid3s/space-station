@@ -1,6 +1,7 @@
 class_name PupitreDrone
 extends Poste
-## Contenu de l'écran du hangar, qui gère les drones, sans affichage. Expliqué dans tests/simulation.md.
+## Contenu de l'écran qui gère les drones, au hangar et, une fois acheté, au bureau. Sans affichage.
+## Au hangar il montre son rack ; au bureau, tous les hangars de la station, un par page. Expliqué dans tests/simulation.md.
 
 ## Partie en mouvement -> ce que dit l'écran, quand elle va vers 0 puis vers 1 ou plus.
 const MOUVEMENTS: Dictionary[String, Array] = {
@@ -10,12 +11,18 @@ const MOUVEMENTS: Dictionary[String, Array] = {
 	"place": ["transfert", "transfert"],
 	"pression": ["on vide l'air", "on remet l'air"]}
 
-var _hangar: Hangar
+## Hangars gérés. La liste est celle de la station : un hangar construit plus tard s'y ajoute.
+var _hangars: Array[Hangar]
+## Page montrée.
+var _page: int = 0
+var _hangar: Hangar:
+	get:
+		return _hangars[_page]
 var _simulation: Simulation
 
 
-func _init(hangar: Hangar, simulation: Simulation) -> void:
-	_hangar = hangar
+func _init(hangars: Array[Hangar], simulation: Simulation) -> void:
+	_hangars = hangars
 	_simulation = simulation
 
 
@@ -51,12 +58,21 @@ func systeme() -> PackedStringArray:
 
 
 func titre() -> String:
-	return "DRONES"
+	return "DRONES" if _hangars.size() == 1 else "DRONES, HANGAR %d / %d" % [_page + 1, _hangars.size()]
+
+
+## Gauche ou droite : le hangar d'à côté.
+func changer(sens: int) -> void:
+	if _hangars.size() > 1:
+		_page = posmod(_page + sens, _hangars.size())
+		_choix = ""
+		message = ""
 
 
 func gestes() -> Dictionary[String, String]:
-	rang()
-	return {"cotes": "", "lignes": "ligne",
+	if rang() < 0:
+		return {"cotes": "hangar" if _hangars.size() > 1 else "", "echap": "quitter"}
+	return {"cotes": "hangar" if _hangars.size() > 1 else "", "lignes": "ligne",
 		"valider": {"mode": "changer de mode", "charge": "changer de chargement"}.get(_choix.get_slice(":", 0), "envoyer aux anneaux"),
 		"echap": "quitter"}
 
@@ -67,7 +83,7 @@ func lignes() -> Array[Dictionary]:
 		if i >= _hangar.drones.size():
 			liste.append(_ligne("Place %d" % (i + 1), "libre"))
 			continue
-		liste.append(_ligne("Drone %d" % (i + 1), _etat(_hangar.drones[i]), "envoyer:%d" % i))
+		liste.append(_ligne("Drone %d" % _hangar.numero(i), _etat(_hangar.drones[i]), "envoyer:%d" % i))
 		liste.append(_ligne("   Mode", "autonome" if _hangar.drones[i].autonome else "manuel", "mode:%d" % i))
 		liste.append(_ligne("   Rapporte", _hangar.chargement(_hangar.drones[i].mission)["nom"], "charge:%d" % i))
 		liste.append(_ligne("   Batterie", "%d %%" % floori(_hangar.drones[i].charge * 100.0)))
@@ -93,13 +109,14 @@ func valider() -> bool:
 		return false
 	var choisi: int = int(_choix.get_slice(":", 1))
 	var drone: Drone = _hangar.drones[choisi]
+	var numero: int = _hangar.numero(choisi)
 	if _choix.begins_with("mode"):
 		drone.autonome = not drone.autonome
 		return _repondre(true, ("Drone %d : il repart seul, tant que la réserve a de la place" if drone.autonome
-			else "Drone %d : il attend vos ordres") % (choisi + 1))
+			else "Drone %d : il attend vos ordres") % numero)
 	if _choix.begins_with("charge"):
 		return _repondre(_hangar.changer_mission(choisi),
-			"Drone %d : prochain voyage, %s" % [choisi + 1, _hangar.chargement(drone.mission)["nom"].to_lower()],
+			"Drone %d : prochain voyage, %s" % [numero, _hangar.chargement(drone.mission)["nom"].to_lower()],
 			"Seulement de la glace : le reste demande un module pour le traiter")
-	return _repondre(_hangar.envoyer(choisi), "Drone %d au départ, %d h de voyage" % [choisi + 1, int(drone.duree_vol())],
+	return _repondre(_hangar.envoyer(choisi), "Drone %d au départ, %d h de voyage" % [numero, int(drone.duree_vol())],
 		"Impossible : %s" % _etat(drone))

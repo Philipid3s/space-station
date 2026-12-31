@@ -94,7 +94,7 @@ func recevoir(evenement: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_attente -= delta
-	if logique == null or _attente > 0.0:
+	if logique == null or _attente > 0.0 or not is_visible_in_tree():
 		return
 	_attente = _ecran.periode()
 	# Sans courant ou sans connaissance, le joueur quitte l'écran.
@@ -119,8 +119,9 @@ func _afficher() -> void:
 		terminal.journal.lire()
 	_ecran.assis = _joueur != null
 	_ecran.aide = _aide()
-	_ecran.queue_redraw()
-	_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if Veille.reveille(self):
+		_ecran.queue_redraw()
+		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _aide() -> String:

@@ -3,6 +3,9 @@ extends RefCounted
 ## L'uranium que le réacteur brûle et les déchets qu'il laisse, sans affichage. Expliqué dans
 ## tests/simulation.md, chiffré dans data/simulation.json (« reacteur »).
 
+## Encrassement du circuit de refroidissement du réacteur.
+var refroidissement: Usure
+
 var _regles: Dictionary
 var _simulation: Simulation
 
@@ -10,12 +13,17 @@ var _simulation: Simulation
 func _init(regles: Dictionary, simulation: Simulation) -> void:
 	_regles = regles
 	_simulation = simulation
+	refroidissement = Usure.new(regles.get("usure", {}), simulation, "Réacteur", "technique")
 
 
 ## Fait passer le temps, en secondes réelles. Si ses déchets débordent, le réacteur tourne au ralenti. Sans
 ## uranium, il continue sur sa lancée, de moins en moins fort, jusqu'à l'arrêt complet. Dans les deux cas, il ne
-## brûle plus rien.
+## brûle plus rien. Refroidissement bouché, c'est l'arrêt d'urgence, jusqu'à la purge.
 func avancer(delta: float) -> void:
+	refroidissement.user(minf(_simulation.production, _simulation.demande_totale()) * _simulation.heures(delta))
+	_simulation.surchauffe = refroidissement.bouchee()
+	if _simulation.surchauffe:
+		_simulation.couper_reacteur()
 	if not _simulation.ralenti:
 		var courant: float = minf(_simulation.production, _simulation.demande_totale())
 		var barres: float = courant * _simulation.heures(delta) / float(_regles["kwh_par_barre"])

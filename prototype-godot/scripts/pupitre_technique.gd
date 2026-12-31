@@ -3,9 +3,9 @@ extends Poste
 ## Contenu du poste de commande du local technique, sans affichage : il regroupe le réacteur, les machines,
 ## les disjoncteurs et les vannes. Expliqué dans tests/simulation.md. L'image est dans EcranTechnique.
 
-enum Page { ENERGIE, MACHINES, EAU, MODULES }
+enum Page { ENERGIE, MACHINES, EAU, MODULES, ENTRETIEN }
 
-const TITRES: Array[String] = ["ÉNERGIE", "MACHINES", "EAU", "MODULES"]
+const TITRES: Array[String] = ["ÉNERGIE", "MACHINES", "EAU", "MODULES", "ENTRETIEN"]
 const NOMS: Dictionary[String, String] = {
 	"electrolyseur": "Électrolyseur", "diffuseur": "Diffuseur d'air", "fondoir": "Fondoir", "filtration": "Filtration"}
 
@@ -87,13 +87,28 @@ func lignes() -> Array[Dictionary]:
 				liste.append(_ligne(fiche["nom"], "%d / %d %s" % [floori(_simulation.reserves[ressource]), int(_simulation.capacite(ressource)), fiche["unite"]]))
 		Page.MODULES:
 			for id: String in _simulation.pieces():
-				var allume: String = "ok" if _simulation.est_alimente(id) else "ÉTEINT"
+				var allume: String = "EN PANNE" if _simulation.panne == id else ("ok" if _simulation.est_alimente(id) else "ÉTEINT")
 				liste.append(_ligne(_noms[id], "COUPÉ" if _simulation.module_coupe(id) else allume, "module:" + id))
+		Page.ENTRETIEN:
+			for usure: Usure in _a_entretenir():
+				var valeur: String = "%d %%" % floori(usure.part * 100.0)
+				if usure.a_nettoyer():
+					valeur = "BOUCHÉ" if usure.bouchee() else "À NETTOYER, " + valeur
+				liste.append(_ligne("%s, %s" % [usure.nom, String(_noms[usure.piece]).to_lower()], valeur))
+	return liste
+
+
+## Les plus encrassées d'abord : la page montre les premières.
+func _a_entretenir() -> Array[Usure]:
+	var liste: Array[Usure] = _simulation.usures.duplicate()
+	liste.sort_custom(func(a: Usure, b: Usure) -> bool: return a.part > b.part)
 	return liste
 
 
 ## État du réacteur, en toutes lettres.
 static func reacteur(simulation: Simulation) -> String:
+	if simulation.surchauffe:
+		return "SURCHAUFFE"
 	if not simulation.reacteur_actif:
 		return "À L'ARRÊT"
 	if simulation.a_sec:
@@ -136,7 +151,8 @@ func _basculer_reacteur() -> bool:
 	if _simulation.reacteur_actif:
 		_simulation.couper_reacteur()
 		return _repondre(true, "Arrêt du réacteur : la station va s'éteindre")
-	_simulation.relancer_reacteur()
+	if not _simulation.relancer_reacteur():
+		return _repondre(false, "", "Impossible : purgez d'abord le refroidissement, sur le réacteur")
 	return _repondre(true, "Relancé, mais il n'a plus d'uranium" if _simulation.a_sec else "Le réacteur redémarre")
 
 

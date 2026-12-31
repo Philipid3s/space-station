@@ -77,6 +77,21 @@ func test_on_achete_un_drone_puis_un_autre() -> void:
 	verifier_egal(ventes.manque("drone"), "maximum", "le rack est plein")
 
 
+func test_les_ecrans_du_bureau_s_achetent_une_fois() -> void:
+	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
+	var s: Simulation = Simulation.new(reglages, {})
+	var ventes: Commandes = Commandes.new(reglages["ameliorations"], s)
+	s.reserves["argent"] = 500.0
+	for nom: String in ["ecran_air", "ecran_plan", "ecran_drones"]:
+		verifier_egal(s.niveaux_machines[nom], 0, "%s : absent au départ" % nom)
+		verifier(ventes.passer(nom), "%s : payé" % nom)
+		ventes.attente = 0.0
+		ventes.avancer(0.01)
+		verifier_egal(s.niveaux_machines[nom], 1, "%s : posé" % nom)
+		verifier_egal(ventes.manque(nom), "maximum", "%s : un seul" % nom)
+	verifier_egal(s.reserves["argent"], 230.0, "60, 90 et 120 crédits")
+
+
 func test_les_vrais_reglages_permettent_une_commande_au_depart() -> void:
 	var reglages: Dictionary = Reglages.charger("res://data/simulation.json")
 	verifier_egal(Commandes.new(reglages["commandes"], _s).fournisseur(), "Kessler-Moriyama", "un seul fournisseur")
@@ -85,4 +100,15 @@ func test_les_vrais_reglages_permettent_une_commande_au_depart() -> void:
 	for nom: String in reglages["commandes"]["articles"]:
 		var fiche: Dictionary = reglages["commandes"]["articles"][nom]
 		verifier(reglages["reserves"].has(fiche.get("reserve", fiche.get("evacue"))), "une réserve pour : " + nom)
-		verifier(fiche["prix"] <= reglages["reserves"]["argent"]["depart"], "abordable au départ : " + nom)
+		verifier(fiche.has("exige") or fiche["prix"] <= reglages["reserves"]["argent"]["depart"], "abordable au départ : " + nom)
+
+
+func test_la_citerne_d_eau_demande_la_reserve() -> void:
+	var regles: Dictionary = {"fournisseur": "K-M", "delai": 12.0, "articles": {
+		"citerne": {"nom": "Eau", "reserve": "eau_propre", "quantite": 400.0, "prix": 10.0, "exige": "reserve"}}}
+	var s: Simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), {"cuisine": "cuisine"})
+	var commandes: Commandes = Commandes.new(regles, s)
+	verifier_egal(commandes.manque("citerne"), "module", "sans la réserve, pas de citerne")
+	verifier(not commandes.passer("citerne"), "refusée")
+	s.ajouter_module("neuf", "reserve", "haut")
+	verifier(commandes.passer("citerne"), "le module la débloque")
