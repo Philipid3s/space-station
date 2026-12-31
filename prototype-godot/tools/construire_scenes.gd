@@ -1794,12 +1794,7 @@ func _forme_nettoyeur(p: Node3D) -> void:
 ## Extincteur debout, l'embout vers -Z.
 func _forme_extincteur(p: Node3D) -> void:
 	var a: Atelier = _atelier
-	a.cylindre(p, "Bouteille", 0.075, 0.36, Vector3(0, -0.06, 0), "rouge", false)
-	a.cylindre(p, "Col", 0.03, 0.06, Vector3(0, 0.15, 0), "inox", false)
-	a.boite(p, "Etiquette", Vector3(0.09, 0.12, 0.01), Vector3(0, -0.05, 0.072), "faience", false)
-	a.boite(p, "Poignee", Vector3(0.03, 0.025, 0.15), Vector3(0, 0.2, 0.02), "sombre", false)
-	a.cylindre(p, "Tuyau", 0.014, 0.2, Vector3(0, 0.17, -0.12), "sombre", false).rotation.x = PI / 2.0
-	a.cylindre(p, "Embout", 0.028, 0.09, Vector3(0, 0.17, -0.25), "sombre", false).rotation.x = PI / 2.0
+	a.objet(p, "Bouteille", "Extincteur", Transform3D.IDENTITY)
 
 
 ## Extincteur accroché dans la colonne, un par niveau. Origine : au sol, contre la paroi, +Z vers l'anneau.
@@ -2619,7 +2614,7 @@ func _hangar() -> Node3D:
 	a.retro(fond, "Rack_use", "Rack_use", _pose(0, 0, 0.32))
 	for i: int in 3:
 		_provisions(fond, 0.0, 0.8, 0.435 + i * 0.49, 0.32, i + 1)
-	a.cylindre(gauche, "Propulseur_rechange", 0.12, 0.5, Vector3(0.45, 1.1, 0.3), "inox", false)
+	a.objet(gauche, "Propulseur_rechange", "Propulseur_rechange", _pose(0.5, 0.85, 0.3, 20))
 	_conduite_murale(r, "hangar", [[0, -2.9], [0, -2.4]])
 	a.radiateur(_arrivee(r, "hangar", "Arrivee_radiateur", 0, -2.4, [Vector3(0.4, 0.24, 0.1)]), 0.7)
 	a.neon(r, Vector3(0, 3.0, -1.5), 0.8, 6.0, true)
@@ -2685,11 +2680,7 @@ func _place_drone(v: Node3D, numero: int, position: Vector3) -> void:
 	a.boite(chariot, "Traverse", Vector3(1.3, 0.08, 0.05), Vector3(0, 0.36, -0.52), "jaune", false)
 	var drone: Node3D = _racine("Appareil")
 	place.add_child(drone)
-	a.boite(drone, "Coque", Vector3(0.6, 0.34, 0.9), Vector3(0, 0.72, 0), "jaune", false)
-	a.boite(drone, "Oeil", Vector3(0.3, 0.1, 0.02), Vector3(0, 0.76, 0.46), "voyant_orange", false)
-	a.boite(drone, "Soute", Vector3(0.5, 0.2, 0.6), Vector3(0, 0.45, 0), "sombre", false)
-	for s: float in [-1.0, 1.0]:
-		a.cylindre(drone, "Propulseur", 0.12, 0.5, Vector3(s * 0.43, 0.72, -0.1), "inox", false)
+	a.objet(drone, "Coque", "Drone", Transform3D.IDENTITY).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var zone: BoxShape3D = BoxShape3D.new()
 	zone.size = Vector3(1.2, 2.6, 1.2)
 	a.voyant(a.commande(place, "Commande", _pose(0, 1.6, 0), zone), Vector3(0.45, -1.45, 0.64))

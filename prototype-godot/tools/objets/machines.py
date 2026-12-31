@@ -472,6 +472,129 @@ def tremie():
     f.finir()
 
 
+def nacelle(f, axe, peinture):
+    """Propulseur caréné le long de Z, tuyère vers le haut, de -0,33 à 0,33."""
+    f.tour([(0.060, -0.30), (0.092, -0.335), (0.118, -0.30), (0.126, -0.18), (0.122, 0.10), (0.098, 0.20), (0.060, 0.20), (0.060, -0.30)], peinture, 28, ferme=False, pose=axe)
+    for z in (-0.15, 0.06):
+        f.tour([(0.122, z - 0.012), (0.134, z - 0.012), (0.134, z + 0.012), (0.122, z + 0.012)], acier(), 28, pose=axe)
+    f.tour([(0.062, 0.18), (0.070, 0.23), (0.104, 0.33), (0.098, 0.33), (0.060, 0.23), (0.0, 0.21)], bronze(), 28, ferme=False, pose=axe)
+    f.tour([(0.0, -0.27), (0.060, -0.27)], sombre(), 20, ferme=False, pose=axe)
+    f.tour([(0.0, -0.33), (0.018, -0.31), (0.022, -0.26)], acier(), 14, ferme=False, pose=axe)
+    for k in range(7):
+        f.boite((0.044, 0.004, 0.018), (0.040, 0, -0.285), acier(), pose=axe @ Matrix.Rotation(math.tau * k / 7, 4, "Z"))
+
+
+def propulseur():
+    """Propulseur de rechange, posé debout sur son entrée d'air, sanglé dans son berceau."""
+    f = Forme("Propulseur_rechange")
+    nacelle(f, Matrix.Translation((0, 0, 0.36)), acier())
+    f.tour([(0.0, 0.0), (0.135, 0.0), (0.135, 0.02), (0.12, 0.035), (0.0, 0.035)], sombre(), 28, ferme=False)
+    f.finir()
+
+
+def drone():
+    """Drone de récolte : coque ventrue, un gros œil, deux propulseurs carénés, pinces repliées et soute grillagée.
+    Origine au sol sous son milieu, l'avant vers -Y ; coque de 0,6 m sur 0,9, à 0,72 de haut."""
+    f = Forme("Drone")
+    peinture = matiere("jaune_drone", (0.62, 0.40, 0.06), 0.15, 0.55)
+    verre = matiere("verre_drone", (0.015, 0.02, 0.025), 0.3, 0.08)
+    # Coque : un profil de casque, plus une arête plus étroite dessus et une ceinture sombre.
+    f.profil([(-0.45, 0.62), (-0.45, 0.80), (-0.36, 0.89), (0.20, 0.91), (0.42, 0.84), (0.45, 0.64), (0.34, 0.56), (-0.34, 0.56)], -0.27, 0.27, peinture, moule=0.035)
+    f.profil([(-0.30, 0.88), (-0.22, 0.945), (0.16, 0.955), (0.30, 0.89)], -0.13, 0.13, peinture, moule=0.015)
+    f.boite((0.575, 0.80, 0.035), (0, 0, 0.665), sombre(), 0.008)
+    for x in (-0.278, 0.278):
+        # Trappe de visite et ses vis, bande de danger.
+        f.boite((0.014, 0.30, 0.12), (x, 0.13, 0.775), coque(), 0.005)
+        for y in (0.0, 0.26):
+            for z in (0.73, 0.82):
+                f.rond(0.008, (x, y, z), (x * 1.045, y, z), acier(), 6)
+        for k in range(4):
+            f.boite((0.008, 0.035, 0.11), (x, -0.34 + 0.062 * k, 0.775), sombre(), pose=None)
+    # L'œil : un tube épais, l'iris sombre, la lentille et son anneau éclairé.
+    face = Matrix.Translation((0, -0.44, 0.745)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    f.tour([(0.0, -0.02), (0.135, -0.02), (0.135, 0.05), (0.118, 0.075), (0.100, 0.075), (0.092, 0.03), (0.0, 0.03)], coque(), 36, ferme=False, pose=face)
+    f.tour([(0.074, 0.031), (0.088, 0.031), (0.088, 0.040), (0.074, 0.040)], ambre(), 36, pose=face)
+    f.tour([(0.0, 0.056), (0.035, 0.052), (0.060, 0.042), (0.072, 0.030)], verre, 30, ferme=False, pose=face)
+    for k in range(6):
+        t = math.tau * k / 6 + 0.26
+        f.rond(0.008, (0.124 * math.cos(t), -0.505, 0.745 + 0.124 * math.sin(t)), (0.124 * math.cos(t), -0.520, 0.745 + 0.124 * math.sin(t)), acier(), 6)
+    # Deux projecteurs et une petite caméra de côté.
+    for x in (-0.205, 0.205):
+        f.rond(0.042, (x, -0.43, 0.815), (x, -0.495, 0.815), acier(), 18)
+        f.rond(0.034, (x, -0.49, 0.815), (x, -0.4975, 0.815), etiquette(), 18)
+    f.boite((0.06, 0.07, 0.05), (0.205, -0.465, 0.69), coque(), 0.008)
+    f.rond(0.015, (0.205, -0.49, 0.69), (0.205, -0.515, 0.69), verre, 12)
+    for s in (-1, 1):
+        # Propulseur caréné : entrée d'air bombée, corps cerclé, tuyère évasée et brûlée.
+        axe = Matrix.Translation((s * 0.43, 0.10, 0.72)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+        nacelle(f, axe, peinture)
+        f.boite((0.07, 0.20, 0.07), (s * 0.31, 0.06, 0.72), coque(), 0.010)
+        f.souple([(s * 0.24, 0.36, 0.86), (s * 0.31, 0.38, 0.90), (s * 0.40, 0.30, 0.89), (s * 0.43, 0.20, 0.84)], 0.013, gomme(), 8, 0.03)
+        # Bras replié sous le nez : épaule, avant-bras, pince.
+        f.rond(0.036, (s * 0.20, -0.30, 0.56), (s * 0.27, -0.30, 0.56), acier(), 16)
+        f.fil([(s * 0.235, -0.30, 0.56), (s * 0.235, -0.12, 0.47), (s * 0.20, -0.40, 0.45)], 0.021, peinture, 10)
+        f.rond(0.030, (s * 0.265, -0.12, 0.47), (s * 0.195, -0.12, 0.47), acier(), 14)
+        f.rond(0.027, (s * 0.20, -0.38, 0.452), (s * 0.20, -0.43, 0.448), sombre(), 12)
+        for a in (-1, 1):
+            f.fil([(s * 0.20, -0.42, 0.45), (s * 0.20 + a * 0.042, -0.465, 0.45), (s * 0.20 + a * 0.012, -0.53, 0.45)], 0.009, acier(), 6)
+        # Patins.
+        f.fil([(s * 0.20, -0.27, 0.36), (s * 0.20, 0.27, 0.36)], 0.014, sombre(), 8)
+        for y in (-0.2, 0.2):
+            f.rond(0.011, (s * 0.20, y, 0.36), (s * 0.23, y, 0.57), acier(), 8)
+    # Soute : un bac grillagé entre les patins.
+    f.boite((0.36, 0.46, 0.015), (0, 0.04, 0.385), sombre(), 0.003)
+    f.boite((0.40, 0.50, 0.025), (0, 0.04, 0.545), sombre(), 0.006)
+    for k in range(8):
+        y = -0.19 + 0.46 * k / 7
+        for x in (-0.18, 0.18):
+            f.rond(0.005, (x, y, 0.385), (x, y, 0.545), acier(), 6)
+    for y in (-0.19, 0.27):
+        for k in range(1, 7):
+            f.rond(0.005, (-0.18 + 0.36 * k / 7, y, 0.385), (-0.18 + 0.36 * k / 7, y, 0.545), acier(), 6)
+    # Antenne et feu de dérive.
+    f.rond(0.014, (-0.08, 0.20, 0.95), (-0.08, 0.20, 0.985), acier(), 10)
+    f.rond(0.0035, (-0.08, 0.20, 0.98), (-0.08, 0.26, 1.16), sombre(), 6)
+    f.tour([(0.0, 1.0), (0.018, 0.99), (0.024, 0.965), (0.024, 0.945)], ambre(), 14, ferme=False, pose=Matrix.Translation((0.07, 0.20, 0)))
+    f.finir()
+
+
+def extincteur():
+    """Extincteur à poudre, tenu droit. Origine un peu au-dessus de son milieu ; l'étiquette vers -Y, l'embout vers +Y."""
+    f = Forme("Extincteur")
+    rouge = matiere("rouge_extincteur", (0.42, 0.035, 0.025), 0.1, 0.35)
+    f.tour([(0.0, -0.225), (0.060, -0.225), (0.066, -0.240), (0.074, -0.240), (0.076, -0.225), (0.075, -0.205), (0.075, 0.055), (0.071, 0.085),
+        (0.058, 0.110), (0.036, 0.126), (0.026, 0.130), (0.026, 0.142)], rouge, 40, ferme=False)
+    f.tour([(0.0745, -0.215), (0.0775, -0.215), (0.0775, -0.198), (0.0745, -0.198)], gomme(), 40)
+    # Étiquette enroulée, avec ses pavés d'écriture.
+    def pave(a0, a1, z0, z1, r, mat):
+        n = 10
+        for k in range(n):
+            t0, t1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
+            t = (t0 + t1) / 2 - math.pi / 2
+            f.boite((0.0012, r * (t1 - t0) * 1.04, z1 - z0), (0, 0, 0), mat, pose=Matrix.Rotation(t, 4, "Z") @ Matrix.Translation((r, 0, (z0 + z1) / 2)))
+    pave(-0.95, 0.95, -0.150, 0.030, 0.0752, etiquette())
+    pave(-0.80, 0.80, -0.005, 0.018, 0.0760, sombre())
+    for k in range(3):
+        pave(-0.72 + 0.52 * k, -0.32 + 0.52 * k, -0.075, -0.025, 0.0760, oxyde())
+    for k in range(4):
+        pave(-0.75, 0.75 - 0.18 * (k % 2), -0.092 - 0.013 * k, -0.088 - 0.013 * k, 0.0760, sombre())
+    # Tête : bague, corps de vanne, manomètre, les deux leviers, la goupille et son anneau.
+    f.tour([(0.0, 0.138), (0.034, 0.138), (0.034, 0.152), (0.022, 0.156), (0.0, 0.156)], bronze(), 6, ferme=False)
+    f.boite((0.030, 0.050, 0.036), (0, 0, 0.170), acier(), 0.005)
+    f.rond(0.016, (0, -0.024, 0.168), (0, -0.036, 0.168), bronze(), 16)
+    f.rond(0.013, (0, -0.035, 0.168), (0, -0.0375, 0.168), etiquette(), 16)
+    f.boite((0.002, 0.001, 0.010), (0.002, -0.0382, 0.171), oxyde())
+    f.profil([(-0.016, 0.182), (-0.020, 0.192), (0.060, 0.196), (0.112, 0.180), (0.112, 0.174), (0.058, 0.188)], -0.011, 0.011, sombre(), moule=0.002)
+    f.profil([(-0.018, 0.200), (-0.012, 0.212), (0.060, 0.224), (0.118, 0.216), (0.118, 0.210), (0.058, 0.216)], -0.012, 0.012, acier(), moule=0.002)
+    f.rond(0.0025, (-0.026, 0.004, 0.198), (0.022, 0.004, 0.198), bronze(), 6)
+    f.tour([(0.011, -0.0015), (0.0135, -0.0015), (0.0135, 0.0015), (0.011, 0.0015)], bronze(), 16, pose=Matrix.Translation((-0.038, 0.004, 0.194)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    # Flexible court jusqu'au cornet, qui pointe devant.
+    f.souple([(0.012, 0.010, 0.168), (0.050, 0.040, 0.172), (0.040, 0.110, 0.168), (0.0, 0.170, 0.170), (0.0, 0.200, 0.170)], 0.0095, gomme(), 10, 0.015)
+    cornet = Matrix.Translation((0, 0.190, 0.170)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+    f.tour([(0.0, 0.0), (0.013, 0.0), (0.014, 0.025), (0.018, 0.035), (0.030, 0.105), (0.032, 0.110), (0.028, 0.110), (0.015, 0.040), (0.0, 0.036)], sombre(), 24, ferme=False, pose=cornet)
+    f.finir()
+
+
 def armoire_pleine(nom, large, haut, prof):
     """Machine fermée des modules à vendre, aux dimensions données."""
     f = Forme(nom)
@@ -494,6 +617,9 @@ montant()
 gyrophare()
 enseigne_bar()
 tremie()
+drone()
+propulseur()
+extincteur()
 armoire_pleine("Bloc_haut", 1.3, 1.5, 0.7)
 armoire_pleine("Batterie", 0.85, 1.9, 0.6)
 SORTIE = os.path.join(RACINE, "prototype-godot", "assets", "objets", "machines.glb")

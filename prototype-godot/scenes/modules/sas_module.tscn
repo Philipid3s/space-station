@@ -89,22 +89,22 @@ uv1_scale = Vector3(1.4, 1.4, 1.4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_pomb5"]
+[sub_resource type="Gradient" id="Gradient_nuw13"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.156, 0.14819999, 0.1209, 0.78, 0.2, 0.19, 0.155, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_p1cen"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_wkqva"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_nuw13"]
-noise = SubResource("FastNoiseLite_p1cen")
-color_ramp = SubResource("Gradient_pomb5")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_opvot"]
+noise = SubResource("FastNoiseLite_wkqva")
+color_ramp = SubResource("Gradient_nuw13")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wkqva"]
-albedo_texture = SubResource("NoiseTexture2D_nuw13")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hewnq"]
+albedo_texture = SubResource("NoiseTexture2D_opvot")
 metallic = 0.45
 roughness = 0.575
 roughness_texture = SubResource("NoiseTexture2D_rxky6")
@@ -134,26 +134,26 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[node name="Sas_module" type="Node3D" unique_id=462780486]
+[node name="Sas_module" type="Node3D" unique_id=287636368]
 script = ExtResource("1_t6qd4")
 
-[node name="Panneau" type="AnimatableBody3D" parent="." unique_id=1628674331]
+[node name="Panneau" type="AnimatableBody3D" parent="." unique_id=574881351]
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=1518964222]
+[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=226347615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
 shape = SubResource("BoxShape3D_cdijd")
 
-[node name="Lames" type="MeshInstance3D" parent="Panneau" unique_id=1176099626]
+[node name="Lames" type="MeshInstance3D" parent="Panneau" unique_id=1752370104]
 cast_shadow = 0
 mesh = ExtResource("2_oof7u")
 surface_material_override/0 = SubResource("StandardMaterial3D_1hshg")
 surface_material_override/1 = SubResource("StandardMaterial3D_jehdf")
 surface_material_override/2 = SubResource("StandardMaterial3D_q1qy8")
-surface_material_override/3 = SubResource("StandardMaterial3D_wkqva")
+surface_material_override/3 = SubResource("StandardMaterial3D_hewnq")
 surface_material_override/4 = SubResource("StandardMaterial3D_u1awp")
 
-[node name="Texte" type="Label3D" parent="Panneau" unique_id=763434711]
+[node name="Texte" type="Label3D" parent="Panneau" unique_id=1032484957]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, 0.056)
 pixel_size = 0.00265625
 shaded = true
@@ -163,7 +163,7 @@ text = "SAS FERMÉ"
 font_size = 64
 outline_size = 0
 
-[node name="Texte2" type="Label3D" parent="Panneau" unique_id=406141600]
+[node name="Texte2" type="Label3D" parent="Panneau" unique_id=1146881713]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 1.66, -0.056)
 pixel_size = 0.00265625
 shaded = true
@@ -173,7 +173,7 @@ text = "SAS FERMÉ"
 font_size = 64
 outline_size = 0
 
-[node name="Son" type="AudioStreamPlayer3D" parent="." unique_id=1515053935]
+[node name="Son" type="AudioStreamPlayer3D" parent="." unique_id=139046358]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 volume_db = -6.0
 max_distance = 14.0

@@ -68,6 +68,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("coque", Color(0.20, 0.19, 0.155), 0.45, 0.5, 0.7)
 	_metal("bronze", Color(0.34, 0.27, 0.17), 0.8, 0.38, 1.4)
 	_metal("gomme", Color(0.045, 0.043, 0.04), 0.0, 0.45, 2.0)
+	_lentille()
 	_metal("oxyde", Color(0.33, 0.13, 0.075), 0.4, 0.6, 1.8)
 	_metal("caillebotis", Color(0.27, 0.19, 0.135), 0.6, 0.45, 1.2)
 	_metal("plastique", Color(0.47, 0.44, 0.35), 0.0, 0.52, 1.6)
@@ -222,6 +223,16 @@ func _logo(nom: String, rugosite: float, teinte: Color = Color(0.8, 0.8, 0.78)) 
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = rugosite
 	_matieres[nom] = m
+
+
+## Verre sombre et poli de l'œil des drones.
+func _lentille() -> void:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(0.015, 0.02, 0.025)
+	m.metallic = 0.4
+	m.roughness = 0.08
+	m.clearcoat_enabled = true
+	_matieres["lentille"] = m
 
 
 ## Tube fluorescent : la lumière faiblit et brunit vers les bouts, noircis par l'usure. U suit la longueur.
@@ -614,7 +625,8 @@ const HABITS: Dictionary[String, String] = {"caisson": "neon_caisson", "reflecte
 	"tuyau": "tuyau", "lueur": "braise", "ambre": "ambre", "tube_froid": "tube_froid",
 	"plastique": "plastique", "cuir": "cuir", "touche": "touche", "touche_grise": "touche_grise", "touche_orange": "touche_orange", "encre": "encre", "faience": "faience", "bleu": "bleu", "couverture": "couverture",
 	"matelas": "matelas", "lampe_chaude": "neon_chaud", "machine": "machine",
-	"tube_rose": "tube_rose", "tube_cyan": "tube_cyan", "tube_vert": "tube_vert", "pate_seche": "pate_seche"}
+	"tube_rose": "tube_rose", "tube_cyan": "tube_cyan", "tube_vert": "tube_vert", "pate_seche": "pate_seche",
+	"jaune_drone": "jaune", "rouge_extincteur": "rouge", "verre_drone": "lentille"}
 ## Matières qui s'éteignent avec la pièce : dans le kit des couloirs, chacune devient une forme à part, seule façon
 ## pour Eclairage de la couper.
 const BRILLANTES: Array[String] = ["lueur", "ambre", "lampe", "tube_froid", "lampe_chaude", "tube_rose", "tube_cyan", "tube_vert"]
