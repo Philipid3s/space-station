@@ -70,6 +70,8 @@ func _initialize() -> void:
 		await _laver_au_jet()
 	if parties.is_empty() or "essais" in parties:
 		await _jouer_les_scenarios()
+	if parties.is_empty() or "lecons" in parties:
+		await _suivre_les_lecons()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -1535,6 +1537,84 @@ func _jouer_les_scenarios() -> void:
 	await _regler_la_lumiere(panneau)
 
 
+## Chaque leçon du tutoriel, lancée depuis F1 et suivie jusqu'au bout.
+func _suivre_les_lecons() -> void:
+	var s: Simulation = _station.simulation
+	var d: Defense = _station.defense
+	var a: Arrimage = _station.arrimage
+	var m: Mains = _joueur.mains
+	var tutoriel: Tutoriel = _station.tutoriel
+	var lecons: Lecons = tutoriel.lecons
+	var machine: MachineVue = _station.find_children("*", "MachineVue", true, false)[0]
+	var niveau: String = _station.plan.niveaux["cuisine"]
+	var portail: PosteVue = _station.get_node("controle/Mur_portail/Pupitre_portail")
+	var rien: Callable = func() -> void: pass
+	# Leçon -> ce que fait le joueur à chaque étape.
+	var gestes: Dictionary[String, Array] = {
+		"incendie": [func() -> void: m.prendre(Mains.EXTINCTEUR, d._extincteurs.keys()[0]), func() -> void: d.incendie.retirer()],
+		"blob": [func() -> void: m.prendre(Mains.LANCE_FLAMMES), func() -> void: d.intrus.retirer()],
+		"fuite": [func() -> void: s.fermer_vanne(niveau), func() -> void: _station.fuites.arreter(), func() -> void: s.ouvrir_vanne(niveau)],
+		"panne": [func() -> void: m.prendre(Mains.TROUSSE), func() -> void: s.couper_etage(niveau), func() -> void: d.pannes.arreter(),
+			func() -> void: s.retablir_etage(niveau)],
+		"surchauffe": [func() -> void: _station.combustible.refroidissement.remettre_a_neuf(), func() -> void: s.relancer_reacteur()],
+		"reacteur": [func() -> void: s.relancer_reacteur()],
+		"soins": [func() -> void: m.prendre(Mains.KIT), func() -> void: s.sante = 1.0],
+		"premiers_pas": [func() -> void: tutoriel._marche = Tutoriel.PAS + 0.1, func() -> void: _joueur.s_asseoir(_terminal()),
+			func() -> void: _joueur.se_lever()],
+		"arrimage": [func() -> void: a.refuser()],
+		"portail": [func() -> void: _joueur.s_asseoir(portail), func() -> void: a.refouler()],
+		"carburant": [func() -> void: a.ravitaillement.brancher(60.0), rien],
+		"nutri_g": [func() -> void: m.prendre(Mains.ALGUES), func() -> void: machine._verser(), func() -> void: machine.logique.lancer(Mains.PATE),
+			func() -> void: m.prendre(Mains.PATE), func() -> void: m.vider()],
+		"entretien": [func() -> void: tutoriel._sale.remettre_a_neuf()],
+		"eau": [func() -> void: _station.hangar.envoyer(0), rien],
+		"oxygene": [func() -> void: (_station.find_children("*", "ElectrolyseurVue", true, false)[0] as ElectrolyseurVue).logique.basculer(), rien],
+		"uranium": [func() -> void: _station.commandes.passer("uranium")],
+		"lavage": [func() -> void:
+			m.prendre(Mains.NETTOYEUR)
+			_joueur.placer(_station.plan.poses["cuisine"] * Vector3(0.4, 0.05, -2.2)),
+			func() -> void: _station.lavage.crasses["cuisine"].salir(0.0)],
+		"sac": [rien],
+	}
+	for lecon: Dictionary in lecons.liste():
+		var id: String = lecon["id"]
+		var etapes: Array = lecon["etapes"]
+		_verifier(gestes.has(id) and gestes[id].size() == etapes.size(), "%s : la visite sait suivre la leçon" % id)
+		await _choisir_le_scenario(_station.essais, "lecon_" + id)
+		if id == "portail":
+			await _attendre_que(func() -> bool: return not a.visiteurs.is_empty() and a.visiteurs[0].present, 25.0)
+		await _attendre(0.6)
+		for rang: int in etapes.size():
+			_verifier(lecons.courante.get("id", "") == id and not lecons.finie and lecons.etape == rang, "%s : étape %d" % [id, rang + 1])
+			_verifier(not tutoriel.texte(etapes[rang]["texte"]).contains("{"), "%s : la consigne est complète" % id)
+			if etapes[rang].has("repere"):
+				var point: Vector3 = tutoriel._reperes[etapes[rang]["repere"]].call()
+				_verifier(point != Vector3.INF and _station.plan.piece_au_point(point) != "", "%s : le repère « %s » est dans la station" % [id, etapes[rang]["repere"]])
+			(gestes[id][rang] as Callable).call()
+			await _attendre(0.6 if etapes[rang].has("fait") else 9.6)
+		_verifier(lecons.finie and id in lecons.vues, "%s : la leçon est finie" % id)
+		if _joueur.terminal != null:
+			_joueur.se_lever()
+		await _attendre(3.0)
+		_verifier(lecons.courante.is_empty(), "%s : elle s'efface" % id)
+	_station.essais.essais.lancer("ordre")
+
+	# Dans une vraie partie, une leçon vient seule, une seule fois.
+	Tutoriel.choisir(true, tutoriel)
+	lecons.vues.assign(lecons.liste().map(func(l: Dictionary) -> String: return l["id"]).filter(func(id: String) -> bool: return id != "fuite"))
+	_station.fuites.declencher("cuisine")
+	await _attendre(1.0)
+	_verifier(lecons.courante.get("id", "") == "fuite", "la première fuite fait venir sa leçon")
+	await _toucher("masquer")
+	_verifier(lecons.courante.is_empty() and Reglages.choix(Tutoriel.VUE % "fuite", 0.0) == 1.0, "une touche la masque, et c'est retenu")
+	await _attendre(4.0)
+	_verifier(lecons.courante.is_empty(), "elle ne revient pas")
+	Tutoriel.choisir(false, tutoriel)
+	_verifier(not lecons.actif, "les conseils se refusent dans les options")
+	_station.essais.essais.lancer("ordre")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Reglages.fichier_choix))
+
+
 ## Tout devrait arriver d'un coup, et rien n'arrive ; puis la vie de la station reprend.
 func _visiter_librement(panneau: PanneauEssais) -> void:
 	var s: Simulation = _station.simulation
@@ -1565,6 +1645,7 @@ func _visiter_librement(panneau: PanneauEssais) -> void:
 ## Au clavier, comme le joueur : le temps ne doit pas repartir au milieu d'une étape physique.
 func _choisir_le_scenario(panneau: PanneauEssais, id: String) -> void:
 	await _toucher("essais")
+	panneau._onglets.current_tab = 1 if id.begins_with("lecon_") else 0
 	(panneau.find_child(id, true, false) as Button).grab_focus()
 	await _toucher("ui_accept")
 

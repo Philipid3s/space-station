@@ -1,6 +1,6 @@
 class_name PanneauEssais
 extends CanvasLayer
-## Panneau de test ouvert par F1 : un onglet lance un scénario (Essais), l'autre règle la lumière de la pièce où
+## Panneau de test ouvert par F1 : un onglet lance un scénario (Essais), un autre une leçon du tutoriel, le dernier règle la lumière de la pièce où
 ## se trouve le joueur. Il arrête le temps. Seulement dans les versions de travail du jeu.
 
 const VERT: Color = Color(0.45, 1.0, 0.5)
@@ -60,6 +60,7 @@ func _ready() -> void:
 	_onglets.tab_changed.connect(func(_onglet: int) -> void: cadre.reset_size.call_deferred())
 	cadre.add_child(_onglets)
 	_onglets.add_child(_page_scenarios())
+	_onglets.add_child(_page_tutoriel())
 	_onglets.add_child(_page_lumiere())
 
 
@@ -82,19 +83,44 @@ func _page_scenarios() -> Control:
 		colonnes.add_child(colonne)
 		colonne.add_child(_texte(groupe["nom"], 28))
 		for scenario: Dictionary in groupe["scenarios"]:
-			var bouton: Button = _bouton(scenario["nom"], func() -> void: lancer(scenario["id"]))
-			bouton.name = scenario["id"]
-			bouton.custom_minimum_size = Vector2(380, 0)
-			var montrer: Callable = func() -> void: _detail.text = scenario["detail"]
-			bouton.mouse_entered.connect(montrer)
-			bouton.focus_entered.connect(montrer)
-			colonne.add_child(bouton)
-	_detail.add_theme_font_size_override("font_size", 24)
-	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail.custom_minimum_size = Vector2(1190, 72)
-	page.add_child(_detail)
-	page.add_child(_texte("F1 ou Échap : fermer sans rien lancer", 20, 0.6))
+			colonne.add_child(_bouton_de_scenario(scenario, _detail))
+	_finir(page, _detail)
 	return page
+
+
+## Une leçon par bouton, dans l'ordre de data/lecons.json, sur deux colonnes.
+func _page_tutoriel() -> Control:
+	var page: VBoxContainer = _colonne("Tutoriel", 16)
+	page.add_child(_texte("Suivre une leçon", 28))
+	var grille: GridContainer = GridContainer.new()
+	grille.columns = 2
+	grille.add_theme_constant_override("h_separation", 28)
+	grille.add_theme_constant_override("v_separation", 8)
+	page.add_child(grille)
+	var detail: Label = Label.new()
+	for lecon: Dictionary in essais.lecons:
+		grille.add_child(_bouton_de_scenario(lecon, detail))
+	_finir(page, detail)
+	return page
+
+
+func _bouton_de_scenario(scenario: Dictionary, detail: Label) -> Button:
+	var bouton: Button = _bouton(scenario["nom"], func() -> void: lancer(scenario["id"]))
+	bouton.name = scenario["id"]
+	bouton.custom_minimum_size = Vector2(380, 0)
+	var montrer: Callable = func() -> void: detail.text = scenario["detail"]
+	bouton.mouse_entered.connect(montrer)
+	bouton.focus_entered.connect(montrer)
+	return bouton
+
+
+## Le bas d'une page de scénarios : ce que fait celui qu'on désigne, et comment fermer.
+func _finir(page: VBoxContainer, detail: Label) -> void:
+	detail.add_theme_font_size_override("font_size", 24)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.custom_minimum_size = Vector2(1190 if detail == _detail else 788, 72)
+	page.add_child(detail)
+	page.add_child(_texte("F1 ou Échap : fermer sans rien lancer", 20, 0.6))
 
 
 func _page_lumiere() -> Control:

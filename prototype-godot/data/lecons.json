@@ -1,0 +1,154 @@
+{
+	"_note": "Le tutoriel : une leçon courte la première fois qu'une situation technique se présente. « quand » : état qui la déclenche ; « urgente » : elle passe devant les autres ; « tant_que » : la leçon s'arrête si cet état cesse. Chaque étape a son « texte », son « repere » (l'objet que montre l'indicateur) et « fait », l'état qui la termine ; sans « fait », elle reste affichée « lecture » secondes. Les états et les repères sont dans scripts/tutoriel.gd. {interagir}, {sac}… : la touche du joueur ; {niveau} : l'étage concerné. « essai » : comment la lancer depuis F1, avec l'effet de scripts/essais.gd, puis où placer le joueur (voir data/essais.json).",
+	"lecture": 9.0,
+	"fin": 2.5,
+	"pause": 3.0,
+	"lecons": [
+		{
+			"id": "incendie", "nom": "Incendie", "quand": "incendie", "urgente": true, "tant_que": "incendie",
+			"etapes": [
+				{ "texte": "Décrochez un extincteur. Il y en a un à chaque niveau, dans la colonne.", "repere": "extincteur", "fait": "extincteur_en_main" },
+				{ "texte": "Approchez à trois mètres et visez la base des flammes : {tirer}. Pas plus près, le feu brûle.", "repere": "feu", "fait": "feu_eteint" }
+			],
+			"essai": { "effet": "incendie", "detail": "Le feu prend dans la salle de culture. Tu as les mains vides.", "module": "colonne", "place": [2.7, 9.05, -3.2], "vers": [0.0, 10.3, -3.2] }
+		},
+		{
+			"id": "blob", "nom": "Menace biologique", "quand": "blob", "urgente": true, "tant_que": "blob",
+			"etapes": [
+				{ "texte": "Prenez le lance-flammes à la salle d'armes.", "repere": "lance_flammes", "fait": "lance_flammes_en_main" },
+				{ "texte": "Brûlez chaque amas : {tirer}. N'y touchez pas, il blesse.", "repere": "blob", "fait": "blob_mort" }
+			],
+			"essai": { "effet": "blob_combat", "detail": "Un blob a envahi le bras d'arrimage. Tu es à la salle d'armes, les mains vides.", "module": "armurerie", "place": [0.0, 0.05, -2.2], "vers": [0.0, 1.4, -6.0] }
+		},
+		{
+			"id": "fuite", "nom": "Fuite d'eau", "quand": "fuite", "urgente": true,
+			"etapes": [
+				{ "texte": "Dans la colonne, fermez la vanne d'eau du niveau {niveau}.", "repere": "vanne", "fait": "eau_coupee" },
+				{ "texte": "Trouvez le raccord qui fuit et maintenez {interagir} pour le souder.", "repere": "raccord", "fait": "fuite_reparee" },
+				{ "texte": "Rouvrez la vanne du niveau {niveau}. Sans eau, les algues ne poussent plus.", "repere": "vanne", "fait": "eau_ouverte" }
+			],
+			"essai": { "effet": "fuite", "detail": "Un raccord du réfectoire fuit devant toi." }
+		},
+		{
+			"id": "panne", "nom": "Panne électrique", "quand": "panne", "urgente": true,
+			"etapes": [
+				{ "texte": "Prenez la trousse d'électricien à la salle d'armes.", "repere": "trousse", "fait": "trousse_en_main" },
+				{ "texte": "Dans la colonne, coupez le courant du niveau {niveau} au tableau électrique. Sous tension, le boîtier ne se répare pas.", "repere": "tableau", "fait": "boitier_hors_tension" },
+				{ "texte": "Trousse en main, maintenez {interagir} sur le boîtier grillé.", "repere": "boitier", "fait": "boitier_repare" },
+				{ "texte": "Remettez le courant du niveau {niveau} au tableau.", "repere": "tableau", "fait": "courant_remis" }
+			],
+			"essai": { "effet": "panne", "detail": "Le boîtier du réfectoire a grillé. Tu es à la salle d'armes, les mains vides.", "module": "armurerie", "place": [0.0, 0.05, -2.2], "vers": [2.9, 1.5, -2.4] }
+		},
+		{
+			"id": "surchauffe", "nom": "Réacteur en surchauffe", "quand": "surchauffe", "urgente": true,
+			"etapes": [
+				{ "texte": "Le circuit de refroidissement est bouché. Mains libres, maintenez {interagir} sur le volant de purge.", "repere": "volant", "fait": "circuit_purge" },
+				{ "texte": "Relancez le réacteur au poste du local technique.", "repere": "poste_technique", "fait": "reacteur_en_marche" }
+			],
+			"essai": { "effet": "surchauffe", "detail": "Refroidissement bouché : arrêt d'urgence. Le volant est devant toi." }
+		},
+		{
+			"id": "reacteur", "nom": "Réacteur arrêté", "quand": "reacteur_arrete", "urgente": true,
+			"etapes": [
+				{ "texte": "Suivez les lampes rouges jusqu'au local technique et relancez le réacteur au poste de commande.", "repere": "poste_technique", "fait": "reacteur_en_marche" }
+			],
+			"essai": { "effet": "reacteur", "detail": "Tout s'éteint. Tu es dans la colonne, au niveau 1.", "module": "colonne", "place": [2.7, 9.05, -3.2], "vers": [0.0, 10.3, -3.2] }
+		},
+		{
+			"id": "soins", "nom": "Blessure", "quand": "blesse", "urgente": true, "tant_que": "blesse",
+			"etapes": [
+				{ "texte": "Prenez un kit à la pharmacie, ou reposez-vous dans votre chambre.", "repere": "pharmacie", "fait": "kit_en_main" },
+				{ "texte": "Kit en main, maintenez {tirer} pour vous soigner.", "fait": "soigne" }
+			],
+			"essai": { "effet": "blesse", "detail": "Il te reste 20 % de vie, et tu as les mains vides." }
+		},
+		{
+			"id": "premiers_pas", "nom": "Premiers pas", "quand": "toujours",
+			"etapes": [
+				{ "texte": "{avancer} {gauche} {reculer} {droite} pour marcher, {courir} pour courir.", "fait": "a_marche" },
+				{ "texte": "Votre poste est au bureau. Regardez le terminal et appuyez sur {interagir} pour vous asseoir.", "repere": "bureau", "fait": "au_terminal" },
+				{ "texte": "Tout se commande d'ici : vaisseaux, réserves, achats, modules. Échap pour vous lever.", "fait": "debout" }
+			],
+			"essai": { "effet": "ordre", "detail": "Le début de la partie : marcher, puis trouver son poste.", "module": "chambre", "place": [0.0, 0.05, -2.0], "vers": [0.0, 1.4, 2.0] }
+		},
+		{
+			"id": "arrimage", "nom": "Vaisseau en approche", "quand": "appel", "tant_que": "appel",
+			"etapes": [
+				{ "texte": "Un vaisseau attend votre accord. Répondez à un terminal, page ARRIMAGE. Il paie une taxe en arrivant.", "repere": "terminal", "fait": "vaisseau_repondu" }
+			],
+			"essai": { "effet": "appel", "detail": "Un vaisseau demande à s'arrimer. Tu es au bureau." }
+		},
+		{
+			"id": "portail", "nom": "Contrôle des entrées", "quand": "visiteur", "tant_que": "visiteur",
+			"etapes": [
+				{ "texte": "Des visiteurs attendent au portail. Asseyez-vous à l'écran de contrôle, au niveau 0.", "repere": "portail", "fait": "au_portail" },
+				{ "texte": "Lisez la fiche, puis choisissez AUTORISER ou REFUSER avec {gauche} et {droite}. {interagir} pour valider.", "fait": "visiteur_juge" }
+			],
+			"essai": { "effet": "portail", "detail": "Trois personnes arrivent au portail de sécurité." }
+		},
+		{
+			"id": "carburant", "nom": "Plein d'un vaisseau", "quand": "plein_demande", "tant_que": "plein_en_cours",
+			"etapes": [
+				{ "texte": "Ce vaisseau veut du carburant. Mains libres, maintenez {interagir} sur la pompe de la baie pour brancher le tuyau.", "repere": "pompe", "fait": "tuyau_branche" },
+				{ "texte": "Le plein se fait seul, et le vaisseau paie au kilo livré." }
+			],
+			"essai": { "effet": "plein", "detail": "Un vaisseau à quai veut 40 kg de carburant." }
+		},
+		{
+			"id": "nutri_g", "nom": "Recharger la machine à Nutri-G", "quand": "machine_vide",
+			"etapes": [
+				{ "texte": "La machine n'a plus d'algues. Récoltez une cuve mûre, voyant vert, dans la salle de culture.", "repere": "cuve", "fait": "algues_en_main" },
+				{ "texte": "Versez les algues dans la trémie de la machine, au réfectoire.", "repere": "tremie", "fait": "algues_versees" },
+				{ "texte": "Lancez une portion de Nutri-G ou un verre de Flux.", "repere": "bouton", "fait": "machine_lancee" },
+				{ "texte": "Prenez-le sur le plateau.", "repere": "plateau", "fait": "plat_en_main" },
+				{ "texte": "Rangez-le dans l'armoire froide : les clients s'y servent, et paient.", "repere": "armoire", "fait": "plat_range" }
+			],
+			"essai": { "effet": "machine_vide", "detail": "La trémie est vide, une cuve est mûre.", "module": "culture", "place": [0.0, 0.05, -0.6], "vers": [-2.4, 1.0, -2.5] }
+		},
+		{
+			"id": "entretien", "nom": "Machine encrassée", "quand": "machine_sale",
+			"etapes": [
+				{ "texte": "Encrassée, une machine travaille moins bien, puis s'arrête. Mains libres, maintenez {interagir} dessus pour la nettoyer.", "repere": "machine_sale", "fait": "machine_propre" }
+			],
+			"essai": { "effet": "entretien", "detail": "Toutes les machines sont sales. Une cuve est devant toi." }
+		},
+		{
+			"id": "eau", "nom": "Réserve d'eau basse", "quand": "eau_basse",
+			"etapes": [
+				{ "texte": "Asseyez-vous à l'écran des drones, au hangar, et envoyez-en un chercher de la glace.", "repere": "drones", "fait": "drone_parti" },
+				{ "texte": "Il revient seul au bout de quelques heures. Le fondoir change sa glace en eau." }
+			],
+			"essai": { "effet": "eau_basse", "detail": "La réserve d'eau est presque vide. Tu es au hangar.", "module": "hangar", "place": [0.0, 0.05, -1.2], "vers": [0.0, 1.4, -5.0] }
+		},
+		{
+			"id": "oxygene", "nom": "Oxygène bas", "quand": "oxygene_bas",
+			"etapes": [
+				{ "texte": "Lancez l'électrolyseur, au local technique : il tire l'oxygène de l'eau.", "repere": "electrolyseur", "fait": "electrolyse" },
+				{ "texte": "Il prend beaucoup de courant : d'autres pièces peuvent s'éteindre. Arrêtez-le une fois le réservoir rempli." }
+			],
+			"essai": { "effet": "oxygene_bas", "detail": "Le réservoir d'oxygène est presque vide. Tu es au local technique.", "module": "technique", "place": [0.0, 0.05, -1.2], "vers": [0.0, 1.4, -5.0] }
+		},
+		{
+			"id": "uranium", "nom": "Uranium bas", "quand": "uranium_bas",
+			"etapes": [
+				{ "texte": "Commandez une barre d'uranium au terminal du bureau, page COMMANDES. Sans elle, le réacteur finit par s'arrêter.", "repere": "bureau", "fait": "uranium_commande" }
+			],
+			"essai": { "effet": "uranium_bas", "detail": "Il reste un dixième de l'uranium. Tu es au bureau.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0] }
+		},
+		{
+			"id": "lavage", "nom": "Nettoyage", "quand": "piece_sale",
+			"etapes": [
+				{ "texte": "Les clients remarquent la saleté. Prenez le nettoyeur haute pression à la salle d'armes.", "repere": "nettoyeur", "fait": "nettoyeur_en_main" },
+				{ "texte": "{tirer} pour laver, {reperer} pour voir ce qui reste. Insistez au pied des murs.", "fait": "a_lave" }
+			],
+			"essai": { "effet": "crasse", "detail": "Le réfectoire est très sale. Tu es à la salle d'armes, les mains vides.", "module": "armurerie", "place": [0.0, 0.05, -2.2], "vers": [2.9, 1.5, -2.4] }
+		},
+		{
+			"id": "sac", "nom": "Sac à dos", "quand": "objet_porte",
+			"etapes": [
+				{ "texte": "{sac} ouvre votre sac. Les touches 1 à 6 prennent un objet en main, ou le rangent." }
+			],
+			"essai": { "effet": "sac", "detail": "Tu portes quatre objets.", "garder": true }
+		}
+	]
+}

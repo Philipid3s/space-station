@@ -20,7 +20,7 @@ const CURSEURS: Dictionary[String, Array] = {
 ## Action -> ce qu'elle fait, dans l'ordre de la liste.
 const TOUCHES: Dictionary[String, String] = {
 	"courir": "Courir", "interagir": "Interagir, s'asseoir", "sac": "Sac à dos", "reperer": "Repérer ce qui est à faire",
-	"tourner": "Tourner un objet dans le sac",
+	"tourner": "Tourner un objet dans le sac", "masquer": "Masquer un conseil",
 }
 
 ## Mentions demandées par les licences, voir CREDITS.md : [ce que c'est, d'où ça vient].
@@ -292,6 +292,8 @@ func _page_options() -> void:
 		var regles: Array = CURSEURS[nom].duplicate()
 		regles[4] = Reglages.choix(nom, regles[4])
 		_curseur(page, nom.to_pascal_case(), regles, _changer.bind(nom), nom)
+	_choix(page, "Conseils du débutant", ["Non", "Oui"], int(Reglages.choix(Tutoriel.CHOIX, 1.0)), func(rang: int) -> void:
+		Tutoriel.choisir(rang == 1, _station.tutoriel))
 	_choix(page, "Plein écran", ["Non", "Oui"], int(Reglages.choix("plein_ecran", 0.0)), func(rang: int) -> void:
 		Reglages.garder_choix("plein_ecran", rang)
 		_plein_ecran(rang == 1))

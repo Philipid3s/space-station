@@ -4,6 +4,8 @@ extends RefCounted
 ## le panneau qui la montre dans PanneauEssais. Chaque nouvelle boucle de jeu, alerte ou événement a le sien.
 
 var groupes: Array
+## Les leçons du tutoriel, chacune avec la situation qui permet de la suivre.
+var lecons: Array
 
 var _station: Station
 var _joueur: Joueur
@@ -15,22 +17,43 @@ func _init(station: Station, joueur: Joueur) -> void:
 	_joueur = joueur
 	_simulation = station.simulation
 	groupes = Reglages.charger("res://data/essais.json")["groupes"]
+	lecons = station.tutoriel.lecons.liste().map(_fiche)
 
 
 func scenarios() -> Array:
 	return groupes.reduce(func(liste: Array, groupe: Dictionary) -> Array: return liste + groupe["scenarios"], [])
 
 
+## Une leçon du tutoriel : l'effet et la place d'un scénario, qu'elle peut changer.
+func _fiche(lecon: Dictionary) -> Dictionary:
+	var essai: Dictionary = lecon["essai"]
+	var modele: Array = scenarios().filter(func(s: Dictionary) -> bool: return s["id"] == essai["effet"])
+	var fiche: Dictionary = {} if modele.is_empty() else (modele[0] as Dictionary).duplicate()
+	fiche.merge(essai, true)
+	fiche.merge({"id": "lecon_" + String(lecon["id"]), "nom": lecon["nom"], "lecon": lecon["id"]}, true)
+	return fiche
+
+
 ## Repart d'une station en ordre, place le joueur, puis déclenche le scénario. Renvoie faux s'il n'existe pas.
 func lancer(id: String) -> bool:
-	var trouves: Array = scenarios().filter(func(s: Dictionary) -> bool: return s["id"] == id)
-	if trouves.is_empty() or not has_method("_" + id):
+	var trouves: Array = (scenarios() + lecons).filter(func(s: Dictionary) -> bool: return s["id"] == id)
+	if trouves.is_empty():
 		return false
+	var effet: String = "_" + String(trouves[0].get("effet", id))
+	if not has_method(effet):
+		return false
+	_station.tutoriel.lecons.arreter()
 	_visiter(false)
 	_remettre_en_ordre()
-	call("_" + id)
+	call(effet)
 	_placer(trouves[0])
-	_station.voix().montrer(trouves[0]["detail"])
+	if trouves[0].has("lecon"):
+		# Trouver le bon outil fait partie de la leçon.
+		if not trouves[0].get("garder", false):
+			_joueur.mains.vider()
+		_station.tutoriel.lecons.commencer(trouves[0]["lecon"])
+	else:
+		_station.voix().montrer(trouves[0]["detail"])
 	return true
 
 
@@ -95,6 +118,25 @@ func _au_moins(ressource: String, quantite: float) -> void:
 
 func _ordre() -> void:
 	pass
+
+
+func _machine_vide() -> void:
+	_simulation.reserves["algues"] = 0.0
+	var cuve: BacVue = _station.get_node(_station.plan.types.find_key("culture")).get_node("Bac_0")
+	cuve.logique.pousse = 1.0
+
+
+func _eau_basse() -> void:
+	_simulation.reserves["eau_propre"] = _simulation.capacite("eau_propre") * 0.1
+
+
+func _oxygene_bas() -> void:
+	_simulation.reserves["oxygene"] = _simulation.capacite("oxygene") * 0.1
+
+
+func _uranium_bas() -> void:
+	_simulation.reserves["uranium"] = _simulation.capacite("uranium") * 0.1
+	_au_moins("argent", 200.0)
 
 
 func _reveil() -> void:
@@ -194,6 +236,7 @@ func _plan_mural() -> void:
 
 func _blesse() -> void:
 	_simulation.sante = 0.2
+	_au_moins(Mains.KIT, 1.0)
 	_joueur.mains.prendre(Mains.KIT)
 
 

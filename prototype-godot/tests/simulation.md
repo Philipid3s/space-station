@@ -523,6 +523,18 @@ La partie commence le 21 octobre 2179 à 00:00 (« calendrier » dans `data/prot
 
 Après l'écran-titre, la lettre de bienvenue du groupe s'écrit sur un écran cathodique, sous le logo : le travail, la dette d'un million de crédits, la station promise. Entrée, la touche d'interaction ou un clic finit de l'écrire, puis lance la partie ; Échap revient à l'écran-titre. Le joueur ouvre alors les yeux dans son lit et se lève ; interagir ou cliquer accélère. La dette n'est pour l'instant qu'un texte : aucune règle ne la compte. Vérifié par la partie « menu » de la visite.
 
+## Tutoriel
+
+Une leçon courte la première fois qu'une situation technique se présente : une fiche en haut à droite dit quoi faire, et un repère montre où. Les leçons sont dans `data/lecons.json`, les règles dans `scripts/lecons.gd`. Vérifié par `test_lecons.gd` et la partie « lecons » de la visite.
+
+- Chaque leçon a son déclencheur, un état de la station (« fuite », « machine_vide »…), et cinq étapes au plus. Une étape finit quand son état est atteint ; sans état, elle reste affichée 9 secondes.
+- Une leçon finie, ou masquée avec la touche X, ne revient plus, même à la partie suivante. « Conseils du débutant », dans les options, les refuse toutes ; les redemander les fait toutes revenir.
+- Une seule leçon à la fois. Une urgence (feu, blob, fuite, panne, réacteur, blessure) interrompt une leçon ordinaire, qui reviendra plus tard. Tant qu'une urgence dure, même déjà apprise, aucune leçon ordinaire ne commence.
+- Le repère vise l'objet utile le plus proche, à travers les murs, avec sa distance ; hors de la vue, une flèche au bord de l'écran. Si l'objet est à un autre étage, il montre l'ascenseur du personnel et le niveau. Assis devant un écran, il disparaît.
+- Rien ne vient seul pendant le réveil, une perte de connaissance ou la visite libre.
+- Chaque leçon se lance depuis F1, onglet Tutoriel : la situation est préparée, et le joueur a les mains vides, car trouver le bon outil fait partie de la leçon.
+- Toute nouvelle mécanique doit avoir sa leçon.
+
 ## Panneau de test
 
 Ouvert par F1, seulement dans les versions de travail du jeu. Il arrête le temps. Vérifié par `test_essais.gd` et la partie « essais » de la visite.

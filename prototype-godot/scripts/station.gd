@@ -40,6 +40,7 @@ var defense: Defense
 var visite_libre: bool = false
 ## Le panneau de test ouvert par F1, ou rien dans une version finie du jeu.
 var essais: PanneauEssais = null
+var tutoriel: Tutoriel
 
 var _eclairages: Dictionary[String, Eclairage] = {}
 var _ajustements: Ajustements = Ajustements.new()
@@ -106,12 +107,15 @@ func _ready() -> void:
 	for poste: Node in find_children("Terminal", "PosteVue", true, false):
 		((poste as PosteVue).logique as Terminal).isolement = defense.isolement
 		((poste as PosteVue).logique as Terminal).intrus = defense.intrus
+	tutoriel = Tutoriel.new(self, _joueur)
+	add_child(tutoriel)
 	if OS.is_debug_build():
 		essais = PanneauEssais.new(self, _joueur, $Menu, _ajustements)
 		add_child(essais)
 	# Lancée par un test ou un outil, la station n'est pas la scène du jeu : pas d'écran-titre.
 	(func() -> void:
 		if get_tree().current_scene == self:
+			tutoriel.activer()
 			($Menu as Menu).accueillir()).call_deferred()
 
 
