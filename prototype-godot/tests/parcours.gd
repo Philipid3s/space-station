@@ -91,6 +91,7 @@ func _visiter() -> void:
 	await _aller([Vector3(0, 9, 3.7)])
 	await _aller_dans("technique", [Vector2(0, 0.8), Vector2(0, -2.0), Vector2(0, -8.0), Vector2(-3.4, -9.7), Vector2(0, -8.0), Vector2(2.6, -7.8)])
 	await _aller_dans("technique", [Vector2(0, -7.0), Vector2(0, -2.0), Vector2(0, 0.8)])
+	_verifier(_joueur.nombre_de_pas > 30, "la marche fait des bruits de pas (%d)" % _joueur.nombre_de_pas)
 	await _visiter_sanitaire()
 
 	# Descente en ascenseur jusqu'à la baie.

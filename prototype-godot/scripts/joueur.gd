@@ -40,6 +40,12 @@ var conseil: Array = []
 ## Où pointe l'outil par rapport au regard, en radians : lacet, tangage.
 var pointage: Vector2 = Vector2.ZERO
 var _repos: Transform3D
+## Dit si le joueur marche sur un caillebotis ; donné par Station, qui connaît le plan.
+var sur_caillebotis: Callable = func() -> bool: return false
+## Pas entendus depuis le début, pour les tests.
+var nombre_de_pas: int = 0
+var _foulee: Foulee
+var _bruit_de_pas: AudioStreamPlayer = AudioStreamPlayer.new()
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -67,6 +73,10 @@ func _ready() -> void:
 	_reglages = Reglages.charger("res://data/prototype.json")["joueur"]
 	_camera.fov = _reglages["champ_de_vision"]
 	_visee.target_position = Vector3.FORWARD * float(_reglages["portee_interaction"])
+	_foulee = Foulee.new(_reglages["pas"])
+	_bruit_de_pas.name = "Pas"
+	_bruit_de_pas.max_polyphony = 3
+	add_child(_bruit_de_pas)
 	_dernier_sol = global_position
 	_repos = arme(Mains.NETTOYEUR).transform
 	_camera.cull_mask &= ~CorpsJoueur.CACHE
@@ -410,11 +420,28 @@ func _marcher(delta: float) -> void:
 		_dernier_sol = global_position
 	else:
 		velocity.y -= GRAVITE * delta
+	var avant: Vector3 = global_position
 	move_and_slide()
+	_poser_les_pieds(Vector2(global_position.x - avant.x, global_position.z - avant.z).length(), delta)
 	# Filet de sécurité : si le joueur sort du décor, il revient au dernier sol touché.
 	if global_position.y < _dernier_sol.y - 20.0:
 		global_position = _dernier_sol
 		velocity = Vector3.ZERO
+
+
+## Un bruit à chaque pas vraiment fait : pousser un mur ou être porté par l'ascenseur n'en fait pas.
+func _poser_les_pieds(distance: float, delta: float) -> void:
+	if not is_on_floor() or distance < 0.4 * delta:
+		_foulee.arreter()
+		return
+	var course: bool = Input.is_action_pressed("courir")
+	if not _foulee.avancer(distance, course):
+		return
+	nombre_de_pas += 1
+	_bruit_de_pas.stream = Sons.pas(randi() % 4, sur_caillebotis.call())
+	_bruit_de_pas.volume_db = float(_reglages["pas"]["volume_course" if course else "volume_marche"]) + randf_range(-0.7, 0.7)
+	_bruit_de_pas.pitch_scale = randf_range(0.97, 1.03)
+	_bruit_de_pas.play()
 
 
 ## Sur l'échelle, avancer monte et reculer descend. On la quitte en arrivant à un bout.

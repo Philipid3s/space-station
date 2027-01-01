@@ -3,8 +3,8 @@ extends Node3D
 ## Le lance-flammes, l'extincteur ou le nettoyeur haute pression dans les mains du joueur : le jet, sa lumière et son bruit. Les règles sont
 ## dans LanceFlammes, Extincteur et Lavage.
 ##
-## Enfants attendus : Flamme (CPUParticles3D), Lueur (OmniLight3D) et Son (AudioStreamPlayer3D). Le lance-flammes a en plus
-## Eclat, les flammes qui s'écrasent sur leur cible, et Cadran ; ses autres particules suivent Flamme.
+## Enfants attendus : Flamme (CPUParticles3D), Lueur (OmniLight3D) et Son (AudioStreamPlayer3D). Le lance-flammes et
+## l'extincteur ont en plus Eclat, ce qui s'écrase sur leur cible ; le lance-flammes, un Cadran ; ses autres particules suivent Flamme.
 
 ## Un extincteur : ni feu ni lumière.
 @export var mousse: bool = false

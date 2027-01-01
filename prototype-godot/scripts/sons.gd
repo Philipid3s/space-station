@@ -56,9 +56,32 @@ static func tube() -> AudioStreamWAV:
 static func caractere() -> AudioStreamWAV:
 	return _fabriquer("caractere", 0.032, func(t: float, hasard: RandomNumberGenerator) -> float:
 		# Onde carrée adoucie : les harmoniques impaires, de plus en plus faibles.
-		var note: float = sin(TAU * 1250.0 * t) * 0.5 + sin(TAU * 3750.0 * t) * 0.15 + sin(TAU * 6250.0 * t) * 0.06
+		var note: float = sin(TAU * 940.0 * t) * 0.5 + sin(TAU * 2820.0 * t) * 0.12 + sin(TAU * 4700.0 * t) * 0.04
 		var gresille: float = hasard.randf_range(-1.0, 1.0) * 0.05
 		return (note + gresille) * minf(1.0, t * 700.0) * minf(1.0, (0.032 - t) * 250.0))
+
+
+## Un pas de botte sur du métal, en quatre variantes : un choc net, puis la plaque qui résonne un tiers de seconde. Ses
+## notes, serrées et sans accord entre elles, sont placées d'après un enregistrement choisi par Julien, dont rien n'est
+## repris. Un seul coup par pas : séparer le talon de la semelle faisait « toudoum ». Un caillebotis sonne plus clair.
+static func pas(version: int, caillebotis: bool) -> AudioStreamWAV:
+	var notes: Array[float] = [229.0, 299.0, 347.0, 390.0, 452.0, 479.0, 539.0, 607.0, 704.0, 1046.0]
+	var forces: Array[float] = [0.55, 0.45, 0.35, 0.6, 1.0, 0.85, 0.8, 0.65, 0.6, 0.16]
+	var ton: float = (1.32 if caillebotis else 1.0) * (1.0 + 0.025 * (version - 1.5))
+	for k: int in notes.size():
+		notes[k] *= TAU * ton
+		forces[k] *= 0.10 * (1.0 + 0.45 * sin(version * 2.3 + k * 1.7))
+	var sourd: Array[float] = [0.0, 0.0]
+	return _fabriquer("pas_%d_%s" % [version, caillebotis], 0.4, func(t: float, hasard: RandomNumberGenerator) -> float:
+		var bruit: float = hasard.randf_range(-1.0, 1.0)
+		sourd[0] += (bruit - sourd[0]) * 0.07
+		sourd[1] += (bruit - sourd[1]) * 0.24
+		var choc: float = (sourd[0] * 1.5 + sourd[1] * 0.6) * exp(-t * 52.0) + sourd[0] * 0.5 * exp(-t * 13.0)
+		var creux: float = (sin(TAU * 66.0 * ton * t) + sin(TAU * 97.0 * ton * t) * 0.6) * 0.15 * exp(-t * 10.0)
+		var plaque: float = 0.0
+		for k: int in notes.size():
+			plaque += sin(notes[k] * t + k * 2.4) * forces[k] * exp(-t * (7.0 + k * 0.5))
+		return 0.8 * (choc + creux + plaque) * minf(1.0, t * 600.0) * minf(1.0, (0.4 - t) * 20.0))
 
 
 ## Goutte d'eau qui tombe : une note brève qui monte.

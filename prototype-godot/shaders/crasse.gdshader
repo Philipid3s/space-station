@@ -54,13 +54,23 @@ void fragment() {
 		discard;
 	}
 	vec2 ou = (place + clamp(p / maille, vec2(0.5), taille / maille - 0.5)) / vec2(textureSize(masque, 0));
-	// Le bord d'une zone est fondu sur quelques centimètres.
-	float lave = texture(masque, ou).r * 3.0;
+	// Chaque case compte avec son propre tour et son propre lavage, comme dans Crasse, puis on fond les neuf plus
+	// proches. Mélanger le tour de l'une et le lavage de l'autre laissait un liseré que le jet ne pouvait pas enlever.
+	// Un léger flou de place, tiré du grain, casse la grille : les bords ne sont plus en escalier.
+	vec2 bouge = vec2(texture(grain, p * 0.9 + 0.1).r, texture(grain, p * 0.9 + 0.6).r) - 0.5;
+	vec2 grille = clamp(p / maille + bouge * 2.5, vec2(0.5), taille / maille - 0.5);
+	ivec2 centre = ivec2(grille);
+	vec2 part = fract(grille);
+	ivec2 bout = ivec2(ceil(taille / maille)) - 1;
 	float sale = 0.0;
-	for (int k = 0; k < 4; k++) {
-		vec2 cote = vec2(k % 2 == 0 ? -1.6 : 1.6, k < 2 ? -1.6 : 1.6);
-		float tour = texture(zones, (place + clamp(p / maille + cote, vec2(0.5), taille / maille - 0.5)) / vec2(textureSize(masque, 0))).r;
-		sale += 0.25 * clamp(cumul(niveau, tour) - cumul(lave, tour), 0.0, 1.0);
+	for (int k = 0; k < 9; k++) {
+		ivec2 cote = ivec2(k % 3, k / 3) - 1;
+		ivec2 c = ivec2(place) + clamp(centre + cote, ivec2(0), bout);
+		float tour = texelFetch(zones, c, 0).r;
+		float lave = texelFetch(masque, c, 0).r * 3.0;
+		vec2 loin = abs(vec2(cote) + 0.5 - part);
+		vec2 poids = mix(0.5 * (1.5 - loin) * (1.5 - loin), 0.75 - loin * loin, lessThan(loin, vec2(0.5)));
+		sale += max(poids.x, 0.0) * max(poids.y, 0.0) * clamp(cumul(niveau, tour) - cumul(lave, tour), 0.0, 1.0);
 	}
 	sale *= texture(depot, ou).r;
 	float mur = 1.0 - abs(vers_nous.y);
@@ -80,7 +90,7 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS, 0.12 + 0.25 * gros, bave);
 	SPECULAR = mix(SPECULAR, 0.7, bave);
 	sale = max(sale, bave);
-	float reste = reperage * smoothstep(0.03, 0.15, sale) * (0.75 + 0.25 * sin(TIME * 6.0));
+	float reste = reperage * smoothstep(0.04, 0.40, sale) * (0.75 + 0.25 * sin(TIME * 6.0));
 	EMISSION = vert * bave * 0.06 + vec3(1.0, 0.55, 0.08) * reste * 0.3 + vec3(0.75, 0.95, 1.0) * eclat * 0.9;
 	ALPHA = max(ALPHA, max(reste * 0.45, eclat * 0.55));
 }

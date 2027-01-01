@@ -1,11 +1,19 @@
 extends SceneTree
 ## Fabrique les deux versions usées du logo de la compagnie, dans assets/textures : la plaque peinte et le pochoir,
-## les symboles au pochoir (douche, toilettes, électricité, extincteur), le mot DANGER et la plaque lumineuse des issues de secours.
+## les symboles au pochoir (douche, toilettes, électricité, extincteur, appel et coupure de l'ascenseur), le mot DANGER et la plaque lumineuse des issues de secours.
 ## À relancer seulement si le logo change, puis « --import » : godot --headless --path . --script res://tools/logo.gd
 
 const LARGEUR: float = 760.0
 ## Symboles au pochoir : une seule couleur, et des ponts entre les morceaux, comme dans une plaque découpée.
 const SYMBOLES: Dictionary[String, String] = {
+	"ascenseur_appel": """
+		<path d="M176 160 H60 L176 44 Z M204 160 H320 L204 44 Z M176 220 H60 L176 336 Z M204 220 H320 L204 336 Z" fill="#fff"/>""",
+	"ascenseur_coupure": """
+		<path d="M183 164 H124 L183 105 Z M197 128 V105 L220 128 Z M183 216 V275 L160 252 Z M197 216 H256 L197 275 Z" fill="#fff"/>
+		<g fill="none" stroke="#fff" stroke-width="34">
+			<path d="M176 32 A158 158 0 0 0 32 176 M32 204 A158 158 0 0 0 176 348 M204 348 A158 158 0 0 0 348 204 M348 176 A158 158 0 0 0 204 32"/>
+			<path d="M286 94 L94 286"/>
+		</g>""",
 	"douche": """
 		<path d="M84 342 V132 A62 62 0 0 1 208 132 V138" fill="none" stroke="#fff" stroke-width="28"/>
 		<path d="M194 152 H222 V164 A84 74 0 0 1 292 226 H124 A84 74 0 0 1 194 164 Z" fill="#fff"/>

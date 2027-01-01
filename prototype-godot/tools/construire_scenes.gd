@@ -459,6 +459,8 @@ func _ascenseur(r: Node3D, nom: String, enseigne: String, mat: String, pose: Tra
 
 	# Le panneau d'appel est à droite de la porte en la regardant, la coupure à gauche.
 	var x: float = -(ouverture / 2.0 + 0.29)
+	# Au milieu du pan de mur, entre la porte et l'angle, demandé par Julien.
+	var coupure: float = (ouverture / 2.0 + puits.x / 2.0 + 0.1) / 2.0
 	for n: int in nombre:
 		var y: float = asc.hauteurs[n]
 		var porte: AnimatableBody3D = a.mobile(asc, "Porte_%d" % n, Vector3(0, y + 1.1, bord - 0.05))
@@ -470,11 +472,12 @@ func _ascenseur(r: Node3D, nom: String, enseigne: String, mat: String, pose: Tra
 		var appel: Interactif = a.bouton(asc, "Appel_%d" % n, _pose(x, y + 1.2, bord - 0.14, 180), "voyant_vert")
 		a.voyant(appel, Vector3(0, 0.2, 0))
 		a.son(appel, "Son", Vector3.ZERO, -4.0)
-		a.bouton(asc, "Coupure_%d" % n, _pose(-x, y + 1.2, bord - 0.14, 180), "voyant_rouge")
-		_treuil(asc, n, _pose(-x, y + 0.6, bord - 0.12, 180))
+		a.bouton(asc, "Coupure_%d" % n, _pose(coupure, y + 1.2, bord - 0.14, 180), "voyant_rouge")
+		_treuil(asc, n, _pose(coupure, y + 0.6, bord - 0.12, 180))
 		a.texte(asc, "Etat_%d" % n, "EN SERVICE", _pose(x, y + 1.62, bord - 0.11, 180), 0.07, VERT)
-		a.texte(asc, "Legende_appel_%d" % n, "APPEL", _pose(x, y + 0.95, bord - 0.11, 180), 0.06, POCHOIR)
-		a.texte(asc, "Legende_coupure_%d" % n, "COUPURE", _pose(-x, y + 0.95, bord - 0.11, 180), 0.06, POCHOIR)
+		# Des pictogrammes, pas de mots : monter ou descendre, et la même chose barrée.
+		a._pochoir(asc, "Pictogramme_appel", "ascenseur_appel_pochoir", _pose(x, y + 0.96, bord - 0.104, 180), Vector2.ONE * 0.13)
+		a._pochoir(asc, "Pictogramme_coupure", "ascenseur_coupure_pochoir", _pose(coupure, y + 0.96, bord - 0.104, 180), Vector2.ONE * 0.15)
 
 
 ## La trappe du treuil, sous le bouton de coupure : une manivelle à tourner pour graisser le câble.
@@ -1951,11 +1954,51 @@ func _vapeur(machine: Node3D, position: Vector3, direction: Vector3, continue_: 
 	_atelier.son(v, "Son", Vector3.ZERO, -16.0)
 
 
-## Le jet de l'extincteur : la même gerbe que le lance-flammes, en poudre blanche.
+## Le jet de l'extincteur, en couches, dessinées par shaders/poudre.gdshader : un souffle serré qui sort de l'embout, des
+## volutes qui freinent et s'étalent, un nuage qui retombe et traîne, et la poudre qui roule sur ce qu'elle frappe.
 func _poudre(arme: LanceFlammesVue) -> void:
 	arme.mousse = true
-	_flamme(arme, [Color(0.95, 0.97, 1.0, 0.35), Color(0.9, 0.93, 0.96, 0.3), Color(0.8, 0.84, 0.88, 0.16), Color(0.7, 0.75, 0.8, 0.0)], false)
-	(arme.get_node("Flamme") as Node3D).position = Vector3(0, 0.17, -0.3)
+	var embout: Vector3 = Vector3(0, 0.17, -0.3)
+	var souffle: CPUParticles3D = _volutes("Flamme", 80, 0.45, Vector2(13.0, 16.5), 2.8, [Vector2(0.0, 0.06), Vector2(0.4, 0.30), Vector2(1.0, 0.75)], 2.8, 0.70)
+	souffle.damping_min = 6.0
+	souffle.damping_max = 10.0
+	var volutes: CPUParticles3D = _volutes("Volutes", 72, 1.4, Vector2(9.0, 13.5), 7.0, [Vector2(0.0, 0.10), Vector2(0.25, 0.65), Vector2(1.0, 1.6)], 1.0, 0.52)
+	volutes.damping_min = 7.0
+	volutes.damping_max = 11.0
+	volutes.gravity = Vector3(0, -0.25, 0)
+	var nuage: CPUParticles3D = _volutes("Nuage", 36, 3.8, Vector2(6.5, 11.0), 11.0, [Vector2(0.0, 0.10), Vector2(0.2, 1.0), Vector2(1.0, 2.6)], 1.0, 0.26)
+	nuage.damping_min = 5.5
+	nuage.damping_max = 8.0
+	nuage.gravity = Vector3(0, -0.14, 0)
+	var eclat: CPUParticles3D = _volutes("Eclat", 34, 1.5, Vector2(0.9, 2.6), 84.0, [Vector2(0.0, 0.2), Vector2(0.3, 0.7), Vector2(1.0, 1.35)], 1.0, 0.34)
+	eclat.damping_min = 1.0
+	eclat.damping_max = 2.2
+	eclat.gravity = Vector3(0, -0.35, 0)
+	eclat.top_level = true
+	eclat.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	eclat.emission_sphere_radius = 0.18
+	for jet: CPUParticles3D in [nuage, volutes, souffle, eclat]:
+		jet.position = embout
+		jet.direction = Vector3.UP if jet == eclat else Vector3.FORWARD
+		jet.emitting = false
+		jet.local_coords = false
+		arme.add_child(jet)
+	var lueur: OmniLight3D = OmniLight3D.new()
+	lueur.name = "Lueur"
+	lueur.visible = false
+	arme.add_child(lueur)
+	_atelier.son(arme, "Son", Vector3(0, 0, -0.6), 0.0)
+
+
+func _volutes(nom: String, nombre: int, duree: float, allure: Vector2, ouverture: float, tailles: Array[Vector2], etirement: float, densite: float) -> CPUParticles3D:
+	var jet: CPUParticles3D = _langues(nom, nombre, duree, allure, ouverture, tailles, etirement, 0.0, 0.0)
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/poudre.gdshader")
+	m.set_shader_parameter("bruit", ((jet.mesh as QuadMesh).material as ShaderMaterial).get_shader_parameter("bruit"))
+	m.set_shader_parameter("etirement", etirement)
+	m.set_shader_parameter("densite", densite)
+	(jet.mesh as QuadMesh).material = m
+	return jet
 
 
 ## Le jet d'eau : fin, droit et rapide, presque un trait.
@@ -2138,39 +2181,6 @@ func _braises() -> CPUParticles3D:
 	feu.scale_amount_min = 0.5
 	feu.scale_amount_max = 1.2
 	return feu
-
-
-## Un jet de poudre ou de brume, sa lumière et son bruit.
-func _flamme(arme: LanceFlammesVue, teintes: Array[Color] = [Color(0.12, 0.2, 0.5, 0.12), Color(0.9, 0.42, 0.1, 0.16),
-		Color(0.8, 0.2, 0.02, 0.12), Color(0.3, 0.05, 0.0, 0.0)], lumineux: bool = true) -> void:
-	var feu: CPUParticles3D = _bouffees("Flamme", teintes, lumineux)
-	feu.position = Vector3(0, 0.01, -0.56)
-	feu.emitting = false
-	feu.amount = 80
-	feu.lifetime = 0.55
-	feu.local_coords = false
-	feu.direction = Vector3(0, 0, -1)
-	feu.spread = 7.0
-	feu.gravity = Vector3(0, 1.2, 0)
-	feu.initial_velocity_min = 8.0
-	feu.initial_velocity_max = 10.5
-	feu.damping_min = 3.0
-	feu.damping_max = 6.0
-	var taille: Curve = Curve.new()
-	taille.add_point(Vector2(0.0, 0.07))
-	taille.add_point(Vector2(0.35, 0.3))
-	taille.add_point(Vector2(0.7, 0.75))
-	taille.add_point(Vector2(1.0, 1.0))
-	feu.scale_amount_curve = taille
-	arme.add_child(feu)
-	var lueur: OmniLight3D = OmniLight3D.new()
-	lueur.name = "Lueur"
-	lueur.position = Vector3(0, 0.2, -1.8)
-	lueur.light_color = Color(1.0, 0.55, 0.2)
-	lueur.omni_range = 6.0
-	lueur.visible = false
-	arme.add_child(lueur)
-	_atelier.son(arme, "Son", Vector3(0, 0, -0.6), 0.0)
 
 
 ## Panneau entre deux modules. Origine : le raccord. Relevé, il se cache dans la cloison.

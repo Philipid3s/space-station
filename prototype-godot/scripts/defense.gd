@@ -251,12 +251,17 @@ func _tirer(delta: float) -> void:
 	if quelqu_un or not _joueur.appuie_sur_la_detente() or not arme.tirer(delta):
 		return
 	vue.tire = true
-	var bout: Vector3 = camera.origin + devant * float(_regles["lance_flammes"]["portee"])
-	var choc: Dictionary = _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(camera.origin, bout, 1, [_joueur.get_rid()]))
-	vue.projeter(choc.get("position", bout), choc.get("normal", Vector3.UP), not choc.is_empty())
+	_projeter(vue, camera.origin, devant, float(_regles["lance_flammes"]["portee"]))
 	var touches: Array[int] = _touches(intrus, arme, camera.origin, devant)
 	_vue.chauffer(touches)
 	intrus.bruler(touches, delta)
+
+
+## Le jet part là où le joueur regarde, et s'écrase sur ce qui l'arrête.
+func _projeter(vue: LanceFlammesVue, yeux: Vector3, devant: Vector3, portee: float) -> void:
+	var bout: Vector3 = yeux + devant * portee
+	var choc: Dictionary = _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(yeux, bout, 1, [_joueur.get_rid()]))
+	vue.projeter(choc.get("position", bout), choc.get("normal", Vector3.UP), not choc.is_empty())
 
 
 ## L'extincteur en main : le sien, avec sa charge.
@@ -271,7 +276,10 @@ func _arroser(delta: float) -> void:
 	if not _joueur.appuie_sur_la_detente() or not extincteur.tirer(delta):
 		return
 	vue.tire = true
+	# Rien au milieu de l'écran pendant qu'on vise les flammes.
+	_joueur.aide = ""
 	var camera: Transform3D = _joueur.camera().global_transform
+	_projeter(vue, camera.origin, -camera.basis.z, float(_regles["extincteur"]["portee"]))
 	var touches: Array[int] = _touches(incendie, extincteur, camera.origin, -camera.basis.z)
 	_feu.chauffer(touches)
 	incendie.bruler(touches, delta)

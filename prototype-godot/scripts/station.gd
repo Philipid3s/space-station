@@ -71,6 +71,7 @@ func _ready() -> void:
 		push_error("Station : " + erreur)
 	_reglages = Reglages.charger("res://data/prototype.json")["eclairage"]
 	_noms = plan.noms
+	_joueur.sur_caillebotis = _sur_caillebotis
 	for id: String in plan.pieces:
 		_batir(id)
 	simulation = Simulation.new(Reglages.charger("res://data/simulation.json"), plan.types, plan.niveaux)
@@ -537,6 +538,15 @@ func _pieces_occupees() -> Array[String]:
 		for client: Client in clientele.logique.clients:
 			liste.append(plan.piece_au_point(Vector3(client.position.x, client.hauteur + 0.5, client.position.y)))
 	return liste
+
+
+func _sur_caillebotis() -> bool:
+	var piece: String = piece_du_joueur()
+	if piece == "":
+		return false
+	var ici: Vector3 = plan.poses[piece].affine_inverse() * _joueur.global_position
+	return (plan.pieces[piece].get("fosses", []) as Array).any(func(f: Array) -> bool:
+		return Rect2(f[0], f[1], f[2], f[3]).has_point(Vector2(ici.x, ici.z)))
 
 
 func piece_du_joueur() -> String:

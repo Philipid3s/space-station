@@ -294,6 +294,10 @@ La lumière de la pièce suit la moyenne des deux tubes, mais garde toujours au 
 
 **Tôle.** La coque grince au loin toutes les 80 à 240 secondes.
 
+## Bruits de pas
+
+Un pas tous les 1,35 mètre en marchant, tous les 2,05 mètres en courant : la cadence reste presque la même, et le son monte à peine, car Julien les veut discrets. Un seul coup par pas, à intervalles égaux : le talon puis la semelle s'entendaient comme deux pas, puis un silence. Ils suivent la distance vraiment parcourue au sol : ni pousser un mur, ni l'ascenseur, ni l'échelle n'en font. Sur un caillebotis (« fosses » de `data/modules.json`), le pas sonne plus clair. Le timbre, un choc puis une plaque qui résonne un tiers de seconde, est réglé d'après les mesures d'un enregistrement choisi par Julien (youtube.com/watch?v=IVAJqF6jYe0, à 1 min 54) ; aucun son n'en est repris. Longueurs et volumes : « joueur », « pas » dans `data/prototype.json` ; rythme dans `scripts/foulee.gd`, sons dans `Sons.pas`.
+
 ## Image, reflets et charpente
 
 Demandé par Julien le 31 décembre 2026 : un rendu qui impressionne, avec trois références, le cassette futurisme, Alien et Blade Runner. Rien ici ne change les règles du jeu.
@@ -425,6 +429,8 @@ Mêmes règles que le blob (`scripts/intrus.gd`), avec les réglages d'« incend
 - À côté de chaque extincteur, une alarme se tire à la main (`scripts/alarme_incendie.gd`, « alarme »), demandée par Julien le 1er janvier 2027. Sirène et lampes rouges dans toute la station, plus aucun vaisseau reçu, et un message dit où est le feu, ou qu'il n'y en a pas. On la tire encore pour l'arrêter ; sans feu, elle s'arrête seule au bout de 90 secondes.
 - Couper l'oxygène du module l'étouffe aussi, comme le blob.
 - Un seul malheur à la fois : ni incendie ni panne pendant une fuite, un blob, ou l'un de l'autre.
+
+Le jet de l'extincteur est dessiné en couches par `_poudre` (`tools/construire_scenes.gd`) et `shaders/poudre.gdshader` : un souffle serré, des volutes qui freinent, un nuage qui retombe, et la poudre qui roule sur ce qu'elle frappe. Elle prend la lumière de la pièce : une couleur fixe faisait un halo blanc, ou noir.
 
 ## Fuites
 
