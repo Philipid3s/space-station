@@ -1792,8 +1792,7 @@ func _discuter() -> void:
 	_station.lavage.crasses[_station.plan.types.find_key("cuisine")].salir(0.0)
 	_station.simulation.reserves["pate"] = 0.0
 	await _attendre(3.0)
-	for k: int in 3:
-		await _toucher("reculer")
+	await _toucher("reculer")
 	await _toucher("interagir")
 	_verifier(d.derniere in d._textes["reponses"]["manque_plat"], "l'armoire est vide : c'est ce qui manque")
 	await _attendre(3.0)
