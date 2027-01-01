@@ -113,7 +113,8 @@ def tranchee(nom, large, graine):
     hasard = random.Random(graine)
     f.boite((large + 0.04, 1.0, 0.02), (0, 0, bas - 0.01), sombre())
     for s in (-1, 1):
-        f.boite((0.02, 1.0, 0.50), (s * (d + 0.01), 0, bas + 0.25), sombre())
+        # Elle s'arrête sous la grille : au ras du sol, elle scintillerait avec lui.
+        f.boite((0.02, 1.0, 0.46), (s * (d + 0.01), 0, bas + 0.23), sombre())
         f.boite((0.05, 0.05, 0.44), (s * (d - 0.02), 0.0, bas + 0.22), tole())
         # La cornière qui porte le caillebotis.
         f.boite((0.05, 1.0, 0.012), (s * (d - 0.015), 0, -0.042), sombre())
@@ -143,7 +144,8 @@ def portique():
     a = [(-1.36, 0), (-1.36, 2.20), (-0.86, 3.0), (0.86, 3.0), (1.36, 2.20), (1.36, 0)]
     b = [(-1.13, 0), (-1.13, 2.02), (-0.70, 2.64), (0.70, 2.64), (1.13, 2.02), (1.13, 0)]
     c = [(-1.18, 0), (-1.18, 2.045), (-0.725, 2.70), (0.725, 2.70), (1.18, 2.045), (1.18, 0)]
-    arche(f, a, b, -0.155, 0.155, jaune(), 0.018)
+    # Un rien plus petite que la tôle qui la porte : au même nu, les deux scintilleraient.
+    arche(f, [(x * 0.994, z * 0.998) for x, z in a], b, -0.155, 0.155, jaune(), 0.018)
     arche(f, a, c, -0.205, 0.205, tole(), 0.010)
     # Gorge noire au milieu, avec ses rivets.
     e = [(x * 0.992, z * 0.997) for x, z in b]
@@ -174,7 +176,7 @@ def niche():
     l, bas, haut, fond = 1.5, 0.52, 2.34, 0.76
     f.boite((0.02, 2 * l, haut - bas), (fond, 0, (bas + haut) / 2), sombre())
     for z in (bas, haut):
-        f.boite((fond, 2 * l, 0.02), (fond / 2, 0, z), sombre())
+        f.boite((fond, 2 * l - 0.012, 0.02), (fond / 2, 0, z), sombre())
     for s in (-1, 1):
         f.boite((fond, 0.02, haut - bas), (fond / 2, s * l, (bas + haut) / 2), sombre())
     f.boite((0.01, 2 * l - 0.1, 1.05), (fond - 0.02, 0, 1.62), lueur())
@@ -242,7 +244,8 @@ def machine(nom, graine):
     for k in range(5):
         y = -0.36 + 0.09 * k
         f.rond(0.024, (0.02, y, 1.78), (0.02, y, 1.86), acier(), 10)
-        f.boite((0.10, 0.018, 0.14), (0.02, y + 0.045, 1.62), acier())
+        # Devant le bloc noir, jamais au même nu.
+        f.boite((0.10, 0.018, 0.14), (0.014, y + 0.045, 1.62), acier())
     for k in range(7):
         y0, y1 = h.uniform(-0.52, 0.52), h.uniform(-0.52, 0.52)
         z0, z1 = h.uniform(1.62, 1.95), h.uniform(1.02, 1.25)
@@ -257,7 +260,7 @@ def machine(nom, graine):
     for k in range(3):
         t = math.pi * k / 3
         f.rond(0.006, (-0.07, 0.38 - 0.06 * math.cos(t), 1.72 - 0.06 * math.sin(t)), (-0.07, 0.38 + 0.06 * math.cos(t), 1.72 + 0.06 * math.sin(t)), oxyde(), 6)
-    f.boite((0.012, 0.12, 0.07), (-0.032, -0.18, 1.70), etiquette())
+    f.boite((0.012, 0.12, 0.07), (-0.036, -0.18, 1.728), etiquette())
     f.rond(0.014, (-0.03, 0.0, 1.70), (-0.05, 0.0, 1.70), ambre(), 10)
     f.finir()
 

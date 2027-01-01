@@ -68,11 +68,11 @@ func _ready() -> void:
 	_marche = allures[int(client.vitesse * 1000.0) % 3]
 	if not personnage.possede(_marche):
 		_marche = "marche"
-	_gobelet = Personnage.accessoire("gobelet")
+	_gobelet = (load("res://scenes/gobelet.tscn") as PackedScene).instantiate()
 	add_child(_gobelet)
 	# Placé une fois le bras calculé : il ne quitte jamais la main, même entre deux pas du moteur.
 	personnage.bras.modification_processed.connect(_tenir_le_gobelet)
-	_barquette = Personnage.accessoire("barquette")
+	_barquette = (load("res://scenes/barquette.tscn") as PackedScene).instantiate()
 	add_child(_barquette)
 	for forme_3d: Node in [_gobelet] + _gobelet.find_children("*", "MeshInstance3D", true, false):
 		if not forme_3d is MeshInstance3D:

@@ -5,10 +5,11 @@ extends RefCounted
 ##
 ## « niveau » monte avec le temps, le même pour toute la pièce. Laver une case y note le niveau du moment ; elle est
 ## sale de ce qui s'est ajouté depuis, de 0 à 1. Rien à recalculer case par case quand le temps passe. Une deuxième
-## image, qui ne change pas, dit où la saleté se dépose : voir Depot.
+## image, qui ne change pas, dit où la saleté se dépose : voir Depot. Une troisième découpe la pièce en petites zones
+## d'un mètre environ : chacune se salit à son tour, une fois par unité de niveau, et reste propre le reste du temps.
 
-## Un octet de l'image vaut de 0 à 2 : c'est l'échelle de « niveau ».
-const PAR_UNITE: float = 127.5
+## Un octet de l'image vaut de 0 à 3 : c'est l'échelle de « niveau ».
+const PAR_UNITE: float = 85.0
 const LARGEUR_IMAGE: int = 512
 ## Le jet ne traverse pas les cloisons : il ne lave un pan que s'il touche devant, à cette épaisseur près.
 const DERRIERE: float = 0.05
@@ -38,6 +39,8 @@ var pans: Array[Pan] = []
 var octets: PackedByteArray = []
 ## Où la saleté se dépose, de 0 à 255 par case.
 var depots: PackedByteArray = []
+## Quand la zone de chaque case se salit, de 0 à 255 pour une unité de niveau.
+var zones: PackedByteArray = []
 ## La gelée laissée par le blob, de 0 à 255 par case. Elle s'ajoute au reste et ne dépend pas du temps.
 var restes: PackedByteArray = []
 var dimensions: Vector2i
@@ -55,6 +58,8 @@ var touches: Array[int] = []
 var _regles: Dictionary
 var _maille: float
 var _heures: float
+## Part d'unité de niveau que met une zone à passer de propre à sale.
+var _montee: float = 1.0
 var _bruit: FastNoiseLite = FastNoiseLite.new()
 
 
@@ -97,6 +102,8 @@ func etaler(noms: PackedStringArray, reperes: Array[Transform3D], tailles: Array
 	octets.resize(dimensions.x * dimensions.y)
 	restes.resize(octets.size())
 	restes.fill(0)
+	zones.resize(octets.size())
+	zones.fill(0)
 	if depot == null:
 		depots.resize(octets.size())
 		depots.fill(255)
@@ -105,19 +112,47 @@ func etaler(noms: PackedStringArray, reperes: Array[Transform3D], tailles: Array
 	for pan: Pan in pans:
 		carte.blit_rect(depot.carte(pan.repere, pan.taille, pan.cases), Rect2i(Vector2i.ZERO, pan.cases), pan.place)
 	depots = carte.get_data()
+	_decouper(depot.graine)
+
+
+## Donne à chaque zone son tour. Les taches partent de leur milieu et s'étendent, avec des bords irréguliers.
+func _decouper(graine: int) -> void:
+	_montee = _regles["zones"]["montee"]
+	var tours: FastNoiseLite = FastNoiseLite.new()
+	tours.noise_type = FastNoiseLite.TYPE_CELLULAR
+	tours.seed = graine
+	tours.frequency = 1.0 / float(_regles["zones"]["taille"])
+	tours.fractal_type = FastNoiseLite.FRACTAL_NONE
+	tours.domain_warp_enabled = true
+	tours.domain_warp_amplitude = 0.35
+	tours.domain_warp_frequency = 1.3
+	var milieux: FastNoiseLite = tours.duplicate()
+	tours.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	milieux.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	# Une valeur pour quatre cases suffit.
+	for pan: Pan in pans:
+		for y: int in range(0, pan.cases.y, 2):
+			for x: int in range(0, pan.cases.x, 2):
+				var point: Vector3 = pan.repere * (Vector3(x + 1, y + 1, 0) * _maille)
+				var tour: float = tours.get_noise_3dv(point) * 0.5 + 0.5 + clampf(milieux.get_noise_3dv(point) + 1.0, 0.0, 1.0) * 0.5 * _montee
+				var octet: int = floori(fposmod(tour, 1.0) * 255.0)
+				for voisin: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+					if x + voisin.x < pan.cases.x and y + voisin.y < pan.cases.y:
+						zones[_indice(pan, x + voisin.x, y + voisin.y)] = octet
 
 
 ## Le temps passe, en heures de la station.
 func avancer(heures: float) -> void:
 	niveau += heures / _heures
-	if niveau >= 1.98:
+	if niveau >= 2.98:
 		_reculer()
 
 
-## Tout redescend d'un cran, pour que l'image ne déborde pas. Une case jamais lavée reste tout à fait sale.
+## Tout redescend d'une unité, pour que l'image ne déborde pas et que chaque zone garde son tour. Une case jamais
+## lavée reste tout à fait sale.
 func _reculer() -> void:
-	var cran: int = floori(0.9 * PAR_UNITE)
-	niveau -= cran / PAR_UNITE
+	var cran: int = roundi(PAR_UNITE)
+	niveau -= 1.0
 	for i: int in octets.size():
 		octets[i] = maxi(0, octets[i] - cran)
 	change = true
@@ -133,7 +168,22 @@ func _indice(pan: Pan, x: int, y: int) -> int:
 
 
 func _sale(indice: int) -> float:
-	return clampf(niveau - octets[indice] / PAR_UNITE, 0.0, 1.0)
+	return clampf(_cumul(niveau, indice) - _cumul(octets[indice] / PAR_UNITE, indice), 0.0, 1.0)
+
+
+## Saleté tombée sur cette case quand la pièce atteint ce niveau : elle arrive au tour de sa zone, puis plus rien.
+func _cumul(a_ce_niveau: float, indice: int) -> float:
+	var depuis: float = a_ce_niveau - zones[indice] / 255.0
+	return floorf(depuis) + minf(1.0, (depuis - floorf(depuis)) / _montee)
+
+
+## Retient qu'il reste « apres » de saleté sur cette case.
+func _noter(indice: int, apres: float) -> void:
+	var quand: float = niveau
+	if apres > 0.0:
+		var cumul: float = _cumul(niveau, indice) - apres
+		quand = minf(niveau, zones[indice] / 255.0 + floorf(cumul) + (cumul - floorf(cumul)) * _montee)
+	octets[indice] = clampi(ceili(quand * PAR_UNITE), octets[indice], 255)
 
 
 func _visible(indice: int) -> float:
@@ -180,7 +230,7 @@ func _laver_pan(pan: Pan, a: Vector2, b: Vector2, rayon: float, force: float) ->
 			# Franc presque jusqu'au bord, pour une trace nette.
 			var prise: float = force * minf(1.0, (1.0 - loin) * 4.0)
 			var apres: float = maxf(0.0, avant - prise)
-			octets[i] = clampi(ceili((niveau - apres) * PAR_UNITE), 0, 255)
+			_noter(i, apres)
 			var parti: float = (avant - apres) * depots[i] / 255.0
 			if restes[i] > 0:
 				# La gelée s'accroche : il faut insister.

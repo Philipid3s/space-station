@@ -281,6 +281,8 @@ static func alertes_en_cours(simulation: Simulation, fuites: Fuites, noms: Dicti
 	var liste: PackedStringArray = []
 	if simulation.incendie != "":
 		liste.append("Incendie : " + noms[simulation.incendie])
+	if simulation.alarme:
+		liste.append("Alarme incendie déclenchée à la main")
 	if simulation.panne != "":
 		liste.append("Panne électrique : " + noms[simulation.panne])
 	if fuites.piece != "":

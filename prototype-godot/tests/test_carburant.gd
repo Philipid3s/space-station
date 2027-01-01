@@ -99,8 +99,13 @@ func test_le_joueur_branche_et_le_vaisseau_paie() -> void:
 	_s.ajouter("carburant", 100.0)
 	_pompe.demander(1.0, [40.0, 40.0])
 	_pompe.a_quai = true
-	verifier(not _pompe.brancher(2.0) and _pompe.branchement == 0.5, "il faut visser le tuyau")
-	verifier(_pompe.brancher(2.0), "branché")
+	_pompe.brancher(1.0)
+	_pompe.relacher(2.0)
+	verifier_egal(_pompe.branchement, 0.0, "lâché trop tôt, le raccord retourne dans son étui")
+	verifier(not _pompe.brancher(2.5) and _pompe.branchement == 0.5, "il faut visser le tuyau")
+	_pompe.relacher(10.0)
+	verifier_egal(_pompe.branchement, 0.5, "pris sur le filetage, il y reste")
+	verifier(_pompe.brancher(2.5), "branché")
 	var argent: float = _s.reserves["argent"]
 	_pompe.avancer(10.0)
 	verifier(_pompe.livre == 20.0 and _s.reserves["argent"] == argent + 20.0, "2 kg par seconde, un crédit le kilogramme")
@@ -186,3 +191,12 @@ func test_un_cargo_vient_pour_le_carburant() -> void:
 	verifier(quai.cargo != "", "le suivant arrive dans la journée")
 	quai.avancer(_heure(12.1), 1.0)
 	verifier_egal(quai.cargo, "", "sans plein, il finit par repartir")
+
+
+func test_le_tuyau_garde_sa_longueur() -> void:
+	var tuyau: TuyauSouple = TuyauSouple.new()
+	for cas: Array in [[Vector3(-0.55, 1.27, 0.36), Vector3.UP], [Vector3(-0.95, 1.0, 0.44), Vector3.BACK], [Vector3(-0.7, 1.2, 0.5), Vector3(0, 0.7, 0.7)]]:
+		tuyau.tendre(Vector3(-0.546, 0.3, 0.25), Vector3.LEFT, cas[0], cas[1])
+		verifier(absf(tuyau.mesure() - tuyau.longueur) < 0.12, "%.2f m au lieu de %.2f" % [tuyau.mesure(), tuyau.longueur])
+		verifier(tuyau.mesh.get_aabb().position.y > -0.001, "il ne traverse pas le sol")
+	tuyau.free()

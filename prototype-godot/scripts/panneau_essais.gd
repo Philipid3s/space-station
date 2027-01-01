@@ -1,7 +1,9 @@
 class_name PanneauEssais
 extends CanvasLayer
-## Panneau de test ouvert par F1 : un onglet lance un scénario (Essais), un autre une leçon du tutoriel, le dernier règle la lumière de la pièce où
-## se trouve le joueur. Il arrête le temps. Seulement dans les versions de travail du jeu.
+## Panneau de test ouvert par F1, qui arrête le temps. Ses onglets : aller dans une salle, lancer un scénario, suivre une
+## leçon, changer une chose (temps, réserves, objet en main, saleté, joueur), régler la lumière de la pièce.
+## En jeu : Page préc. et Page suiv. passent d'une salle à l'autre, F2 relance le dernier scénario.
+## Seulement dans les versions de travail du jeu.
 
 const VERT: Color = Color(0.45, 1.0, 0.5)
 ## Nom du réglage -> [titre, minimum, maximum, texte à gauche, texte à droite].
@@ -10,6 +12,8 @@ const CURSEURS: Dictionary[String, Array] = {
 	"teinte": ["Teinte", -1.0, 1.0, "froide", "chaude"],
 	"ambiante": ["Clarté des ombres", 0.0, 6.0, "noires", "claires"],
 }
+## Largeur d'une colonne de boutons.
+const LARGEUR: float = 385.0
 ## Secondes sans changement avant d'écrire le fichier.
 const DELAI: float = 0.5
 
@@ -20,6 +24,7 @@ var _station: Station
 var _menu: Menu
 var _module: String = ""
 var _avant_ecriture: float = -1.0
+var _salles: HBoxContainer = HBoxContainer.new()
 var _onglets: TabContainer = TabContainer.new()
 var _visite: CheckButton = CheckButton.new()
 var _detail: Label = Label.new()
@@ -59,9 +64,101 @@ func _ready() -> void:
 	_onglets.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_onglets.tab_changed.connect(func(_onglet: int) -> void: cadre.reset_size.call_deferred())
 	cadre.add_child(_onglets)
+	_onglets.add_child(_page_salles())
 	_onglets.add_child(_page_scenarios())
 	_onglets.add_child(_page_tutoriel())
+	_onglets.add_child(_page_outils())
 	_onglets.add_child(_page_lumiere())
+
+
+func _page_salles() -> Control:
+	var page: VBoxContainer = _colonne("Salles", 16)
+	_salles.add_theme_constant_override("separation", 28)
+	page.add_child(_salles)
+	page.add_child(_texte("En jeu : Page préc. et Page suiv. changent de salle, F2 relance le dernier scénario.", 24))
+	page.add_child(_texte("F1 ou Échap : fermer sans rien lancer", 20, 0.6))
+	return page
+
+
+## Refaite à chaque ouverture : des modules ont pu être posés. Celle où se trouve le joueur est marquée d'une flèche.
+func _lister_les_salles() -> void:
+	for ancienne: Node in _salles.get_children():
+		_salles.remove_child(ancienne)
+		ancienne.queue_free()
+	var ici: String = _station.piece_du_joueur()
+	for etage: Array in essais.salles():
+		if (etage[1] as Array).is_empty():
+			continue
+		var colonne: VBoxContainer = _colonne(etage[0], 8)
+		_salles.add_child(colonne)
+		colonne.add_child(_texte(etage[0], 28))
+		for salle: Array in etage[1]:
+			var id: String = salle[0]
+			var type: String = salle[2]
+			var bouton: Button = _bouton(salle[1], func() -> void:
+				ouvrir(false)
+				if id == "":
+					essais.poser_et_aller(type)
+				else:
+					essais.aller(id))
+			bouton.name = ("salle_" + (id if id != "" else type)).replace(":", "_")
+			bouton.custom_minimum_size = Vector2(LARGEUR, 0)
+			if id != "" and id == ici:
+				bouton.add_theme_color_override("font_color", VERT)
+			colonne.add_child(bouton)
+
+
+## Chaque bouton change une chose et laisse la station comme elle est.
+func _page_outils() -> Control:
+	var page: VBoxContainer = _colonne("Outils", 16)
+	var colonnes: HBoxContainer = HBoxContainer.new()
+	colonnes.add_theme_constant_override("separation", 28)
+	page.add_child(colonnes)
+	var temps: VBoxContainer = _groupe(colonnes, "Temps et réserves")
+	for duree: Array in [["Passer 1 heure", 1.0], ["Passer 6 heures", 6.0], ["Passer un jour", 24.0]]:
+		_outil(temps, duree[0], essais.passer.bind(duree[1]))
+	_outil(temps, "1 000 crédits de plus", essais.crediter.bind(1000.0))
+	_outil(temps, "Réserves pleines", essais._reserves_pleines)
+	_outil(temps, "Réserves presque vides", essais._reserves_basses)
+	var mains: VBoxContainer = _groupe(colonnes, "Prendre en main")
+	var objets: Dictionary = Reglages.charger("res://data/prototype.json")["inventaire"]["objets"]
+	for objet: String in objets:
+		if objets[objet] is Dictionary:
+			_outil(mains, objets[objet]["nom"], essais.en_main.bind(objet))
+	var piece: VBoxContainer = _groupe(colonnes, "Cette pièce")
+	for salete: Array in [["Toute propre", 0.0], ["Trois jours sans laver", 0.22], ["Tout à fait sale", 1.0]]:
+		_outil(piece, salete[0], essais.salir_ici.bind(salete[1]))
+	var joueur: VBoxContainer = _groupe(colonnes, "Joueur")
+	_outil(joueur, "Soigner", essais.soigner)
+	_interrupteur(joueur, "Invincible", func(oui: bool) -> void: essais.invincible = oui)
+	_interrupteur(joueur, "Cacher l'affichage", func(oui: bool) -> void:
+		(_station.get_node("Joueur/Interface") as CanvasLayer).visible = not oui
+		_station.tutoriel.visible = not oui)
+	page.add_child(_texte("F1 ou Échap : fermer sans rien lancer", 20, 0.6))
+	return page
+
+
+func _groupe(colonnes: HBoxContainer, titre: String) -> VBoxContainer:
+	var colonne: VBoxContainer = _colonne(titre, 8)
+	colonne.custom_minimum_size = Vector2(LARGEUR, 0)
+	colonnes.add_child(colonne)
+	colonne.add_child(_texte(titre, 28))
+	return colonne
+
+
+func _outil(colonne: VBoxContainer, titre: String, action: Callable) -> void:
+	colonne.add_child(_bouton(titre, func() -> void:
+		ouvrir(false)
+		action.call()))
+
+
+func _interrupteur(colonne: VBoxContainer, titre: String, action: Callable) -> void:
+	var bouton: CheckButton = CheckButton.new()
+	bouton.text = titre
+	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bouton.add_theme_font_size_override("font_size", 24)
+	bouton.toggled.connect(action)
+	colonne.add_child(bouton)
 
 
 func _page_scenarios() -> Control:
@@ -107,7 +204,7 @@ func _page_tutoriel() -> Control:
 func _bouton_de_scenario(scenario: Dictionary, detail: Label) -> Button:
 	var bouton: Button = _bouton(scenario["nom"], func() -> void: lancer(scenario["id"]))
 	bouton.name = scenario["id"]
-	bouton.custom_minimum_size = Vector2(380, 0)
+	bouton.custom_minimum_size = Vector2(LARGEUR, 0)
 	var montrer: Callable = func() -> void: detail.text = scenario["detail"]
 	bouton.mouse_entered.connect(montrer)
 	bouton.focus_entered.connect(montrer)
@@ -118,7 +215,7 @@ func _bouton_de_scenario(scenario: Dictionary, detail: Label) -> Button:
 func _finir(page: VBoxContainer, detail: Label) -> void:
 	detail.add_theme_font_size_override("font_size", 24)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.custom_minimum_size = Vector2(1190 if detail == _detail else 788, 72)
+	detail.custom_minimum_size = Vector2(1624 if detail == _detail else 788, 72)
 	page.add_child(detail)
 	page.add_child(_texte("F1 ou Échap : fermer sans rien lancer", 20, 0.6))
 
@@ -200,6 +297,7 @@ func ouvrir(ouvert: bool) -> void:
 	get_tree().paused = ouvert
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ouvert else Input.MOUSE_MODE_CAPTURED
 	if ouvert:
+		_lister_les_salles()
 		_visite.set_pressed_no_signal(_station.visite_libre)
 		_choisir_la_piece()
 		_onglets.get_tab_bar().grab_focus()
@@ -217,6 +315,14 @@ func _input(evenement: InputEvent) -> void:
 	elif visible and evenement.is_action_pressed("ui_cancel"):
 		ouvrir(false)
 		get_viewport().set_input_as_handled()
+	elif not visible and not _menu.visible and evenement is InputEventKey and evenement.is_pressed() and not evenement.is_echo():
+		match (evenement as InputEventKey).keycode:
+			KEY_PAGEDOWN:
+				essais.aller_a_cote(1)
+			KEY_PAGEUP:
+				essais.aller_a_cote(-1)
+			KEY_F2 when essais.dernier != "":
+				lancer(essais.dernier)
 
 
 # --- Lumière ---

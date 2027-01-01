@@ -10,6 +10,14 @@ const VERT_ECRAN: Color = Color(0.45, 1.0, 0.45)
 ## Côté du carré que couvre chaque image de tools/toles.gd, en mètres.
 const TOLES: Dictionary[String, float] = {"mur": 3.0, "plafond": 3.0, "sol": 1.5, "machine": 1.2}
 
+## Plaques carrées des murs, au cadre en creux, dessinées par tools/toles.gd : une au milieu de chaque mur, puis une tous
+## les 3 m. Hauteur de leur milieu, et largeur d'un oiseau qui tient dans leur cadre.
+const PLAQUE_HAUTEUR: float = 1.91
+const OISEAU: float = 0.64
+## Plaques hautes, de part et d'autre de chaque plaque carrée : écart entre leurs milieux, et hauteur du leur.
+const HAUTE_ECART: float = 1.0
+const HAUTE_HAUTEUR: float = 1.46
+
 var gabarit: Dictionary
 var _matieres: Dictionary[String, Material] = {}
 
@@ -34,8 +42,18 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("faience", Color(0.62, 0.62, 0.56), 0.0, 0.35, 0.8)
 	_metal("matelas", Color(0.45, 0.43, 0.36), 0.0, 0.9, 1.2)
 	_metal("pate", Color(0.36, 0.42, 0.16), 0.0, 0.7, 4.0)
+	_metal("algue", Color(0.07, 0.22, 0.06), 0.0, 0.28, 4.0)
 	_metal("jus", Color(0.20, 0.62, 0.30), 0.0, 0.3, 4.0)
+	# La pâte est grasse et luisante ; le Flux brille un peu tout seul, ce qui n'est pas bon signe.
+	_metal("nutri", Color(0.30, 0.40, 0.10), 0.0, 0.28, 6.0)
+	for teinte: Array in [["flux", Color(0.16, 0.60, 0.26)], ["flux_bulle", Color(0.50, 0.85, 0.52)]]:
+		_metal(teinte[0], teinte[1], 0.0, 0.14, 4.0)
+		_matieres[teinte[0]].emission_enabled = true
+		_matieres[teinte[0]].emission = (teinte[1] as Color) * 0.16
 	_metal("couverture", Color(0.34, 0.13, 0.09), 0.0, 0.95, 1.6)
+	_metal("lin", Color(0.60, 0.57, 0.49), 0.0, 0.92, 3.0)
+	_metal("plaid", Color(0.55, 0.23, 0.06), 0.0, 0.95, 3.0)
+	_metal("toile", Color(0.20, 0.21, 0.14), 0.0, 0.95, 3.0)
 	_metal("miroir", Color(0.50, 0.55, 0.53), 0.9, 0.22, 1.2)
 	_metal("rouge", Color(0.60, 0.10, 0.06), 0.1, 0.7, 0.8)
 	_metal("vert_soin", Color(0.08, 0.40, 0.20), 0.1, 0.7, 0.8)
@@ -59,6 +77,12 @@ func _init(dimensions: Dictionary) -> void:
 	_logo("logo_pochoir", 0.9)
 	_logo("oiseau_pochoir", 0.9, Color(0.11, 0.30, 0.43))
 	_logo("photo_eve", 0.75)
+	_logo("eclair_pochoir", 0.9, Color(0.07, 0.065, 0.055))
+	_logo("danger_pochoir", 0.8, Color(0.88, 0.86, 0.78))
+	_logo("extincteur_pochoir", 0.5, Color(0.86, 0.85, 0.80))
+	_retroeclaire("issue_secours", 1.5)
+	_retroeclaire("portail_attendre", 2.4)
+	_retroeclaire("portail_passer", 1.8)
 	for symbole: String in ["douche", "toilettes"]:
 		_logo("%s_pochoir" % symbole, 0.9, Color(0.72, 0.70, 0.60))
 	_metal("neon_caisson", Color(0.42, 0.40, 0.33), 0.3, 0.5, 1.4)
@@ -91,6 +115,9 @@ func _init(dimensions: Dictionary) -> void:
 	_lumineux("neon_blanc", Color(0.85, 0.95, 1.0), 3.0)
 	_lumineux("neon_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_metal("pate_seche", Color(0.17, 0.25, 0.05), 0.0, 0.32, 3.0)
+	_vitre("pate_trace", Color(0.10, 0.11, 0.03, 0.55))
+	(_matieres["pate_trace"] as StandardMaterial3D).roughness = 0.55
+	_eau_au_sol()
 	_lumineux("algues", Color(0.10, 0.42, 0.12), 0.45)
 	_lumineux("cherenkov", Color(0.25, 0.6, 1.0), 1.6)
 	_lumineux("voyant_vert", Color(0.2, 1.0, 0.3), 2.0)
@@ -227,6 +254,38 @@ func _logo(nom: String, rugosite: float, teinte: Color = Color(0.8, 0.8, 0.78)) 
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = rugosite
 	_matieres[nom] = m
+
+
+## Plaque de plastique éclairée par derrière, comme celle d'une issue de secours.
+func _retroeclaire(nom: String, force: float) -> void:
+	var image: Texture2D = load("res://assets/textures/%s.png" % nom)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_texture = image
+	m.albedo_color = Color(0.5, 0.5, 0.5)
+	m.roughness = 0.25
+	m.emission_enabled = true
+	m.emission = Color.WHITE
+	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.emission_texture = image
+	m.emission_energy_multiplier = force
+	_matieres[nom] = m
+
+
+## La flaque d'une fuite, voir shaders/flaque.gdshader.
+func _eau_au_sol() -> void:
+	var hasard: FastNoiseLite = FastNoiseLite.new()
+	hasard.seed = 9
+	hasard.frequency = 0.011
+	hasard.fractal_octaves = 4
+	var bruit: NoiseTexture2D = NoiseTexture2D.new()
+	bruit.width = 256
+	bruit.height = 256
+	bruit.seamless = true
+	bruit.noise = hasard
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/flaque.gdshader")
+	m.set_shader_parameter("bruit", bruit)
+	_matieres["flaque"] = m
 
 
 ## Verre sombre et poli de l'œil des drones.
@@ -624,7 +683,9 @@ const HABITS: Dictionary[String, String] = {"caisson": "neon_caisson", "reflecte
 	"tuyau": "tuyau", "lueur": "braise", "ambre": "ambre", "tube_froid": "tube_froid",
 	"plastique": "plastique", "cuir": "cuir", "touche": "touche", "touche_grise": "touche_grise", "touche_orange": "touche_orange", "encre": "encre", "faience": "faience", "bleu": "bleu", "couverture": "couverture",
 	"matelas": "matelas", "lampe_chaude": "neon_chaud", "machine": "machine",
-	"tube_rose": "tube_rose", "tube_cyan": "tube_cyan", "tube_vert": "tube_vert", "pate_seche": "pate_seche",
+	"tube_rose": "tube_rose", "tube_cyan": "tube_cyan", "tube_vert": "tube_vert", "pate_seche": "pate_seche", "pate_trace": "pate_trace",
+	"nutri": "nutri", "algue": "algue", "verre": "vitre", "flux": "flux", "flux_bulle": "flux_bulle",
+	"lin": "lin", "plaid": "plaid", "toile": "toile",
 	"jaune_drone": "jaune", "rouge_extincteur": "rouge", "bleu_volant": "bleu_vif", "mousse_orange": "mousse", "vert_soin": "vert_soin", "flamme_veilleuse": "voyant_orange", "verre_drone": "lentille"}
 ## Matières qui s'éteignent avec la pièce : dans le kit des couloirs, chacune devient une forme à part, seule façon
 ## pour Eclairage de la couper.
@@ -642,18 +703,20 @@ var _feux: Dictionary[String, Array] = {}
 var _traces: NoiseTexture2D
 var _module: String = ""
 var _rang: int = 0
+## Nombre de tuyaux à raccord déjà posés : chacun prend le modèle suivant.
+var _raccords: int = 0
 
 
 func _forme(modele: String) -> Mesh:
 	if not _formes.has(modele):
 		# Chaque forme a son fichier : les scènes s'y réfèrent au lieu de la recopier.
 		DirAccess.make_dir_recursive_absolute("res://assets/objets/formes")
-		for fichier: String in ["neons", "ventilateurs", "couloirs", "mobilier", "machines"]:
+		for fichier: String in ["neons", "ventilateurs", "couloirs", "mobilier", "machines", "outils", "repas"]:
 			var source: Node = (load("res://assets/objets/%s.glb" % fichier) as PackedScene).instantiate()
 			for image: MeshInstance3D in source.find_children("*", "MeshInstance3D"):
 				var chemin: String = "res://assets/objets/formes/%s.res" % String(image.name).to_lower()
 				var forme: ArrayMesh = image.mesh
-				if fichier in ["couloirs", "mobilier", "machines"]:
+				if fichier in ["couloirs", "mobilier", "machines", "outils", "repas"]:
 					forme = _separer(image.name, forme)
 				ResourceSaver.save(forme, chemin)
 				_formes[image.name] = ResourceLoader.load(chemin, "", ResourceLoader.CACHE_MODE_REPLACE)
@@ -936,6 +999,12 @@ func texte(parent: Node3D, nom: String, contenu: String, pose: Transform3D, tail
 		label.font_size = 66
 		label.line_spacing = 20.0
 		label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	elif couleur != Color.WHITE and couleur.s < 0.5:
+		# Tout ce qui est peint sur la station l'est au pochoir : voir tools/police_pochoir.gd.
+		label.font = load("res://assets/polices/pochoir.res")
+		label.font_size = 128
+		label.pixel_size = taille / 128.0
+		label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	label.modulate = couleur
 	label.shaded = true
 	# De dos, il se lirait à l'envers à travers les cuves.
@@ -1056,12 +1125,36 @@ func logo(parent: Node3D, pose: Transform3D, largeur: float, plaque: bool = fals
 		fond.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.008))
 
 
-## L'oiseau de la station, au pochoir bleu : quelqu'un l'a peint à quelques endroits, sans explication.
-func oiseau(parent: Node3D, pose: Transform3D, largeur: float) -> void:
-	_pochoir(parent, "Oiseau", "oiseau_pochoir", pose, Vector2(largeur, largeur * 622.0 / 1024.0))
+## L'oiseau de la station, au pochoir bleu : quelqu'un l'a peint à quelques endroits, sans explication. Toujours au milieu
+## d'une plaque carrée, voulu par Julien. « mur » : un appui au milieu d'un mur ; « rang » : 0 pour la plaque du milieu, 1 et
+## -1 pour ses voisines.
+func oiseau(mur: Node3D, rang: int = 0) -> void:
+	_pochoir(mur, "Oiseau", "oiseau_pochoir", Transform3D(Basis.IDENTITY, Vector3(rang * TOLES["mur"], PLAQUE_HAUTEUR, 0)),
+		Vector2(OISEAU, OISEAU * 622.0 / 1024.0))
 
 
-## Symbole peint au pochoir : « douche » ou « toilettes », dessinés par tools/logo.gd.
+## Plaque vissée de data/signaletique.json, dessinée par tools/signaletique.gd. « pose » : contre son support.
+func signe(parent: Node3D, nom: String, pose: Transform3D, largeur: float) -> void:
+	if not _matieres.has("signe_" + nom):
+		var m: StandardMaterial3D = StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/textures/signes/%s.png" % nom)
+		# Un émail un peu terne : sous une lampe, le blanc éblouirait.
+		m.albedo_color = Color(0.74, 0.74, 0.74)
+		m.roughness = 0.6
+		_matieres["signe_" + nom] = m
+	var support: MeshInstance3D = objet(parent, "Plaque_" + nom, "Plaque_signal", pose * Transform3D(Basis.from_scale(Vector3.ONE * largeur / 0.6), Vector3.ZERO))
+	var image: MeshInstance3D = MeshInstance3D.new()
+	image.name = "Image"
+	var carre: QuadMesh = QuadMesh.new()
+	carre.size = Vector2(0.592, 0.592 * 300.0 / 840.0)
+	image.mesh = carre
+	image.material_override = matiere("signe_" + nom)
+	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	image.position.z = 0.0236
+	support.add_child(image)
+
+
+## Symbole peint au pochoir, dessiné par tools/logo.gd : « douche », « toilettes », « eclair » ou « extincteur ».
 func symbole(parent: Node3D, nom: String, pose: Transform3D, largeur: float) -> void:
 	_pochoir(parent, "Symbole", "%s_pochoir" % nom, pose, Vector2(largeur, largeur))
 
@@ -1134,7 +1227,7 @@ func son(parent: Node3D, nom: String, position: Vector3, volume: float) -> void:
 	parent.add_child(lecteur)
 
 
-## Conduite qui suit ces points, avec un coude à chacun. Sans collision. L'eau passe dans « tuyau »,
+## Conduite qui suit ces points, avec un coude à chacun, des manchons et des suspentes. Sans collision. L'eau passe dans « tuyau »,
 ## l'oxygène dans « inox ».
 func conduite(parent: Node3D, points: Array[Vector3], mat: String = "tuyau") -> void:
 	for i: int in points.size():
@@ -1150,6 +1243,24 @@ func conduite(parent: Node3D, points: Array[Vector3], mat: String = "tuyau") -> 
 		var haut: Vector3 = points[i] if points[i - 1].y <= points[i].y else points[i - 1]
 		var troncon: Node3D = cylindre(parent, "Conduite", 0.05, bas.distance_to(haut), (bas + haut) / 2.0, mat, false)
 		troncon.quaternion = Quaternion(Vector3.UP, bas.direction_to(haut))
+		_equiper_le_tuyau(parent, points[i - 1], points[i])
+
+
+## Ce qui tient et assemble un tuyau : un manchon près de chaque coude, et des suspentes quand il court sous le plafond.
+func _equiper_le_tuyau(parent: Node3D, a: Vector3, b: Vector3) -> void:
+	var longueur: float = a.distance_to(b)
+	if longueur < 0.4:
+		return
+	var sens: Vector3 = a.direction_to(b)
+	var droit: Basis = Basis(Quaternion(Vector3.UP, sens)) if sens.y > -0.99 else Basis.IDENTITY
+	for place: float in ([0.12, longueur - 0.12] if longueur > 0.7 else [longueur / 2.0]):
+		objet(parent, "Manchon", "Manchon", Transform3D(droit, a + sens * place))
+	if absf(sens.y) > 0.05 or float(gabarit["hauteur"]) - a.y > 0.2 or a.y > float(gabarit["hauteur"]):
+		return
+	var nombre: int = maxi(1, roundi(longueur / 1.5))
+	for k: int in nombre:
+		objet(parent, "Suspente", "Suspente", Transform3D(Basis(Quaternion(Vector3.RIGHT, sens)) if sens.x > -0.99 else Basis.IDENTITY,
+			a + sens * longueur * (k + 0.5) / nombre))
 
 
 ## Radiateur à eau, plaqué contre le mur du repère « appui », centré à cette distance.
@@ -1159,40 +1270,32 @@ func radiateur(appui: Node3D, x: float) -> void:
 
 ## Tuyau vertical plaqué contre un mur, avec un raccord qui peut fuir. « appui » : repère au sol
 ## contre le mur, +Z vers la pièce. « flaque » : son centre, dans ce repère.
-func point_fuite(appui: Node3D, centre_flaque: Vector3 = Vector3(0, 0.006, 0.8), rayon_flaque: float = 0.75) -> void:
+## Trois modèles de raccord se suivent : petite vanne de laiton, raccord union, manchon soudé. L'eau est ajoutée par
+## construire_scenes.gd.
+func point_fuite(appui: Node3D, centre_flaque: Vector3, rayon_flaque: float) -> PointFuite:
 	var p: PointFuite = PointFuite.new()
 	p.name = "Point_fuite"
 	appui.add_child(p)
-	cylindre(p, "Tuyau", 0.05, gabarit["hauteur"], Vector3(0, float(gabarit["hauteur"]) / 2.0, 0.08), "tuyau", false)
-	cylindre(p, "Raccord", 0.085, 0.18, Vector3(0, 1.2, 0.08), "bleu", false)
+	objet(p, "Tuyau", "Tuyau_arrivee", Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.08)))
+	objet(p, "Raccord", "Raccord_%d" % (_raccords % 3), Transform3D(Basis.IDENTITY, Vector3(0, 1.2, 0.08)))
+	_raccords += 1
+	for y: float in [0.45, 2.0]:
+		objet(p, "Collier", "Collier_mur", Transform3D(Basis.IDENTITY, Vector3(0, y, 0.08)))
 	var forme: BoxShape3D = BoxShape3D.new()
 	forme.size = Vector3(0.45, 0.6, 0.3)
 	commande(p, "Commande", Transform3D(Basis.IDENTITY, Vector3(0, 1.2, 0.16)), forme)
-	var goutte: SphereMesh = SphereMesh.new()
-	goutte.radius = 0.018
-	goutte.height = 0.036
-	goutte.radial_segments = 6
-	goutte.rings = 3
-	goutte.material = matiere("eau")
-	var jet: CPUParticles3D = CPUParticles3D.new()
-	jet.name = "Jet"
-	jet.position = Vector3(0, 1.2, 0.16)
-	jet.mesh = goutte
-	jet.emitting = false
-	jet.amount = 120
-	jet.lifetime = 0.6
-	jet.direction = Vector3(0, 0.25, 1)
-	jet.spread = 14.0
-	jet.initial_velocity_min = 1.4
-	jet.initial_velocity_max = 2.4
-	p.add_child(jet)
 	var flaque: Node3D = Node3D.new()
 	flaque.name = "Flaque"
 	flaque.position = centre_flaque
 	flaque.visible = false
 	p.add_child(flaque)
-	cylindre(flaque, "Eau", rayon_flaque, 0.008, Vector3.ZERO, "eau", false)
+	var nappe: QuadMesh = QuadMesh.new()
+	nappe.size = Vector2.ONE * rayon_flaque * 2.3
+	nappe.orientation = PlaneMesh.FACE_Y
+	var eau: MeshInstance3D = _piece(flaque, "Eau", nappe, null, Vector3.ZERO, "flaque") as MeshInstance3D
+	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	son(p, "Son", Vector3(0, 1.2, 0.2), 0.0)
+	return p
 
 
 ## Boîtier électrique d'un module, contre un mur : il se répare quand il grille. « appui » : repère au sol
@@ -1201,10 +1304,11 @@ func boitier_electrique(appui: Node3D) -> void:
 	var b: BoitierVue = BoitierVue.new()
 	b.name = "Boitier_electrique"
 	appui.add_child(b)
-	boite(b, "Caisson", Vector3(0.36, 0.5, 0.12), Vector3(0, 1.45, 0.06), "machine", false)
-	boite(b, "Bande", Vector3(0.37, 0.05, 0.13), Vector3(0, 1.24, 0.062), "jaune", false)
+	objet(b, "Coffret", "Coffret_electrique", Transform3D(Basis.IDENTITY, Vector3(0, 1.45, 0)))
 	cylindre(b, "Gaine", 0.025, float(gabarit["hauteur"]) - 1.7, Vector3(0, (float(gabarit["hauteur"]) + 1.7) / 2.0, 0.05), "sombre", false)
-	texte(b, "Eclair_peint", "DANGER\nÉLECTRIQUE", Transform3D(Basis.IDENTITY, Vector3(0, 1.5, 0.125)), 0.05, Color(0.95, 0.72, 0.15))
+	# Un mot et un symbole au pochoir au milieu de la porte, voulus par Julien : pas de phrase. Le mot est posé à la main, un rien penché.
+	_pochoir(b, "Danger", "danger_pochoir", Transform3D(Basis(Vector3.BACK, 0.010), Vector3(0, 1.535, 0.1165)), Vector2(0.224, 0.224 * 124.0 / 500.0))
+	symbole(b, "eclair", Transform3D(Basis.IDENTITY, Vector3(0, 1.36, 0.1155)), 0.17)
 	var forme: BoxShape3D = BoxShape3D.new()
 	forme.size = Vector3(0.42, 0.6, 0.24)
 	var geste: Interactif = commande(b, "Commande", Transform3D(Basis.IDENTITY, Vector3(0, 1.45, 0.12)), forme)
@@ -1245,8 +1349,7 @@ func verre(parent: Node3D, nom: String, position: Vector3) -> Node3D:
 	p.name = nom
 	p.position = position
 	parent.add_child(p, true)
-	cylindre(p, "Verre", 0.05, 0.16, Vector3(0, 0.08, 0), "vitre", false)
-	cylindre(p, "Jus", 0.043, 0.12, Vector3(0, 0.065, 0), "jus", false)
+	objet(p, "Verre", "Verre_flux", Transform3D.IDENTITY)
 	return p
 
 
@@ -1256,8 +1359,7 @@ func portion(parent: Node3D, nom: String, position: Vector3) -> Node3D:
 	p.name = nom
 	p.position = position
 	parent.add_child(p, true)
-	cylindre(p, "Assiette", 0.12, 0.02, Vector3(0, 0.01, 0), "inox", false)
-	cylindre(p, "Pate", 0.08, 0.05, Vector3(0, 0.045, 0), "pate", false)
+	objet(p, "Plateau", "Portion_nutri_g", Transform3D.IDENTITY)
 	return p
 
 

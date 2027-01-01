@@ -6,6 +6,8 @@ extends RefCounted
 ## Écart entre deux points calculés, en mètres : le reste est adouci entre eux.
 const PAS: float = 0.12
 
+var graine: int
+
 var _regles: Dictionary
 var _contour: PackedVector2Array
 ## Là où l'on marche : des segments, vus de dessus.
@@ -13,8 +15,9 @@ var _passages: Array[PackedVector2Array]
 var _bruit: FastNoiseLite = FastNoiseLite.new()
 
 
-## « graine » : deux pièces de même forme ne se salissent pas pareil.
-func _init(regles: Dictionary, contour: PackedVector2Array, passages: Array[PackedVector2Array], graine: int) -> void:
+## « nouvelle_graine » : deux pièces de même forme ne se salissent pas pareil.
+func _init(regles: Dictionary, contour: PackedVector2Array, passages: Array[PackedVector2Array], nouvelle_graine: int) -> void:
+	graine = nouvelle_graine
 	_regles = regles
 	_contour = contour
 	_passages = passages

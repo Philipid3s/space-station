@@ -2,11 +2,16 @@ class_name Viseur
 extends Control
 ## Indicateur discret : un petit cercle et un texte, seulement quand un objet est utilisable.
 
+## Coin et largeur de la jauge de propreté.
+const COIN: Vector2 = Vector2(28, 24)
+const LARGEUR: float = 300.0
+
 var _texte: String = ""
 var _cercle: bool = false
 var _avancement: float = 0.0
-var _parts: Vector2 = Vector2(-1, -1)
-var _noms: PackedStringArray = ["", ""]
+var _part: float = -1.0
+var _nom: String = ""
+var _pointe: Vector2 = Vector2.INF
 
 
 ## « avancement » : part déjà faite d'un geste à maintenir, de 0 à 1.
@@ -19,13 +24,20 @@ func afficher(texte: String, cercle: bool, avancement: float = 0.0) -> void:
 	queue_redraw()
 
 
-## Deux jauges de propreté, sous le texte : la surface, puis la pièce.
-func mesurer(parts: Vector2, noms: PackedStringArray) -> void:
-	if parts == _parts and noms == _noms:
+## Jauge de propreté de la pièce, en haut à gauche : le milieu de l'écran reste libre pour viser. « part » négative : rien.
+func mesurer(part: float, nom: String) -> void:
+	if is_equal_approx(part, _part) and nom == _nom:
 		return
-	_parts = parts
-	_noms = noms.duplicate()
+	_part = part
+	_nom = nom
 	queue_redraw()
+
+
+## Point de l'écran que vise l'outil quand il bouge sans la tête, ou INF.
+func pointer(ou: Vector2) -> void:
+	if ou != _pointe:
+		_pointe = ou
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -39,13 +51,13 @@ func _draw() -> void:
 	if _texte != "":
 		draw_string(ThemeDB.fallback_font, centre + Vector2(-400, 48), tr(_texte),
 			HORIZONTAL_ALIGNMENT_CENTER, 800, 22, couleur)
-	if _parts.x < 0.0:
+	if _pointe.is_finite():
+		draw_arc(_pointe, 5.0, 0.0, TAU, 20, Color(couleur, 0.55), 1.5, true)
+	if _part < 0.0:
 		return
 	# Même vert et même police que la barre d'objets.
-	for k: int in 2:
-		var coin: Vector2 = centre + Vector2(-150, 78 + k * 34)
-		var teinte: Color = Color(EcranPoste.CHOISI if k == 0 else EcranPoste.CLAIR, 0.95 if k == 0 else 0.7)
-		draw_string(EcranPoste.POLICE, coin + Vector2(-210, 17), tr(_noms[k].to_upper()), HORIZONTAL_ALIGNMENT_RIGHT, 200, 22, teinte)
-		draw_rect(Rect2(coin, Vector2(300, 18)), Color(EcranPoste.FOND, 0.65))
-		draw_rect(Rect2(coin, Vector2(300, 18)), teinte, false, 2.0)
-		draw_rect(Rect2(coin + Vector2(4, 4), Vector2(292.0 * _parts[k], 10)), teinte)
+	draw_string(EcranPoste.POLICE, COIN + Vector2(0, 18), tr(_nom).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, LARGEUR, 22, EcranPoste.CLAIR)
+	var cadre: Rect2 = Rect2(COIN + Vector2(0, 28), Vector2(LARGEUR, 18))
+	draw_rect(cadre, Color(EcranPoste.FOND, 0.65))
+	draw_rect(cadre, EcranPoste.CLAIR, false, 2.0)
+	draw_rect(Rect2(cadre.position + Vector2(4, 4), Vector2((LARGEUR - 8.0) * _part, 10)), EcranPoste.CHOISI)

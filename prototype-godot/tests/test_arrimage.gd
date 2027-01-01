@@ -231,3 +231,9 @@ func test_le_radar_montre_le_vaisseau_qui_appelle() -> void:
 		_passer(1.0)
 	verifier(not radar.voit_un_vaisseau(), "reparti, l'écran se vide")
 	radar.free()
+
+
+func test_une_belle_vue_plait_aux_clients() -> void:
+	var avis: Dictionary = Reglages.charger("res://data/simulation.json")["lavage"]["avis"]
+	verifier(Lavage.note_d_accueil(avis, 1.0, true) > Lavage.note_d_accueil(avis, 1.0, false), "l'observatoire fait plaisir")
+	verifier(Lavage.note_d_accueil(avis, 0.2, true) < 1.0, "il ne fait pas oublier la saleté")

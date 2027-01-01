@@ -19,6 +19,8 @@ const HAUT_ASSIS: float = 14.0
 const SALE: float = 0.55
 const LAVE: float = 0.06
 const PAS: float = 3.0
+## À cette distance de l'alarme incendie, en mètres, sa leçon vient.
+const PRES: float = 1.5
 const BLESSE: float = 0.5
 
 var lecons: Lecons
@@ -39,6 +41,10 @@ var _lavee: String = ""
 var _juges: int = 0
 var _image: ImageLecon = ImageLecon.new()
 var _fiche: TextureRect = TextureRect.new()
+## Rappel des touches de l'outil tenu, sous la leçon en cours. La touche « masquer » le cache et le montre.
+var _conseil: ImageLecon = ImageLecon.new()
+var _fiche_conseil: TextureRect = TextureRect.new()
+var _conseil_masque: bool = false
 var _repere: Repere = Repere.new()
 
 
@@ -57,24 +63,29 @@ func _init(station: Station, joueur: Joueur) -> void:
 
 func _ready() -> void:
 	add_child(_repere)
+	_encadrer(_fiche, _image, "Fiche")
+	_encadrer(_fiche_conseil, _conseil, "Conseil")
+	_avant = _joueur.global_position
+
+
+func _encadrer(fiche: TextureRect, image: ImageLecon, nom: String) -> void:
 	var vue: SubViewport = SubViewport.new()
 	vue.size = Vector2i(ImageLecon.TAILLE)
 	vue.disable_3d = true
 	vue.transparent_bg = true
 	vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vue)
-	vue.add_child(_image)
+	vue.add_child(image)
 	var matiere: ShaderMaterial = ShaderMaterial.new()
 	matiere.shader = load(VERRE)
 	matiere.set_shader_parameter("balayage", roundf(ImageLecon.TAILLE.y / 3.0))
 	matiere.set_shader_parameter("opacite", 0.9)
-	_fiche.name = "Fiche"
-	_fiche.texture = vue.get_texture()
-	_fiche.material = matiere
-	_fiche.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fiche.visible = false
-	add_child(_fiche)
-	_avant = _joueur.global_position
+	fiche.name = nom
+	fiche.texture = vue.get_texture()
+	fiche.material = matiere
+	fiche.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fiche.visible = false
+	add_child(fiche)
 
 
 ## Au début d'une vraie partie : les leçons viennent seules, sauf si le joueur n'en veut pas.
@@ -98,6 +109,8 @@ static func choisir(oui: bool, tutoriel: Tutoriel) -> void:
 func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("masquer") and _fiche.visible:
 		lecons.masquer()
+	elif evenement.is_action_pressed("masquer") and not _joueur.conseil.is_empty():
+		_conseil_masque = not _conseil_masque
 
 
 func _physics_process(delta: float) -> void:
@@ -126,6 +139,12 @@ func _process(_delta: float) -> void:
 	if _fiche.visible:
 		_image.montrer(tr(lecons.courante["nom"]), "" if consigne.is_empty() else texte(consigne["texte"]),
 			lecons.etape + 1, (lecons.courante["etapes"] as Array).size())
+	# La leçon du nettoyage dit déjà la même chose.
+	_fiche_conseil.visible = not _joueur.conseil.is_empty() and not _conseil_masque and _joueur_present() and not _joueur.inventaire.ouvert \
+		and lecons.courante.get("id", "") != "lavage"
+	if _fiche_conseil.visible:
+		_fiche_conseil.position = _fiche.position + Vector2(0, ImageLecon.TAILLE.y + 8.0 if _fiche.visible else 0.0)
+		_conseil.montrer(tr(_joueur.conseil[0]), texte(_joueur.conseil[1]), 1, 1)
 	var point: Vector3 = Vector3.INF
 	if _fiche.visible and _joueur.terminal == null and consigne.has("repere"):
 		point = _reperes[consigne["repere"]].call()
@@ -171,6 +190,12 @@ func _decrire_les_etats() -> void:
 		"au_terminal": func() -> bool: return _joueur.terminal != null and _joueur.terminal.name == "Terminal",
 		"debout": func() -> bool: return _joueur.terminal == null,
 		"incendie": func() -> bool: return d.incendie.piece != "",
+		"a_l_observatoire": func() -> bool: return _piece_du_joueur() == "observatoire",
+		"sur_un_banc": func() -> bool: return _joueur.siege != null,
+		"leve": func() -> bool: return _joueur.siege == null,
+		"pres_alarme": _pres_de_l_alarme,
+		"alarme_active": func() -> bool: return d.alarme.active,
+		"alarme_arretee": func() -> bool: return not d.alarme.active,
 		"extincteur_en_main": func() -> bool: return m.objet == Mains.EXTINCTEUR,
 		"feu_eteint": func() -> bool: return d.incendie.piece == "",
 		"blob": func() -> bool: return d.intrus.piece != "",
@@ -228,6 +253,26 @@ func _type_du_lieu() -> String:
 	return _station.plan.types.get(_station.piece_du_joueur(), "")
 
 
+func _piece_du_joueur() -> String:
+	return _station.plan.types.get(_station.plan.piece_au_point(_joueur.global_position), "")
+
+
+func _banc() -> Vector3:
+	return _plus_proche(_station.find_children("*", "BancVue", true, false).map(func(x: Node) -> Vector3:
+		return (x as Node3D).global_position))
+
+
+func _alarme() -> Vector3:
+	return _plus_proche(_station.get_node("colonne").find_children("Alarme_feu", "Interactif", true, false).map(func(x: Node) -> Vector3:
+		return (x as Node3D).global_position))
+
+
+## Il passe juste devant, et rien d'autre ne presse.
+func _pres_de_l_alarme() -> bool:
+	var ecart: Vector3 = _alarme() - _joueur.global_position
+	return Vector2(ecart.x, ecart.z).length() < PRES and absf(ecart.y) < 2.5 and _station.simulation.incendie == ""
+
+
 func _porte_un_plat() -> bool:
 	return _joueur.mains.objet in [Mains.PATE, Mains.JUS]
 
@@ -267,6 +312,8 @@ func _decrire_les_reperes() -> void:
 	var plan: PlanStation = _station.plan
 	_reperes = {
 		"extincteur": _ratelier.bind(Mains.EXTINCTEUR),
+		"alarme": _alarme,
+		"banc": _banc,
 		"lance_flammes": _ratelier.bind(Mains.LANCE_FLAMMES),
 		"trousse": _ratelier.bind(Mains.TROUSSE),
 		"nettoyeur": _ratelier.bind(Mains.NETTOYEUR),

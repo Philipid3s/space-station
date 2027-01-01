@@ -24,6 +24,10 @@ static func dessiner(toile: CanvasItem, nom: String, centre: Vector2, temps: flo
 			_bol(toile, centre, temps)
 		"droide":
 			_droide(toile, centre, temps)
+		"portion":
+			_portion(toile, centre, temps)
+		"verre":
+			_verre(toile, centre, temps)
 		"boite":
 			_boite(toile, centre, temps)
 		"capsule":
@@ -143,6 +147,42 @@ static func _capsule(toile: CanvasItem, centre: Vector2, temps: float, dort: boo
 		var part: float = fmod(temps * 0.35 + k / 3.0, 1.0)
 		toile.draw_string(EcranPoste.POLICE, centre + Vector2(-90 + part * 70, -60 - part * 110), "Z", HORIZONTAL_ALIGNMENT_LEFT, -1,
 			33 + 11 * k, Color(CLAIR, 1.0 - part))
+
+
+## La portion de Nutri-G sur son plateau : trois tours de pâte qui tremblent, et une coulure qui n'en finit pas.
+static func _portion(toile: CanvasItem, centre: Vector2, temps: float) -> void:
+	_ellipse(toile, centre + Vector2(0, 118), Vector2(196, 44), CLAIR)
+	_ellipse(toile, centre + Vector2(0, 108), Vector2(172, 34), FOND)
+	# Elle sursaute toutes les deux secondes, puis se calme.
+	var secousse: float = exp(-3.0 * fmod(temps, 2.0)) * sin(temps * 26.0)
+	var bosses: Array[Vector3] = [Vector3(150, 46, 88), Vector3(118, 44, 34), Vector3(84, 40, -18), Vector3(46, 32, -62)]
+	for k: int in bosses.size():
+		var ou: Vector2 = centre + Vector2(secousse * 7.0 * k, bosses[k].z)
+		_ellipse(toile, ou + Vector2(0, 7), Vector2(bosses[k].x + 4.0, bosses[k].y + 2.0), FOND)
+		_ellipse(toile, ou, Vector2(bosses[k].x - secousse * 5.0, bosses[k].y), VIF)
+		_ellipse(toile, ou + Vector2(-bosses[k].x * 0.42, -bosses[k].y * 0.38), Vector2(bosses[k].x * 0.24, 7.0), CLAIR)
+	var goutte: float = fmod(temps * 0.35, 1.0)
+	var bord: Vector2 = centre + Vector2(150, 128)
+	toile.draw_line(bord, bord + Vector2(0, 74.0 * goutte), VIF, 12.0 - 7.0 * goutte)
+	toile.draw_circle(bord + Vector2(0, 74.0 * goutte), 7.0 + 5.0 * goutte, VIF)
+
+
+## Le verre de Flux : un liquide épais qui penche avec retard, et des bulles qui peinent à remonter.
+static func _verre(toile: CanvasItem, centre: Vector2, temps: float) -> void:
+	var penche: float = 15.0 * sin(temps * 1.3)
+	toile.draw_colored_polygon([centre + Vector2(-112, -160), centre + Vector2(112, -160), centre + Vector2(80, 158), centre + Vector2(-80, 158)], CLAIR)
+	toile.draw_colored_polygon([centre + Vector2(-100, -152), centre + Vector2(100, -152), centre + Vector2(72, 136), centre + Vector2(-72, 136)], FOND)
+	var flux: PackedVector2Array = [centre + Vector2(70, 134), centre + Vector2(-70, 134)]
+	for k: int in 13:
+		var x: float = -1.0 + k / 6.0
+		flux.append(centre + Vector2(x * 92.0, -84.0 + x * penche + 7.0 * sin(temps * 2.1 + x * 4.0)))
+	toile.draw_colored_polygon(flux, VIF)
+	for k: int in 8:
+		var part: float = fmod(temps * 0.16 + k * 0.37, 1.0)
+		toile.draw_arc(centre + Vector2(-56 + k * 16 + 5.0 * sin(temps + k * 2.0), 118.0 - part * 176.0), 4.0 + 9.0 * part, 0.0, TAU, 18, FOND, 3.0)
+	# Il a débordé une fois, et n'est jamais reparti.
+	toile.draw_line(centre + Vector2(104, -160), centre + Vector2(98, -60.0 + 8.0 * sin(temps * 0.6)), VIF, 11.0)
+	toile.draw_circle(centre + Vector2(98, -58.0 + 8.0 * sin(temps * 0.6)), 9.0, VIF)
 
 
 static func _flacon(toile: CanvasItem, centre: Vector2, temps: float) -> void:

@@ -1,179 +1,184 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/sas_module.gd" id="1_t6qd4"]
-[ext_resource type="ArrayMesh" path="res://assets/objets/formes/porte_lames.res" id="2_oof7u"]
+[ext_resource type="Script" path="res://scripts/sas_module.gd" id="1_oof7u"]
+[ext_resource type="ArrayMesh" path="res://assets/objets/formes/porte_lames.res" id="2_cdijd"]
+[ext_resource type="FontFile" path="res://assets/polices/pochoir.res" id="3_f73o4"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_cdijd"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_i1i7a"]
 size = Vector3(1.6, 2.3, 0.1)
 
-[sub_resource type="Gradient" id="Gradient_xeiwi"]
+[sub_resource type="Gradient" id="Gradient_kr6on"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.0702, 0.0702, 0.0702, 0.78, 0.09, 0.09, 0.09, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_krb0a"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_bipfu"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_kr6on"]
-noise = SubResource("FastNoiseLite_krb0a")
-color_ramp = SubResource("Gradient_xeiwi")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ma1ff"]
+noise = SubResource("FastNoiseLite_bipfu")
+color_ramp = SubResource("Gradient_kr6on")
 seamless = true
 
-[sub_resource type="Gradient" id="Gradient_bipfu"]
+[sub_resource type="Gradient" id="Gradient_rxky6"]
 offsets = PackedFloat32Array(0, 0.28, 0.62, 1)
 colors = PackedColorArray(0.62, 0.62, 0.62, 1, 0.74, 0.74, 0.74, 1, 1, 1, 1, 1, 0.9, 0.9, 0.9, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_ma1ff"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_1hshg"]
 seed = 9
 frequency = 0.02
 fractal_octaves = 4
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_rxky6"]
-noise = SubResource("FastNoiseLite_ma1ff")
-color_ramp = SubResource("Gradient_bipfu")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5swre"]
+noise = SubResource("FastNoiseLite_1hshg")
+color_ramp = SubResource("Gradient_rxky6")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1hshg"]
-albedo_texture = SubResource("NoiseTexture2D_kr6on")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bkxfa"]
+albedo_texture = SubResource("NoiseTexture2D_ma1ff")
 metallic = 0.4
 roughness = 0.69
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_mmdwi"]
+[sub_resource type="Gradient" id="Gradient_75vev"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.585, 0.40559998, 0.0468, 0.78, 0.75, 0.52, 0.06, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_70ebj"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_jehdf"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_75vev"]
-noise = SubResource("FastNoiseLite_70ebj")
-color_ramp = SubResource("Gradient_mmdwi")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_qo5ms"]
+noise = SubResource("FastNoiseLite_jehdf")
+color_ramp = SubResource("Gradient_75vev")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jehdf"]
-albedo_texture = SubResource("NoiseTexture2D_75vev")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jchon"]
+albedo_texture = SubResource("NoiseTexture2D_qo5ms")
 metallic = 0.1
 roughness = 0.805
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_lopnf"]
+[sub_resource type="Gradient" id="Gradient_rxs5h"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.32759997, 0.312, 0.2574, 0.78, 0.42, 0.4, 0.33, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_sph3q"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_q1qy8"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_rxs5h"]
-noise = SubResource("FastNoiseLite_sph3q")
-color_ramp = SubResource("Gradient_lopnf")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_mmdwi"]
+noise = SubResource("FastNoiseLite_q1qy8")
+color_ramp = SubResource("Gradient_rxs5h")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q1qy8"]
-albedo_texture = SubResource("NoiseTexture2D_rxs5h")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70ebj"]
+albedo_texture = SubResource("NoiseTexture2D_mmdwi")
 metallic = 0.3
 roughness = 0.575
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(1.4, 1.4, 1.4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_ewwe4"]
+[sub_resource type="Gradient" id="Gradient_7ag4p"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.156, 0.14819999, 0.1209, 0.78, 0.2, 0.19, 0.155, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_xk7m8"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_6ya28"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_xlour"]
-noise = SubResource("FastNoiseLite_xk7m8")
-color_ramp = SubResource("Gradient_ewwe4")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_jsufp"]
+noise = SubResource("FastNoiseLite_6ya28")
+color_ramp = SubResource("Gradient_7ag4p")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a625p"]
-albedo_texture = SubResource("NoiseTexture2D_xlour")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tsuyo"]
+albedo_texture = SubResource("NoiseTexture2D_jsufp")
 metallic = 0.45
 roughness = 0.575
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(0.7, 0.7, 0.7)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_qo5ms"]
+[sub_resource type="Gradient" id="Gradient_gn4qq"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.429, 0.43679997, 0.429, 0.78, 0.55, 0.56, 0.55, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_jchon"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_u1awp"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_gn4qq"]
-noise = SubResource("FastNoiseLite_jchon")
-color_ramp = SubResource("Gradient_qo5ms")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bge0s"]
+noise = SubResource("FastNoiseLite_u1awp")
+color_ramp = SubResource("Gradient_gn4qq")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u1awp"]
-albedo_texture = SubResource("NoiseTexture2D_gn4qq")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_601sf"]
+albedo_texture = SubResource("NoiseTexture2D_bge0s")
 metallic = 0.85
 roughness = 0.35
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[node name="Sas_module" type="Node3D" unique_id=1908548381]
-script = ExtResource("1_t6qd4")
+[node name="Sas_module" type="Node3D" unique_id=1012253221]
+script = ExtResource("1_oof7u")
 
-[node name="Panneau" type="AnimatableBody3D" parent="." unique_id=1830630066]
+[node name="Panneau" type="AnimatableBody3D" parent="." unique_id=704959400]
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=489122369]
+[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=1917685510]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
-shape = SubResource("BoxShape3D_cdijd")
+shape = SubResource("BoxShape3D_i1i7a")
 
-[node name="Lames" type="MeshInstance3D" parent="Panneau" unique_id=519083272]
+[node name="Lames" type="MeshInstance3D" parent="Panneau" unique_id=1050011832]
 cast_shadow = 0
-mesh = ExtResource("2_oof7u")
-surface_material_override/0 = SubResource("StandardMaterial3D_1hshg")
-surface_material_override/1 = SubResource("StandardMaterial3D_jehdf")
-surface_material_override/2 = SubResource("StandardMaterial3D_q1qy8")
-surface_material_override/3 = SubResource("StandardMaterial3D_a625p")
-surface_material_override/4 = SubResource("StandardMaterial3D_u1awp")
+mesh = ExtResource("2_cdijd")
+surface_material_override/0 = SubResource("StandardMaterial3D_bkxfa")
+surface_material_override/1 = SubResource("StandardMaterial3D_jchon")
+surface_material_override/2 = SubResource("StandardMaterial3D_70ebj")
+surface_material_override/3 = SubResource("StandardMaterial3D_tsuyo")
+surface_material_override/4 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Texte" type="Label3D" parent="Panneau" unique_id=2019664270]
+[node name="Texte" type="Label3D" parent="Panneau" unique_id=395016347]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, 0.056)
-pixel_size = 0.00265625
+pixel_size = 0.001328125
 shaded = true
 double_sided = false
+texture_filter = 5
 modulate = Color(0.08, 0.07, 0.05, 1)
 text = "SAS FERMÉ"
-font_size = 64
+font = ExtResource("3_f73o4")
+font_size = 128
 outline_size = 0
 
-[node name="Texte2" type="Label3D" parent="Panneau" unique_id=339789923]
+[node name="Texte2" type="Label3D" parent="Panneau" unique_id=467894970]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 1.66, -0.056)
-pixel_size = 0.00265625
+pixel_size = 0.001328125
 shaded = true
 double_sided = false
+texture_filter = 5
 modulate = Color(0.08, 0.07, 0.05, 1)
 text = "SAS FERMÉ"
-font_size = 64
+font = ExtResource("3_f73o4")
+font_size = 128
 outline_size = 0
 
-[node name="Son" type="AudioStreamPlayer3D" parent="." unique_id=621130356]
+[node name="Son" type="AudioStreamPlayer3D" parent="." unique_id=1537619248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 volume_db = -6.0
 max_distance = 14.0

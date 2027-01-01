@@ -167,7 +167,7 @@ func test_on_agrandit_la_station() -> void:
 			_terminal.changer(1)
 	verifier(_terminal.valider() and _terminal.profondeur == 2, "les modules à vendre")
 	verifier_egal(_actions(Terminal.Page.STATION), ["batir:energie", "batir:reserve", "batir:culture", "batir:traitement",
-		"batir:raffinerie", "batir:soute", "batir:quai"], "tous")
+		"batir:raffinerie", "batir:soute", "batir:quai", "batir:observatoire"], "tous")
 	_choisir(Terminal.Page.STATION, "batir:culture")
 	verifier(not _terminal.valider() and _terminal.message.contains("crédits"), "trop chère, et l'écran le dit")
 	_choisir(Terminal.Page.STATION, "batir:energie")

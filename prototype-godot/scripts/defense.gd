@@ -9,6 +9,7 @@ const CHEMIN_CLIENTS: Array[String] = ["baie", "bras", "controle", "cuisine"]
 var intrus: Intrus
 ## L'incendie suit les mêmes règles que le blob, avec ses propres réglages.
 var incendie: Intrus
+var alarme: AlarmeIncendie
 var pannes: Pannes
 var isolement: Isolement
 var arme: LanceFlammes
@@ -20,6 +21,7 @@ var _vue: IntrusVue
 var _feu: FeuVue
 ## Un extincteur par râtelier, avec sa charge.
 var _extincteurs: Dictionary[RatelierVue, Extincteur] = {}
+var _alarmes: Array[Interactif] = []
 var _sas: Dictionary[String, SasModule] = {}
 var _rateliers: Array[RatelierVue] = []
 var _releve: bool = false
@@ -36,6 +38,7 @@ func _init(station: Station, joueur: Joueur) -> void:
 	hasard.randomize()
 	intrus = Intrus.new(_regles["intrus"], station.simulation, hasard)
 	incendie = Intrus.new(_regles["incendie"], station.simulation, hasard)
+	alarme = AlarmeIncendie.new(_regles["alarme"], station.simulation)
 	pannes = Pannes.new(_regles["pannes"], station.simulation, hasard)
 	isolement = Isolement.new(_regles["isolement"], station.simulation)
 	isolement.occupation = _occupation
@@ -66,6 +69,13 @@ func _ready() -> void:
 	incendie.apparu.connect(func(piece: String) -> void:
 		_prevenir("Incendie : %s, niveau %d. Il y a un extincteur dans la colonne." % [noms[piece], _station.plan.numero_niveau(piece)]))
 	incendie.fini.connect(func(piece: String) -> void: _prevenir("%s : incendie éteint." % noms[piece]))
+	alarme.changee.connect(func(active: bool) -> void:
+		if not active:
+			_prevenir("Alarme incendie arrêtée.")
+		elif incendie.piece == "":
+			_prevenir("Alarme incendie déclenchée. Aucun feu détecté.")
+		else:
+			_prevenir("Alarme incendie : feu détecté, %s, niveau %d." % [noms[incendie.piece], _station.plan.numero_niveau(incendie.piece)]))
 	pannes.apparue.connect(func(piece: String) -> void:
 		_prevenir("Panne électrique : %s, niveau %d. La trousse est à la salle d'armes." % [noms[piece], _station.plan.numero_niveau(piece)]))
 	pannes.reparee.connect(func(piece: String) -> void:
@@ -98,6 +108,13 @@ func equiper(id: String) -> void:
 		_rateliers.append(ratelier)
 		if (ratelier as RatelierVue).objet == Mains.EXTINCTEUR:
 			_extincteurs[ratelier as RatelierVue] = Extincteur.new(_regles["extincteur"], _station.simulation)
+	for boite: Node in _station.get_node(id).find_children("Alarme_feu", "Interactif", true, false):
+		_alarmes.append(boite as Interactif)
+		(boite as Interactif).utilise.connect(func(_qui: Joueur) -> void:
+			var son: AudioStreamPlayer3D = boite.get_node("Son")
+			son.stream = Sons.relais()
+			son.play()
+			alarme.basculer())
 	for boitier: Node in _station.get_node(id).find_children("*", "BoitierVue", true, false):
 		(boitier as BoitierVue).relier(pannes, _station.simulation, id, plan.numero_niveau(id), _joueur.mains)
 
@@ -141,13 +158,14 @@ func avancer(delta: float) -> void:
 	incendie.evitees = intrus.evitees
 	pannes.evitees = intrus.evitees
 	isolement.avancer(delta)
+	alarme.avancer(delta)
 	if not _station.visite_libre:
 		intrus.avancer(delta, intrus.piece != "" and isolement.sans_air(intrus.piece))
 		_bruler(delta)
 	else:
 		simulation.incendie = incendie.piece
 	simulation.intrusion = -1 if intrus.piece == "" else _station.plan.numero_niveau(intrus.piece)
-	_station.arrimage.quarantaine = _station.plan.pieces.keys().any(func(id: String) -> bool:
+	_station.arrimage.quarantaine = alarme.active or _station.plan.pieces.keys().any(func(id: String) -> bool:
 		return _du_chemin(id) and (id in [intrus.piece, incendie.piece] or isolement.fermee(id)))
 	for hangar: Hangar in _station.hangars:
 		hangar.bloque = hangar.piece() in [intrus.piece, incendie.piece] or isolement.fermee(hangar.piece())
@@ -199,6 +217,8 @@ func vivre(delta: float) -> void:
 			LanceFlammesVue.regler_cadran(ratelier.get_node("Objet"), arme.part())
 		elif _extincteurs.has(ratelier):
 			ratelier.detail = " : " + LanceFlammes.niveau(_extincteurs[ratelier].part())
+	for boite: Interactif in _alarmes:
+		boite.proposer("Arrêter l'alarme incendie" if alarme.active else "Déclencher l'alarme incendie")
 	_tirer(delta)
 	_arroser(delta)
 	_se_soigner(delta)

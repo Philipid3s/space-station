@@ -27,6 +27,40 @@ static func relais() -> AudioStreamWAV:
 	return _bouffee("relais", 0.03, 0.15, 0.5, 15000.0, 0.001)
 
 
+## Un écran cathodique qu'on met sous tension : déclic de l'interrupteur, « bwong » du tube, crépitement et sifflement qui monte.
+static func allumage() -> AudioStreamWAV:
+	return _fabriquer("allumage", 1.8, func(t: float, hasard: RandomNumberGenerator) -> float:
+		var bruit: float = hasard.randf_range(-1.0, 1.0)
+		var declic: float = (bruit * 0.5 + sin(TAU * 160.0 * t) * 0.5) * exp(-t * 110.0)
+		# Le tube se charge un court instant après l'interrupteur.
+		var tube: float = maxf(0.0, t - 0.09)
+		var montee: float = minf(1.0, tube * 60.0)
+		var bwong: float = (sin(TAU * 100.0 * tube) * 0.5 + sin(TAU * 200.0 * tube) * 0.22 + sin(TAU * 300.0 * tube) * 0.12) * montee * exp(-tube * 4.2)
+		var crepite: float = bruit * 0.16 * montee * exp(-tube * 6.0) * (0.4 + 0.6 * absf(sin(TAU * 50.0 * tube)))
+		var siffle: float = sin(TAU * (5200.0 * tube + 900.0 * tube * (1.0 - exp(-tube * 3.0)))) * 0.035 * montee
+		return (declic + bwong + crepite + siffle) * minf(1.0, t * 2000.0) * minf(1.0, (1.8 - t) * 2.5))
+
+
+## Ronflement d'un écran cathodique allumé, en boucle, à peine audible.
+static func tube() -> AudioStreamWAV:
+	# Fréquences entières sur une seconde : la boucle se raccorde d'elle-même.
+	var son: AudioStreamWAV = _fabriquer("tube", 1.0, func(t: float, _hasard: RandomNumberGenerator) -> float:
+		return sin(TAU * 100.0 * t) * 0.16 + sin(TAU * 200.0 * t) * 0.07 + sin(TAU * 300.0 * t) * 0.03 + sin(TAU * 6100.0 * t) * 0.008)
+	son.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	son.loop_end = FREQUENCE
+	return son
+
+
+## Un caractère qui s'affiche sur un vieux terminal : un bip bref dans un petit haut-parleur.
+## La note tient puis se coupe net. Une note qui s'éteint toute seule sonne comme un coup sur du bois.
+static func caractere() -> AudioStreamWAV:
+	return _fabriquer("caractere", 0.032, func(t: float, hasard: RandomNumberGenerator) -> float:
+		# Onde carrée adoucie : les harmoniques impaires, de plus en plus faibles.
+		var note: float = sin(TAU * 1250.0 * t) * 0.5 + sin(TAU * 3750.0 * t) * 0.15 + sin(TAU * 6250.0 * t) * 0.06
+		var gresille: float = hasard.randf_range(-1.0, 1.0) * 0.05
+		return (note + gresille) * minf(1.0, t * 700.0) * minf(1.0, (0.032 - t) * 250.0))
+
+
 ## Goutte d'eau qui tombe : une note brève qui monte.
 static func goutte() -> AudioStreamWAV:
 	return _fabriquer("goutte", 0.22, func(t: float, _hasard: RandomNumberGenerator) -> float:
@@ -115,6 +149,11 @@ static func moteur() -> AudioStreamWAV:
 	son.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	son.loop_end = FREQUENCE
 	return son
+
+
+## Cliquetis d'une bague qu'on visse.
+static func cliquet() -> AudioStreamWAV:
+	return _notes("cliquet", [310.0, 205.0, 330.0, 215.0, 350.0, 190.0], 0.028)
 
 
 ## Sirène à deux tons, deux fois.

@@ -6,6 +6,11 @@ extends RefCounted
 ## Le plein est fini, ou la cuve de la station est vide : le tuyau se décroche seul.
 signal decroche(livre: float, recette: float)
 
+## Part du branchement à partir de laquelle le raccord tient sur la prise : lâché avant, il retourne dans son étui.
+const ENGAGE: float = 0.5
+## Secondes pour y retourner.
+const RETOUR: float = 1.5
+
 enum Etat { HORS_SERVICE, LIBRE, DEMANDE, POMPE, CUVE_VIDE, SANS_COURANT }
 
 ## Crédits par kilogramme, pour les prochains vaisseaux.
@@ -100,6 +105,12 @@ func brancher(delta: float) -> bool:
 		branche = true
 		branchement = 0.0
 	return branche
+
+
+## Le joueur a lâché le tuyau. Déjà pris sur le filetage, il reste où il est.
+func relacher(delta: float) -> void:
+	if branchement < ENGAGE:
+		branchement = maxf(0.0, branchement - delta / RETOUR)
 
 
 ## Fait passer le temps, en secondes réelles. Le vaisseau paie ce qu'il reçoit, au fur et à mesure.

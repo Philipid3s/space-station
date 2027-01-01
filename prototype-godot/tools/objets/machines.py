@@ -11,6 +11,7 @@ import os
 import random
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix
 
@@ -31,6 +32,7 @@ gomme = _m("gomme", (0.02, 0.02, 0.02), 0.0, 0.4)
 oxyde = _m("oxyde", (0.24, 0.08, 0.04), 0.4, 0.6)
 tuyau = _m("tuyau", (0.33, 0.22, 0.15), 0.7)
 bleu = _m("bleu", (0.10, 0.26, 0.42))
+rouge = _m("fil_rouge", (0.5, 0.08, 0.05), 0.1, 0.6)
 etiquette = _m("etiquette", (0.66, 0.63, 0.52), 0.0, 0.7)
 plastique = _m("plastique", (0.47, 0.44, 0.35), 0.0)
 lueur = _m("lueur", (1.0, 0.36, 0.08), 0.0, 0.5, 2.0)
@@ -436,6 +438,7 @@ def tremie():
     """Entrée de la machine à Nutri-G : un bac à lèvre épaisse, une flèche au pochoir, et la pâte séchée qui a débordé.
     Origine au milieu du bac, 0,5 m sur 0,4 et 0,22 de profond ; façade vers -Y."""
     seche = matiere("pate_seche", (0.17, 0.25, 0.05), 0.0, 0.32)
+    alea = random.Random(31)
     f = Forme("Tremie")
     # La lèvre, autour de l'ouverture, et les vis de la façade.
     for y in (-0.10, 0.09):
@@ -456,19 +459,54 @@ def tremie():
         f.tour([(max(0.0, c), s) for c, s in profil], seche, 14, ferme=False,
             pose=Matrix.Translation((x, y, z)) @ Matrix.Diagonal((large, prof, haut, 1.0)))
 
-    def coulure(x, longueur, large):
-        """Elle part de la lèvre, colle à la façade, s'amincit, et finit en goutte figée."""
-        profil = [(0.0, 0.0), (large * 0.75, large * 0.25), (large, large * 0.9), (large * 0.8, large * 1.8), (large * 0.52, large * 3.0),
-            (large * 0.5, longueur * 0.6), (large * 0.8, longueur * 0.85), (large * 1.5, longueur)]
-        f.tour(profil, seche, 14, ferme=False, pose=Matrix.Translation((x, -0.124, 0.200 - longueur)) @ Matrix.Diagonal((1.0, 0.45, 1.0, 1.0)))
+    trace = matiere("pate_trace", (0.11, 0.13, 0.05), 0.0, 0.6)
+
+    def filet(x, haut, longueur, large, y=-0.1195):
+        """Coulure figée : elle part en nappe, s'amincit en serpentant, et finit en goutte. Sous elle, l'auréole plus large et
+        plus longue que la pâte a laissée en séchant."""
+        for mat, lg, lo, epais in ((trace, 1.9, 1.16, 0.0010), (seche, 1.0, 1.0, None)):
+            n = 22
+            p = bmesh.new()
+            rangs = []
+            a, b = alea.uniform(0, 6), alea.uniform(0, 6)
+            for i in range(n + 1):
+                s = i / n
+                # Évasée en haut, mince au milieu, renflée au bout.
+                l = large * lg * (0.50 + 1.25 * math.exp(-s * 7.0) + 0.55 * math.exp(-((s - 0.93) / 0.07) ** 2)) * (1.0 + 0.13 * math.sin(9 * s + a))
+                l *= max(0.06, math.sqrt(max(0.0, 1.0 - max(0.0, (s - 0.93) / 0.07) ** 2)))
+                e = epais or large * (0.30 + 0.45 * math.exp(-((s - 0.92) / 0.08) ** 2)) * max(0.15, min(1.0, (1.0 - s) * 14))
+                cx = x + large * 0.45 * (math.sin(4.3 * s + b) - math.sin(b)) * min(1.0, 3 * s)
+                z = haut - longueur * lo * s
+                rangs.append([p.verts.new((cx + l * math.cos(t), y - e * math.sin(t), z)) for t in [math.pi * k / 8 for k in range(9)]])
+            for r0, r1 in zip(rangs, rangs[1:]):
+                for k in range(8):
+                    p.faces.new((r0[k], r1[k], r1[k + 1], r0[k + 1])).smooth = True
+            bmesh.ops.recalc_face_normals(p, faces=p.faces[:])
+            # Ouverte derrière : les faces doivent regarder la pièce.
+            if sum(q.normal.y for q in p.faces) > 0:
+                bmesh.ops.reverse_faces(p, faces=p.faces[:])
+            f._verser(p, mat, None)
 
     # Au fond du bac, puis sur la lèvre, puis le long de la façade.
     bosse(-0.02, -0.01, 0.198, 0.19, 0.065, 0.020)
     for x, large, haut in ((-0.215, 0.040, 0.016), (-0.165, 0.055, 0.024), (-0.10, 0.045, 0.017), (-0.03, 0.035, 0.013), (0.075, 0.032, 0.014), (0.150, 0.050, 0.022), (0.210, 0.045, 0.018)):
         bosse(x, -0.112, 0.214, large, 0.034, haut)
     for x, longueur, large in ((-0.222, 0.21, 0.014), (-0.178, 0.10, 0.017), (-0.135, 0.065, 0.012), (-0.035, 0.050, 0.010), (0.080, 0.055, 0.011), (0.145, 0.075, 0.013), (0.180, 0.13, 0.015), (0.222, 0.30, 0.016)):
-        coulure(x, longueur, large)
-    bosse(0.222, -0.112, -0.205, 0.026, 0.012, 0.010)
+        filet(x, 0.205, longueur, large * 0.8)
+    # Une éclaboussure, et des gouttes isolées.
+    for _ in range(16):
+        r = alea.uniform(0.0015, 0.0048)
+        bosse(alea.uniform(-0.235, 0.235), -0.1195, alea.uniform(-0.17, 0.16), r, r * 0.4, r * alea.uniform(1.0, 1.7))
+    f.finir()
+    # Ce qui a coulé sous les deux becs, le long de la façade. Origine : entre eux, en haut, contre la façade.
+    f = Forme("Coulures_becs")
+    for centre, nombre in ((-0.2, 5), (0.2, 4)):
+        for k in range(nombre):
+            x = centre + (k - (nombre - 1) / 2) * 0.030 + alea.uniform(-0.008, 0.008)
+            filet(x, alea.uniform(-0.012, 0.0), alea.uniform(0.05, 0.19), alea.uniform(0.006, 0.011), 0.0)
+        for _ in range(9):
+            r = alea.uniform(0.0012, 0.0038)
+            bosse(centre + alea.uniform(-0.10, 0.10), 0.0, alea.uniform(-0.20, 0.0), r, r * 0.4, r * 1.3)
     f.finir()
 
 
@@ -715,7 +753,7 @@ def volant():
     """Volant de fonderie, 0,33 m : jante à bosses pour la prise, cinq bras cintrés, moyeu en creux et son écrou.
     Origine au milieu de la jante, axe vers -Y. Sert à la purge du réacteur et aux vannes d'eau."""
     f = Forme("Volant")
-    fonte = matiere("bleu_volant", (0.06, 0.24, 0.55), 0.15, 0.55)
+    fonte = rouge()
     f.tour([(0.146 + 0.0145 * math.cos(math.tau * k / 12), 0.0145 * math.sin(math.tau * k / 12)) for k in range(12)], fonte, 60, pose=FACE)
     for k in range(10):
         # Une bosse : trois anneaux qui gonflent puis rentrent dans la jante.
@@ -801,12 +839,12 @@ def vanne_eau():
     la jante du volant est à y = -0,23."""
     f = Forme("Vanne_eau")
     f.tour([(0.075, -0.150), (0.122, -0.150), (0.122, -0.128), (0.084, -0.122), (0.080, -0.095), (0.098, -0.045), (0.098, 0.045), (0.080, 0.095), (0.084, 0.122),
-        (0.122, 0.128), (0.122, 0.150), (0.075, 0.150)], bleu(), 36, ferme=False)
+        (0.122, 0.128), (0.122, 0.150), (0.075, 0.150)], rouge(), 36, ferme=False)
     for z in (-0.176, 0.150):
         f.tour([(0.070, z), (0.122, z), (0.122, z + 0.026), (0.070, z + 0.026)], acier(), 36)
     for z in (-0.186, 0.176):
         ecrous(f, 0.104, z, 8, 0.0105, 0.012)
-    f.rond(0.048, (0, -0.06, 0), (0, -0.115, 0), bleu(), 24)
+    f.rond(0.048, (0, -0.06, 0), (0, -0.115, 0), rouge(), 24)
     _chapeau(f, 0.0, -0.110, 0.0, -0.245)
     f.finir()
 

@@ -29,7 +29,7 @@ func _init(mains: Mains, modeles: Node3D) -> void:
 	layer = 2
 	_mains = mains
 	for modele: Node in modeles.get_children():
-		_icones[String(modele.name)] = Icone.new(modele as Node3D, _mains.fiche(modele.name)["lacet"])
+		_icones[String(modele.name)] = Icone.new(modele.name)
 
 
 func _ready() -> void:

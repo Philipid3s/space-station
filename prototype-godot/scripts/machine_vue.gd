@@ -141,13 +141,13 @@ func _afficher_trappe() -> void:
 	var voyant: Voyant = _trappe.get_node("Voyant")
 	if not usure.a_nettoyer():
 		voyant.montrer(voyant.vert)
-		_trappe.informer("Les tuyaux commencent à s'encrasser" if usure.se_sent() else "Tuyaux propres")
+		_trappe.informer("Les filtres commencent à s'encrasser" if usure.se_sent() else "Filtres propres")
 		return
 	voyant.montrer(voyant.rouge if usure.bouchee() else voyant.orange)
 	if _mains.libres():
 		_trappe.proposer(usure.geste(), usure.nettoyage)
 	else:
-		_trappe.informer("Tuyaux encrassés. " + _mains.mains_prises())
+		_trappe.informer("Filtres encrassés. " + _mains.mains_prises())
 
 
 func _dessiner(texte: String) -> void:
@@ -173,7 +173,7 @@ func _afficher_commande(recette: String, etat: MachinePate.Etat, texte: String) 
 		commande.informer("Machine : " + texte.to_lower())
 	elif manque == "entretien":
 		voyant.montrer(voyant.rouge)
-		commande.informer("Tuyaux bouchés : ouvrez la trappe, en bas à gauche")
+		commande.informer("Filtres bouchés : ouvrez la trappe, en bas à gauche")
 	elif manque != "":
 		voyant.montrer(voyant.rouge)
 		commande.informer("%s : pas assez d'%s" % [_simulation.description(recette)["nom"], manque])

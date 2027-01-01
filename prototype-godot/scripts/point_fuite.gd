@@ -2,7 +2,7 @@ class_name PointFuite
 extends Node3D
 ## Raccord de tuyau d'une pièce, qui peut fuir et se soude à la main. Les règles sont dans Fuites.
 ##
-## Enfants attendus : Commande (Interactif à maintenir), Jet (CPUParticles3D), Flaque (Node3D) et
+## Enfants attendus : Commande (Interactif à maintenir), Jet (CPUParticles3D, et d'autres en enfants), Flaque (Node3D) et
 ## Son (AudioStreamPlayer3D).
 
 ## Secondes pour que la flaque atteigne sa taille, puis pour qu'elle sèche.
@@ -17,10 +17,12 @@ var _piece: String
 var _numero_niveau: int = 0
 var _flaque_part: float = 0.0
 var _soude: bool = false
+var _remous: float = 0.0
 
 @onready var _commande: Interactif = $Commande
 @onready var _jet: CPUParticles3D = $Jet
 @onready var _flaque: Node3D = $Flaque
+@onready var _nappe: MeshInstance3D = $Flaque/Eau
 @onready var _son: AudioStreamPlayer3D = $Son
 
 
@@ -56,9 +58,17 @@ func _afficher(delta: float) -> void:
 	var ici: bool = _fuit()
 	var coule: bool = ici and _fuites.coule()
 	_jet.emitting = coule
+	for eau: Node in _jet.get_children():
+		(eau as CPUParticles3D).emitting = coule
+	var remous: float = move_toward(_remous, 1.0 if coule else 0.0, delta * 2.0)
+	if remous != _remous or delta == 0.0:
+		_remous = remous
+		_nappe.set_instance_shader_parameter("remous", _remous)
 	_flaque_part = move_toward(_flaque_part, 1.0 if coule else 0.0, delta / DUREE_FLAQUE)
 	_flaque.visible = _flaque_part > 0.0
-	_flaque.scale = Vector3(maxf(0.01, _flaque_part), 1.0, maxf(0.01, _flaque_part))
+	# Elle s'étale vite, puis de moins en moins.
+	var etendue: float = maxf(0.01, sqrt(_flaque_part))
+	_flaque.scale = Vector3(etendue, 1.0, etendue)
 	_jouer(Sons.jet() if coule else (Sons.soudure() if _soude else null))
 	_soude = false
 	if not ici:

@@ -17,6 +17,14 @@ var _ecriture: Tween
 ## Le grand logo du groupe, avant la lettre : part de l'orbite déjà dessinée.
 var _enseigne: Control = Control.new()
 var _part: float = 0.0
+## Mise sous tension du tube, puis son ronflement tant que la lettre est là.
+var _allumage: AudioStreamPlayer = AudioStreamPlayer.new()
+var _ronflement: AudioStreamPlayer = AudioStreamPlayer.new()
+## Bruit du terminal pendant que la lettre s'écrit.
+var _bruit: AudioStreamPlayer = AudioStreamPlayer.new()
+var _ecrites: int = 0
+var _lignes: int = 0
+var _attente: float = 0.0
 
 
 func _init(date: String) -> void:
@@ -67,6 +75,13 @@ func _init(date: String) -> void:
 	ecran.offset_top = -TAILLE.y / 2.0
 	ecran.offset_bottom = TAILLE.y / 2.0
 	add_child(ecran)
+	_bruit.stream = Sons.caractere()
+	_bruit.max_polyphony = 4
+	_allumage.stream = Sons.allumage()
+	_ronflement.stream = Sons.tube()
+	for cas: Array in [[_bruit, "volume_db"], [_allumage, "allumage_db"], [_ronflement, "ronflement_db"]]:
+		(cas[0] as AudioStreamPlayer).volume_db = _regles["bruit"][cas[1]]
+		add_child(cas[0])
 
 
 ## Le logo du groupe, puis un bandeau plein comme sur les autres écrans de la station.
@@ -127,8 +142,15 @@ func ouvrir() -> void:
 	visible = true
 	_vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_ecriture = create_tween()
+	_ecrites = 0
+	_lignes = 0
+	_attente = 0.0
 	_tube.set_shader_parameter("allume", 0.0)
-	_ecriture.tween_interval(0.35)
+	_ecriture.tween_interval(0.25)
+	_ecriture.tween_callback(func() -> void:
+		_allumage.play()
+		_ronflement.play())
+	_ecriture.tween_interval(0.1)
 	_ecriture.tween_method(func(part: float) -> void: _tube.set_shader_parameter("allume", part), 0.0, 1.0, 0.7)
 	_enseigne.visible = true
 	_page.visible = false
@@ -149,6 +171,8 @@ func ouvrir() -> void:
 func fermer() -> void:
 	visible = false
 	_vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for son: AudioStreamPlayer in [_bruit, _allumage, _ronflement]:
+		son.stop()
 	if _ecriture != null:
 		_ecriture.kill()
 
@@ -161,6 +185,27 @@ func avancer() -> bool:
 	return false
 
 
-func _process(_delta: float) -> void:
+## Un bip pendant que les lettres arrivent, plus grave au début de chaque ligne.
+## Les lettres vont trop vite pour un bruit chacune : « par_seconde » en limite le nombre.
+func _bruiter(delta: float) -> void:
+	_attente -= delta
+	var ecrites: int = 0
+	var lignes: int = 0
+	for ligne: Node in _page.get_children():
+		if ligne is Label and (ligne as Label).visible_ratio > 0.0:
+			ecrites += roundi(tr((ligne as Label).text).length() * (ligne as Label).visible_ratio)
+			lignes += 1
+	if ecrites <= _ecrites or _attente > 0.0:
+		return
+	_bruit.pitch_scale = 0.5 if lignes > _lignes else [1.0, 1.0, 1.0, 1.125, 0.89].pick_random()
+	_ecrites = ecrites
+	_lignes = lignes
+	_attente = 1.0 / float(_regles["bruit"]["par_seconde"])
+	_bruit.play()
+
+
+func _process(delta: float) -> void:
+	if visible and _ecriture != null and _ecriture.is_running():
+		_bruiter(delta)
 	if visible and (_ecriture == null or not _ecriture.is_running()):
 		_invite.visible_ratio = 1.0 if Time.get_ticks_msec() % 1100 < 750 else 0.0

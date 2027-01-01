@@ -4,6 +4,9 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 
 uniform sampler2D masque : filter_linear, repeat_disable;
+// Le tour de chaque petite zone, et le temps qu'elle met à se salir : voir Crasse.
+uniform sampler2D zones : filter_nearest, repeat_disable;
+uniform float montee = 1.0;
 uniform sampler2D depot : filter_linear, repeat_disable;
 // Ce que le blob a laissé en éclatant.
 uniform sampler2D gelee : filter_linear, repeat_disable;
@@ -37,6 +40,10 @@ void vertex() {
 	face = mat3(pose) * NORMAL;
 }
 
+float cumul(float n, float tour) {
+	return floor(n - tour) + min(1.0, fract(n - tour) / montee);
+}
+
 void fragment() {
 	vec3 vers_nous = cross(axe_x, axe_y);
 	if (dot(normalize(face), vers_nous) < 0.7) {
@@ -47,7 +54,15 @@ void fragment() {
 		discard;
 	}
 	vec2 ou = (place + clamp(p / maille, vec2(0.5), taille / maille - 0.5)) / vec2(textureSize(masque, 0));
-	float sale = clamp(niveau - texture(masque, ou).r * 2.0, 0.0, 1.0) * texture(depot, ou).r;
+	// Le bord d'une zone est fondu sur quelques centimètres.
+	float lave = texture(masque, ou).r * 3.0;
+	float sale = 0.0;
+	for (int k = 0; k < 4; k++) {
+		vec2 cote = vec2(k % 2 == 0 ? -1.6 : 1.6, k < 2 ? -1.6 : 1.6);
+		float tour = texture(zones, (place + clamp(p / maille + cote, vec2(0.5), taille / maille - 0.5)) / vec2(textureSize(masque, 0))).r;
+		sale += 0.25 * clamp(cumul(niveau, tour) - cumul(lave, tour), 0.0, 1.0);
+	}
+	sale *= texture(depot, ou).r;
 	float mur = 1.0 - abs(vers_nous.y);
 	float gros = texture(grain, p * 0.16 + place * 0.37).r;
 	float fin = texture(grain, p * 0.83 + 0.4).r;

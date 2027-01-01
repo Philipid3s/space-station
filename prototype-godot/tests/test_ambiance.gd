@@ -58,6 +58,7 @@ func test_les_bobines_s_arretent_avec_le_courant() -> void:
 ## La boucle de la ventilation ne claque pas, et aucun son ne sature.
 func test_les_sons_sont_propres() -> void:
 	for cas: Array in [["ventilation", Sons.ventilation()], ["goutte", Sons.goutte()], ["vapeur", Sons.vapeur()], ["relais", Sons.relais()],
+			["caractère", Sons.caractere()], ["allumage", Sons.allumage()],
 			["tôle", Sons.tole(0)], ["tôle", Sons.tole(1)], ["tôle", Sons.tole(2)]]:
 		var donnees: PackedByteArray = (cas[1] as AudioStreamWAV).data
 		var haut: int = 0

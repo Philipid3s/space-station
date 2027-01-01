@@ -2,28 +2,36 @@
 	"_note": "Scénarios du panneau de test, ouvert par F1. Chaque nouvelle boucle de jeu, alerte ou événement doit y avoir le sien ; son effet est dans scripts/essais.gd. « module » : où le joueur est placé, « place » : à quel endroit, « vers » : ce qu'il regarde, en mètres dans le repère du module. Sans place, il reste où il est. « couvre » : alertes et événements de data/annonces.json que le scénario permet d'essayer ; un test vérifie que rien n'est oublié.",
 	"groupes": [
 		{
-			"nom": "Alertes",
+			"nom": "Eau, air, énergie",
 			"scenarios": [
 				{ "id": "fuite", "nom": "Fuite d'eau", "detail": "Un raccord du réfectoire fuit devant toi. Ferme la vanne du niveau 1, puis soude.", "module": "cuisine", "place": [-1.5, 0.05, -3.2], "vers": [-3.2, 0.6, -2.35], "couvre": ["fuite_0", "fuite_1", "fuite_2", "reparee"] },
 				{ "id": "reacteur", "nom": "Réacteur arrêté", "detail": "Tout s'éteint, puis les lampes de secours s'allument. Relance le réacteur au poste devant toi.", "module": "technique", "place": [-0.9, 0.05, -2.7], "vers": [-3.0, 1.4, -1.7], "couvre": ["reacteur", "secours"] },
+				{ "id": "surchauffe", "nom": "Réacteur en surchauffe", "detail": "Refroidissement bouché : arrêt d'urgence. Tourne le volant devant toi, puis relance le réacteur au poste.", "module": "technique", "place": [-0.75, 0.05, -5.9], "vers": [-1.9, 1.05, -5.9], "couvre": [] },
 				{ "id": "uranium", "nom": "Plus d'uranium", "detail": "Le réacteur perd sa puissance petit à petit : les modules s'éteignent un par un.", "module": "technique", "place": [-0.9, 0.05, -2.7], "vers": [-3.0, 1.4, -1.7], "couvre": ["ralenti"] },
 				{ "id": "uranium_fin", "nom": "Plus d'uranium : arrêt complet", "detail": "Dans moins d'une minute, plus rien. Commande une barre au terminal : il reste allumé.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": [] },
 				{ "id": "reserves_basses", "nom": "Réserves presque vides", "detail": "Eau, oxygène et uranium au plus bas, cuve de déchets presque pleine. Tout est au terminal, page Ressources.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": ["oxygene", "eau", "uranium", "dechets"] },
 				{ "id": "oxygene", "nom": "Manque d'oxygène", "detail": "L'air est à 18,5 % et le réservoir est vide : la vue se trouble et tu ralentis.", "couvre": ["taux"] },
 				{ "id": "air", "nom": "Air irrespirable", "detail": "L'air est sous le minimum : tu perds connaissance si rien ne change.", "couvre": ["air"] },
+				{ "id": "panne", "nom": "Panne électrique", "detail": "Le boîtier du réfectoire a grillé. Tu as la trousse en main : coupe le réfectoire au tableau du niveau 1, répare, puis remets le courant.", "module": "cuisine", "place": [1.45, 0.05, -1.7], "vers": [1.45, 1.4, -0.15], "couvre": [] },
+				{ "id": "ascenseur_grippe", "nom": "Ascenseur des clients en panne", "detail": "Le treuil est grippé. Mains libres, maintiens la touche d'interaction sur la manivelle, à gauche des portes.", "module": "colonne", "place": [1.1, 0.05, -3.5], "vers": [1.2, 0.6, -2.3], "couvre": [] },
+				{ "id": "entretien", "nom": "Machines encrassées", "detail": "Tout est sale. Commence par la cuve devant toi : maintiens E, mains libres. La machine à Nutri-G, la filtration et le réacteur aussi.", "module": "culture", "place": [-1.0, 0.05, -2.5], "vers": [-2.4, 1.0, -2.5], "couvre": [] }
+			]
+		},
+		{
+			"nom": "Dangers",
+			"scenarios": [
+				{ "id": "incendie", "nom": "Incendie", "detail": "Le feu prend dans la salle de culture. Tu as l'extincteur en main : clic gauche, vise la base des flammes.", "module": "culture", "place": [0.0, 0.05, -0.6], "vers": [0.0, 0.4, -5.0], "couvre": [] },
+				{ "id": "alarme", "nom": "Alarme incendie", "detail": "Tu es devant le boîtier rouge du niveau 1. Actionne-le : sirène et lampes rouges partout. Encore une fois pour l'arrêter.", "module": "colonne", "place": [2.75, 9.05, -1.34], "vers": [1.6, 10.45, -1.34], "couvre": [] },
 				{ "id": "blob_combat", "nom": "Blob : au lance-flammes", "detail": "Il a déjà envahi le bras d'arrimage. Tu es à l'entrée, l'arme pleine en main.", "module": "controle", "place": [0.0, 0.05, -6.2], "vers": [0.0, 1.0, -14.0], "couvre": ["intrus_0", "intrus_1", "intrus_2", "intrus_fini"] },
 				{ "id": "blob_bureau", "nom": "Blob : l'isoler", "detail": "Il vient d'apparaître au hangar. Tu es au bureau : page Station, ouvre le hangar, puis Oxygène, sas.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": ["isolement", "isolement_fini"] },
+				{ "id": "blob_restes", "nom": "Restes du blob, jet en main", "detail": "Le blob vient d'éclater dans le bras d'arrimage. Sa gelée colle au sol et au pied des murs : elle part au jet, en insistant.", "module": "controle", "place": [0.0, 0.05, -6.2], "vers": [0.0, 0.0, -9.5], "couvre": [] },
 				{ "id": "plan_mural", "nom": "Plan mural : pièces en défaut", "detail": "Regarde le plan au mur : culture sans oxygène, réfectoire sans courant, hangar aux sas fermés.", "module": "bureau", "place": [-1.5, 0.05, -3.2], "vers": [-3.3, 1.6, -2.3], "couvre": [] },
-				{ "id": "panne", "nom": "Panne électrique", "detail": "Le boîtier du réfectoire a grillé. Tu as la trousse en main : coupe le réfectoire au tableau du niveau 1, répare, puis remets le courant.", "module": "cuisine", "place": [1.45, 0.05, -1.7], "vers": [1.45, 1.4, -0.15], "couvre": [] },
-				{ "id": "incendie", "nom": "Incendie", "detail": "Le feu prend dans la salle de culture. Tu as l'extincteur en main : clic gauche, vise la base des flammes.", "module": "culture", "place": [0.0, 0.05, -0.6], "vers": [0.0, 0.4, -5.0], "couvre": [] },
-				{ "id": "entretien", "nom": "Machines encrassées", "detail": "Tout est sale. Commence par la cuve devant toi : maintiens E, mains libres. La machine à Nutri-G, la filtration et le réacteur aussi.", "module": "culture", "place": [-1.0, 0.05, -2.5], "vers": [-2.4, 1.0, -2.5], "couvre": [] },
-				{ "id": "surchauffe", "nom": "Réacteur en surchauffe", "detail": "Refroidissement bouché : arrêt d'urgence. Tourne le volant devant toi, puis relance le réacteur au poste.", "module": "technique", "place": [-0.75, 0.05, -5.9], "vers": [-1.9, 1.05, -5.9], "couvre": [] },
 				{ "id": "blesse", "nom": "Blessé", "detail": "Il te reste 20 % de vie et tu as un kit médical en main : maintiens le clic gauche. La vie revient aussi plus vite dans la chambre.", "couvre": ["sante"] },
 				{ "id": "soins", "nom": "Perte de connaissance", "detail": "Ta vie tombe à zéro : tu te réveilles dans ta chambre.", "couvre": ["soins"] }
 			]
 		},
 		{
-			"nom": "Clients",
+			"nom": "Vaisseaux et clients",
 			"scenarios": [
 				{ "id": "appel", "nom": "Un vaisseau appelle", "detail": "Il demande à s'arrimer. Réponds au bureau, page Arrimage.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": ["vaisseau"] },
 				{ "id": "portail", "nom": "Visiteurs au portail", "detail": "Trois personnes arrivent au portail de sécurité. Tu es devant l'écran de contrôle.", "module": "controle", "place": [2.1, 0.05, -2.2], "vers": [1.7, 1.5, -5.0], "couvre": ["portail"] },
@@ -31,23 +39,24 @@
 				{ "id": "armoire", "nom": "Au réfectoire : ils se servent", "detail": "Trois clients devant l'armoire froide pleine, puis à table.", "module": "cuisine", "place": [0.6, 0.05, -9.2], "vers": [3.6, 1.2, -11.0], "couvre": [] },
 				{ "id": "machine", "nom": "Au réfectoire : à la machine", "detail": "L'armoire est vide : trois clients lancent eux-mêmes la machine à Nutri-G.", "module": "cuisine", "place": [1.8, 0.05, -3.6], "vers": [-2.4, 1.2, -1.6], "couvre": [] },
 				{ "id": "table", "nom": "Au réfectoire : à table", "detail": "Cinq clients servis vont s'asseoir, mangent, puis attendent au bar.", "module": "cuisine", "place": [0.2, 0.05, -2.8], "vers": [3.6, 0.7, -4.8], "couvre": [] },
-				{ "id": "depart", "nom": "Départ des clients", "detail": "Trois clients qui ont mangé redescendent et rembarquent.", "module": "colonne", "place": [2.7, 9.05, -3.2], "vers": [0.0, 10.3, -3.2], "couvre": [] }
+				{ "id": "depart", "nom": "Départ des clients", "detail": "Trois clients qui ont mangé redescendent et rembarquent.", "module": "colonne", "place": [2.7, 9.05, -3.2], "vers": [0.0, 10.3, -3.2], "couvre": [] },
+				{ "id": "plein", "nom": "Plein d'un vaisseau", "detail": "Un vaisseau à quai veut 40 kg de carburant. Branche la pompe de la baie.", "module": "baie", "place": [2.5, 0.05, -7.3], "vers": [2.75, 1.05, -8.5], "couvre": ["ravitaillement"] },
+				{ "id": "cargo", "nom": "Cargo automatique", "detail": "Pose le quai s'il manque, puis fait arriver un cargo à ravitailler.", "module": "quai", "place": [1.9, 0.05, -4.6], "vers": [2.2, 0.9, -6.8], "couvre": ["cargo"] }
 			]
 		},
 		{
 			"nom": "Station",
 			"scenarios": [
 				{ "id": "reveil", "nom": "Réveil", "detail": "Le début de la partie : tu ouvres les yeux dans ton lit, puis tu te lèves.", "couvre": [] },
-				{ "id": "plein", "nom": "Plein d'un vaisseau", "detail": "Un vaisseau à quai veut 40 kg de carburant. Branche la pompe de la baie.", "module": "baie", "place": [2.2, 0.05, -6.9], "vers": [3.25, 1.2, -8.8], "couvre": ["ravitaillement"] },
-				{ "id": "cargo", "nom": "Cargo automatique", "detail": "Pose le quai s'il manque, puis fait arriver un cargo à ravitailler.", "module": "quai", "place": [1.9, 0.05, -4.6], "vers": [2.2, 0.9, -6.8], "couvre": ["cargo"] },
 				{ "id": "ecrans_poses", "nom": "Bureau : les trois écrans posés", "detail": "Le plan et l'oxygène sont devant toi. Le terminal des drones est sur le mur d'en face, dans ton dos.", "module": "bureau", "place": [1.4, 0.05, -2.2], "vers": [-3.3, 1.4, -3.9], "couvre": [] },
 				{ "id": "ecrans_bureau", "nom": "Bureau : les acheter soi-même", "detail": "Retire les trois écrans et donne l'argent. Au terminal, page Station, ouvre le bureau, puis Améliorations. Chaque écran se pose en 10 secondes : deux à gauche, les drones à droite.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": [] },
 				{ "id": "achats", "nom": "Argent et chantiers rapides", "detail": "2 000 crédits de plus, et chaque module acheté se pose en 30 secondes.", "module": "bureau", "place": [0.0, 0.05, -4.3], "vers": [-0.6, 1.4, -6.0], "couvre": [] },
+				{ "id": "tous_modules", "nom": "Poser tous les modules", "detail": "Chaque module en vente est posé là où il tient. L'onglet Salles y mène.", "couvre": [] },
+				{ "id": "observatoire", "nom": "Observatoire", "detail": "Pose l'observatoire s'il manque. Assieds-toi face à la baie, et regarde la planète tourner.", "module": "observatoire", "place": [1.0, 0.05, -2.2], "vers": [1.65, 0.6, -3.5], "couvre": [] },
 				{ "id": "soleil", "nom": "Le soleil entre dans le bureau", "detail": "La station tourne autour de la planète : le soleil passe devant la baie vitrée, puis derrière la planète. Un tour dure une journée.", "module": "bureau", "place": [-2.7, 0.05, -4.3], "vers": [-3.75, 1.45, -7.5], "couvre": [] },
 				{ "id": "eclipse", "nom": "Éclipse", "detail": "Le soleil vient de passer derrière la géante gazeuse. Il ressort de l'autre côté au bout d'une minute environ.", "module": "bureau", "place": [-2.7, 0.05, -4.3], "vers": [-3.75, 1.45, -7.5], "couvre": [] },
-				{ "id": "blob_restes", "nom": "Restes du blob, jet en main", "detail": "Le blob vient d'éclater dans le bras d'arrimage. Sa gelée colle au sol et au pied des murs : elle part au jet, en insistant.", "module": "controle", "place": [0.0, 0.05, -6.2], "vers": [0.0, 0.0, -9.5], "couvre": [] },
-				{ "id": "ascenseur_grippe", "nom": "Ascenseur des clients en panne", "detail": "Le treuil est grippé. Mains libres, maintiens la touche d'interaction sur la trappe TREUIL, à côté des portes.", "module": "colonne", "place": [1.1, 0.05, -3.5], "vers": [1.2, 0.6, -2.3], "couvre": [] },
-				{ "id": "crasse", "nom": "Réfectoire crasseux, jet en main", "detail": "Tout est sale. Clic gauche : laver. Clic droit : voir ce qui reste. Les jauges suivent le mur visé et la pièce ; un mur fini brille et sonne.", "module": "cuisine", "place": [0.4, 0.05, -2.2], "vers": [0.4, 0.0, -5.0], "couvre": [] },
+				{ "id": "crasse", "nom": "Réfectoire crasseux, jet en main", "detail": "Tout est sale. Clic gauche : laver. Clic droit tenu : voir ce qui reste et guider le jet sans tourner la tête. La jauge de la pièce est en haut à gauche ; un mur fini brille et sonne.", "module": "cuisine", "place": [0.4, 0.05, -2.2], "vers": [0.4, 0.0, -5.0], "couvre": [] },
+				{ "id": "crasse_legere", "nom": "Réfectoire : trois jours sans laver", "detail": "Quelques petites zones sont sales, le reste est propre. Un petit coin à passer par jour suffit.", "module": "cuisine", "place": [0.4, 0.05, -2.2], "vers": [0.4, 0.0, -5.0], "couvre": [] },
 				{ "id": "sac", "nom": "Sac à dos presque plein", "detail": "Tab ou I ouvre le sac. Glisse les objets, tourne-les avec R, mets-les sur la barre du bas. Il manque de la place pour la trousse, au mur de droite.", "module": "armurerie", "place": [0.0, 0.05, -2.2], "vers": [2.9, 1.5, -2.4], "couvre": [] },
 				{ "id": "reserves_pleines", "nom": "Remplir les réserves", "detail": "Eau, oxygène, hydrogène, plats, algues, uranium et carburant au plus haut.", "couvre": [] },
 				{ "id": "ordre", "nom": "Tout remettre en ordre", "detail": "Plus de panne, de fuite, de blob ni de clients. La partie continue.", "couvre": [] }

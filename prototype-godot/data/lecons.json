@@ -63,6 +63,22 @@
 			"essai": { "effet": "blesse", "detail": "Il te reste 20 % de vie, et tu as les mains vides." }
 		},
 		{
+			"id": "alarme", "nom": "Alarme incendie", "quand": "pres_alarme", "tant_que": "pres_alarme",
+			"etapes": [
+				{ "texte": "Ce boîtier rouge alerte toute la station : sirène, lampes rouges, plus aucun vaisseau reçu. Essayez : {interagir}.", "repere": "alarme", "fait": "alarme_active" },
+				{ "texte": "Actionnez-le encore pour l'arrêter : {interagir}.", "repere": "alarme", "fait": "alarme_arretee" }
+			],
+			"essai": { "effet": "alarme", "detail": "Tu es devant l'alarme du niveau 1, à côté de l'extincteur." }
+		},
+		{
+			"id": "observatoire", "nom": "Observatoire", "quand": "a_l_observatoire", "tant_que": "a_l_observatoire",
+			"etapes": [
+				{ "texte": "Ici, rien à réparer. Asseyez-vous face à la baie : {interagir}.", "repere": "banc", "fait": "sur_un_banc" },
+				{ "texte": "Regardez autour de vous. Marchez pour vous lever.", "fait": "leve" }
+			],
+			"essai": { "effet": "observatoire", "detail": "L'observatoire est posé. Un banc t'attend face à la baie." }
+		},
+		{
 			"id": "premiers_pas", "nom": "Premiers pas", "quand": "toujours",
 			"etapes": [
 				{ "texte": "{avancer} {gauche} {reculer} {droite} pour marcher, {courir} pour courir.", "fait": "a_marche" },
@@ -139,7 +155,7 @@
 			"id": "lavage", "nom": "Nettoyage", "quand": "piece_sale",
 			"etapes": [
 				{ "texte": "Les clients remarquent la saleté. Prenez le nettoyeur haute pression à la salle d'armes.", "repere": "nettoyeur", "fait": "nettoyeur_en_main" },
-				{ "texte": "{tirer} pour laver, {reperer} pour voir ce qui reste. Insistez au pied des murs.", "fait": "a_lave" }
+				{ "texte": "{tirer} pour laver. {reperer}, maintenu : la saleté ressort, et la souris guide le jet, tête immobile.", "fait": "a_lave" }
 			],
 			"essai": { "effet": "crasse", "detail": "Le réfectoire est très sale. Tu es à la salle d'armes, les mains vides.", "module": "armurerie", "place": [0.0, 0.05, -2.2], "vers": [2.9, 1.5, -2.4] }
 		},

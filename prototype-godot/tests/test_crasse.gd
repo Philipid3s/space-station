@@ -2,7 +2,8 @@ extends CasTest
 ## La saleté des murs et des sols, sans affichage : elle monte avec le temps et part là où passe le jet.
 
 const REGLES: Dictionary = {"maille": 0.04, "pas_mesure": 0.24, "fini": 0.95, "restes": {"resistance": 4.0},
-	"depot": {"largeur_passage": 1.3, "largeur_bord": 0.4, "sol_vide": 0.15, "mur": [0.12, 0.95]}}
+	"depot": {"largeur_passage": 1.3, "largeur_bord": 0.4, "sol_vide": 0.15, "mur": [0.12, 0.95]},
+	"zones": {"taille": 1.0, "montee": 0.15}}
 
 ## Une pièce de 6 mètres sur 4 : un sol, et un mur au fond (z = -4).
 var _crasse: Crasse = _piece()
@@ -94,7 +95,33 @@ func test_elle_revient_apres_le_lavage() -> void:
 		verifier(_crasse.proprete_du_pan(1) <= avant_cran + 0.01, "la saleté ne recule jamais seule")
 		if heure % 60 == 0:
 			_crasse.finir(1)
-	verifier(_crasse.niveau < 2.0, "le compteur ne déborde pas")
+	verifier(_crasse.niveau < 3.0, "le compteur ne déborde pas")
+
+
+func test_elle_vient_petite_zone_par_petite_zone() -> void:
+	var crasse: Crasse = _piece(Depot.new(REGLES["depot"], [Vector2.ZERO, Vector2(6, 0), Vector2(6, -4), Vector2(0, -4)], [] as Array[PackedVector2Array], 5))
+	crasse.depots.fill(255)
+	var sales: Array[float] = [_part_sale(crasse)]
+	for jour: int in 10:
+		crasse.avancer(10.0)
+		sales.append(_part_sale(crasse))
+		verifier(sales[-1] >= sales[-2] and sales[-1] - sales[-2] < 0.35, "jour %d : un coin de plus seulement (%.2f puis %.2f)" % [jour + 1, sales[-2], sales[-1]])
+	verifier(sales[3] < 0.5, "le reste est encore propre au bout d'un tiers du temps (%.2f)" % sales[3])
+	verifier_egal(sales[10], 1.0, "à la fin, chaque zone a eu son tour")
+	# Lavée en cours de route, une zone ne se resalit qu'à son tour suivant.
+	crasse.finir(0)
+	verifier_egal(crasse.sale(0, Vector2(3, 2)), 0.0, "lavée")
+	crasse.avancer(100.0)
+	verifier(crasse.sale(0, Vector2(3, 2)) > 0.98, "salie de nouveau un cycle plus tard")
+
+
+## Part du sol nettement sale.
+func _part_sale(crasse: Crasse) -> float:
+	var sales: int = 0
+	for x: int in 30:
+		for y: int in 20:
+			sales += 1 if crasse.sale(0, Vector2(x + 0.5, y + 0.5) * 0.2) > 0.5 else 0
+	return sales / 600.0
 
 
 func test_elle_se_depose_au_sol_et_au_pied_des_murs() -> void:

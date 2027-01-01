@@ -90,7 +90,10 @@ func test_les_lecons_du_jeu() -> void:
 	var effets: Array = (load("res://scripts/essais.gd") as Script).get_script_method_list().map(
 		func(m: Dictionary) -> String: return m["name"])
 	var noms: Array[String] = []
+	var ordinaire: bool = false
 	for lecon: Dictionary in regles["lecons"]:
+		verifier(not (ordinaire and lecon.get("urgente", false)), "« %s » : les urgences sont en tête, sinon une leçon ordinaire les bloque" % lecon["id"])
+		ordinaire = ordinaire or not lecon.get("urgente", false)
 		verifier(lecon["id"] not in noms, "« %s » n'est là qu'une fois" % lecon["id"])
 		noms.append(lecon["id"])
 		verifier("_" + String(lecon["essai"]["effet"]) in effets, "« %s » se lance depuis F1" % lecon["id"])

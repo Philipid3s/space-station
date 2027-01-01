@@ -4,7 +4,7 @@ extends Node3D
 ## au bord quand un vaisseau appelle, un écho près du centre quand il est à quai. Il s'éteint avec le courant.
 ## Réglages : « radar » de data/ambiance.json.
 ##
-## Enfant attendu : Ecran (MeshInstance3D), avec shaders/radar.gdshader.
+## Enfants attendus : Ecran (MeshInstance3D), avec shaders/radar.gdshader, et Lueur (OmniLight3D), ce que le tube éclaire.
 
 var _regles: Dictionary
 var _arrimage: Arrimage
@@ -14,6 +14,8 @@ var _place: Vector2 = Vector2(0.72, 0.4)
 var _eclat: float = 0.0
 
 @onready var _ecran: ShaderMaterial = ($Ecran as MeshInstance3D).material_override
+@onready var _lueur: OmniLight3D = $Lueur
+@onready var _lueur_pleine: float = _lueur.light_energy
 
 
 func _ready() -> void:
@@ -44,6 +46,8 @@ func vivre(delta: float, courant: bool) -> void:
 	_place = _place.move_toward(place_voulue(), delta * float(_regles["approche"]))
 	_eclat = move_toward(_eclat, 1.0 if voit_un_vaisseau() else 0.0, delta)
 	_ecran.set_shader_parameter("force", _force)
+	_lueur.light_energy = _lueur_pleine * _force
+	_lueur.visible = _force > 0.0
 	_ecran.set_shader_parameter("angle", _angle)
 	_ecran.set_shader_parameter("echo", _place)
 	_ecran.set_shader_parameter("eclat", _eclat)

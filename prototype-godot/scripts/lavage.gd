@@ -28,10 +28,8 @@ var _avant: Vector3 = Vector3.INF
 var _attente: float = 0.0
 var _suivi: float = 0.0
 var _reperage: float = 0.0
-## La surface visée, sa pièce et leur propreté.
-var _pan: int = -1
+## La pièce qu'on nettoie : celle que vise le joueur, sinon celle où il est.
 var _piece: String = ""
-var _proprete: Vector2 = Vector2.ZERO
 ## Surfaces dont on ne sait pas encore ce que le joueur atteint : pièce et rang. Une par étape de physique.
 var _a_relever: Array[Array] = []
 var _yeux: Dictionary[String, PackedVector3Array] = {}
@@ -92,6 +90,8 @@ func equiper(id: String, neuf: bool) -> void:
 	matiere.set_shader_parameter("gelee", _gelees[id])
 	matiere.set_shader_parameter("masque", _images[id])
 	matiere.set_shader_parameter("depot", ImageTexture.create_from_image(_image(crasse, crasse.depots)))
+	matiere.set_shader_parameter("zones", ImageTexture.create_from_image(_image(crasse, crasse.zones)))
+	matiere.set_shader_parameter("montee", float(_regles["zones"]["montee"]))
 	matiere.set_shader_parameter("grain", _grain)
 	matiere.set_shader_parameter("maille", float(_regles["maille"]))
 	matiere.set_shader_parameter("vers_piece", Projection(vers_piece))
@@ -195,9 +195,19 @@ func proprete_accueil() -> float:
 	return total / nombre if nombre > 0 else 1.0
 
 
-## Ce qui reste du contentement d'un client dans une station dans cet état, de 0 à 1.
+## Ce qui reste du contentement d'un client dans une station dans cet état : 1 dans une station propre, plus avec une belle vue.
 func accueil() -> float:
-	return 1.0 - float(_regles["avis"]["effet"]) * (1.0 - proprete_accueil())
+	return note_d_accueil(_regles["avis"], proprete_accueil(), belle_vue())
+
+
+static func note_d_accueil(regles: Dictionary, proprete: float, vue: bool) -> float:
+	return 1.0 - float(regles["effet"]) * (1.0 - proprete) + (float(regles["vue"]) if vue else 0.0)
+
+
+## Vrai si les clients ont un observatoire éclairé où passer le temps.
+func belle_vue() -> bool:
+	var id: Variant = _station.plan.types.find_key("observatoire")
+	return id != null and _station.simulation.est_alimente(id)
 
 
 ## Ce que les clients d'un vaisseau disent en partant : ce qui leur a déplu, ou leur plaisir.
@@ -209,6 +219,8 @@ func remarque(arrimage: Arrimage) -> String:
 		plaintes.push_front("de la saleté")
 	if crasses.has(_station.simulation.souillee) and _station.plan.types[_station.simulation.souillee] in Defense.CHEMIN_CLIENTS:
 		plaintes.push_front("de la gelée verte par terre")
+	if plaintes.is_empty() and belle_vue():
+		return "Ils ont adoré la vue depuis l'observatoire."
 	if plaintes.is_empty():
 		return "Ils ont trouvé la station impeccable." if proprete_accueil() >= float(_regles["avis"]["impeccable"]) else ""
 	return "Ils se plaignent %s." % (plaintes[0] if plaintes.size() == 1 else ", ".join(plaintes.slice(0, -1)) + " et " + plaintes[-1])
@@ -221,21 +233,22 @@ func vivre(delta: float) -> void:
 	var vue: LanceFlammesVue = _joueur.arme(Mains.NETTOYEUR)
 	vue.tire = false
 	vue.decape = move_toward(vue.decape, 0.0, delta * 6.0)
-	_joueur.progres = Vector2(-1, -1)
+	_joueur.progres = -1.0
+	_joueur.conseil = []
 	if _joueur.mains.objet != Mains.NETTOYEUR:
 		_couper()
 		return
 	var choc: Dictionary = _viser()
 	_mesurer(delta, choc)
-	if _pan >= 0:
-		_joueur.progres = _proprete
-		_joueur.progres_noms = PackedStringArray([crasses[_piece].pans[_pan].nom, crasses[_piece].nom])
+	if crasses.has(_piece):
+		_joueur.progres = crasses[_piece].proprete()
+		_joueur.progres_nom = crasses[_piece].nom
 	var simulation: Simulation = _station.simulation
 	if simulation.reserves["eau_propre"] <= 0.0:
-		_joueur.aide = "Plus d'eau propre"
+		_joueur.conseil = ["Nettoyeur haute pression", "Plus d'eau propre."]
 		_couper()
 		return
-	_joueur.aide = "Clic gauche   laver      Clic droit   voir la saleté"
+	_joueur.conseil = ["Nettoyeur haute pression", "{tirer} : laver.\n{reperer}, maintenu : voir la saleté et guider le jet sans tourner la tête."]
 	if not _joueur.appuie_sur_la_detente():
 		_couper()
 		return
@@ -248,7 +261,7 @@ func vivre(delta: float) -> void:
 func _viser() -> Dictionary:
 	var camera: Transform3D = _joueur.camera().global_transform
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-		camera.origin, camera.origin - camera.basis.z * float(_buse["portee"]), 1, [_joueur.get_rid()]))
+		camera.origin, camera.origin - _joueur.visee().z * float(_buse["portee"]), 1, [_joueur.get_rid()]))
 
 
 func _arroser(vue: LanceFlammesVue, choc: Dictionary, delta: float) -> void:
@@ -256,7 +269,7 @@ func _arroser(vue: LanceFlammesVue, choc: Dictionary, delta: float) -> void:
 	var portee: float = _buse["portee"]
 	_eclats.emitting = not choc.is_empty()
 	_brume.emitting = _eclats.emitting
-	vue.viser(choc.get("position", camera.origin - camera.basis.z * portee))
+	vue.viser(choc.get("position", camera.origin - _joueur.visee().z * portee))
 	if choc.is_empty():
 		_avant = Vector3.INF
 		return
@@ -285,7 +298,7 @@ func _couper() -> void:
 	_brume.emitting = false
 
 
-## Suit la propreté de la surface visée et de sa pièce, et fête celles qui viennent d'être finies.
+## Retient la pièce qu'on nettoie, et fête les surfaces qui viennent d'être finies.
 func _mesurer(delta: float, choc: Dictionary) -> void:
 	_attente -= delta
 	if _attente > 0.0:
@@ -294,20 +307,10 @@ func _mesurer(delta: float, choc: Dictionary) -> void:
 	for id: String in crasses:
 		for pan: int in crasses[id].surfaces_finies():
 			_feter(id, pan)
-	_pan = -1
-	if choc.is_empty():
-		return
-	var devant: Vector3 = (choc["position"] as Vector3) + (choc["normal"] as Vector3) * 0.1
-	_piece = _station.plan.piece_au_point(devant)
-	if not crasses.has(_piece):
-		return
-	var crasse: Crasse = crasses[_piece]
-	for k: int in crasse.pans.size():
-		var ici: Vector3 = crasse.pans[k].inverse * (_station.plan.poses[_piece].affine_inverse() * devant)
-		if absf(ici.z - 0.1) < 0.06 and Rect2(Vector2.ZERO, crasse.pans[k].taille).has_point(Vector2(ici.x, ici.y)) and not crasse.pans[k].temoins.is_empty():
-			_pan = k
-			_proprete = Vector2(crasse.proprete_du_pan(k), crasse.proprete())
-			return
+	var ici: Vector3 = _joueur.camera().global_position
+	if not choc.is_empty():
+		ici = (choc["position"] as Vector3) + (choc["normal"] as Vector3) * 0.1
+	_piece = _station.plan.piece_au_point(ici)
 
 
 ## Une surface est finie : elle brille un instant, avec une note claire ; toute la pièce, un petit air.

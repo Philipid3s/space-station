@@ -120,6 +120,10 @@
 		"attente_max": 216.0,
 		"duree_reparation": 5.0
 	},
+	"alarme": {
+		"_note": "Alarme incendie tirée à la main, à côté de chaque extincteur. « duree » : secondes réelles avant qu'elle s'arrête seule s'il n'y a pas de feu.",
+		"duree": 90.0
+	},
 	"incendie": {
 		"_note": "Mêmes réglages que « intrus », pour des foyers au lieu d'amas. « duree_brulure » : secondes réelles de jet pour éteindre un gros foyer. « oxygene_par_foyer » : kilogrammes d'oxygène de l'air brûlés par heure. « secondes_au_contact » : temps réel pour perdre toute sa vie dans les flammes. Quand il ne peut plus grandir, il grille le boîtier électrique du module.",
 		"modules": ["cuisine", "culture", "technique"],
@@ -153,11 +157,12 @@
 		"maille": 0.04,
 		"depot": { "largeur_passage": 1.3, "largeur_bord": 0.4, "sol_vide": 0.15, "mur": [0.12, 0.95] },
 		"restes": { "rayon": [0.4, 0.8], "resistance": 4.0 },
-		"eau_rendue": 0.6,
+		"zones": { "_note": "La saleté vient par petites zones, chacune à son tour. « taille » : en mètres. « montee » : temps que met une zone à passer de propre à sale, en part de « heures ».", "taille": 1.7, "montee": 0.12 },
+		"eau_rendue": 0.85,
 		"fini": 0.95,
 		"pas_mesure": 0.24,
 		"buse": { "debit": 0.15, "portee": 5.0, "rayon": [0.2, 0.48], "duree": 0.1, "trace": 1.5 },
-		"avis": { "effet": 0.6, "sale": 0.5, "impeccable": 0.9 }
+		"avis": { "_note": "« vue » : part de contentement en plus quand la station a un observatoire éclairé.", "effet": 0.6, "sale": 0.5, "impeccable": 0.9, "vue": 0.15 }
 	},
 	"extincteur": {
 		"_note": "Durées en secondes réelles : jet d'un plein, et recharge une fois raccroché. « portee » en mètres, « angle » en degrés.",
@@ -184,7 +189,7 @@
 			"pate": { "algues": 1.0, "eau": 1.5, "duree": 12.0 },
 			"jus": { "algues": 0.5, "eau": 4.0, "duree": 6.0 }
 		},
-		"usure": { "_note": "Voir « culture ». « vie » en plats. Bouchée, elle ne prépare plus rien.", "vie": 160.0, "seuil": 0.5, "rendement_mini": 0.4, "duree": 5.0, "departs": [0.2], "geste": "Déboucher les tuyaux", "alerte": "tuyaux bouchés" }
+		"usure": { "_note": "Voir « culture ». « vie » en plats. Bouchée, elle ne prépare plus rien.", "vie": 160.0, "seuil": 0.5, "rendement_mini": 0.4, "duree": 5.0, "departs": [0.2], "geste": "Nettoyer les filtres", "alerte": "filtres bouchés" }
 	},
 	"filtration": {
 		"_note": "Recycle l'eau usée en eau propre. Débit en litres par heure de la station. « niveaux » : les machines qu'on peut avoir, de la première à la meilleure ; « rendement » : part de l'eau usée qui redevient propre ; « puissance » : kilowatts demandés quand elle tourne ; « prix » : crédits pour passer à ce niveau. Elle démarre à partir de « litres_pour_demarrer » et tourne jusqu'à la dernière goutte.",
@@ -276,7 +281,7 @@
 		"maximum": 1.6,
 		"refus_par_credit": 1.5,
 		"kilos_par_seconde": 2.0,
-		"duree_branchement": 4.0
+		"duree_branchement": 5.0
 	},
 	"quai_cargo": {
 		"_note": "Cargos automatiques, au quai des cargos. Durées en heures de la station : avant le premier, entre deux, et à quai au plus. « kilos » : carburant voulu, au moins et au plus.",
@@ -395,7 +400,8 @@
 			"traitement": { "prix": 300.0, "contenu": "centrifugeuses" },
 			"raffinerie": { "prix": 250.0, "contenu": "3 kg/h", "unique": true },
 			"soute": { "prix": 200.0 },
-			"quai": { "prix": 600.0, "contenu": "1 pompe", "unique": true }
+			"quai": { "prix": 600.0, "contenu": "1 pompe", "unique": true },
+			"observatoire": { "prix": 220.0, "contenu": "baie panoramique", "unique": true }
 		}
 	},
 	"arrimage": {
@@ -436,6 +442,7 @@
 		"raffinerie": { "puissance": 3.0, "priorite": 12 },
 		"soute": { "puissance": 1.0, "priorite": 9, "cuves": { "carburant": 400.0 } },
 		"quai": { "puissance": 2.0, "priorite": 9 },
+		"observatoire": { "puissance": 1.0, "priorite": 12 },
 		"reserve": { "puissance": 1.0, "priorite": 9, "cuves": { "eau_propre": 400.0, "eau_usee": 200.0 } }
 	}
 }

@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/objets/formes/barquette_client.res" id="1_2n6v8"]
+
+[sub_resource type="Gradient" id="Gradient_gn4qq"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.429, 0.43679997, 0.429, 0.78, 0.55, 0.56, 0.55, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_u1awp"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bge0s"]
+noise = SubResource("FastNoiseLite_u1awp")
+color_ramp = SubResource("Gradient_gn4qq")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_601sf"]
+albedo_texture = SubResource("NoiseTexture2D_bge0s")
+metallic = 0.85
+roughness = 0.35
+uv1_scale = Vector3(0.8, 0.8, 0.8)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="Gradient" id="Gradient_otrqy"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.234, 0.312, 0.078, 0.78, 0.3, 0.4, 0.1, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_bd0l0"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_3ily3"]
+noise = SubResource("FastNoiseLite_bd0l0")
+color_ramp = SubResource("Gradient_otrqy")
+seamless = true
+
+[sub_resource type="Gradient" id="Gradient_rxky6"]
+offsets = PackedFloat32Array(0, 0.28, 0.62, 1)
+colors = PackedColorArray(0.62, 0.62, 0.62, 1, 0.74, 0.74, 0.74, 1, 1, 1, 1, 1, 0.9, 0.9, 0.9, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_1hshg"]
+seed = 9
+frequency = 0.02
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5swre"]
+noise = SubResource("FastNoiseLite_1hshg")
+color_ramp = SubResource("Gradient_rxky6")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_20f80"]
+albedo_texture = SubResource("NoiseTexture2D_3ily3")
+roughness = 0.322
+roughness_texture = SubResource("NoiseTexture2D_5swre")
+uv1_scale = Vector3(6, 6, 6)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_snt2u"]
+transparency = 1
+albedo_color = Color(0.1, 0.11, 0.03, 0.55)
+metallic = 0.2
+roughness = 0.55
+
+[node name="Barquette" type="MeshInstance3D" unique_id=1949144088]
+cast_shadow = 0
+mesh = ExtResource("1_2n6v8")
+surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
+surface_material_override/1 = SubResource("StandardMaterial3D_20f80")
+surface_material_override/2 = SubResource("StandardMaterial3D_snt2u")

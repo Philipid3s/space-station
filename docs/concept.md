@@ -24,6 +24,14 @@ L’ambiance poisseuse et crasseuse des films Alien est une priorité du jeu. Pi
 - **Son :** ventilation, gouttes d’eau, tôle qui grince, relais qui claquent.
 - **Jeu :** la crasse s’accumule. Le joueur nettoie, répare ou laisse la station se dégrader. Cette mécanique est retenue.
 
+### Un mélange de chaleur et de crasse
+
+La station mêle deux ambiances, toujours dans le style cassette futurism :
+
+- **Pièces chaleureuses :** certaines salles, comme le bureau et la chambre du joueur. Lumière chaude, tissus, livres, plantes et objets personnels.
+- **Tout le reste :** crasseux et industriel. Couloirs, local technique, baies d’arrimage et machines.
+- **Le réfectoire :** entre les deux. Des banquettes et une lumière chaude pour les routiers de l’espace, mais du gras sur les murs.
+
 ## Lieu
 
 La station se trouve au bord des anneaux glacés d’une géante gazeuse. Comme ceux de Saturne, ces anneaux sont faits surtout de glace d’eau. Le joueur a ainsi deux sources de ressources à portée : la glace des anneaux et l’atmosphère de la planète.
@@ -120,6 +128,10 @@ Le poste du Nostromo, dans le premier Alien, sert de référence. Ses trois él�
 - **Le désordre :** il s’accumule, comme la crasse.
 
 Ce poste se trouve dans le bureau du joueur, qui réunit tous ses écrans de surveillance et de monitoring, et peut-être des caméras de surveillance.
+
+Référence de style pour les consoles et les terminaux, en photo sur le moodboard dans la zone « Chambres, consoles et terminaux » : meubles en plastique beige et métal, petits écrans cathodiques autour d’un grand, clavier à grosses touches, boutons lumineux jaunes et rouges, cadrans à aiguille, câbles apparents et fauteuil massif.
+
+Certaines consoles et certains claviers reprennent l’esthétique de l’Atari ST, le vieil ordinateur de Julien, en photo dans la zone « Objets à modéliser » : plastique beige jauni, touches crème épaisses, touches de fonction inclinées et grille d’aération striée en diagonale. Le nom et le logo Atari n’apparaissent pas dans le jeu.
 
 Pistes proposées pour le bureau :
 
@@ -252,6 +264,8 @@ Pistes proposées :
 ## Chambre du joueur
 
 Le joueur a sa propre chambre dans la station, et il peut la personnaliser. Elle contient un lit, indispensable pour dormir et récupérer de l’énergie.
+
+Références de style, sur le moodboard dans la zone « Chambres, consoles et terminaux » : un lit bas sous un hublot rond, des tissus clairs et orange, une plante, un petit écran au mur, et un coin fauteuil entouré de livres et d’écrans.
 
 Pendant qu’il dort, la station continue de tourner : les ressources baissent, les pannes et les demandes d’arrimage arrivent. Choisir le moment de dormir est donc un risque.
 

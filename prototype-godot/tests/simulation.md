@@ -59,7 +59,7 @@ Règles dans `scripts/ravitaillement.gd` et `scripts/quai_cargo.gd`, vérifiées
 
 - La pompe de la baie A1 est en panne au départ. Sa réparation se commande au bureau, dans Station, en ouvrant la baie, pour 60 crédits.
 - Ensuite, sept vaisseaux sur dix demandent de 20 à 60 kg de carburant, en plus de leur visite. La demande d'arrimage le dit.
-- Le joueur branche le tuyau à la main : il tient la touche d'interaction 4 secondes devant la pompe, les mains libres. Le plein se fait ensuite tout seul, à 2 kg par seconde, et le tuyau se décroche à la fin. Le joueur peut partir.
+- Le joueur branche le tuyau à la main : il tient la touche d'interaction 5 secondes devant la pompe, les mains libres. On le voit sortir le raccord de son étui, l'enfiler sur la prise et visser la bague en trois tours de poignet (`scripts/pompe_vue.gd`, `scripts/tuyau_souple.gd`). Lâché avant la moitié, le raccord retourne dans son étui ; après, il tient sur le filetage. Le plein se fait ensuite tout seul, à 2 kg par seconde, et le tuyau se décroche à la fin. Le joueur peut partir.
 - Le vaisseau paie ce qu'il reçoit, au fur et à mesure. Si la cuve se vide, il paie ce qu'il a eu ; si elle se remplit avant son départ, le joueur peut rebrancher.
 - Il attend son plein même si ses clients ont fini, jusqu'à la fin de sa visite. Il ne part jamais pendant le plein.
 - Le prix se règle au bureau, dans Administration : 1 crédit le kilogramme est le prix normal. Chaque dixième de plus fait renoncer 15 % des vaisseaux. Monter le prix ne rapporte donc pas plus, sauf quand le carburant manque.
@@ -151,7 +151,7 @@ Règles dans `scripts/terminal.gd`, vérifiées par `test_terminal.gd`. Ce que t
     - Améliorations : le réacteur et le recycleur au local technique, les drones au hangar, la pompe dans la baie, les deux écrans muraux et le terminal des drones au bureau. L'appareil à améliorer se dessine alors à la place du module (« schema » de l'article), avec dessous ce qui change : « 50 > 65 % ». Absent si le module n'a rien à améliorer.
 - La ligne choisie suit son action, même si la liste change pendant que le joueur lit.
 - Une action refusée dit pourquoi.
-- Aux niveaux 0 et 1, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
+- À chaque niveau, un petit terminal est dans le mur de l'anneau, face à l'ascenseur du personnel. Il n'a que deux pages, Messages et Arrimage, avec les mêmes messages et le même vaisseau que le bureau : ce qui est lu ou décidé à l'un l'est partout. Il est branché sur la colonne : le disjoncteur de l'étage ne l'éteint pas, l'arrêt du réacteur si.
 - Le terminal ne coupe pas le courant de sa propre pièce, sinon rien ne permettrait de le rétablir. Sans courant au bureau, il s'éteint et rend la main au joueur, sauf si le réacteur est arrêté ou à sec : le groupe électrogène le garde alors allumé, pour commander.
 - Le réacteur, les vannes et les disjoncteurs d'étage ne se commandent pas d'ici.
 
@@ -313,9 +313,16 @@ Demandé par Julien le 31 décembre 2026 : à chaque nouvelle pièce, l'impressi
 - **Néons en veille.** Quand personne n'est dans une pièce depuis 12 secondes, ses néons dorment : il ne reste que les projecteurs, les écrans et les petites lampes. Dès que le joueur ou un client entre, ils se rallument un par un, du plus proche au plus lointain, avec un claquement, en 1,6 seconde au plus. Aucun ne clignote. La veille n'économise pas de courant : c'est de l'image, pas une règle.
 - **Sans courant,** entrer n'allume rien. Un test vérifie le tout.
 
+## Observatoire
+
+Module à acheter au bureau (220 crédits, un seul), demandé par Julien, fait le 1er janvier 2027. Une baie sur tout le mur du fond, deux bancs, presque pas de lumière.
+
+- Le joueur s'assoit sur un banc : plus rien à l'écran, il tourne la tête librement, et se lève en marchant (`scripts/banc_vue.gd`, `Joueur.se_poser`).
+- Éclairé, il ajoute 0,15 au contentement des clients (« avis », « vue », dans `data/simulation.json`), sans faire oublier la saleté. Vérifié par `test_arrimage.gd`. Les clients n'y montent pas encore.
+
 ## Radar d'approche
 
-Sur l'instrument de la salle de contrôle (`scripts/radar_vue.gd`). Écran vide sans vaisseau, écho au bord quand un vaisseau appelle, écho près du centre quand il est à quai. Il s'éteint avec le courant. Réglages : « radar » dans `data/ambiance.json`.
+Dans un tube rond encastré au mur de la salle de contrôle (`scripts/radar_vue.gd`). Écran vide sans vaisseau, écho au bord quand un vaisseau appelle, écho près du centre quand il est à quai. Il s'éteint avec le courant. Réglages : « radar » dans `data/ambiance.json`.
 
 ## Verre des clients
 
@@ -388,11 +395,12 @@ Règles dans `scripts/crasse.gd` (la saleté d'une pièce) et `scripts/depot.gd`
 
 - Le sol se salit surtout là où l'on marche (de chaque porte vers le milieu de la pièce, et tout le tour des ascenseurs dans la colonne) et au pied des murs. Un mur ne se salit que près du sol, à une hauteur irrégulière, moins d'un mètre. Le haut des murs et le plafond restent propres.
 - Une pièce propre devient tout à fait sale en 320 heures (le réfectoire) à 640 heures (le bureau et la chambre) : deux à quatre semaines. La station commence déjà un peu sale ; un module neuf est propre.
-- Chaque surface est découpée en cases de 4 centimètres. Une case se souvient du « niveau » de saleté de la pièce quand le jet l'a lavée ; sa saleté est ce qui s'est ajouté depuis, multipliée par ce qui se dépose à cet endroit. Le temps ne coûte donc aucun calcul.
+- La saleté vient par petites zones d'un mètre et demi environ, chacune à son tour (« zones »), demandé par Julien le 1er janvier 2027. Une zone se salit en un jour ou deux, pendant que les autres restent comme elles sont : il y a chaque jour un petit coin à laver, jamais toute la pièce d'un coup. Pour finir, tout se salit en autant de temps qu'avant, et chaque zone une seule fois par cycle.
+- Chaque surface est découpée en cases de 4 centimètres. Une case se souvient du « niveau » de saleté de la pièce quand le jet l'a lavée ; sa saleté est ce qui est tombé sur sa zone depuis, multipliée par ce qui se dépose à cet endroit. Le temps ne coûte donc aucun calcul.
 - Le nettoyeur haute pression est au râtelier d'outils. Clic gauche tenu : le jet lave un rond de 20 centimètres de rayon de près, 48 au bout de ses 5 mètres, d'un coup ou presque. Il lave les deux côtés d'un angle, jamais derrière une cloison.
-- Il prend 0,15 litre d'eau propre par seconde ; 60 % revient en eau usée, que la filtration recycle. Sans eau propre, il ne marche pas.
-- Deux jauges montrent la propreté de la surface visée et de la pièce. Seul compte ce que le joueur peut atteindre : ce qui est caché derrière un meuble est laissé de côté. À 95 %, le reste part tout seul, la surface brille et une note sonne ; quand la pièce entière est finie, c'est un petit air.
-- Clic droit tenu : ce qui reste à laver ressort en jaune.
+- Il prend 0,15 litre d'eau propre par seconde ; 85 % revient en eau usée, que la filtration recycle. Sans eau propre, il ne marche pas.
+- Une seule jauge, en haut à gauche, montre la propreté de la pièce qu'on nettoie. Seul compte ce que le joueur peut atteindre : ce qui est caché derrière un meuble est laissé de côté. À 95 %, le reste part tout seul, la surface brille et une note sonne ; quand la pièce entière est finie, c'est un petit air.
+- Clic droit tenu : ce qui reste à laver ressort en jaune, et la souris guide le jet sans tourner la tête, jusqu'au bord de la vue (« jet_libre » dans `data/prototype.json`). Relâché, le jet revient devant.
 - Un blob détruit, au feu ou privé d'air, éclate : chaque amas laisse une flaque de gelée verte de 40 à 80 centimètres au sol et au pied des murs. Elle ne part pas toute seule, et il faut insister quatre fois plus longtemps au jet. Tant qu'il en reste, les écrans d'alertes indiquent la pièce, et les clients qui y passent s'en plaignent.
 - La propreté des pièces où passent les clients change leur avis (« Vaisseaux et ventes »).
 
@@ -414,6 +422,7 @@ Mêmes règles que le blob (`scripts/intrus.gd`), avec les réglages d'« incend
 - Il consomme l'oxygène de l'air et brûle le joueur. L'alarme sonne et les lampes rouges clignotent.
 - Négligé jusqu'au bout, il grille le boîtier électrique du module : il faudra aussi réparer la panne. Au local technique, qui n'en a pas, il ne prend que de l'air.
 - Un extincteur est accroché dans la colonne à chaque niveau. Clic gauche tenu : 14 secondes de jet, à 4 mètres. Raccroché, il se recharge en 30 secondes.
+- À côté de chaque extincteur, une alarme se tire à la main (`scripts/alarme_incendie.gd`, « alarme »), demandée par Julien le 1er janvier 2027. Sirène et lampes rouges dans toute la station, plus aucun vaisseau reçu, et un message dit où est le feu, ou qu'il n'y en a pas. On la tire encore pour l'arrêter ; sans feu, elle s'arrête seule au bout de 90 secondes.
 - Couper l'oxygène du module l'étouffe aussi, comme le blob.
 - Un seul malheur à la fois : ni incendie ni panne pendant une fuite, un blob, ou l'un de l'autre.
 
@@ -542,6 +551,8 @@ Ouvert par F1, seulement dans les versions de travail du jeu. Il arrête le temp
 - Onglet Scénarios : la liste est dans `data/essais.json`, les effets dans `scripts/essais.gd`. Un scénario remet d'abord toute la station en ordre, place le joueur au bon endroit, puis déclenche la situation. L'argent, les modules achetés et les plats en réserve restent, sauf quand le scénario en a besoin.
 - Visite libre, en haut de l'onglet Scénarios : la station est remise en ordre, puis plus rien n'arrive (panne, fuite, blob, feu, vaisseau, cargo, usure du réacteur), les réserves ne descendent plus jusqu'à une alerte et la voix se tait. Arrêtée, les délais reprennent où ils en étaient. Lancer un scénario l'arrête aussi.
 - Chaque nouvelle boucle de jeu, alerte ou événement doit y avoir son scénario : un test échoue si une alerte ou un événement de `data/annonces.json` n'est couvert par aucun.
+- Onglet Salles, demandé par Julien le 1er janvier 2027 : chaque salle, étage par étage, et les modules pas encore posés, qui se posent alors sans frais. La station continue sa vie. En jeu, Page préc. et Page suiv. passent d'une salle à l'autre, et F2 relance le dernier scénario.
+- Onglet Outils : chaque bouton change une seule chose sans remettre la station en ordre. Passer 1, 6 ou 24 heures fait vivre la station d'un coup, événements compris ; les autres règlent les réserves, l'argent, l'objet en main, la saleté de la pièce, la vie du joueur et l'affichage.
 - Onglet Lumière : force des lampes, teinte et clarté des ombres du module où se trouve le joueur, et une remarque écrite. Les modules du même type changent ensemble. Tout est gardé dans `data/eclairages.json`, relu à la partie suivante.
 
 ## Voix de la station

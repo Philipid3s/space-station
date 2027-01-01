@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from claviers import clavier
-from commun import Forme as FormeCommune, acier, matiere, sombre
+from commun import Forme as FormeCommune, acier, matiere, rouille, sombre
 
 RACINE = os.getcwd()
 LONG = Matrix.Rotation(math.pi / 2, 4, "Z")
@@ -87,6 +87,22 @@ def tissu():
 
 def drap():
     return matiere("matelas", (0.45, 0.43, 0.36), 0.0, 0.9)
+
+
+def lin():
+    return matiere("lin", (0.60, 0.57, 0.49), 0.0, 0.92)
+
+
+def plaid():
+    return matiere("plaid", (0.58, 0.25, 0.07), 0.0, 0.95)
+
+
+def toile():
+    return matiere("toile", (0.20, 0.21, 0.14), 0.0, 0.95)
+
+
+def encre():
+    return matiere("encre", (0.03, 0.03, 0.03), 0.0, 0.7)
 
 
 def lueur():
@@ -990,56 +1006,269 @@ def armoire_froide():
 
 # --- Chambre ---
 
+def _bosses(x, v):
+    """Froissement d'un tissu, de 0 à 1 : il ne creuse jamais, sinon il passerait à travers ce qu'il couvre."""
+    return 0.5 + (math.sin(x * 15 + v * 5) * 0.20 + math.sin(x * 8 - v * 12 + 1.0) * 0.17 + math.sin(v * 19 + x * 6) * 0.13)
+
+
+def _tendu(f, x0, x1, ecart, mat, nx=40, ny=24):
+    """Tissu tendu en travers du matelas et bordé des deux côtés. « ecart » (part de x0 à x1, part de la largeur) : distance
+    au matelas, toujours positive. Suit les bords ronds de « coussin » pour le matelas de « lit »."""
+    r, haut, demi, pied = 0.082, 0.525, 0.43, -0.97
+    p = bmesh.new()
+    grille = []
+    for i in range(nx + 1):
+        # Plus de points aux deux bouts, là où le tissu s'arrondit.
+        u = 0.5 - 0.5 * math.cos(math.pi * i / nx)
+        x = x0 + (x1 - x0) * u
+        creux = max(0.0, pied + r - x)
+        bas = r - math.sqrt(max(0.0, r * r - creux * creux))
+        rang = []
+        for j in range(ny + 1):
+            v = j / ny
+            e = ecart(u, v)
+            # Un quart de rond et un retour vertical de chaque côté, le dessus entre les deux.
+            t = abs(2 * v - 1)
+            signe = 1 if v < 0.5 else -1
+            if t < 0.70:
+                y, z = t / 0.70 * (demi - r), haut + e
+            elif t < 0.94:
+                a = (t - 0.70) / 0.24 * math.pi / 2
+                y, z = demi - r + math.sin(a) * (r + min(e, 0.007)), haut - r + math.cos(a) * (r + e)
+            else:
+                y, z = demi + min(e, 0.007), haut - r - (t - 0.94) / 0.06 * 0.05
+            rang.append(p.verts.new((x, -0.46 + signe * y, z - bas)))
+        grille.append(rang)
+    for a, b in zip(grille, grille[1:]):
+        for j in range(ny):
+            p.faces.new((a[j], a[j + 1], b[j + 1], b[j])).smooth = True
+    f._verser(p, mat, None)
+
+
+def _oreiller(f, x, y, z, long, large, haut, mat):
+    """Oreiller posé à plat : coins pincés, ourlet, et le creux laissé par une tête."""
+    p = bmesh.new()
+    nx, ny = 18, 26
+    faces = []
+    for dessus in (1, 0):
+        grille = []
+        for i in range(nx + 1):
+            for j in range(ny + 1):
+                u, v = 2 * i / nx - 1, 2 * j / ny - 1
+                gonfle = ((1 - abs(u) ** 3.2) * (1 - abs(v) ** 3.6)) ** 0.55
+                # Les côtés rentrent un peu, les coins restent pointus.
+                px = u * long / 2 * (1 - 0.06 * (1 - v * v))
+                py = v * large / 2 * (1 - 0.05 * (1 - u * u))
+                if dessus:
+                    creux = 0.30 * math.exp(-((u - 0.05) ** 2) / 0.22 - ((v + 0.08) ** 2) / 0.16)
+                    h = haut * (0.12 + 0.88 * gonfle * (1 - creux)) + 0.004 * math.sin(u * 7 + v * 9) * gonfle
+                else:
+                    h = haut * 0.12 * (1 - gonfle)
+                grille.append(p.verts.new((x + px, y + py, z + h)))
+        faces.append(grille)
+    for grille in faces:
+        for i in range(nx):
+            for j in range(ny):
+                k = i * (ny + 1) + j
+                p.faces.new((grille[k], grille[k + 1], grille[k + ny + 2], grille[k + ny + 1])).smooth = True
+    bmesh.ops.remove_doubles(p, verts=p.verts[:], dist=0.0005)
+    bmesh.ops.recalc_face_normals(p, faces=p.faces[:])
+    f._verser(p, mat, None)
+
+
 def lit():
-    """Couchette de 2,05 x 0,95 m, l'oreiller vers +X."""
+    """Couchette de 2,05 x 0,95 m, l'oreiller vers +X. Draps clairs, couverture bordée et plaid orange au pied."""
     f = Forme("Lit")
     f.boite((1.97, 0.8, 0.08), (0, -0.44, 0.04), sombre())
     f.boite((2.05, 0.9, 0.3), (0, -0.45, 0.23), coque(), 0.01)
     for k in range(2):
         x = -0.5 + k * 1.0
-        f.boite((0.94, 0.03, 0.22), (x, -0.905, 0.21), plastique(), 0.01)
-        poignee(f, x, -0.92, 0.25, 0.22)
-        f.boite((0.1, 0.003, 0.03), (x - 0.35, -0.922, 0.27), etiquette())
+        # Tiroir : un joint noir tout autour, une façade, un cadre de tôle vissé.
+        f.boite((0.96, 0.006, 0.24), (x, -0.902, 0.21), gomme())
+        f.boite((0.94, 0.022, 0.22), (x, -0.911, 0.21), plastique(), 0.007)
+        f.cadre(_rect(x - 0.455, x + 0.455, 0.115, 0.305), _rect(x - 0.43, x + 0.43, 0.14, 0.28), 0.921, 0.926, plastique(), DEBOUT, 0.002)
+        for s in (-1, 1):
+            for z in (0.128, 0.292):
+                vis(f, x + s * 0.442, -0.925, z, 0.006)
+        poignee(f, x, -0.921, 0.225, 0.22)
+        f.boite((0.1, 0.003, 0.03), (x - 0.33, -0.9225, 0.245), etiquette())
     f.boite((2.05, 0.05, 0.13), (0, -0.925, 0.415), plastique(), 0.018)
+    f.boite((1.5, 0.003, 0.02), (0, -0.9505, 0.40), jaune())
     for s in (-1, 1):
         f.boite((0.05, 0.95, 0.36 if s > 0 else 0.2), (s * 1.0, -0.475, 0.53 if s > 0 else 0.45), plastique(), 0.02)
+        for y in (-0.1, -0.85):
+            f.rond(0.011, (s * 1.0245, y, 0.47), (s * 1.029, y, 0.47), acier(), 6)
+    # Dosseret rembourré, en trois boudins.
+    for k in range(3):
+        coussin(f, (0.05, 0.27, 0.15), (0.968, -0.19 - k * 0.28, 0.625), cuir())
     coussin(f, (1.94, 0.86, 0.17), (0, -0.46, 0.44), drap())
-    # Oreiller, et couverture froissée qui retombe un peu.
-    coussin(f, (0.36, 0.62, 0.12), (0.74, -0.46, 0.565), faience(), Matrix.Identity(4))
-    p = bmesh.new()
-    nx, ny = 44, 26
-    grille = []
-    for i in range(nx + 1):
-        rang = []
-        for j in range(ny + 1):
-            x = -0.95 + 1.32 * i / nx
-            v = j / ny
-            y = -0.05 - 0.87 * v
-            plis = 0.010 * math.sin(x * 17 + v * 5) + 0.008 * math.sin(x * 9 - v * 13 + 1.0) + 0.006 * math.sin(v * 21 + x * 6)
-            z = 0.545 + plis - 0.02 * abs(2 * v - 1) ** 6
-            if i > nx - 5:
-                z += 0.035 * math.sin(math.pi * (i - nx + 5) / 6)
-            rang.append(p.verts.new((x + 0.02 * math.sin(v * 7 + 1) * (i / nx) ** 4, y, z)))
-        grille.append(rang)
-    for i in range(nx):
-        for j in range(ny):
-            p.faces.new((grille[i][j], grille[i][j + 1], grille[i + 1][j + 1], grille[i + 1][j])).smooth = True
-    f._verser(p, tissu(), None)
+
+    def couverture(x, v):
+        return 0.006 + 0.013 * _bosses(x, v)
+
+    def arrondi(u, large):
+        """De 0 au bord du tissu à 1 un peu plus loin : la tranche est ronde, et son bord passe sous le reste."""
+        d = min(u, 1 - u) / large
+        return math.sqrt(1 - (1 - min(d, 1.0)) ** 2)
+
+    a0, a1 = -0.968, 0.36
+    _tendu(f, a0, a1, lambda u, v: couverture(a0 + (a1 - a0) * u, v), tissu(), 46, 30)
+    # Le drap rabattu sur la couverture, puis le plaid plié au pied.
+    d0, d1 = 0.20, 0.46
+    _tendu(f, d0, d1, lambda u, v: max(0.002, -0.002 + (couverture(d0 + (d1 - d0) * u, v) + 0.012) * arrondi(u, 0.16)), lin(), 22, 30)
+    q0, q1 = -0.80, -0.44
+    _tendu(f, q0, q1, lambda u, v: max(0.002, -0.002 + (couverture(q0 + (q1 - q0) * u, v) + 0.017) * arrondi(u, 0.10)), plaid(), 24, 30)
+    for x in (-0.765, -0.475):
+        _tendu(f, x - 0.008, x + 0.008, lambda u, v, x=x: couverture(x, v) + 0.0165, lin(), 2, 30)
+    _oreiller(f, 0.735, -0.46, 0.523, 0.37, 0.64, 0.125, lin())
     return f.finir()
 
 
-def casier():
-    f = Forme("Casier")
-    f.boite((0.54, 0.44, 0.08), (0, -0.23, 0.04), sombre())
-    f.boite((0.58, 0.47, 1.87), (0, -0.235, 1.015), coque(), 0.012)
-    f.boite((0.52, 0.03, 1.78), (0, -0.476, 1.01), plastique(), 0.014)
-    ouies(f, 0, -0.488, 1.62, 0.3, 6, 0.035)
-    ouies(f, 0, -0.488, 0.22, 0.3, 4, 0.035)
-    f.boite((0.16, 0.004, 0.05), (0, -0.492, 1.48), etiquette())
-    f.boite((0.07, 0.02, 0.2), (0.18, -0.494, 1.05), sombre(), 0.006)
-    f.boite((0.025, 0.03, 0.12), (0.18, -0.51, 1.05), acier(), 0.006)
-    f.rond(0.012, (0.18, -0.5, 0.9), (0.18, -0.508, 0.9), acier(), 12)
-    f.boite((0.52, 0.006, 0.05), (0, -0.491, 0.8), jaune())
+def _rect(x0, x1, z0, z1):
+    return [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+
+
+def _eclat(f, x, y, z, rayon, alea, pose=None, mat=None):
+    """Peinture partie : une petite tache de rouille aux bords irréguliers, sur une face avant."""
+    p = bmesh.new()
+    allonge = alea.uniform(0.5, 1.0)
+    tour = [(rayon * alea.uniform(0.55, 1.0) * math.cos(math.tau * k / 9), rayon * allonge * alea.uniform(0.55, 1.0) * math.sin(math.tau * k / 9)) for k in range(9)]
+    p.faces.new([p.verts.new((x + a, y, z + b)) for a, b in tour])
+    for face in p.faces:
+        face.normal_update()
+        if face.normal.y > 0:
+            face.normal_flip()
+    f._verser(p, mat or rouille(), pose)
+
+
+def _ventelles(f, z, nombre, pose, pas=0.036, large=0.30):
+    """Ouïes embouties : un cadre, le noir derrière, et des lames inclinées."""
+    haut = nombre * pas
+    f.boite((large + 0.01, 0.003, haut), (0, -0.4802, z + haut / 2), gomme(), pose=pose)
+    f.cadre(_rect(-large / 2 - 0.016, large / 2 + 0.016, z - 0.014, z + haut + 0.014), _rect(-large / 2, large / 2, z, z + haut), 0.478, 0.487, plastique(), pose @ DEBOUT, 0.003)
+    for k in range(nombre):
+        lame = Matrix.Translation((0, -0.4855, z + (k + 0.5) * pas)) @ Matrix.Rotation(math.radians(38), 4, "X")
+        f.boite((large + 0.004, 0.026, 0.0035), (0, 0, 0), plastique(), pose=pose @ lame)
+
+
+def casier(nom, rang):
+    """Vestiaire de 0,58 x 0,5 x 1,95 m en tôle emboutie. Trois versions, pour que la rangée ait vécu : 0 entrouvert,
+    1 cadenassé, 2 couvert d'étiquettes."""
+    f = Forme(nom)
+    alea = random.Random(40 + rang)
+    for x in (-0.23, 0.23):
+        for y in (-0.06, -0.40):
+            f.rond(0.02, (x, y, 0.0), (x, y, 0.012), gomme(), 12)
+            f.rond(0.009, (x, y, 0.01), (x, y, 0.06), acier(), 8)
+    f.boite((0.54, 0.40, 0.05), (0, -0.225, 0.058), sombre())
+    # La carcasse est creuse : on voit dans le casier entrouvert, et la porte a un vrai jour autour d'elle.
+    f.boite((0.57, 0.012, 1.85), (0, -0.008, 1.005), coque())
+    for s in (-1, 1):
+        f.boite((0.012, 0.452, 1.86), (s * 0.283, -0.229, 1.012), coque(), 0.003)
+        for z in (0.45, 1.0, 1.55):
+            f.boite((0.006, 0.34, 0.05), (s * 0.2885, -0.229, z), coque(), 0.0025)
+    f.boite((0.578, 0.468, 0.028), (0, -0.234, 1.935), coque(), 0.007)
+    f.boite((0.556, 0.45, 0.02), (0, -0.23, 0.095), coque())
+    f.cadre(_rect(-0.2885, 0.2885, 0.082, 1.947), _rect(-0.258, 0.258, 0.125, 1.905), 0.455, 0.476, coque(), DEBOUT, 0.003)
+    for x in (-0.273, 0.273):
+        for z in (0.105, 1.926):
+            vis(f, x, -0.4755, z, 0.0065)
+    f.boite((0.19, 0.003, 0.018), (0.0, -0.477, 1.926), jaune())
+
+    ouverture = [11.0, 0.0, 0.0][rang]
+    gond = Vector((-0.258, -0.478, 0))
+    p = Matrix.Translation(gond) @ Matrix.Rotation(math.radians(-ouverture), 4, "Z") @ Matrix.Translation(-gond)
+    # Porte : une tôle, son pourtour embouti, un panneau en relief à gauche de la serrure.
+    f.boite((0.508, 0.014, 1.772), (0, -0.4715, 1.015), plastique(), pose=p)
+    f.cadre(_rect(-0.254, 0.254, 0.129, 1.901), _rect(-0.205, 0.205, 0.178, 1.852), 0.477, 0.491, plastique(), p @ DEBOUT, 0.005)
+    f.boite((0.255, 0.008, 0.83), (-0.055, -0.4815, 0.95), plastique(), 0.0035, p)
+    f.boite((0.205, 0.006, 0.34), (-0.055, -0.4865, 1.17), plastique(), 0.0028, p)
+    _ventelles(f, 1.585, 6, p)
+    _ventelles(f, 0.245, 4, p)
+    # Bande jaune, usée par endroits.
+    x = -0.2
+    while x < 0.195:
+        bout = min(0.2, x + alea.uniform(0.05, 0.16))
+        f.boite((bout - x, 0.0102, 0.04), ((x + bout) / 2, -0.4812, 0.70), jaune(), pose=p)
+        x = bout + alea.uniform(0.002, 0.007)
+    # Porte-étiquette : le numéro est écrit par tools/construire_scenes.gd.
+    f.cadre(_rect(-0.085, 0.085, 1.438, 1.522), _rect(-0.073, 0.073, 1.448, 1.514), 0.478, 0.4865, acier(), p @ DEBOUT, 0.002)
+    f.boite((0.148, 0.003, 0.068), (0, -0.4803, 1.481), etiquette(), pose=p)
+    for s in (-1, 1):
+        vis(f, s * 0.096, -0.478, 1.481, 0.005, p)
+    # Poignée à levier dans sa cuvette, et sa serrure.
+    f.cadre(_rect(0.096, 0.192, 0.925, 1.175), _rect(0.110, 0.178, 0.939, 1.161), 0.478, 0.4925, acier(), p @ DEBOUT, 0.004)
+    f.boite((0.07, 0.003, 0.224), (0.144, -0.4802, 1.05), sombre(), pose=p)
+    levier = Matrix.Translation((0.144, -0.492, 1.128)) @ Matrix.Rotation(math.radians(-5), 4, "X")
+    f.rond(0.008, (0.112, -0.489, 1.128), (0.176, -0.489, 1.128), acier(), 10, pose=p)
+    f.boite((0.03, 0.010, 0.155), (0, -0.002, -0.068), acier(), 0.004, p @ levier)
+    f.boite((0.034, 0.018, 0.022), (0, -0.006, -0.145), acier(), 0.005, p @ levier)
+    f.rond(0.014, (0.144, -0.478, 0.868), (0.144, -0.4885, 0.868), acier(), 16, pose=p)
+    f.boite((0.0035, 0.002, 0.015), (0.144, -0.4888, 0.868), gomme(), pose=p)
+    # Charnières : deux ailes vissées autour d'un axe.
+    for z in (0.36, 1.015, 1.67):
+        for k in range(3):
+            f.rond(0.0085, (-0.2585, -0.489, z - 0.045 + k * 0.031), (-0.2585, -0.489, z - 0.016 + k * 0.031), acier(), 10)
+        f.boite((0.030, 0.003, 0.084), (-0.236, -0.4922, z), acier(), pose=p)
+        for s in (-1, 1):
+            vis(f, -0.231, -0.4932, z + s * 0.026, 0.005, p)
+    for x in (-0.229, 0.229):
+        for z in (0.154, 1.876):
+            vis(f, x, -0.4905, z, 0.006, p)
+    # La peinture part aux bords, autour de la poignée et en bas, là où l'on cogne.
+    for _ in range(9):
+        _eclat(f, alea.uniform(-0.24, 0.24), -0.4916, alea.uniform(0.137, 0.166), alea.uniform(0.004, 0.015), alea, p)
+    for _ in range(6):
+        _eclat(f, alea.uniform(0.212, 0.247), -0.4916, alea.uniform(0.75, 1.35), alea.uniform(0.003, 0.010), alea, p)
+    for _ in range(4):
+        _eclat(f, alea.uniform(-0.17, 0.06), -0.4861, alea.uniform(0.56, 0.95), alea.uniform(0.003, 0.009), alea, p)
+
+    if rang == 0:
+        # Dedans : une tablette, une tringle, une combinaison sur son cintre, des bottes. Dessus : une caisse.
+        f.boite((0.552, 0.42, 0.012), (0, -0.23, 1.66), coque())
+        f.rond(0.009, (-0.277, -0.24, 1.58), (0.277, -0.24, 1.58), acier(), 8)
+        for x, mat in ((0.02, bleu()), (0.15, tissu())):
+            f.fil([(x, -0.24, 1.59), (x, -0.24, 1.53)], 0.003, acier(), 5)
+            coussin(f, (0.10, 0.36, 0.12), (x, -0.24, 1.47), mat)
+            coussin(f, (0.085, 0.30, 0.88), (x, -0.24, 1.03), mat)
+        for x in (0.06, 0.18):
+            coussin(f, (0.09, 0.24, 0.08), (x, -0.28, 0.145), cuir())
+            coussin(f, (0.085, 0.11, 0.24), (x, -0.215, 0.25), cuir())
+        f.boite((0.40, 0.30, 0.19), (-0.03, -0.23, 2.046), plastique(), 0.007)
+        f.boite((0.41, 0.31, 0.03), (-0.03, -0.23, 2.13), coque(), 0.006)
+        for s in (-1, 1):
+            f.boite((0.03, 0.012, 0.06), (-0.03 + s * 0.13, -0.386, 2.115), acier(), 0.003)
+        f.boite((0.13, 0.003, 0.06), (-0.03, -0.3805, 2.04), etiquette())
+    elif rang == 1:
+        # Un cadenas dans la poignée, une note scotchée, et un sac de marin dessus.
+        f.fil([(0.133, -0.504, 0.975), (0.133, -0.506, 0.945), (0.155, -0.506, 0.945), (0.155, -0.504, 0.975)], 0.0032, acier(), 6)
+        f.boite((0.040, 0.016, 0.036), (0.144, -0.506, 0.925), jaune(), 0.004)
+        note = Matrix.Translation((-0.065, -0.4902, 1.20)) @ Matrix.Rotation(math.radians(4), 4, "Y")
+        f.boite((0.13, 0.0012, 0.17), (0, 0, 0), etiquette(), pose=note)
+        f.boite((0.05, 0.0016, 0.018), (0, -0.0004, 0.085), jaune(), pose=note)
+        for k in range(6):
+            f.boite((alea.uniform(0.06, 0.10), 0.0008, 0.003), (-0.005, -0.0009, 0.05 - k * 0.019), encre(), pose=note)
+        sac = Matrix.Translation((0.0, -0.24, 2.075)) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.pi / 2, 4, "Z")
+        rayons = [(0.0, -0.24), (0.07, -0.24), (0.115, -0.225), (0.128, -0.19), (0.122, -0.12), (0.13, -0.05), (0.125, 0.03), (0.13, 0.11),
+            (0.124, 0.18), (0.108, 0.222), (0.06, 0.238), (0.0, 0.238)]
+        f.tour(rayons, toile(), 22, ferme=False, pose=sac)
+        for z in (-0.13, 0.12):
+            f.tour([(0.128, z), (0.1345, z), (0.1345, z + 0.028), (0.128, z + 0.028)], cuir(), 22, pose=sac)
+        f.souple([(-0.116, -0.36, 2.09), (-0.10, -0.405, 2.06), (0.0, -0.415, 2.03), (0.12, -0.40, 2.06), (0.134, -0.36, 2.09)], 0.009, cuir(), 6, 0.03)
+    else:
+        # Des étiquettes de fret collées les unes sur les autres, et une couverture roulée dessus.
+        for k, (x, z, l, h, a, mat) in enumerate(((-0.10, 1.25, 0.09, 0.06, 7, jaune()), (-0.03, 1.20, 0.08, 0.08, -11, etiquette()), (-0.11, 1.13, 0.10, 0.05, -3, bleu()),
+                (-0.02, 1.08, 0.07, 0.035, 14, rouge()))):
+            colle = Matrix.Translation((x, -0.4900 - k * 0.0006, z)) @ Matrix.Rotation(math.radians(a), 4, "Y")
+            f.boite((l, 0.0010, h), (0, 0, 0), mat, pose=colle)
+            f.boite((l * 0.7, 0.0006, h * 0.12), (0, -0.0007, h * 0.18), encre(), pose=colle)
+            f.boite((l * 0.5, 0.0006, h * 0.10), (-l * 0.1, -0.0007, -h * 0.12), encre(), pose=colle)
+        rouleau = Matrix.Translation((0.01, -0.25, 2.042)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+        f.rond(0.088, (0, 0, -0.235), (0, 0, 0.235), plaid(), 24, pose=rouleau)
+        for s in (-1, 1):
+            # La spirale du rouleau, sur ses deux bouts.
+            f.fil([(math.cos(t * 0.55) * 0.0055 * t, math.sin(t * 0.55) * 0.0055 * t, s * 0.2355) for t in range(1, 16)], 0.0022, sombre(), 4, rouleau)
+            f.tour([(0.088, s * 0.13 - 0.014), (0.0925, s * 0.13 - 0.014), (0.0925, s * 0.13 + 0.014), (0.088, s * 0.13 + 0.014)], cuir(), 24, pose=rouleau)
     return lisser(f.finir(), 35)
 
 
@@ -1427,7 +1656,8 @@ provisions()
 distributeur()
 armoire_froide()
 lit()
-casier()
+for k in range(3):
+    casier("Casier_%d" % (k + 1), k)
 table_chambre()
 lampe_bureau()
 effets()

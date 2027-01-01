@@ -2,15 +2,13 @@ class_name PortailVue
 extends Node3D
 ## Affiche le portail de sécurité. Il s'ouvre depuis l'écran du pupitre, voir PupitreVisiteurs.
 ##
-## Enfants attendus : Porte (Porte sans bouton) et Feu (Label3D, vu par les visiteurs).
-
-const VERT: Color = Color(0.45, 1.0, 0.5)
-const ROUGE: Color = Color(1.0, 0.25, 0.15)
+## Enfants attendus : Porte (Porte sans bouton), Attendre et Passer (les deux images du feu, vues par les visiteurs).
 
 var logique: Portail
 
 @onready var _porte: Porte = $Porte
-@onready var _feu: Label3D = $Feu
+@onready var _attendre: Node3D = $Attendre
+@onready var _passer: Node3D = $Passer
 
 
 func _ready() -> void:
@@ -29,8 +27,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _afficher() -> void:
-	# Sans courant, l'éclairage de la pièce a déjà éteint ce texte.
+	# Sans courant, l'éclairage de la pièce a déjà éteint ce feu.
 	if not logique.alimente:
 		return
-	_feu.text = "PASSEZ" if logique.ouvert else "ATTENDEZ"
-	_feu.modulate = VERT if logique.ouvert else ROUGE
+	_attendre.visible = not logique.ouvert
+	_passer.visible = logique.ouvert

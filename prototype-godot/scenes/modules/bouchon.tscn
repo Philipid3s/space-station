@@ -1,46 +1,47 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/biseau.gd" id="1_6hocr"]
-[ext_resource type="ArrayMesh" path="res://assets/objets/formes/bouchon.res" id="2_u26ch"]
+[ext_resource type="Script" path="res://scripts/biseau.gd" id="1_u26ch"]
+[ext_resource type="ArrayMesh" path="res://assets/objets/formes/bouchon.res" id="2_xeiwi"]
+[ext_resource type="FontFile" path="res://assets/polices/pochoir.res" id="3_krb0a"]
 
-[sub_resource type="Gradient" id="Gradient_xeiwi"]
+[sub_resource type="Gradient" id="Gradient_kr6on"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.0702, 0.0702, 0.0702, 0.78, 0.09, 0.09, 0.09, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_krb0a"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_bipfu"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_kr6on"]
-noise = SubResource("FastNoiseLite_krb0a")
-color_ramp = SubResource("Gradient_xeiwi")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ma1ff"]
+noise = SubResource("FastNoiseLite_bipfu")
+color_ramp = SubResource("Gradient_kr6on")
 seamless = true
 
-[sub_resource type="Gradient" id="Gradient_bipfu"]
+[sub_resource type="Gradient" id="Gradient_rxky6"]
 offsets = PackedFloat32Array(0, 0.28, 0.62, 1)
 colors = PackedColorArray(0.62, 0.62, 0.62, 1, 0.74, 0.74, 0.74, 1, 1, 1, 1, 1, 0.9, 0.9, 0.9, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_ma1ff"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_1hshg"]
 seed = 9
 frequency = 0.02
 fractal_octaves = 4
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_rxky6"]
-noise = SubResource("FastNoiseLite_ma1ff")
-color_ramp = SubResource("Gradient_bipfu")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5swre"]
+noise = SubResource("FastNoiseLite_1hshg")
+color_ramp = SubResource("Gradient_rxky6")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1hshg"]
-albedo_texture = SubResource("NoiseTexture2D_kr6on")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bkxfa"]
+albedo_texture = SubResource("NoiseTexture2D_ma1ff")
 metallic = 0.4
 roughness = 0.69
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_5swre"]
+[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_lopnf"]
 resource_local_to_scene = false
 resource_name = ""
 lightmap_size_hint = Vector2i(0, 0)
@@ -48,110 +49,112 @@ custom_aabb = AABB(0, 0, 0, 0, 0, 0)
 flip_faces = false
 add_uv2 = false
 uv2_padding = 2.0
-script = ExtResource("1_6hocr")
+script = ExtResource("1_u26ch")
 taille = Vector3(1.6, 2.29, 0.06)
 biseau = 0.009
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_bkxfa"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_sph3q"]
 size = Vector3(1.6, 2.29, 0.06)
 
-[sub_resource type="Gradient" id="Gradient_lopnf"]
+[sub_resource type="Gradient" id="Gradient_rxs5h"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.32759997, 0.312, 0.2574, 0.78, 0.42, 0.4, 0.33, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_sph3q"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_q1qy8"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_rxs5h"]
-noise = SubResource("FastNoiseLite_sph3q")
-color_ramp = SubResource("Gradient_lopnf")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_mmdwi"]
+noise = SubResource("FastNoiseLite_q1qy8")
+color_ramp = SubResource("Gradient_rxs5h")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q1qy8"]
-albedo_texture = SubResource("NoiseTexture2D_rxs5h")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70ebj"]
+albedo_texture = SubResource("NoiseTexture2D_mmdwi")
 metallic = 0.3
 roughness = 0.575
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(1.4, 1.4, 1.4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_mmdwi"]
+[sub_resource type="Gradient" id="Gradient_75vev"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.585, 0.40559998, 0.0468, 0.78, 0.75, 0.52, 0.06, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_70ebj"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_jehdf"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_75vev"]
-noise = SubResource("FastNoiseLite_70ebj")
-color_ramp = SubResource("Gradient_mmdwi")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_qo5ms"]
+noise = SubResource("FastNoiseLite_jehdf")
+color_ramp = SubResource("Gradient_75vev")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jehdf"]
-albedo_texture = SubResource("NoiseTexture2D_75vev")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jchon"]
+albedo_texture = SubResource("NoiseTexture2D_qo5ms")
 metallic = 0.1
 roughness = 0.805
-roughness_texture = SubResource("NoiseTexture2D_rxky6")
+roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_qo5ms"]
+[sub_resource type="Gradient" id="Gradient_gn4qq"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.429, 0.43679997, 0.429, 0.78, 0.55, 0.56, 0.55, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_jchon"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_u1awp"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_gn4qq"]
-noise = SubResource("FastNoiseLite_jchon")
-color_ramp = SubResource("Gradient_qo5ms")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bge0s"]
+noise = SubResource("FastNoiseLite_u1awp")
+color_ramp = SubResource("Gradient_gn4qq")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_u1awp"]
-albedo_texture = SubResource("NoiseTexture2D_gn4qq")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_601sf"]
+albedo_texture = SubResource("NoiseTexture2D_bge0s")
 metallic = 0.85
 roughness = 0.35
 uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[node name="Bouchon" type="Node3D" unique_id=1612831748]
+[node name="Bouchon" type="Node3D" unique_id=337486704]
 
-[node name="Panneau" type="StaticBody3D" parent="." unique_id=649279095]
+[node name="Panneau" type="StaticBody3D" parent="." unique_id=504328429]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.145, 0.04)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Panneau" unique_id=1792493544]
-material_override = SubResource("StandardMaterial3D_1hshg")
-mesh = SubResource("PrimitiveMesh_5swre")
+[node name="Forme" type="MeshInstance3D" parent="Panneau" unique_id=1069606607]
+material_override = SubResource("StandardMaterial3D_bkxfa")
+mesh = SubResource("PrimitiveMesh_lopnf")
 
-[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=172532305]
-shape = SubResource("BoxShape3D_bkxfa")
+[node name="Collision" type="CollisionShape3D" parent="Panneau" unique_id=682197666]
+shape = SubResource("BoxShape3D_sph3q")
 
-[node name="Tape" type="MeshInstance3D" parent="." unique_id=299745288]
+[node name="Tape" type="MeshInstance3D" parent="." unique_id=1070670313]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.02)
 cast_shadow = 0
-mesh = ExtResource("2_u26ch")
-surface_material_override/0 = SubResource("StandardMaterial3D_1hshg")
-surface_material_override/1 = SubResource("StandardMaterial3D_q1qy8")
-surface_material_override/2 = SubResource("StandardMaterial3D_jehdf")
-surface_material_override/3 = SubResource("StandardMaterial3D_u1awp")
+mesh = ExtResource("2_xeiwi")
+surface_material_override/0 = SubResource("StandardMaterial3D_bkxfa")
+surface_material_override/1 = SubResource("StandardMaterial3D_70ebj")
+surface_material_override/2 = SubResource("StandardMaterial3D_jchon")
+surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Texte" type="Label3D" parent="." unique_id=440163857]
+[node name="Texte" type="Label3D" parent="." unique_id=255198434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0.16)
-pixel_size = 0.00171875
+pixel_size = 0.000859375
 shaded = true
 double_sided = false
+texture_filter = 5
 modulate = Color(0.72, 0.7, 0.6, 1)
 text = "RACCORD
 LIBRE"
-font_size = 64
+font = ExtResource("3_krb0a")
+font_size = 128
 outline_size = 0

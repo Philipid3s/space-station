@@ -83,3 +83,20 @@ func test_un_extincteur_eteint_un_debut_d_incendie() -> void:
 	extincteur.charge = 0.0
 	extincteur.recharger(30.0)
 	verifier_egal(extincteur.part(), 1.0, "raccroché, il se recharge en 30 secondes")
+
+
+func test_l_alarme_se_tire_et_s_arrete() -> void:
+	var alarme: AlarmeIncendie = AlarmeIncendie.new(_regles["alarme"], _s)
+	alarme.basculer()
+	verifier(alarme.active and _s.alarme, "tirée, elle sonne dans toute la station")
+	alarme.basculer()
+	verifier(not _s.alarme, "tirée encore, elle se tait")
+	alarme.basculer()
+	alarme.avancer(float(_regles["alarme"]["duree"]) - 1.0)
+	verifier(_s.alarme, "oubliée, elle sonne un moment")
+	_s.incendie = "cuisine"
+	alarme.avancer(500.0)
+	verifier(_s.alarme, "avec un vrai feu, elle ne s'arrête pas seule")
+	_s.incendie = ""
+	alarme.avancer(2.0)
+	verifier(not _s.alarme, "puis elle s'arrête")

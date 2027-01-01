@@ -663,10 +663,10 @@ func _commander_du_local_technique() -> void:
 	_verifier(_joueur.terminal == null, "le joueur se relève")
 
 
-## Aux niveaux 0 et 1 : lire les messages, puis accepter un vaisseau et en refuser un autre sans monter au bureau.
+## À chaque niveau : lire les messages, puis accepter un vaisseau et en refuser un autre sans monter au bureau.
 func _repondre_depuis_les_etages() -> void:
 	var arrimage: Arrimage = _station.arrimage
-	for numero: int in 2:
+	for numero: int in 3:
 		var poste: PosteVue = _station.get_node("colonne/Mur_terminal_%d/Terminal_etage" % numero)
 		_joueur.global_position = Vector3(-0.65, numero * 9.0 + 0.05, 3.4)
 		await _attendre(0.3)
@@ -684,7 +684,7 @@ func _repondre_depuis_les_etages() -> void:
 		await _s_asseoir(poste)
 		_verifier(_joueur.terminal == poste and _station.journal.non_lus == 0, "niveau %d : les messages sont lus" % numero)
 		await _toucher("droite")
-		if numero == 1:
+		if numero >= 1:
 			await _toucher("reculer")
 		await _toucher("interagir")
 		_verifier(arrimage.etat == (Arrimage.Etat.A_QUAI if numero == 0 else Arrimage.Etat.LIBRE),
@@ -844,8 +844,20 @@ func _brancher_la_pompe(pompe: PompeVue) -> void:
 	_regarder(commande.global_position + Vector3.UP * 0.3)
 	await _attendre(0.1)
 	_verifier(_joueur.cible == commande, "la pompe se vise")
-	await _appuyer("interagir", 5.0)
-	_verifier(pompe.logique.branche and (pompe.get_node("Tuyau_branche") as Node3D).visible, "le tuyau est branché")
+	var raccord: Node3D = pompe.get_node("Raccord")
+	_verifier(raccord.position.distance_to(pompe.etui.origin) < 0.01, "le raccord attend dans son étui")
+	var ecart: float = 0.0
+	Input.action_press("interagir")
+	for image: int in roundi(5.4 * IMAGES):
+		await physics_frame
+		if image == roundi(2.0 * IMAGES):
+			_verifier(raccord.position.distance_to(pompe.etui.origin) > 0.3 and _joueur.corps.personnage.bras.forces[1] > 0.9, "il le porte à deux mains")
+		if image == roundi(3.6 * IMAGES):
+			_verifier(absf((raccord.get_node("Bague") as Node3D).rotation.z) > 0.8, "il visse la bague")
+			ecart = _joueur.corps.personnage.bras.cibles[1].distance_to(raccord.global_position)
+	Input.action_release("interagir")
+	_verifier(ecart > 0.0 and ecart < 0.2, "la main est sur la bague, à %.2f m de son milieu" % ecart)
+	_verifier(pompe.logique.branche and raccord.position.distance_to(pompe.prise + Vector3(0, 0, PompeVue.VISSE)) < 0.02, "le tuyau est branché")
 
 
 ## Raffine du carburant, en vend à un vaisseau, puis à un cargo automatique.
@@ -907,6 +919,26 @@ func _vendre_du_carburant() -> void:
 	_verifier(_station.quai.cargo == "" and s.reserves["argent"] >= argent + voulu - 1.0, "servi, il paie %d crédits et repart (%s, %.1f kg livrés, %d cr reçus)" % [
 		int(voulu), _station.quai.cargo, _station.quai.pompe.livre, int(s.reserves["argent"] - argent)])
 	await _aller_dans(quai, [Vector2(0, -2.0), Vector2(0, 0.8)])
+
+	# L'observatoire : on s'assoit, on tourne la tête, et on se lève en marchant.
+	var accueil: float = _station.lavage.accueil()
+	var salle: String = await _poser("observatoire", ["sommet", "haut", "bas"])
+	_verifier(_station.lavage.accueil() > accueil, "les visiteurs apprécient la vue")
+	_joueur.global_position = _station.plan.poses[salle] * Vector3(0, 0.05, 1.0)
+	await _aller_dans(salle, [Vector2(0, -2.0), Vector2(1.65, -2.3)])
+	await _utiliser(_station.get_node(salle + "/Place_droite"))
+	await _attendre(1.2)
+	var yeux: float = _joueur.camera().global_position.y - _station.plan.poses[salle].origin.y
+	_verifier(_joueur.siege != null and absf(yeux - 1.18) < 0.1, "assis, les yeux à %.2f m" % yeux)
+	_verifier(_station.find_children("*", "Ciel", true, false).any(func(c: Node) -> bool: return c.visible_du_joueur()), "il voit dehors")
+	var cap: float = _joueur.rotation.y
+	_joueur.tourner(0.5, 0.0)
+	await _attendre(0.2)
+	_verifier(absf(_joueur.rotation.y - cap) > 0.4, "il tourne la tête")
+	await _appuyer("avancer", 0.1)
+	await _attendre(1.2)
+	_verifier(_joueur.siege == null and _joueur.is_on_floor(), "il se lève en marchant")
+	await _aller_dans(salle, [Vector2(0, -2.0), Vector2(0, 0.8)])
 
 
 ## Armoire vide : les clients montent, lancent la machine eux-mêmes et vont s'asseoir.
@@ -1324,6 +1356,19 @@ func _depanner() -> void:
 	await _attendre(0.3)
 	_verifier(s.incendie == "", "fin de l'alerte")
 
+	# L'alarme à côté de l'extincteur se déclenche et s'arrête à la main.
+	essais.lancer("alarme")
+	await _attendre(0.3)
+	_verifier(_joueur.cible != null and _joueur.cible.name == "Alarme_feu", "l'alarme incendie se vise")
+	await _interagir()
+	await _attendre(0.3)
+	var lampes: Array = _station.find_children("*", "LampeSecours", true, false)
+	_verifier(s.alarme and lampes.all(func(l: LampeSecours) -> bool: return l.alerte), "tirée, toutes les lampes de la station alertent")
+	_verifier(_station.arrimage.quarantaine and "Alarme incendie déclenchée à la main" in Terminal.alertes_en_cours(s, _station.fuites, _station._noms), "plus de vaisseau, et le terminal le dit")
+	await _interagir()
+	await _attendre(0.3)
+	_verifier(not s.alarme and not _station.arrimage.quarantaine, "tirée encore, tout se calme")
+
 	essais.lancer("blesse")
 	await _attendre(0.2)
 	await _appuyer("tirer", 2.8)
@@ -1389,7 +1434,19 @@ func _laver_au_jet() -> void:
 	_verifier(avant[0] > 0.1 and salete.call(vise) < 0.02, "le sol est propre là où passe le jet, il était sale à %.2f" % avant[0])
 	_verifier(is_equal_approx(salete.call(a_cote), avant[1]), "et inchangé à côté")
 	_verifier(s.reserves["eau_propre"] < avant[2] and s.reserves["eau_usee"] > avant[3], "le jet prend de l'eau propre et en rend en eau usée")
-	_verifier(_joueur.progres.x >= 0.0 and _joueur.progres_noms[0] == "Sol", "la jauge suit la surface visée")
+	_verifier(_joueur.progres >= 0.0 and _joueur.progres_nom == crasse.nom, "une seule jauge, celle de la pièce")
+	_verifier(_joueur.conseil.size() == 2 and _joueur.aide == "", "les touches sont dans la fiche, pas au milieu de l'écran")
+	# Clic droit tenu : la souris guide le jet, la tête ne bouge pas.
+	var regard: Basis = _joueur.camera().global_basis
+	Input.action_press("reperer")
+	_joueur.orienter(0.3, 0.1)
+	await _attendre(0.2)
+	_verifier(_joueur.camera().global_basis.is_equal_approx(regard) and _joueur.visee().z.angle_to(regard.z) > 0.2, "le jet tourne, la tête reste fixe")
+	_joueur.orienter(0.6, 0.0)
+	_verifier(not _joueur.camera().global_basis.is_equal_approx(regard), "au bord de la vue, la tête suit")
+	Input.action_release("reperer")
+	await _attendre(1.0)
+	_verifier(_joueur.pointage.length() < 0.01, "relâché, le jet revient devant")
 	# Un mur entier, d'un bout à l'autre.
 	var mur: int = 1
 	while crasse.pans[mur].temoins.size() < 20:
@@ -1433,7 +1490,7 @@ func _laver_au_jet() -> void:
 	s.reserves["eau_propre"] = 0.0
 	Input.action_press("tirer")
 	await _attendre(0.2)
-	_verifier(not _joueur.arme(Mains.NETTOYEUR).tire and _joueur.aide == "Plus d'eau propre", "sans eau propre, plus de jet")
+	_verifier(not _joueur.arme(Mains.NETTOYEUR).tire and _joueur.conseil[1] == "Plus d'eau propre.", "sans eau propre, plus de jet")
 	Input.action_release("tirer")
 	_station.essais.essais.lancer("reserves_pleines")
 	_joueur.mains.vider()
@@ -1476,6 +1533,8 @@ func _jouer_les_scenarios() -> void:
 		"blob_restes": [2.0, func() -> bool: return _station.plan.types.get(s.souillee, "") == "bras" and intrus.piece == "" and _joueur.mains.objet == Mains.NETTOYEUR],
 		"ascenseur_grippe": [2.0, func() -> bool: return not (_station.get_node("colonne/Ascenseur_clients") as AscenseurVue).logique.en_service and _joueur.cible != null and String(_joueur.cible.name).begins_with("Treuil")],
 		"crasse": [2.0, func() -> bool: return _station.lavage.crasses["cuisine"].proprete() < 0.05 and _joueur.mains.objet == Mains.NETTOYEUR and ici.call("cuisine")],
+		"crasse_legere": [2.0, func() -> bool: return _station.lavage.crasses["cuisine"].proprete() > 0.6 and _station.lavage.crasses["cuisine"].proprete() < 0.97],
+		"tous_modules": [2.0, func() -> bool: return panneau.essais.salles()[-1][1].is_empty()],
 		"uranium_fin": [60.0, func() -> bool: return s.production == 0.0 and s.secours_actif and _terminal()._allume() and _station.commandes.manque("uranium") == ""],
 		"reserves_basses": [2.0, func() -> bool: return ["oxygene", "eau", "uranium", "dechets"].all(func(x: String) -> bool: return x in Annonces.alertes(s))],
 		"oxygene": [2.0, func() -> bool: return _joueur.vertige > 0.2 and s.air_respirable()],
@@ -1492,6 +1551,7 @@ func _jouer_les_scenarios() -> void:
 		"blesse": [2.0, func() -> bool: return "sante" in Annonces.alertes(s) and _joueur.mains.objet == Mains.KIT],
 		"panne": [2.0, func() -> bool: return _station.defense.pannes.sous_tension() and not s.est_alimente("cuisine") and _joueur.mains.objet == Mains.TROUSSE and ici.call("cuisine")],
 		"incendie": [2.0, func() -> bool: return _station.plan.types.get(_station.defense.incendie.piece, "") == "culture" and s.sante > 0.9 and _joueur.mains.objet == Mains.EXTINCTEUR],
+		"alarme": [2.0, func() -> bool: return _joueur.cible != null and _joueur.cible.name == "Alarme_feu" and not s.alarme and ici.call("colonne")],
 		"entretien": [2.0, func() -> bool: return s.usures.all(func(u: Usure) -> bool: return u.a_nettoyer()) and ici.call("culture")],
 		"surchauffe": [2.0, func() -> bool: return s.surchauffe and not s.reacteur_actif and ici.call("technique")],
 		"sac": [2.0, func() -> bool: return _joueur.mains.sac.size() == 4 and _joueur.mains.refus(Mains.TROUSSE) == "Sac à dos plein" and ici.call("armurerie")],
@@ -1506,6 +1566,7 @@ func _jouer_les_scenarios() -> void:
 		"table": [45.0, func() -> bool: return tous.call(5, [Client.Etat.MANGE]) and c.clients.all(func(x: Client) -> bool: return x.est_assis())],
 		"depart": [90.0, func() -> bool: return c.clients.is_empty() and a.etat == Arrimage.Etat.LIBRE],
 		"plein": [2.0, func() -> bool: return a.ravitaillement.etat() == Ravitaillement.Etat.DEMANDE and a.ravitaillement.voulu == 40.0 and ici.call("baie")],
+		"observatoire": [2.0, func() -> bool: return _joueur.cible is BancVue and ici.call("observatoire")],
 		"cargo": [2.0, func() -> bool: return _station.quai.pompe.etat() == Ravitaillement.Etat.DEMANDE and ici.call("quai")],
 		"achats": [2.0, func() -> bool: return s.reserves["argent"] >= 2000.0],
 		"reserves_pleines": [2.0, func() -> bool: return s.reserves["pate"] == 40.0 and s.reserves["carburant"] >= 119.0],
@@ -1525,6 +1586,7 @@ func _jouer_les_scenarios() -> void:
 			_verifier(attendus[id][1].call(), "scénario « %s »" % scenario["nom"])
 		_verifier(_joueur.is_on_floor(), "%s : le joueur a les pieds au sol" % id)
 	await _visiter_librement(panneau)
+	await _passer_de_salle_en_salle(panneau)
 	# Depuis un écran, F1 marche aussi, et un scénario fait lever le joueur.
 	await _choisir_le_scenario(panneau, "appel")
 	await _s_asseoir(_station.find_children("Terminal", "PosteVue", true, false)[0])
@@ -1552,6 +1614,8 @@ func _suivre_les_lecons() -> void:
 	# Leçon -> ce que fait le joueur à chaque étape.
 	var gestes: Dictionary[String, Array] = {
 		"incendie": [func() -> void: m.prendre(Mains.EXTINCTEUR, d._extincteurs.keys()[0]), func() -> void: d.incendie.retirer()],
+		"observatoire": [func() -> void: _joueur.se_poser(_station.find_children("*", "BancVue", true, false)[0].get_node("Place")), func() -> void: _joueur.quitter_le_siege()],
+		"alarme": [func() -> void: d.alarme.basculer(), func() -> void: d.alarme.basculer()],
 		"blob": [func() -> void: m.prendre(Mains.LANCE_FLAMMES), func() -> void: d.intrus.retirer()],
 		"fuite": [func() -> void: s.fermer_vanne(niveau), func() -> void: _station.fuites.arreter(), func() -> void: s.ouvrir_vanne(niveau)],
 		"panne": [func() -> void: m.prendre(Mains.TROUSSE), func() -> void: s.couper_etage(niveau), func() -> void: d.pannes.arreter(),
@@ -1616,6 +1680,24 @@ func _suivre_les_lecons() -> void:
 
 
 ## Tout devrait arriver d'un coup, et rien n'arrive ; puis la vie de la station reprend.
+func _passer_de_salle_en_salle(panneau: PanneauEssais) -> void:
+	for etage: Array in panneau.essais.salles():
+		for salle: Array in etage[1]:
+			await _choisir_le_scenario(panneau, "salle_" + String(salle[0]).replace(":", "_"))
+			await _attendre(0.5)
+			_verifier(_station.piece_du_joueur() == String(salle[0]).get_slice(":", 0) and _joueur.is_on_floor(), "onglet Salles : %s, %s" % [salle[1], etage[0]])
+	var vues: Dictionary[String, bool] = {}
+	for k: int in 12:
+		await panneau.essais.aller_a_cote(1)
+		await _attendre(0.2)
+		vues[_station.piece_du_joueur()] = true
+	_verifier(vues.size() >= 9, "Page suiv. passe à une autre salle à chaque fois, %d vues" % vues.size())
+	panneau.essais.salir_ici(0.0)
+	var heure: float = _station.lavage.crasses.values()[0].niveau
+	panneau.essais.passer(24.0)
+	_verifier(_station.lavage.crasses.values()[0].niveau > heure, "un jour passe d'un coup")
+
+
 func _visiter_librement(panneau: PanneauEssais) -> void:
 	var s: Simulation = _station.simulation
 	var d: Defense = _station.defense
@@ -1645,8 +1727,9 @@ func _visiter_librement(panneau: PanneauEssais) -> void:
 ## Au clavier, comme le joueur : le temps ne doit pas repartir au milieu d'une étape physique.
 func _choisir_le_scenario(panneau: PanneauEssais, id: String) -> void:
 	await _toucher("essais")
-	panneau._onglets.current_tab = 1 if id.begins_with("lecon_") else 0
-	(panneau.find_child(id, true, false) as Button).grab_focus()
+	var bouton: Button = panneau.find_child(id, true, false)
+	panneau._onglets.current_tab = range(panneau._onglets.get_tab_count()).filter(func(k: int) -> bool: return panneau._onglets.get_tab_control(k).is_ancestor_of(bouton))[0]
+	bouton.grab_focus()
 	await _toucher("ui_accept")
 
 
@@ -1701,8 +1784,12 @@ func _commencer_une_partie() -> void:
 	menu._jouer()
 	await _attendre(1.0)
 	_verifier(lettre.visible and paused, "une nouvelle partie commence par la lettre du groupe")
+	_verifier(lettre._ronflement.playing, "l'écran ronfle une fois sous tension")
+	await _attendre(6.0)
+	_verifier(lettre._ecrites > 0, "les caractères font du bruit en s'écrivant")
 	await _toucher("ui_cancel")
 	_verifier(not lettre.visible and menu.accueil, "Échap revient à l'écran-titre")
+	_verifier(not lettre._ronflement.playing, "l'écran se tait avec la lettre")
 	menu._jouer()
 	await _attendre(1.0)
 	await _toucher("interagir")
@@ -1816,10 +1903,11 @@ func _essayer_les_coupures() -> void:
 		_verifier(pieces.all(s.eau_arrive), "niveau %d : la vanne rend l'eau" % n)
 
 
+## Sans les panneaux d'issue de secours : sur batterie, ils restent toujours allumés.
 func _lampes_allumees() -> int:
 	var total: int = 0
 	for lampe: Node in _station.find_children("*", "Light3D", true, false):
-		total += 1 if (lampe as Light3D).is_visible_in_tree() else 0
+		total += 1 if (lampe as Light3D).is_visible_in_tree() and lampe.name != "Lueur_issue" else 0
 	return total
 
 

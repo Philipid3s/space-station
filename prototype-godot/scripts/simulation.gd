@@ -29,6 +29,8 @@ var repos: bool = false
 var intrusion: int = -1
 ## Pièce qui brûle, et pièce dont le boîtier électrique a grillé, ou texte vide.
 var incendie: String = ""
+## Vrai quand le joueur a déclenché l'alarme incendie à la main, voir AlarmeIncendie.
+var alarme: bool = false
 var panne: String = ""
 ## Pièce où il reste de la gelée du blob à laver, ou texte vide.
 var souillee: String = ""

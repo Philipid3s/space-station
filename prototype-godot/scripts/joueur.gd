@@ -15,6 +15,10 @@ var echelle: Echelle = null
 var cible: Interactif = null
 ## Terminal où le joueur est assis : ses touches y vont, et il ne marche plus.
 var terminal: PosteVue = null
+## Banc où il s'est assis pour regarder dehors, voir BancVue.
+var siege: Node3D = null
+var _avant_le_siege: Vector3
+var _yeux_debout: float
 ## Ce que le joueur porte, dans son sac et en main.
 var mains: Mains = Mains.new()
 ## Vrai quand le joueur a perdu connaissance, faute d'air.
@@ -29,8 +33,13 @@ var aide: String = ""
 ## Avancement, de 0 à 1, du geste que décrit « aide ».
 var aide_avancement: float = 0.0
 ## Deux jauges sous le viseur, de 0 à 1, et leurs noms : la surface qu'on lave et sa pièce. Négatif : rien.
-var progres: Vector2 = Vector2(-1, -1)
-var progres_noms: PackedStringArray = ["", ""]
+var progres: float = -1.0
+var progres_nom: String = ""
+## Petite fiche sur le côté, comme une leçon : son titre et son texte. Vide : rien.
+var conseil: Array = []
+## Où pointe l'outil par rapport au regard, en radians : lacet, tangage.
+var pointage: Vector2 = Vector2.ZERO
+var _repos: Transform3D
 
 var _reglages: Dictionary
 var _hauteur_echelle: float = 0.0
@@ -59,6 +68,7 @@ func _ready() -> void:
 	_camera.fov = _reglages["champ_de_vision"]
 	_visee.target_position = Vector3.FORWARD * float(_reglages["portee_interaction"])
 	_dernier_sol = global_position
+	_repos = arme(Mains.NETTOYEUR).transform
 	_camera.cull_mask &= ~CorpsJoueur.CACHE
 	corps = CorpsJoueur.new(self, _reglages["corps"])
 	add_child(corps)
@@ -72,7 +82,7 @@ func _input(evenement: InputEvent) -> void:
 	if terminal != null and (evenement is InputEventKey or evenement is InputEventAction):
 		get_viewport().set_input_as_handled()
 		terminal.recevoir(evenement)
-	elif terminal == null and not evanoui and inventaire.recevoir(evenement):
+	elif terminal == null and siege == null and not evanoui and inventaire.recevoir(evenement):
 		get_viewport().set_input_as_handled()
 
 
@@ -84,7 +94,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mouvement: Vector2 = (evenement as InputEventMouseMotion).screen_relative
 		var angle: float = float(_reglages["sensibilite_souris"]) * sensibilite
-		tourner(-mouvement.x * angle, -mouvement.y * angle)
+		orienter(-mouvement.x * angle, -mouvement.y * angle)
 	elif evenement is InputEventMouseButton and evenement.is_pressed():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif evenement.is_action_pressed("interagir"):
@@ -101,6 +111,34 @@ func camera() -> Camera3D:
 	return _camera
 
 
+## La souris a bougé. Clic droit tenu avec le nettoyeur, elle guide le jet et la tête reste fixe ; au bord de la vue,
+## la tête suit.
+func orienter(lacet: float, tangage: float) -> void:
+	if not guide_le_jet():
+		tourner(lacet, tangage)
+		return
+	var bords: Vector2 = Vector2(deg_to_rad(_reglages["jet_libre"]["lacet"]), deg_to_rad(_reglages["jet_libre"]["tangage"]))
+	var voulu: Vector2 = pointage + Vector2(lacet, tangage)
+	pointage = voulu.clamp(-bords, bords)
+	tourner(voulu.x - pointage.x, voulu.y - pointage.y)
+
+
+func guide_le_jet() -> bool:
+	return mains.objet == Mains.NETTOYEUR and repere_la_salete()
+
+
+## Vers où pointe l'outil : -Z.
+func visee() -> Basis:
+	return _camera.global_basis * Basis.from_euler(Vector3(pointage.y, pointage.x, 0))
+
+
+## Le nettoyeur pivote autour de la main qui le tient, dans le repère des yeux.
+func pivot() -> Transform3D:
+	var poignet: Vector3 = Vector3(0.23, -0.41, -0.35)
+	var tourne: Basis = Basis.from_euler(Vector3(pointage.y, pointage.x, 0))
+	return Transform3D(tourne, poignet - tourne * poignet)
+
+
 func tourner(lacet: float, tangage: float) -> void:
 	rotate_y(lacet)
 	_camera.rotation.x = clampf(_camera.rotation.x + tangage, -REGARD_MAX, REGARD_MAX)
@@ -113,6 +151,37 @@ func s_asseoir(nouveau: PosteVue) -> void:
 	velocity = Vector3.ZERO
 	_debout = _camera.transform
 	_glisser(global_transform.affine_inverse() * terminal.assise.global_transform)
+
+
+## S'assoit à cette place, au sol, -Z vers la vue. Le corps s'y glisse, et la tête reste libre.
+func se_poser(place: Node3D) -> void:
+	if siege != null or _en_mouvement():
+		return
+	siege = place
+	inventaire.ouvrir(false)
+	cible = null
+	velocity = Vector3.ZERO
+	_avant_le_siege = global_position
+	_yeux_debout = _camera.position.y
+	_debout = _camera.transform
+	_changer_de_place(place.global_position, _reglages["hauteur_assise"], place.global_rotation.y)
+
+
+func quitter_le_siege() -> void:
+	siege = null
+	_changer_de_place(_avant_le_siege, _yeux_debout, rotation.y)
+
+
+func _changer_de_place(arrivee: Vector3, yeux: float, cap: float) -> void:
+	var depart: Vector3 = global_position
+	var haut: float = _camera.position.y
+	var sens: float = rotation.y
+	_mouvement = create_tween()
+	_mouvement.tween_method(func(part: float) -> void:
+		global_position = depart.lerp(arrivee, part)
+		_camera.position.y = lerpf(haut, yeux, part)
+		rotation.y = lerp_angle(sens, cap, part),
+		0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 
 func se_lever() -> void:
@@ -201,11 +270,24 @@ static func _vecteur(valeurs: Array) -> Vector3:
 	return Vector3(valeurs[0], valeurs[1], valeurs[2])
 
 
+## Pendant un geste montré en entier, il glisse vers cet endroit et tourne les yeux vers ce qu'il fait. À appeler à
+## chaque instant ; les murs l'arrêtent toujours.
+func accompagner(endroit: Vector3, regard: Vector3, delta: float) -> void:
+	move_and_collide(((endroit - global_position) * Vector3(1, 0, 1)).limit_length(1.5 * delta))
+	var vers: Vector3 = regard - _camera.global_position
+	var part: float = 1.0 - exp(-4.0 * delta)
+	tourner(wrapf(atan2(-vers.x, -vers.z) - rotation.y, -PI, PI) * part,
+		(atan2(vers.y, Vector2(vers.x, vers.z).length()) - _camera.rotation.x) * part)
+
+
 ## Le met debout à cet endroit, où qu'il soit : assis, sur l'échelle ou en marche.
 func placer(endroit: Vector3) -> void:
 	inventaire.ouvrir(false)
 	if terminal != null:
 		terminal.quitter()
+	if siege != null:
+		siege = null
+		_camera.transform = _debout
 	if _en_mouvement():
 		_mouvement.kill()
 		_camera.transform = _debout
@@ -238,7 +320,7 @@ func repere_la_salete() -> bool:
 
 
 func _mains_libres() -> bool:
-	return terminal == null and echelle == null and not evanoui and not inventaire.ouvert and not _en_mouvement()
+	return terminal == null and siege == null and echelle == null and not evanoui and not inventaire.ouvert and not _en_mouvement()
 
 
 func prendre_echelle(nouvelle: Echelle) -> void:
@@ -267,10 +349,13 @@ func _quitter_en_bas() -> void:
 	_quitter_echelle(echelle.palier_bas if echelle.palier_bas != Vector3.ZERO else Vector3.UP * _hauteur_echelle)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_tituber()
-	_main.visible = terminal == null and not couche
-	inventaire.montrer_la_barre(terminal == null and not evanoui and not couche)
+	if not guide_le_jet():
+		pointage = pointage.lerp(Vector2.ZERO, 1.0 - exp(-float(_reglages["jet_libre"]["retour"]) * delta))
+	arme(Mains.NETTOYEUR).transform = _main.transform.affine_inverse() * pivot() * _main.transform * _repos
+	_main.visible = terminal == null and siege == null and not couche
+	inventaire.montrer_la_barre(terminal == null and siege == null and not evanoui and not couche)
 	for objet: Node3D in _main.get_children():
 		objet.visible = objet.name == mains.objet
 
@@ -295,6 +380,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if terminal != null or _en_mouvement():
 		_viseur.afficher("", false)
+		return
+	if siege != null:
+		_viseur.afficher("", false)
+		if ["avancer", "reculer", "gauche", "droite"].any(func(t: String) -> bool: return Input.is_action_pressed(t)):
+			quitter_le_siege()
 		return
 	if not Input.is_action_pressed("avancer"):
 		_attendre_relache = false
@@ -346,7 +436,8 @@ func _grimper(delta: float) -> void:
 
 
 func _viser() -> void:
-	_viseur.mesurer(progres, progres_noms)
+	_viseur.mesurer(progres, progres_nom)
+	_viseur.pointer(_camera.unproject_position(_camera.global_position - visee().z * 3.0) if guide_le_jet() else Vector2.INF)
 	var visee: Interactif = _visee.get_collider() as Interactif
 	cible = visee if visee != null and visee.actif and echelle == null else null
 	if echelle != null:

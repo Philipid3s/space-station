@@ -203,9 +203,9 @@ func _relier_piece(id: String) -> void:
 func _relier_pompe(vue: PompeVue, id: String) -> void:
 	if plan.types[id] == "quai":
 		_ouvrir_le_quai(id)
-		vue.relier(quai.pompe, simulation, _joueur.mains)
+		vue.relier(quai.pompe, simulation, _joueur)
 	else:
-		vue.relier(arrimage.ravitaillement, simulation, _joueur.mains)
+		vue.relier(arrimage.ravitaillement, simulation, _joueur)
 	vue.logique.decroche.connect(func(livre: float, recette: float) -> void:
 		var client: String = quai.cargo if plan.types[id] == "quai" else arrimage.vaisseau
 		var texte: String = "%s : %d kg de carburant, %d crédits" % [client, roundi(livre), roundi(recette)]
@@ -458,7 +458,7 @@ func _suivre_les_fuites(id: String) -> void:
 
 ## L'alarme s'entend dans toute la station, tant que l'eau se perd ou que le feu brûle.
 func _sonner(delta: float) -> void:
-	if not fuites.coule() and simulation.incendie == "":
+	if not fuites.coule() and simulation.incendie == "" and not simulation.alarme:
 		_avant_alarme = 0.0
 		return
 	_avant_alarme -= delta
@@ -470,6 +470,8 @@ func _sonner(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	simulation.avancer(delta)
+	if essais != null and essais.essais.invincible:
+		essais.essais.soigner()
 	if visite_libre:
 		essais.essais.entretenir()
 	else:
@@ -502,7 +504,7 @@ func _physics_process(delta: float) -> void:
 	var occupees: Array[String] = _pieces_occupees()
 	for id: String in _eclairages:
 		_eclairages[id].veiller(id in occupees, delta)
-		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id), simulation.intrusion >= 0 or simulation.incendie != "")
+		_eclairages[id].regler(simulation.est_alimente(id), simulation.est_en_secours(id), simulation.intrusion >= 0 or simulation.incendie != "" or simulation.alarme)
 	for ascenseur: AscenseurVue in [$colonne/Ascenseur_clients, $colonne/Ascenseur_personnel]:
 		ascenseur.alimenter(simulation.est_alimente(PlanStation.COLONNE))
 	for portail: PortailVue in _portails:
@@ -563,8 +565,10 @@ func _equiper_raccord(id: String, nom: String) -> void:
 	var voisin: Dictionary = plan.pieces[plan.branchements["%s/%s" % [id, nom]]]
 	var panneau: Label3D = Label3D.new()
 	panneau.text = "%s  %s" % [voisin.get("numero", ""), String(voisin["nom"]).to_upper()]
-	panneau.font_size = 64
-	panneau.pixel_size = 0.0035
+	panneau.font = load("res://assets/polices/pochoir.res")
+	panneau.font_size = 128
+	panneau.pixel_size = 0.0018
+	panneau.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	panneau.outline_size = 0
 	panneau.modulate = Color(0.95, 0.72, 0.15)
 	panneau.shaded = false
@@ -573,7 +577,7 @@ func _equiper_raccord(id: String, nom: String) -> void:
 	if plan.pieces[id].has("doublure") and nom in ["entree", "fond"]:
 		# Aux deux bouts d'un couloir, l'arche cache le mur : le nom est peint dessus.
 		place = Vector3(0, 2.85, 0.58)
-		panneau.pixel_size = 0.0027
+		panneau.pixel_size = 0.0014
 	panneau.transform = pose * Transform3D(Basis.IDENTITY, place)
 	add_child(panneau)
 	_eclairages[id].ajouter_texte(panneau)

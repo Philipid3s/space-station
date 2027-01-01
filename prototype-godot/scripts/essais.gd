@@ -7,6 +7,11 @@ var groupes: Array
 ## Les leçons du tutoriel, chacune avec la situation qui permet de la suivre.
 var lecons: Array
 
+## Le joueur ne perd plus ni vie ni souffle.
+var invincible: bool = false
+## Le dernier scénario lancé, pour le rejouer d'une touche.
+var dernier: String = ""
+
 var _station: Station
 var _joueur: Joueur
 var _simulation: Simulation
@@ -42,6 +47,7 @@ func lancer(id: String) -> bool:
 	var effet: String = "_" + String(trouves[0].get("effet", id))
 	if not has_method(effet):
 		return false
+	dernier = id
 	_station.tutoriel.lecons.arreter()
 	_visiter(false)
 	_remettre_en_ordre()
@@ -102,6 +108,7 @@ func _remettre_en_ordre() -> void:
 	_joueur.mains.vider()
 	_station.defense.pannes.arreter()
 	_station.defense.incendie.retirer()
+	_station.defense.alarme.arreter()
 	_remplir_le_minimum()
 
 
@@ -234,6 +241,11 @@ func _plan_mural() -> void:
 	_simulation.couper_module(_station.plan.types.find_key("cuisine"))
 
 
+## Le joueur la déclenche lui-même.
+func _alarme() -> void:
+	_station.defense.alarme.arreter()
+
+
 func _blesse() -> void:
 	_simulation.sante = 0.2
 	_au_moins(Mains.KIT, 1.0)
@@ -248,6 +260,16 @@ func _crasse() -> void:
 	_station.lavage.crasses[_station.plan.types.find_key("cuisine")].salir(1.0)
 	_simulation.reserves["eau_propre"] = maxf(_simulation.reserves["eau_propre"], 100.0)
 	_joueur.mains.prendre(Mains.NETTOYEUR)
+
+
+func _crasse_legere() -> void:
+	_crasse()
+	_station.lavage.crasses[_station.plan.types.find_key("cuisine")].salir(72.0 / 320.0)
+
+
+func _tous_modules() -> void:
+	for type: String in _station.chantier.articles():
+		_installer(type)
 
 
 func _panne() -> void:
@@ -354,15 +376,22 @@ func _cargo() -> void:
 	_station.quai.appeler()
 
 
-## Le chantier en cours, s'il y en a un, est livré d'abord.
+func _observatoire() -> void:
+	_installer("observatoire")
+
+
 func _poser_le_quai() -> void:
+	_poser("quai", _station.plan.niveaux[_station.plan.types.find_key("controle")])
+
+
+## Le chantier en cours, s'il y en a un, est livré d'abord.
+func _poser(type: String, niveau: String) -> void:
 	var chantier: Chantier = _station.chantier
 	chantier.finir()
-	var niveau: String = _station.plan.niveaux[_station.plan.types.find_key("controle")]
 	for place: Dictionary in chantier.emplacements(niveau):
-		if chantier.tient("quai", place):
-			_simulation.ajouter("argent", chantier.prix("quai"))
-			chantier.acheter("quai", place)
+		if chantier.tient(type, place):
+			_simulation.ajouter("argent", chantier.prix(type))
+			chantier.acheter(type, place)
 			chantier.finir()
 			return
 
@@ -375,3 +404,132 @@ func _achats() -> void:
 func _reserves_pleines() -> void:
 	for ressource: String in ["eau_propre", "oxygene", "hydrogene", "algues", "pate", "jus", "uranium", "carburant"]:
 		_simulation.reserves[ressource] = _simulation.capacite(ressource)
+
+
+## Pose un module là où il tient, sans frais ni attente, s'il n'y en a pas encore.
+func _installer(type: String) -> void:
+	for niveau: String in ["sommet", "haut", "bas"]:
+		if _station.plan.types.find_key(type) == null:
+			_poser(type, niveau)
+
+
+# --- Salles ---
+
+## Les endroits où aller, étage par étage en partant du haut : [nom de l'étage, [[identifiant, nom, type]…]]. Un
+## identifiant vide : un module qui n'est pas encore posé.
+func salles() -> Array[Array]:
+	var plan: PlanStation = _station.plan
+	var etages: Array = (plan.pieces[PlanStation.COLONNE]["niveaux"] as Dictionary).keys()
+	var liste: Array[Array] = []
+	for n: int in range(etages.size() - 1, -1, -1):
+		var ici: Array = [["%s:%d" % [PlanStation.COLONNE, n], plan.noms[PlanStation.COLONNE], PlanStation.COLONNE]]
+		for id: String in plan.niveaux:
+			if plan.niveaux[id] == etages[n]:
+				ici.append([id, plan.noms[id], plan.types[id]])
+		liste.append(["Niveau %d" % n, ici])
+	var manquants: Array = []
+	for type: String in _station.chantier.articles():
+		if plan.types.find_key(type) == null:
+			manquants.append(["", _station.chantier.nom(type), type])
+	liste.append(["Modules à poser", manquants])
+	return liste
+
+
+## Emmène le joueur à l'entrée d'une salle, tourné vers le fond. La station continue sa vie.
+func aller(id: String) -> void:
+	var piece: String = id.get_slice(":", 0)
+	var pose: Transform3D = _station.plan.poses[piece]
+	var definition: Dictionary = _station.plan.pieces[piece]
+	# Un module qui vient d'être posé n'arrête le joueur qu'à l'étape physique suivante.
+	await _station.get_tree().physics_frame
+	await _station.get_tree().physics_frame
+	if piece == PlanStation.COLONNE:
+		var hauteur: float = (definition["niveaux"] as Dictionary).values()[int(id.get_slice(":", 1))]
+		var tour: PackedVector2Array = PlanStation.contour(definition)
+		for k: int in tour.size():
+			var ou: Vector2 = tour[k].lerp(tour[(k + 1) % tour.size()], 0.5) * 0.74
+			if _essayer_la_place(Vector3(ou.x, hauteur, ou.y), Vector3(0, hauteur + 1.5, 0)):
+				return
+		return
+	for z: float in [-1.8, -2.4, -3.2, -4.0, -1.2]:
+		for x: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			if _essayer_la_place(pose * Vector3(x, 0, z), pose * Vector3(x * 0.5, 1.35, z - 4.0)):
+				return
+
+
+## Place le joueur s'il tient debout à cet endroit.
+func _essayer_la_place(sol: Vector3, vers: Vector3) -> bool:
+	var demande: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var corps: CapsuleShape3D = CapsuleShape3D.new()
+	corps.radius = 0.32
+	corps.height = 1.6
+	demande.shape = corps
+	demande.transform.origin = sol + Vector3(0, 0.95, 0)
+	demande.exclude = [_joueur.get_rid()]
+	if not _joueur.get_world_3d().direct_space_state.intersect_shape(demande, 1).is_empty():
+		return false
+	_joueur.placer(sol + Vector3(0, 0.05, 0))
+	_joueur.regarder(vers)
+	return true
+
+
+## Pose ce module s'il manque, puis y va.
+func poser_et_aller(type: String) -> void:
+	_installer(type)
+	var id: Variant = _station.plan.types.find_key(type)
+	if id == null:
+		_station.voix().montrer("Plus de place pour ce module.")
+	else:
+		await aller(id)
+
+
+## La salle suivante, ou la précédente, dans l'ordre de l'onglet Salles.
+func aller_a_cote(sens: int) -> void:
+	var ids: Array[String] = []
+	for etage: Array in salles():
+		for salle: Array in etage[1]:
+			if salle[0] != "":
+				ids.append(salle[0])
+	var ici: String = _station.piece_du_joueur()
+	if ici == PlanStation.COLONNE:
+		var hauteurs: Array = (_station.plan.pieces[ici]["niveaux"] as Dictionary).values()
+		var niveau: int = 0
+		for n: int in hauteurs.size():
+			if _joueur.global_position.y > float(hauteurs[n]) - 1.0:
+				niveau = n
+		ici = "%s:%d" % [ici, niveau]
+	var suivante: String = ids[posmod(ids.find(ici) + sens, ids.size())]
+	await aller(suivante)
+	_station.voix().montrer(_station.plan.noms[suivante.get_slice(":", 0)])
+
+
+# --- Outils : ils changent une chose, sans remettre la station en ordre ---
+
+## Fait vivre la station d'un coup pendant ces heures, événements compris.
+func passer(heures: float) -> void:
+	var pas: float = 0.5
+	for k: int in ceili(heures / _simulation.heures(pas)):
+		_station._physics_process(pas)
+	_station.voix().montrer("%d heures ont passé." % int(heures))
+
+
+func crediter(somme: float) -> void:
+	_simulation.ajouter("argent", somme)
+
+
+func en_main(objet: String) -> void:
+	_joueur.mains.vider()
+	_joueur.mains.prendre(objet)
+
+
+## Salit la pièce du joueur comme au bout de cette part de son cycle ; 0 la rend toute propre.
+func salir_ici(part: float) -> void:
+	var piece: String = _station.piece_du_joueur()
+	if _station.lavage.crasses.has(piece):
+		_station.lavage.crasses[piece].essuyer()
+		_station.lavage.crasses[piece].salir(part)
+
+
+func soigner() -> void:
+	_simulation.sante = 1.0
+	_simulation.souffle = 1.0
