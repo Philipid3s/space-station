@@ -112,7 +112,7 @@ Un test est une méthode `test_...` dans un fichier `tests/test_*.gd` qui étend
 
 - Un commit par étape terminée.
 - Avant chaque commit ou push, vérifie qu'aucun mot de passe, aucune donnée personnelle et aucune information confidentielle ne part.
-- Dépôt : https://github.com/Philipid3s/space-station, privé depuis le 29 décembre 2026.
+- Dépôt : https://github.com/Philipid3s/space-station, actuellement public.
 - Tableau de suivi, privé : https://github.com/users/Philipid3s/projects/2 (colonnes À faire, En cours, À valider, Terminé). GitHub CLI est dans `%USERPROFILE%\Tools\gh\bin\gh.exe`, déjà connecté ; ne t'en sers que pour ce projet.
   - tickets : `gh issue list -R Philipid3s/space-station` ; une étiquette par module, plus `étape` ou `idée` ;
   - déplacer un ticket : `gh project item-list 2 --owner Philipid3s --format json` pour son identifiant, `gh project field-list 2 --owner Philipid3s --format json` pour ceux du champ `Status` et de ses colonnes, puis `gh project item-edit` ;

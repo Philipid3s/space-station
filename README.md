@@ -14,8 +14,6 @@ Le prototype est développé avec Godot 4.8 en GDScript typé. Le jeu est dispon
 
 ## Cloner le dépôt
 
-Ce dépôt est privé : il faut y avoir accès.
-
 ```sh
 git lfs install
 git clone https://github.com/Philipid3s/space-station.git
@@ -65,7 +63,7 @@ Après l'ajout d'une classe `class_name` ou d'un modèle, relancer l'import (`go
 
 | Chemin | Contenu |
 | --- | --- |
-| `.github/workflows/` | Workflow qui génère les voix de la station. |
+| `.github/workflows/` | Tests Godot (`tests-godot.yml`) et génération des voix de la station (`voix.yml`). |
 | `.mcp.json` | Configuration du serveur MCP Godot pour Claude Code. |
 | `docs/` | Concept, plan du prototype, moodboard et suivi des sources. |
 | `prototype-godot/` | Projet Godot, distinct d'un éventuel futur projet Unreal. |
