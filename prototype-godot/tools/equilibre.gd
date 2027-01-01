@@ -54,6 +54,7 @@ var _temps_par: Dictionary[String, float] = {}
 var _n: Dictionary[String, float] = {}
 var _achats: Array[String] = []
 var _brulant: bool = false
+var _crochets_cycle: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -122,6 +123,10 @@ func _preparer() -> void:
 	_st.defense.intrus.apparu.connect(func(piece: String) -> void:
 		if _o["detail"] > 0.0:
 			print("  j%.2f blob en %s, arrimage %s" % [_jour(), piece, Arrimage.Etat.keys()[_arr.etat]]))
+	_crochets_cycle = {
+		"apres_clientele": _avancer_acces_clients,
+		"avancer_defense": _st.defense.avancer,
+	}
 
 
 func _poser(id: String) -> void:
@@ -215,24 +220,15 @@ func _recette() -> float:
 	return _n.get("recette_plats", 0.0) + _n.get("recette_taxe", 0.0) + _n.get("recette_plein", 0.0) + _n.get("recette_cargo", 0.0)
 
 
-## Une étape de la station, dans l'ordre du jeu.
-func _monde() -> void:
-	_s.avancer(_pas)
-	_st.combustible.avancer(_pas)
-	_st.fuites.avancer(_pas)
-	_st.commandes.avancer(_pas)
-	_st.ameliorations.avancer(_pas)
-	_st.chantier.avancer(_pas)
-	_st.hangar.avancer(_pas)
-	_arr.acces = _s.est_alimente("cuisine")
-	_f.avancer(_pas)
+## Portail et ascenseur des clients : en jeu, ils tournent dans leur propre _physics_process.
+func _avancer_acces_clients(delta: float) -> void:
 	_portail.alimente = _s.est_alimente("controle")
-	_portail.avancer(_pas, _f.clients.any(func(c: Client) -> bool:
+	_portail.avancer(delta, _f.clients.any(func(c: Client) -> bool:
 		return c.niveau == 0 and c.position.distance_to(_f.trajet.portail) < 0.6))
 	_asc.obstacle = _f.clients.any(func(c: Client) -> bool:
 		return c.niveau == _asc.niveau and absf(c.position.y + 2.25) < 0.35 and absf(c.position.x) < 1.1)
 	var asc_avant: Ascenseur.Etat = _asc.etat
-	_asc.avancer(_pas)
+	_asc.avancer(delta)
 	var treuil: Usure = (_st.get_node("colonne/Ascenseur_clients") as AscenseurVue).usure
 	if _asc.etat == Ascenseur.Etat.TRAJET and asc_avant != Ascenseur.Etat.TRAJET:
 		treuil.user(1.0)
@@ -242,17 +238,15 @@ func _monde() -> void:
 			_asc.couper()
 		else:
 			_asc.retablir()
-	_arr.ravitaillement.avancer(_pas)
-	_st.defense.avancer(_pas)
-	for crasse: Crasse in _st.lavage.crasses.values():
-		crasse.avancer(_s.heures(_pas))
+
+
+## Une étape de la station, via la boucle partagée avec Station.
+func _monde() -> void:
+	_st.cycle.avancer(_pas, _s.est_alimente("cuisine"), false, _crochets_cycle)
 	if _s.surchauffe and not _brulant:
 		_compter("surchauffes")
 	_brulant = _s.surchauffe
 	_compter("quarantaine", _s.heures(_pas) if _arr.quarantaine else 0.0)
-	_arr.avancer(_pas)
-	if _st.quai != null:
-		_st.quai.avancer(_pas, _arr.ravitaillement.prix)
 	for machine: RefCounted in _auto:
 		machine.call("avancer", _pas)
 	for bac: BacAlgues in _bacs:

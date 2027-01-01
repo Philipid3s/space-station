@@ -4,6 +4,7 @@ extends Node3D
 
 var plan: PlanStation
 var simulation: Simulation
+var cycle: CycleStation
 var combustible: Combustible
 var fuites: Fuites
 var commandes: Commandes
@@ -56,6 +57,7 @@ var _filmees: Array[String] = []
 var _reglages: Dictionary
 ## Secondes avant de répéter l'alarme.
 var _avant_alarme: float = 0.0
+var _crochets_cycle: Dictionary = {}
 
 @onready var _joueur: Joueur = $Joueur
 @onready var _alarme: AudioStreamPlayer = $Alarme
@@ -99,6 +101,16 @@ func _ready() -> void:
 	lavage = Lavage.new(self, _joueur)
 	add_child(lavage)
 	arrimage.accueil = lavage.accueil
+	cycle = CycleStation.new(simulation, combustible, fuites, commandes, ameliorations,
+			chantier, hangars, arrimage, quai, null, lavage.crasses)
+	_crochets_cycle = {
+		"apres_simulation": _apres_simulation,
+		"sur_visite_libre": _sur_visite_libre,
+		"avancer_clientele": _avancer_clientele,
+		"avancer_visiteurs": visiteurs.avancer,
+		"avancer_defense": _avancer_defense,
+		"avancer_lavage": _avancer_lavage,
+	}
 	ciel = Ciel.new(self)
 	add_child(ciel)
 	ambiance = Ambiance.new(self, _joueur)
@@ -219,6 +231,8 @@ func _ouvrir_le_quai(id: String) -> void:
 	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
 	hasard.randomize()
 	quai = QuaiCargo.new(regles["quai_cargo"], simulation, id, regles["ravitaillement"], hasard)
+	if cycle != null:
+		cycle.quai = quai
 	var texte: Label3D = get_node(id).find_child("Texte_cargo", true, false)
 	var vide: String = texte.text
 	quai.arrive.connect(func() -> void:
@@ -416,6 +430,7 @@ func _relier_arrimage() -> void:
 ## Les murs et les meubles ne se relèvent qu'une fois la physique en route.
 func _ouvrir_aux_clients() -> void:
 	clientele.demarrer()
+	cycle.clientele = clientele.logique
 	clientele.logique.au_portail.connect(func() -> void:
 		(find_children("Pupitre_portail", "PosteVue", true, false)[0] as PosteVue).prevenir()
 		_voix.annoncer("portail", "%s : %d visiteur%s au portail de sécurité." % [
@@ -469,35 +484,35 @@ func _sonner(delta: float) -> void:
 		_alarme.play()
 
 
-func _physics_process(delta: float) -> void:
-	simulation.avancer(delta)
+func _apres_simulation() -> void:
 	if essais != null and essais.essais.invincible:
 		essais.essais.soigner()
-	if visite_libre:
+
+
+func _sur_visite_libre() -> void:
+	if essais != null:
 		essais.essais.entretenir()
-	else:
-		combustible.avancer(delta)
-		fuites.avancer(delta)
-	commandes.avancer(delta)
-	ameliorations.avancer(delta)
-	_montrer_les_ameliorations()
-	chantier.avancer(delta)
-	for abri: Hangar in hangars:
-		abri.avancer(delta)
-	arrimage.acces = _refectoire_ouvert()
+
+
+func _avancer_clientele(delta: float) -> void:
 	if clientele.logique == null:
 		_ouvrir_aux_clients()
 	clientele.avancer(delta)
-	arrimage.ravitaillement.avancer(delta)
-	if not visite_libre:
-		arrimage.avancer(delta)
-	if quai != null and not visite_libre:
-		quai.avancer(delta, arrimage.ravitaillement.prix)
-	visiteurs.avancer(delta)
+
+
+func _avancer_defense(delta: float) -> void:
 	defense.avancer(delta)
 	defense.vivre(delta)
+
+
+func _avancer_lavage(delta: float) -> void:
 	lavage.avancer(delta)
 	lavage.vivre(delta)
+
+
+func _physics_process(delta: float) -> void:
+	cycle.avancer(delta, _refectoire_ouvert(), visite_libre, _crochets_cycle)
+	_montrer_les_ameliorations()
 	ciel.avancer(delta)
 	journal.avancer(simulation.heures(delta), Terminal.alertes_en_cours(simulation, fuites, _noms))
 	chaine.avancer(delta)
