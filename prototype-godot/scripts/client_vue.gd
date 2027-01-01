@@ -2,6 +2,9 @@ class_name ClientVue
 extends AnimatableBody3D
 ## Montre un client : son corps, sa marche, ce qu'il porte. Il suit la logique de Client, sans décider de rien.
 
+## Le joueur veut lui parler.
+signal aborde
+
 const COUCHE_DEBOUT: int = 1 | 4
 ## Assis, son tabouret suffit à barrer le passage.
 const COUCHE_ASSIS: int = 4
@@ -17,6 +20,12 @@ var client: Client
 var personnage: Personnage
 var armoire: Node3D
 var machine: Node3D
+## Ce que le joueur vise pour lui parler.
+var approche: Interactif = Interactif.new()
+## En pleine discussion : il pose ses gestes, regarde vers ce point, et sa bouche s'ouvre de 0 à 1.
+var parle: bool = false
+var regarde_vers: Vector3 = Vector3.INF
+var paroles: float = 0.0
 
 var _regles: Dictionary
 var _joueur: Joueur
@@ -61,6 +70,11 @@ func _ready() -> void:
 	forme.shape = capsule
 	forme.position.y = 0.86
 	add_child(forme)
+	approche.name = "Approche"
+	approche.proposer("Discuter")
+	approche.add_child(forme.duplicate())
+	approche.utilise.connect(func(_j: Joueur) -> void: aborde.emit())
+	add_child(approche)
 	personnage = Personnage.new(client.visiteur.apparence)
 	add_child(personnage)
 	# Chacun sa démarche.
@@ -112,6 +126,8 @@ func _suivre(delta: float) -> void:
 	personnage.recaler(_assis, client.assise.origin.y - client.hauteur if client.siege >= 0 and not client.dans_cabine else 0.45)
 	_regarder(delta)
 	_montrer_les_plats(delta)
+	if parle:
+		personnage.regard.parole = paroles
 
 
 ## Les plats restent droits, portés devant lui ; à table, la barquette est posée.
@@ -144,7 +160,9 @@ func _montrer_les_plats(delta: float) -> void:
 			forces[1] = 1.0
 		elif _barquette.visible:
 			# De la barquette à la bouche, sans se presser.
-			_bouchee += delta / float(_regles["bouchee"])
+			# Il ne parle pas la bouche pleine : il finit sa bouchée et attend.
+			if not parle or fmod(_bouchee, 1.0) > 0.25:
+				_bouchee += delta / float(_regles["bouchee"])
 			var t: float = fmod(_bouchee, 1.0)
 			var leve: float = smoothstep(0.3, 0.48, t) * (1.0 - smoothstep(0.62, 0.82, t))
 			buts[1] = (assiette + Vector3.UP * 0.07 + droit * Vector3(0.05, 0, 0.03)).lerp(personnage.bouche() + droit * Vector3(0.0, -0.012, -0.02), leve)
@@ -208,10 +226,10 @@ func _boire(buts: Array[Vector3]) -> bool:
 			if arrivee and _depuis > (0.6 if _barquette.visible else gorgee * 0.4):
 				if _barquette.visible:
 					_changer(Verre.POSE)
-				elif reste > gorgee * 0.7:
+				elif reste > gorgee * 0.7 and not parle:
 					_changer(Verre.GORGEE)
 		Verre.POSE:
-			if _bouchee >= BOUCHEES and reste > gorgee * 1.5:
+			if _bouchee >= BOUCHEES and reste > gorgee * 1.5 and not parle:
 				_changer(Verre.CHERCHE)
 				_bouchee = 0.0
 				buts[1] = prise
@@ -319,7 +337,9 @@ func _regarder(delta: float) -> void:
 	var pres: bool = global_position.distance_to(_joueur.global_position) < 4.0
 	var attentif: bool = client.etat == Client.Etat.GUICHET or fmod(_songe + client.vitesse * 10.0, 9.0) < 3.5
 	# Celui qui mange ne se tourne pas : sa main suivrait sa bouche.
-	if client.geste in [Client.Geste.MANGE, Client.Geste.BOIT]:
+	if parle:
+		personnage.regard.cible = regarde_vers
+	elif client.geste in [Client.Geste.MANGE, Client.Geste.BOIT]:
 		personnage.regard.cible = Vector3.INF
 	elif client.regarde != Vector3.INF and client.est_assis():
 		# Assis, la tête penche un peu : on vise plus haut que l'écran.

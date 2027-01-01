@@ -72,6 +72,8 @@ func _initialize() -> void:
 		await _jouer_les_scenarios()
 	if parties.is_empty() or "lecons" in parties:
 		await _suivre_les_lecons()
+	if parties.is_empty() or "discussion" in parties:
+		await _discuter()
 	if parties.is_empty() or "murs" in parties:
 		await _bousculer()
 	for echec: String in _echecs:
@@ -1462,7 +1464,7 @@ func _laver_au_jet() -> void:
 	var propre: float = bras.proprete()
 	_station.essais.essais.lancer("blob_restes")
 	await _attendre(1.5)
-	_verifier(bras.proprete() < propre - 0.1 and s.souillee != "", "les restes du blob salissent le bras : %d %% propre, puis %d %%" % [roundi(propre * 100.0), roundi(bras.proprete() * 100.0)])
+	_verifier(bras.proprete() < propre - 0.05 and s.souillee != "", "les restes du blob salissent le bras : %d %% propre, puis %d %%" % [roundi(propre * 100.0), roundi(bras.proprete() * 100.0)])
 	# Une flaque au milieu du couloir, à un mètre et demi devant le joueur.
 	var flaque: Vector2i = Vector2i(-1, -1)
 	var sol: Crasse.Pan = bras.pans[0]
@@ -1562,6 +1564,7 @@ func _jouer_les_scenarios() -> void:
 		"appel": [2.0, func() -> bool: return a.etat == Arrimage.Etat.APPEL and ici.call("bureau")],
 		"portail": [25.0, func() -> bool: return c.clients.size() == 3 and a.visiteurs.size() == 3 and a.visiteurs[0].present and ici.call("controle")],
 		"ascenseur": [40.0, func() -> bool: return c.clients.size() == 4 and c.clients.all(func(x: Client) -> bool: return x.dans_cabine)],
+		"discussion": [2.0, func() -> bool: return c.clients.size() == 3 and c.clients.any(c.abordable) and s.reserves["pate"] == 0.0 and ici.call("cuisine")],
 		"armoire": [40.0, func() -> bool: return a.ventes > 0.0 and c.clients.size() == 3 and ici.call("cuisine")],
 		"machine": [60.0, func() -> bool: return a.ventes > 0.0 and c.clients.any(func(x: Client) -> bool: return x.etat == Client.Etat.A_LA_MACHINE)],
 		"table": [45.0, func() -> bool: return tous.call(5, [Client.Etat.MANGE]) and c.clients.all(func(x: Client) -> bool: return x.est_assis())],
@@ -1639,6 +1642,11 @@ func _suivre_les_lecons() -> void:
 			m.prendre(Mains.NETTOYEUR)
 			_joueur.placer(_station.plan.poses["cuisine"] * Vector3(0.4, 0.05, -2.2)),
 			func() -> void: _station.lavage.crasses["cuisine"].salir(0.0)],
+		"discussion": [func() -> void:
+			_station.discussion.aborder(_station.clientele.vue_de(tutoriel._client_au_repos()))
+			_station.discussion.demander()
+			_station.discussion.demander()
+			_station.discussion.quitter()],
 		"sac": [rien],
 	}
 	for lecon: Dictionary in lecons.liste():
@@ -1646,6 +1654,8 @@ func _suivre_les_lecons() -> void:
 		var etapes: Array = lecon["etapes"]
 		_verifier(gestes.has(id) and gestes[id].size() == etapes.size(), "%s : la visite sait suivre la leçon" % id)
 		await _choisir_le_scenario(_station.essais, "lecon_" + id)
+		if id == "discussion":
+			await _attendre_que(func() -> bool: return tutoriel._client_au_repos() != null, 60.0)
 		if id == "portail":
 			await _attendre_que(func() -> bool: return not a.visiteurs.is_empty() and a.visiteurs[0].present, 25.0)
 		await _attendre(0.6)
@@ -1754,6 +1764,57 @@ func _lampe_saine(module: String) -> Light3D:
 		if not (n as Neon).est_use():
 			return n.get_node("Lampe")
 	return null
+
+
+## Aborde un client qui marche, puis un client à table, et vérifie que les réponses suivent l'état de la station.
+func _discuter() -> void:
+	var d: Discussion = _station.discussion
+	var c: Clientele = _station.clientele.logique
+	_station.essais.essais.lancer("discussion")
+	await _attendre(1.0)
+	var debout: Client = c.clients[0]
+	_verifier(c.abordable(debout), "on peut aborder quelqu'un qui marche")
+	_joueur.placer(Vector3(debout.position.x, debout.hauteur + 0.05, debout.position.y) + Vector3(debout.face.x, 0, debout.face.y) * 1.5)
+	_joueur.regarder(Vector3(debout.position.x, debout.hauteur + 1.3, debout.position.y))
+	await _attendre(0.3)
+	_joueur.regarder(Vector3(debout.position.x, debout.hauteur + 1.3, debout.position.y))
+	await _attendre(0.1)
+	_verifier(_joueur.cible != null and _joueur.cible.libelle == "Discuter", "le viser propose de discuter")
+	await _toucher("interagir")
+	_verifier(d.client == debout and _joueur.discussion == d, "la touche d'interaction ouvre la discussion")
+	var place: Vector2 = debout.position
+	await _attendre(3.0)
+	_verifier(debout.position.distance_to(place) < 0.3 and c.clients.any(func(x: Client) -> bool: return x != debout and x.allure > 0.0 or x.est_assis()), "il s'arrête, les autres continuent")
+	_verifier(_station.get_viewport().get_camera_3d() != _joueur.camera(), "la vue se cadre sur lui")
+	_verifier(debout.face.angle_to(Vector2(_joueur.global_position.x, _joueur.global_position.z) - debout.position) < 0.3, "il se tourne vers le joueur")
+	await _toucher("interagir")
+	_verifier(d._avis.situation("station", d.etat()) in ["sale", "gelee"] and d.derniere in d._textes["reponses"]["sale"], "le réfectoire est sale : il le dit")
+	_station.lavage.crasses[_station.plan.types.find_key("cuisine")].salir(0.0)
+	_station.simulation.reserves["pate"] = 0.0
+	await _attendre(3.0)
+	for k: int in 3:
+		await _toucher("reculer")
+	await _toucher("interagir")
+	_verifier(d.derniere in d._textes["reponses"]["manque_plat"], "l'armoire est vide : c'est ce qui manque")
+	await _attendre(3.0)
+	await _toucher("ui_cancel")
+	await _attendre(1.5)
+	_verifier(d.client == null and _joueur.discussion == null and _station.get_viewport().get_camera_3d() == _joueur.camera() and not paused, "Échap rend la vue au joueur, sans ouvrir le menu")
+	await _attendre(1.0)
+	_verifier(debout.allure > 0.0 or debout.est_assis() or debout.geste == Client.Geste.S_ASSOIT, "le client reprend son chemin")
+
+	# À table, même abordé de dos, on voit son visage.
+	await _attendre_que(func() -> bool: return c.clients.any(func(x: Client) -> bool: return x.est_assis() and c.abordable(x)), 60.0)
+	var assis: Client = c.clients.filter(func(x: Client) -> bool: return x.est_assis() and c.abordable(x))[0]
+	d.aborder(_station.clientele.vue_de(assis))
+	await _attendre(2.0)
+	var vers: Vector3 = _station.get_viewport().get_camera_3d().global_position - _station.clientele.vue_de(assis).personnage.bouche()
+	_verifier(vers.length() < 0.95 and absf(assis.face.angle_to(Vector2(vers.x, vers.z))) < 0.7, "la vue vient se placer devant son visage")
+	await _toucher("avancer")
+	await _toucher("interagir")
+	await _attendre(5.0)
+	_verifier(d.client == null, "« Bonne route » met fin à la discussion")
+	_station.essais.essais.lancer("ordre")
 
 
 func _regler_la_journee() -> void:

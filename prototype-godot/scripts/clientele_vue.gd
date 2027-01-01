@@ -38,6 +38,7 @@ func demarrer() -> void:
 	logique.descendu.connect(func(client: Client) -> void:
 		var vue: ClientVue = ClientVue.new(client, _joueur, _armoire, _machine, _regles)
 		_vues[client] = vue
+		vue.aborde.connect(func() -> void: _station.discussion.aborder(vue))
 		add_child(vue))
 	logique.remonte.connect(func(client: Client) -> void:
 		if _vues.has(client):
@@ -57,6 +58,8 @@ func avancer(delta: float) -> void:
 			logique.niveau_joueur = niveau
 	logique.avancer(delta)
 	_tenir_le_sas()
+	for client: Client in _vues:
+		_vues[client].approche.collision_layer = Interactif.COUCHE if logique.interlocuteur == null and logique.abordable(client) else 0
 	for client: Client in logique.clients:
 		if client.etat == Client.Etat.SE_SERT and client.geste == Client.Geste.SE_SERT and not _armoire.est_ouverte():
 			_armoire.ouvrir()

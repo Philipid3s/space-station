@@ -15,6 +15,8 @@ var echelle: Echelle = null
 var cible: Interactif = null
 ## Terminal où le joueur est assis : ses touches y vont, et il ne marche plus.
 var terminal: PosteVue = null
+## La discussion en cours avec un client : la vue et les touches sont à elle.
+var discussion: Discussion = null
 ## Banc où il s'est assis pour regarder dehors, voir BancVue.
 var siege: Node3D = null
 var _avant_le_siege: Vector3
@@ -91,7 +93,10 @@ func _ready() -> void:
 
 ## Assis, les touches vont au terminal avant tout le reste : Échap le quitte sans ouvrir le menu.
 func _input(evenement: InputEvent) -> void:
-	if terminal != null and (evenement is InputEventKey or evenement is InputEventAction):
+	if discussion != null and (evenement is InputEventKey or evenement is InputEventAction or evenement is InputEventMouseButton):
+		get_viewport().set_input_as_handled()
+		discussion.recevoir(evenement)
+	elif terminal != null and (evenement is InputEventKey or evenement is InputEventAction):
 		get_viewport().set_input_as_handled()
 		terminal.recevoir(evenement)
 	elif terminal == null and siege == null and not evanoui and inventaire.recevoir(evenement):
@@ -101,7 +106,7 @@ func _input(evenement: InputEvent) -> void:
 func _unhandled_input(evenement: InputEvent) -> void:
 	if couche and (evenement.is_action_pressed("interagir") or evenement.is_action_pressed("tirer")):
 		_mouvement.set_speed_scale(6.0)
-	if terminal != null or _en_mouvement():
+	if terminal != null or discussion != null or _en_mouvement():
 		return
 	if evenement is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mouvement: Vector2 = (evenement as InputEventMouseMotion).screen_relative
@@ -332,7 +337,7 @@ func repere_la_salete() -> bool:
 
 
 func _mains_libres() -> bool:
-	return terminal == null and siege == null and echelle == null and not evanoui and not inventaire.ouvert and not _en_mouvement()
+	return terminal == null and discussion == null and siege == null and echelle == null and not evanoui and not inventaire.ouvert and not _en_mouvement()
 
 
 func prendre_echelle(nouvelle: Echelle) -> void:
@@ -366,8 +371,8 @@ func _process(delta: float) -> void:
 	if not guide_le_jet():
 		pointage = pointage.lerp(Vector2.ZERO, 1.0 - exp(-float(_reglages["jet_libre"]["retour"]) * delta))
 	arme(Mains.NETTOYEUR).transform = _main.transform.affine_inverse() * pivot() * _main.transform * _repos
-	_main.visible = terminal == null and siege == null and not couche
-	inventaire.montrer_la_barre(terminal == null and siege == null and not evanoui and not couche)
+	_main.visible = terminal == null and discussion == null and siege == null and not couche
+	inventaire.montrer_la_barre(terminal == null and discussion == null and siege == null and not evanoui and not couche)
 	for objet: Node3D in _main.get_children():
 		objet.visible = objet.name == mains.objet
 
@@ -390,7 +395,7 @@ func _physics_process(delta: float) -> void:
 	if evanoui or inventaire.ouvert:
 		_viseur.afficher("", false)
 		return
-	if terminal != null or _en_mouvement():
+	if terminal != null or discussion != null or _en_mouvement():
 		_viseur.afficher("", false)
 		return
 	if siege != null:

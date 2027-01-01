@@ -186,6 +186,8 @@ func _decrire_les_etats() -> void:
 	var f: Fuites = _station.fuites
 	_etats = {
 		"toujours": func() -> bool: return true,
+		"client_au_repos": func() -> bool: return _client_au_repos() != null,
+		"a_discute": func() -> bool: return _station.discussion.menees > 0,
 		"a_marche": func() -> bool: return _marche > PAS,
 		"au_terminal": func() -> bool: return _joueur.terminal != null and _joueur.terminal.name == "Terminal",
 		"debout": func() -> bool: return _joueur.terminal == null,
@@ -291,6 +293,17 @@ func _machine_sale() -> Usure:
 	return pire
 
 
+## Un client assis, près du joueur, à qui il peut parler.
+func _client_au_repos() -> Client:
+	var vus: ClienteleVue = _station.clientele
+	if vus.logique == null or _piece_du_joueur() != "cuisine":
+		return null
+	for c: Client in vus.logique.clients:
+		if c.est_assis() and c.etat in [Client.Etat.MANGE, Client.Etat.AU_BAR] and (vus.logique.abordable(c) or vus.logique.interlocuteur == c):
+			return c
+	return null
+
+
 func _proprete_ici() -> float:
 	var crasses: Dictionary[String, Crasse] = _station.lavage.crasses
 	var ici: String = _station.piece_du_joueur()
@@ -312,6 +325,9 @@ func _decrire_les_reperes() -> void:
 	var plan: PlanStation = _station.plan
 	_reperes = {
 		"extincteur": _ratelier.bind(Mains.EXTINCTEUR),
+		"client": func() -> Vector3:
+			var c: Client = _client_au_repos()
+			return Vector3.INF if c == null else Vector3(c.position.x, c.hauteur + 1.35, c.position.y),
 		"alarme": _alarme,
 		"banc": _banc,
 		"lance_flammes": _ratelier.bind(Mains.LANCE_FLAMMES),

@@ -27,6 +27,7 @@ var quai: QuaiCargo = null
 var chaine: Chaine
 ## Les clients qu'on voit marcher. Prête après la première étape de physique.
 var clientele: ClienteleVue
+var discussion: Discussion
 ## Écran du portail : la fiche de chaque visiteur.
 var visiteurs: PupitreVisiteurs
 ## L'espace autour de la station : planète, soleil, anneaux.
@@ -94,6 +95,8 @@ func _ready() -> void:
 		_relier_piece(id)
 	clientele = ClienteleVue.new(self, _joueur)
 	add_child(clientele)
+	discussion = Discussion.new(self, _joueur)
+	add_child(discussion)
 	defense = Defense.new(self, _joueur)
 	add_child(defense)
 	($colonne/Ascenseur_clients as AscenseurVue).relier(simulation, _joueur.mains, "clients")
@@ -562,6 +565,11 @@ func _sur_caillebotis() -> bool:
 	var ici: Vector3 = plan.poses[piece].affine_inverse() * _joueur.global_position
 	return (plan.pieces[piece].get("fosses", []) as Array).any(func(f: Array) -> bool:
 		return Rect2(f[0], f[1], f[2], f[3]).has_point(Vector2(ici.x, ici.z)))
+
+
+## Exposition et flou de toute la station, pour une autre caméra que celle du joueur.
+func attributs_de_vue() -> CameraAttributes:
+	return ($Environnement as WorldEnvironment).camera_attributes
 
 
 func piece_du_joueur() -> String:
