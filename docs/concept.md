@@ -314,6 +314,8 @@ La station cultive des algues ou des plantes hydroponiques, sans élevage. Elle 
 
 ## Moteur de jeu
 
+> **Note :** le 28 décembre 2026, Julien a choisi de réaliser le prototype sous **Godot**, en GDScript typé, avec des scènes `.tscn` construites par des scripts GDScript, puis de passer à Unreal Engine si le prototype est concluant. Cette décision l’emporte sur les mentions d’Unity et de C# ci-dessous, conservées dans cette copie du concept. Voir [CLAUDE.md](../CLAUDE.md).
+
 Le jeu sera développé avec Unity, en C#. Claude Code doit faire le plus possible par lui-même, avec un minimum d’intervention.
 
 Méthode proposée :

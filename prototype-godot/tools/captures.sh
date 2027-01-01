@@ -1,7 +1,7 @@
 #!/bin/sh
 # Photographie la station sans gêner l'écran : fenêtre hors écran, sans prendre le clavier ni la
 # souris, fermée d'office après 90 secondes. Usage, depuis prototype-godot/ : sh tools/captures.sh <dossier> [modules|intrus|essais]
-G="${GODOT:-/c/Users/admin/Tools/Godot/Godot_v4.8-stable_win64_console.exe}"
+G="${GODOT:-$HOME/Tools/Godot/Godot_v4.8-stable_win64_console.exe}"
 if [ -e override.cfg ]; then
 	echo "override.cfg existe déjà : rien n'est lancé."
 	exit 1
