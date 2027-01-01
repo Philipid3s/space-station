@@ -210,6 +210,11 @@ func belle_vue() -> bool:
 	return id != null and _station.simulation.est_alimente(id)
 
 
+## Vrai si un blob a laissé sa gelée là où passent les clients.
+func gelee_sur_le_chemin() -> bool:
+	return crasses.has(_station.simulation.souillee) and _station.plan.types[_station.simulation.souillee] in Defense.CHEMIN_CLIENTS
+
+
 ## Ce que les clients d'un vaisseau disent en partant : ce qui leur a déplu, ou leur plaisir.
 func remarque(arrimage: Arrimage) -> String:
 	if arrimage.satisfaction() < 0.0:
@@ -217,7 +222,7 @@ func remarque(arrimage: Arrimage) -> String:
 	var plaintes: Array[String] = arrimage.reproches.duplicate()
 	if proprete_accueil() < float(_regles["avis"]["sale"]):
 		plaintes.push_front("de la saleté")
-	if crasses.has(_station.simulation.souillee) and _station.plan.types[_station.simulation.souillee] in Defense.CHEMIN_CLIENTS:
+	if gelee_sur_le_chemin():
 		plaintes.push_front("de la gelée verte par terre")
 	if plaintes.is_empty() and belle_vue():
 		return "Ils ont adoré la vue depuis l'observatoire."

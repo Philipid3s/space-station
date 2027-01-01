@@ -250,6 +250,19 @@ Règles dans `scripts/pupitre_visiteurs.gd` et `scripts/portail.gd`, vérifiées
 - Sans courant au contrôle, l'écran s'éteint et le portail reste verrouillé.
 - Le joueur passe par la porte du personnel, à côté.
 
+## Discuter avec un client
+
+Le joueur vise un client et le fait parler (ticket 59). On peut aborder quelqu'un qui marche, mange ou attend, mais pas au portail, en ascenseur ou devant ses portes, ni les mains dans l'armoire (`Clientele.abordable`). Seul ce client s'arrête ; le temps de la station et les autres clients continuent.
+
+Ses réponses viennent de `scripts/avis.gd`, sans rien inventer, et le plus gênant passe d'abord :
+
+- **la station** : danger en cours, gelée, saleté, pièce sans courant, portail encore fermé, plat introuvable, prix au-dessus du normal, repas fait à la machine ; sinon la vue de l'observatoire, puis la propreté ;
+- **le repas** : ce que cette personne a eu, plat par plat (`Visiteur.servi`), puis le prix ;
+- **la propreté** : mêmes seuils que le contentement (« lavage », « avis ») ;
+- **ce qui manque** : lumière, plats dans l'armoire, prix plus bas, observatoire, ou rien.
+
+Chaque personne garde sa façon de parler. Textes et cadrage : `data/paroles.json` ; vue et panneau : `scripts/discussion.gd`.
+
 ## Où se trouve la station
 
 Décidé par Julien le 29 décembre 2026. La station est au bord des anneaux de glace de **VX-967**, une géante gazeuse du système **Halden 3**, loin du système solaire. Les noms affichés sont dans `data/programmes.json` (« lieu ») ; `test_chaine.gd` refuse les noms de notre système solaire dans les textes.

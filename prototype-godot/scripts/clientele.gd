@@ -18,6 +18,8 @@ var niveau_joueur: int = -1
 
 ## La machine à pâte du réfectoire, ou rien : les clients la lancent quand l'armoire est vide.
 var machine: MachinePate = null
+## Celui à qui le joueur parle : il ne bouge plus.
+var interlocuteur: Client = null
 
 var _regles: Dictionary
 var _arrimage: Arrimage
@@ -116,6 +118,9 @@ func _en_chemin(niveau: int, arrivee: Vector2, depuis: Vector2, distance: float)
 func avancer(delta: float) -> void:
 	_ascenseur.attend_equipage = false
 	for client: Client in clients.duplicate():
+		if client == interlocuteur:
+			_ecouter(client, delta)
+			continue
 		client.temps += delta
 		var avant: Vector2 = client.position
 		_vivre(client, delta)
@@ -124,6 +129,24 @@ func avancer(delta: float) -> void:
 			client.geste = Client.Geste.DEBOUT
 	_ecarter(delta)
 	_arrimage.dehors = clients.size()
+
+
+## Celui à qui le joueur parle reste où il est : debout, il se tourne vers lui.
+func _ecouter(c: Client, delta: float) -> void:
+	c.allure = 0.0
+	if c.geste == Client.Geste.MARCHE:
+		c.geste = Client.Geste.DEBOUT
+	if not c.est_assis() and joueur != Vector2.INF:
+		_regarder(c, joueur, delta)
+
+
+## Vrai si le joueur peut lui parler : ni au portail, ni en ascenseur ou devant ses portes, ni les mains dans l'armoire.
+func abordable(c: Client) -> bool:
+	if c == _passe or c.dans_cabine or c.geste in [Client.Geste.S_ASSOIT, Client.Geste.SE_LEVE, Client.Geste.SE_SERT, Client.Geste.APPUIE]:
+		return false
+	if c.etat in [Client.Etat.DEHORS, Client.Etat.ARRIVE, Client.Etat.GUICHET, Client.Etat.PORTAIL, Client.Etat.EMBARQUE, Client.Etat.PARTI]:
+		return false
+	return c.est_assis() or c.position.distance_to(trajet.palier) > 1.6
 
 
 func _vivre(c: Client, delta: float) -> void:

@@ -29,6 +29,8 @@ var sexe: String = ""
 var apparence: Apparence
 ## Plats que cette personne achètera au réfectoire, si elle entre.
 var envies: Array[String] = []
+## Ce que cette personne a eu, et comment : plat -> « armoire », « machine », ou « rien » si elle ne l'a pas trouvé.
+var servi: Dictionary[String, String] = {}
 
 
 static func au_hasard(regles: Dictionary, graine: int) -> Visiteur:

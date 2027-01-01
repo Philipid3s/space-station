@@ -215,12 +215,17 @@ func _vendre(plat: String) -> void:
 ## Le client a lancé la recette lui-même et prend son plat à la machine : même prix, mais il est moins content.
 func servir_a_la_machine(visiteur: Visiteur, plat: String) -> void:
 	visiteur.envies.erase(plat)
+	visiteur.servi[plat] = "machine"
 	_encaisser(plat, "machine")
 
 
 ## Contentement moyen des clients du vaisseau, de 0 à 1, ou -1 s'ils ne voulaient rien.
 func satisfaction() -> float:
 	return -1.0 if notes.is_empty() else notes.reduce(func(total: float, note: float) -> float: return total + note, 0.0) / notes.size()
+
+
+func prix_normal(plat: String) -> float:
+	return _regles["prix"][plat]
 
 
 func _reprocher(raison: String) -> void:
@@ -255,6 +260,7 @@ func servir(visiteur: Visiteur) -> String:
 	var plat: String = plat_pour(visiteur)
 	if plat != "":
 		visiteur.envies.erase(plat)
+		visiteur.servi[plat] = "armoire"
 		_vendre(plat)
 	return plat
 
@@ -263,6 +269,7 @@ func servir(visiteur: Visiteur) -> String:
 func oublier(visiteur: Visiteur) -> void:
 	for plat: String in visiteur.envies:
 		envies.erase(plat)
+		visiteur.servi[plat] = "rien"
 		notes.append(_regles["satisfaction"]["rien"])
 		_reprocher("de ne pas trouver ce qu'ils voulaient")
 	visiteur.envies.clear()

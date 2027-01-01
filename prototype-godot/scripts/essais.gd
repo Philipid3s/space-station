@@ -347,6 +347,15 @@ func _table() -> void:
 	_equipage(5, Client.Etat.VERS_TABLE)
 
 
+## Une station qui a de quoi se faire critiquer.
+func _discussion() -> void:
+	_au_moins("pate", 12.0)
+	_au_moins("jus", 12.0)
+	_equipage(3, Client.Etat.VERS_TABLE)
+	_simulation.reserves["pate"] = 0.0
+	_station.lavage.crasses[_station.plan.types.find_key("cuisine")].salir(1.0)
+
+
 func _depart() -> void:
 	_au_moins("pate", 12.0)
 	_au_moins("jus", 12.0)
