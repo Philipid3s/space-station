@@ -15,6 +15,7 @@ const LARGEUR: float = 480.0
 const CURSEURS: Dictionary[String, Array] = {
 	"volume": ["Volume général", 0.0, 100.0, 5.0, 100.0, "%d %%"],
 	"volume_voix": ["Voix de la station", 0.0, 100.0, 5.0, 100.0, "%d %%"],
+	"volume_pas": ["Bruits de pas", 0.0, 100.0, 5.0, 100.0, "%d %%"],
 	"souris": ["Vitesse de la souris", 25.0, 250.0, 5.0, 100.0, "%d %%"],
 }
 ## Action -> ce qu'elle fait, dans l'ordre de la liste.
@@ -359,6 +360,8 @@ func _appliquer(nom: String, valeur: float) -> void:
 			var sortie: int = AudioServer.get_bus_index(VoixStation.SORTIE)
 			if sortie >= 0:
 				AudioServer.set_bus_volume_db(sortie, linear_to_db(valeur / 100.0))
+		"volume_pas":
+			_joueur.volume_des_pas = valeur / 100.0
 		"souris":
 			_joueur.sensibilite = valeur / 100.0
 

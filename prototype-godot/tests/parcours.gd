@@ -1767,6 +1767,11 @@ func _regler_la_journee() -> void:
 	_verifier((menu.get_node("Mention") as Control).is_visible_in_tree(), "le menu dit que le jeu est en pré-alpha")
 	(menu.find_child("Journee", true, false) as HSlider).value = 30.0
 	_verifier(s.minutes_par_journee == 30.0, "le joueur choisit 30 minutes")
+	var pas: HSlider = menu.find_child("VolumePas", true, false)
+	pas.value = 40.0
+	_verifier(is_equal_approx(_joueur.volume_des_pas, 0.4), "les bruits de pas se baissent dans les options")
+	pas.value = 0.0
+	_verifier(_joueur.volume_des_pas == 0.0 and Reglages.choix("volume_pas", 100.0) == 0.0, "ils se coupent, et c'est gardé")
 	await _toucher("ui_cancel")
 	await _attendre(1.0)
 	_verifier(not menu.visible and not paused and s.reserves["eau_propre"] < eau, "Échap reprend la partie")

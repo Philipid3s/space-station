@@ -44,6 +44,8 @@ var _repos: Transform3D
 var sur_caillebotis: Callable = func() -> bool: return false
 ## Pas entendus depuis le début, pour les tests.
 var nombre_de_pas: int = 0
+## De 0 à 1, choisi dans les options : certains joueurs n'aiment pas s'entendre marcher.
+var volume_des_pas: float = 1.0
 var _foulee: Foulee
 var _bruit_de_pas: AudioStreamPlayer = AudioStreamPlayer.new()
 
@@ -435,11 +437,11 @@ func _poser_les_pieds(distance: float, delta: float) -> void:
 		_foulee.arreter()
 		return
 	var course: bool = Input.is_action_pressed("courir")
-	if not _foulee.avancer(distance, course):
+	if not _foulee.avancer(distance, course) or volume_des_pas <= 0.0:
 		return
 	nombre_de_pas += 1
 	_bruit_de_pas.stream = Sons.pas(randi() % 4, sur_caillebotis.call())
-	_bruit_de_pas.volume_db = float(_reglages["pas"]["volume_course" if course else "volume_marche"]) + randf_range(-0.7, 0.7)
+	_bruit_de_pas.volume_db = float(_reglages["pas"]["volume_course" if course else "volume_marche"]) + linear_to_db(volume_des_pas) + randf_range(-0.7, 0.7)
 	_bruit_de_pas.pitch_scale = randf_range(0.97, 1.03)
 	_bruit_de_pas.play()
 
