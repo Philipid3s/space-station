@@ -254,11 +254,9 @@ Règles dans `scripts/pupitre_visiteurs.gd` et `scripts/portail.gd`, vérifiées
 
 Le joueur vise un client et le fait parler (ticket 59). On peut aborder quelqu'un qui marche, mange ou attend, mais pas au portail, en ascenseur ou devant ses portes, ni les mains dans l'armoire (`Clientele.abordable`). Seul ce client s'arrête ; le temps de la station et les autres clients continuent.
 
-Ses réponses viennent de `scripts/avis.gd`, sans rien inventer, et le plus gênant passe d'abord :
+Le joueur a trois choix, les uns sous les autres, demandé par Julien le 1er janvier 2027 : l'avis sur la station, ce qui manque, et « Bonne route » pour partir. Les réponses viennent de `scripts/avis.gd`, sans rien inventer, et le plus gênant passe d'abord :
 
 - **la station** : danger en cours, gelée, saleté, pièce sans courant, portail encore fermé, plat introuvable, prix au-dessus du normal, repas fait à la machine ; sinon la vue de l'observatoire, puis la propreté ;
-- **le repas** : ce que cette personne a eu, plat par plat (`Visiteur.servi`), puis le prix ;
-- **la propreté** : mêmes seuils que le contentement (« lavage », « avis ») ;
 - **ce qui manque** : lumière, plats dans l'armoire, prix plus bas, observatoire, ou rien.
 
 Chaque personne garde sa façon de parler. Textes et cadrage : `data/paroles.json` ; vue et panneau : `scripts/discussion.gd`.

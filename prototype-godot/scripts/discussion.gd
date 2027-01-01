@@ -11,7 +11,7 @@ const ORANGE: Color = Color(1.0, 0.60, 0.22)
 var menees: int = 0
 var client: Client = null
 var choisie: int = 0
-## Ce que le client vient de dire, en français ou à trous ; pour les tests.
+## Ce que le client vient de dire, en français ; pour les tests.
 var derniere: String = ""
 
 var _station: Station
@@ -130,16 +130,13 @@ func etat() -> Dictionary:
 		"proprete": _station.lavage.proprete_accueil(),
 		"surcout": surcout,
 		"armoire": s.reserves["pate"] >= 1.0 and s.reserves["jus"] >= 1.0,
-		"envies": v.envies.size(),
 		"servi": v.servi,
 	}
 
 
 func _dire(question: String) -> void:
-	var v: Visiteur = client.visiteur
-	derniere = _avis.repondre(question, etat(), v.matricule.hash())
-	var phrase: String = tr(derniere)
-	_phrase.text = phrase % [tr(v.profession), tr(v.origine)] if question == "qui" else phrase
+	derniere = _avis.repondre(question, etat(), client.visiteur.matricule.hash())
+	_phrase.text = tr(derniere)
 	_phrase.visible_characters = 0
 	_lettres = 0.0
 	_depuis = 0.0
@@ -288,11 +285,9 @@ func _dessiner() -> void:
 	_phrase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_phrase.custom_minimum_size = Vector2(1180, 92)
 	pile.add_child(_phrase)
-	var grille: GridContainer = GridContainer.new()
-	grille.columns = 2
-	grille.add_theme_constant_override("h_separation", 40)
-	grille.add_theme_constant_override("v_separation", 12)
-	pile.add_child(grille)
+	var colonne: VBoxContainer = VBoxContainer.new()
+	colonne.add_theme_constant_override("separation", 12)
+	pile.add_child(colonne)
 	for k: int in _textes["questions"].size():
 		var ligne: HBoxContainer = HBoxContainer.new()
 		ligne.add_theme_constant_override("separation", 14)
@@ -301,9 +296,8 @@ func _dessiner() -> void:
 		ligne.add_child(numero)
 		var question: Label = _texte(22, CLAIR)
 		question.text = _textes["questions"][k][1]
-		question.custom_minimum_size = Vector2(540, 0)
 		ligne.add_child(question)
-		grille.add_child(ligne)
+		colonne.add_child(ligne)
 		_lignes.append(question)
 
 

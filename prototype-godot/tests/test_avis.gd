@@ -9,9 +9,14 @@ func _avis() -> Avis:
 ## Une bonne station, avec ces différences.
 func _etat(autrement: Dictionary = {}) -> Dictionary:
 	var etat: Dictionary = {"entre": true, "danger": false, "gelee": false, "noir": false, "vue": false, "proprete": 0.95,
-		"surcout": 0.0, "armoire": true, "envies": 0, "servi": {"pate": "armoire"}}
+		"surcout": 0.0, "armoire": true, "servi": {"pate": "armoire"}}
 	etat.merge(autrement, true)
 	return etat
+
+
+func test_trois_choix_au_joueur() -> void:
+	var textes: Dictionary = Reglages.charger("res://data/paroles.json")
+	verifier_egal(textes["questions"].map(func(q: Array) -> String: return q[0]), ["station", "manque", "fin"], "l'avis, ce qui manque, puis partir")
 
 
 func test_l_avis_suit_la_station() -> void:
@@ -26,18 +31,8 @@ func test_le_plus_grave_passe_d_abord() -> void:
 	verifier_egal(_avis().situation("station", _etat({"danger": true, "gelee": true, "proprete": 0.1, "surcout": 3.0})), "danger", "le feu avant la saleté et les prix")
 
 
-func test_le_repas() -> void:
+func test_ce_qui_manque() -> void:
 	var a: Avis = _avis()
-	for cas: Array in [[{}, "repas_bien"], [{"servi": {}, "envies": 1}, "pas_mange"], [{"servi": {}}, "repas_non"],
-			[{"servi": {"pate": "machine"}}, "repas_machine"], [{"surcout": 1.0}, "repas_cher"], [{"servi": {"pate": "rien"}}, "repas_rien"]]:
-		verifier_egal(a.situation("repas", _etat(cas[0])), cas[1], "repas avec %s" % [cas[0]])
-
-
-func test_proprete_et_manques() -> void:
-	var a: Avis = _avis()
-	verifier_egal(a.situation("proprete", _etat({"proprete": 0.2})), "propre_sale", "sale")
-	verifier_egal(a.situation("proprete", _etat({"proprete": 0.7})), "propre_moyen", "entre les deux")
-	verifier_egal(a.situation("proprete", _etat()), "propre_oui", "propre")
 	verifier_egal(a.situation("manque", _etat({"armoire": false, "surcout": 1.0})), "manque_plat", "l'armoire avant les prix")
 	verifier_egal(a.situation("manque", _etat({"surcout": 1.0})), "manque_prix", "les prix avant la vue")
 	verifier_egal(a.situation("manque", _etat()), "manque_vue", "pas d'observatoire")
