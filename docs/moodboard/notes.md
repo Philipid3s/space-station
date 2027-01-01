@@ -97,6 +97,22 @@
 - Plantes hydroponiques
 - Idée à valider : les algues absorbent le CO2 de l'équipage et rejettent de l'oxygène. L'eau tirée de la glace d'astéroïdes servirait donc à la fois à la nourriture, à l'air et à l'essence.
 
+## Plaques rivetées
+
+- Image : Plaque signalétique de moteur en laiton et noir, avec des cases vides et un trou de fixation à chaque coin.
+- **Laiton et noir** : pour les machines lourdes. Cases vides, à remplir au poinçon
+- Image : Plaque signalétique en aluminium brossé, texte noir gravé, un trou de fixation à chaque coin.
+- **Aluminium brossé** : pour les appareils et le mobilier. Modèle, série, tension, date
+
+## Tuyaux et vapeur
+
+- Image : Grille d'échappement carrée en acier, avec quatre volets inclinés, un grillage fin et un gros tuyau rond à l'arrière.
+- **Échappement de vapeur** : au bout d'un tuyau. Acier, volets inclinés, grillage fin, une vis à chaque coin
+
+## Nuancier crème et orange
+
+- Blanc crème #F4EBD6, crème jauni #DCCBA6, orange #E0702E, orange brûlé #B5481D, brun foncé #4A2E20
+
 ## Hors zone
 
 - Moodboard du jeu

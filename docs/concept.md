@@ -32,6 +32,20 @@ La station mêle deux ambiances, toujours dans le style cassette futurism :
 - **Tout le reste :** crasseux et industriel. Couloirs, local technique, baies d’arrimage et machines.
 - **Le réfectoire :** entre les deux. Des banquettes et une lumière chaude pour les routiers de l’espace, mais du gras sur les murs.
 
+### Nuancier crème et orange
+
+Le blanc crème et l’orange forment un nuancier de référence pour le jeu. Il est aussi sur le moodboard.
+
+| Couleur | Code |
+| --- | --- |
+| Blanc crème | #F4EBD6 |
+| Crème jauni | #DCCBA6 |
+| Orange | #E0702E |
+| Orange brûlé | #B5481D |
+| Brun foncé | #4A2E20 |
+
+Proposition : l’utiliser surtout dans les pièces chaleureuses et sur les consoles.
+
 ## Lieu
 
 La station se trouve au bord des anneaux glacés d’une géante gazeuse. Comme ceux de Saturne, ces anneaux sont faits surtout de glace d’eau. Le joueur a ainsi deux sources de ressources à portée : la glace des anneaux et l’atmosphère de la planète.
@@ -159,6 +173,35 @@ Dans la station, chaque type de support a son rôle :
 - **Bandes magnétiques :** la musique, sur le lecteur à bobines.
 - **Cassettes :** les messages enregistrés.
 - **Disquettes 3,5 pouces :** les programmes du terminal. Le modèle 3D suit la photo du moodboard, zone « Objets à modéliser » : coque en plastique bleu, volet métallique coulissant, étiquette blanche. Seul l’objet sert de référence, pas le texte de l’étiquette. Proposition : des étiquettes propres au jeu, tapées à la machine ou écrites à la main.
+
+## Plaques métalliques rivetées
+
+Des plaques signalétiques en métal peuvent être rivetées sur les appareils et le mobilier de la station. Deux photos servent de référence, sur le moodboard, dans la zone « Plaques rivetées ».
+
+À reprendre des références :
+
+- **Plaque en laiton et noir :** lettres et cadres dorés sur fond noir, cases vides à remplir, un trou de fixation à chaque coin.
+- **Plaque en aluminium brossé :** texte noir gravé, coins arrondis, lignes pour le modèle, la série, la tension, la puissance et la date.
+
+Pistes proposées :
+
+- **Répartition :** le laiton pour les machines lourdes, l’aluminium pour les appareils et le mobilier.
+- **Marque :** le logo Kessler-Moriyama et des textes propres au jeu remplacent les marques, les adresses et les sigles des photos.
+- **Usure :** rayures, graisse, rivet manquant, valeurs frappées au poinçon un peu de travers.
+- **Utilité (idée validée) :** le joueur lit sur la plaque le modèle de l’appareil, pour savoir quelle pièce de rechange commander. Il doit parfois la décrasser d’abord.
+
+## Échappements de vapeur
+
+Des grilles d’échappement au bout des tuyaux laissent sortir la vapeur. La photo de référence est sur le moodboard, dans la zone « Tuyaux et vapeur ».
+
+À reprendre de la référence : le cadre carré en acier, les quatre volets inclinés, le grillage fin derrière, le gros tuyau rond à l’arrière et une vis à chaque coin.
+
+Pistes proposées :
+
+- **Animation :** les volets s’ouvrent sous la poussée de la vapeur, puis retombent en claquant.
+- **Usure :** l’acier neuf de la photo devient terne, avec des coulures de rouille et de la graisse sur les volets.
+- **Signal (idée validée) :** un jet plus fort ou plus fréquent indique une pression trop haute dans le circuit.
+- **Entretien (idée validée) :** un grillage bouché par la crasse fait monter la pression, et le joueur doit le nettoyer.
 
 ## Services
 
