@@ -60,7 +60,7 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 
 ## Commandes
 
-À lancer depuis `prototype-godot/` (Git Bash), avec `G="/c/Users/admin/Tools/Godot/Godot_v4.8-stable_win64_console.exe"` :
+À lancer depuis `prototype-godot/` (Git Bash), avec `G="$HOME/Tools/Godot/Godot_v4.8-stable_win64_console.exe"` :
 
 - Ne bloque jamais l'écran de Julien : mets `timeout 60` devant chaque commande Godot, car un script en erreur laisse Godot ouvert sans fin. Lance d'abord les tests sans fenêtre, et n'ouvre une fenêtre que s'ils passent, hors de l'écran (`--position -4000,-4000`), sauf si Julien demande à voir le jeu.
 - Tests : `"$G" --headless --path . --script res://tests/lancer_tests.gd` (code de sortie 1 si un test échoue). Ajouter `-- part=1/3`, `2/3` et `3/3` pour les lancer en trois parties en même temps.
@@ -105,15 +105,15 @@ Un test est une méthode `test_...` dans un fichier `tests/test_*.gd` qui étend
 
 ## Outils
 
-- Godot : `C:\Users\admin\Tools\Godot\Godot_v4.8-stable_win64_console.exe` en ligne de commande. Le MCP `godot` (`godot-mcp-runtime`, version fixée dans `.mcp.json`) sert à lancer le jeu, prendre des captures, simuler des touches et lire les erreurs. Il exécute du code avec les droits de l'utilisateur : ne l'utilise que sur ce projet, et ne désactive pas ses demandes de confirmation.
+- Godot : `%USERPROFILE%\Tools\Godot\Godot_v4.8-stable_win64_console.exe` en ligne de commande. Le MCP `godot` (`godot-mcp-runtime`, version fixée dans `.mcp.json`) sert à lancer le jeu, prendre des captures, simuler des touches et lire les erreurs. Il exécute du code avec les droits de l'utilisateur : ne l'utilise que sur ce projet, et ne désactive pas ses demandes de confirmation.
 - Bibliothèques à regarder avant de modéliser de zéro : Poly Haven, ambientCG, Kenney, Quaternius, l'Asset Library de Godot, Freesound. Vérifie la licence de chaque fichier sur sa page et note-la dans `CREDITS.md`.
 
 ## Git et GitHub
 
 - Un commit par étape terminée.
 - Avant chaque commit ou push, vérifie qu'aucun mot de passe, aucune donnée personnelle et aucune information confidentielle ne part.
-- Dépôt : https://github.com/Philipid3s/space-station, privé depuis le 29 décembre 2026.
-- Tableau de suivi, privé : https://github.com/users/Philipid3s/projects/2 (colonnes À faire, En cours, À valider, Terminé). GitHub CLI est dans `C:\Users\admin\Tools\gh\bin\gh.exe`, déjà connecté ; ne t'en sers que pour ce projet.
+- Dépôt : https://github.com/Philipid3s/space-station, actuellement public.
+- Tableau de suivi, privé : https://github.com/users/Philipid3s/projects/2 (colonnes À faire, En cours, À valider, Terminé). GitHub CLI est dans `%USERPROFILE%\Tools\gh\bin\gh.exe`, déjà connecté ; ne t'en sers que pour ce projet.
   - tickets : `gh issue list -R Philipid3s/space-station` ; une étiquette par module, plus `étape` ou `idée` ;
   - déplacer un ticket : `gh project item-list 2 --owner Philipid3s --format json` pour son identifiant, `gh project field-list 2 --owner Philipid3s --format json` pour ceux du champ `Status` et de ses colonnes, puis `gh project item-edit` ;
   - passe le ticket en cours au début d'une étape et cite son numéro dans le commit ;
