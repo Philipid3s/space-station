@@ -142,6 +142,9 @@ Les nouvelles idées de Julien arrivent ici, avec leur date et leur module. Clau
 | 28 décembre 2026 | Baies d’arrimage : une seule au début, puis le joueur en achète de nouvelles pour développer son activité. Détails dans le concept, section « Construction modulaire ». | Clients |
 | 31 décembre 2026 | Lecteur de bandes : un appareil à bobines, à modéliser d’après les photos du moodboard, pour lire des bandes et écouter de la musique dans la station. Détails dans le concept, section « Lecteur de bandes magnétiques ». | Usure et ambiance |
 | 31 décembre 2026 | Supports physiques : les bandes portent la musique, les cassettes les messages enregistrés, les disquettes 3,5 pouces les programmes du terminal. Détails dans le concept, section « Supports physiques ». | Terminal |
+| 1er janvier 2027 | Plaques rivetées : des plaques signalétiques en métal, à modéliser d’après les photos du moodboard, sur les appareils et le mobilier. Le joueur y lit le modèle de l’appareil pour commander la bonne pièce de rechange. Détails dans le concept, section « Plaques métalliques rivetées ». | Usure et ambiance |
+| 1er janvier 2027 | Échappements de vapeur : des grilles à volets au bout des tuyaux, à modéliser d’après la photo du moodboard. Un jet trop fort signale une pression trop haute, souvent à cause d’une grille bouchée à nettoyer. Détails dans le concept, section « Échappements de vapeur ». | Usure et ambiance |
+| 1er janvier 2027 | Nuancier crème et orange : cinq couleurs de référence avec leurs codes. Détails dans le concept, section « Nuancier crème et orange ». | Usure et ambiance |
 
 ## Ce que Claude Code ne pourra pas faire seul
 
