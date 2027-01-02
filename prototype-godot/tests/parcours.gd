@@ -1329,7 +1329,12 @@ func _depanner() -> void:
 	s.retablir_module("cuisine")
 	_verifier(s.est_alimente("cuisine"), "le réfectoire se rallume")
 
+	# Un extincteur vidé lors d'un essai précédent revient plein avec le suivant.
+	for extincteur: Extincteur in defense._extincteurs.values():
+		extincteur.charge = 0.0
+	defense.arme.charge = 0.0
 	essais.lancer("incendie")
+	_verifier(defense.arme.part() == 1.0 and defense._extincteurs.values().all(func(x: Extincteur) -> bool: return x.part() == 1.0), "F1 remplit les extincteurs et le lance-flammes")
 	await _attendre(0.3)
 	var feu: Intrus = defense.incendie
 	var air: float = s.taux_oxygene

@@ -109,6 +109,7 @@ func _remettre_en_ordre() -> void:
 	_station.defense.pannes.arreter()
 	_station.defense.incendie.retirer()
 	_station.defense.alarme.arreter()
+	_station.defense.remplir_les_outils()
 	_remplir_le_minimum()
 
 

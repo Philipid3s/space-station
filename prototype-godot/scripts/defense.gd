@@ -193,6 +193,13 @@ func _bruler(delta: float) -> void:
 		pannes.declencher(incendie.piece)
 
 
+## Lance-flammes et extincteurs pleins, d'un coup. Pour les essais : un scénario relancé ne donne pas un outil vidé avant.
+func remplir_les_outils() -> void:
+	arme.remplir()
+	for extincteur: Extincteur in _extincteurs.values():
+		extincteur.remplir()
+
+
 ## Ce qu'il reste dans un outil porté.
 func _charge(paquet: Mains.Paquet) -> float:
 	if paquet.objet == Mains.LANCE_FLAMMES:
