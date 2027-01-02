@@ -90,6 +90,12 @@ func _enregistrer(racine: Node, chemin: String) -> void:
 	var erreur: Error = scene.pack(racine)
 	if erreur == OK:
 		erreur = ResourceSaver.save(scene, chemin)
+		# Windows garde parfois un fichier ouvert un instant, le temps de l'analyser : on insiste.
+		for essai: int in 20:
+			if erreur == OK:
+				break
+			OS.delay_msec(150)
+			erreur = ResourceSaver.save(scene, chemin)
 	print("%s : %s" % [chemin, error_string(erreur)])
 	if erreur != OK:
 		_echecs += 1
@@ -755,11 +761,15 @@ func _cuisine() -> Node3D:
 	a.habiller(a.boite(r, "Comptoir", Vector3(8.5, 1.0, 0.6), Vector3(-1.25, 0.5, -7.9), "machine"), "Comptoir", _pose(-1.25, 0, -8.2))
 	a.logo(r, _pose(-1.25, 0.53, -7.6), 0.85)
 	a.habiller(a.boite(r, "Plateau", Vector3(8.6, 0.06, 0.8), Vector3(-1.25, 1.03, -7.85), "inox"))
-	# Le bout gauche du comptoir reste libre : la grande table est derrière, et on doit pouvoir s'y asseoir.
+	# À gauche, il finit contre le mur, coupé en biais. À droite, c'est le passage.
+	a.habiller(a.boite(r, "Comptoir_bout", Vector3(0.34, 1.0, 0.6), Vector3(-5.72, 0.5, -7.9), "machine"))
+	a.objet(r, "Bout", "Comptoir_bout", _pose(-1.25, 0, -8.2))
+	a.habiller(a.boite(r, "Plateau_bout", Vector3(0.27, 0.06, 0.8), Vector3(-5.685, 1.03, -7.85), "inox"))
+	# Pas de tabouret au bout gauche : la grande table est derrière, et on doit pouvoir s'y asseoir.
 	for k: int in range(1, 6):
 		_tabouret(r, Vector3(-4.4 + k * 1.3, 0, -6.95), 0.74, "Tabouret_bar")
 	# Barre de repose-pieds, tout le long.
-	a.boite(r, "Repose_pieds", Vector3(8.3, 0.045, 0.045), Vector3(-1.25, 0.27, -7.36), "inox", false)
+	a.boite(r, "Repose_pieds", Vector3(8.56, 0.045, 0.045), Vector3(-1.38, 0.27, -7.36), "inox", false)
 	for x: float in [-5.2, -2.6, 0.0, 2.7]:
 		a.boite(r, "Patte", Vector3(0.05, 0.03, 0.24), Vector3(x, 0.27, -7.48), "sombre", false)
 	# Derrière le bar : le rangement, et l'écran face aux clients.
@@ -1866,25 +1876,107 @@ func _extincteur(r: Node3D, numero: int, pose: Transform3D) -> void:
 	(place.get_node("Objet") as Node3D).rotation.y = PI / 2.0
 
 
-## Un foyer d'incendie : des bouffées additives qui montent. FeuVue en pose une par foyer.
+## Un foyer d'incendie, en couches : une nappe qui court au ras du sol, de hautes langues qui s'effilent, des braises
+## qui s'envolent, la fumée qui monte au plafond, et le sol noirci dessous. FeuVue en pose un par foyer.
 func _flammes() -> Node3D:
-	var feu: CPUParticles3D = _bouffees("Flammes", [Color(1.0, 0.75, 0.25, 0.32), Color(1.0, 0.4, 0.06, 0.3), Color(0.7, 0.12, 0.0, 0.18), Color(0.2, 0.02, 0.0, 0.0)], true)
-	feu.amount = 26
-	feu.lifetime = 0.9
-	feu.preprocess = 0.9
-	feu.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	feu.emission_sphere_radius = 0.28
-	feu.direction = Vector3.UP
-	feu.spread = 8.0
-	feu.gravity = Vector3(0, 1.5, 0)
-	feu.initial_velocity_min = 0.7
-	feu.initial_velocity_max = 1.5
-	var taille: Curve = Curve.new()
-	taille.add_point(Vector2(0.0, 0.55))
-	taille.add_point(Vector2(0.25, 1.0))
-	taille.add_point(Vector2(1.0, 0.2))
-	feu.scale_amount_curve = taille
-	return feu
+	var foyer: Node3D = _racine("Foyer")
+	# Trois nappes qui se croisent, à des vitesses différentes : aucune ne se répète aux mêmes instants que l'autre.
+	for nappe: Array in [[Vector3(0, 0, 0), Vector2(1.05, 1.55), 0.0, 1.0], [Vector3(-0.24, 0, 0.14), Vector2(0.80, 1.05), 0.37, 1.25], [Vector3(0.22, 0, -0.16), Vector2(0.72, 1.25), 0.71, 1.12]]:
+		foyer.add_child(_nappe(nappe[0], nappe[1], nappe[2], nappe[3]), true)
+	# Des lambeaux de flamme qui s'arrachent et montent.
+	var hautes: CPUParticles3D = _langues("Lambeaux", 5, 0.8, Vector2(1.3, 2.1), 12.0, [Vector2(0.0, 0.10), Vector2(0.3, 0.30), Vector2(1.0, 0.10)], 2.2, 0.0, 1.1)
+	hautes.emission_sphere_radius = 0.24
+	hautes.position.y = 0.45
+	hautes.gravity = Vector3(0, 1.0, 0)
+	((hautes.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("coeur", Vector3(1.0, 0.52, 0.06))
+	var braises: CPUParticles3D = _braises()
+	braises.amount = 12
+	braises.lifetime = 1.9
+	braises.spread = 24.0
+	braises.emission_sphere_radius = 0.3
+	braises.gravity = Vector3(0, 0.5, 0)
+	braises.initial_velocity_min = 0.7
+	braises.initial_velocity_max = 1.9
+	braises.damping_min = 0.2
+	braises.damping_max = 0.8
+	# Elles tournoient dans l'air chaud.
+	braises.tangential_accel_min = -1.6
+	braises.tangential_accel_max = 1.6
+	# Une fumée grasse, modelée par la lumière du feu : orange dessous, noire au plafond.
+	var fumee: CPUParticles3D = _volutes("Fumee", 14, 3.0, Vector2(0.55, 0.95), 11.0, [Vector2(0.0, 0.22), Vector2(0.35, 0.62), Vector2(1.0, 1.0)], 1.0, 0.62)
+	fumee.scale_amount_min = 1.0
+	fumee.scale_amount_max = 1.6
+	fumee.position.y = 0.9
+	fumee.emission_sphere_radius = 0.16
+	fumee.gravity = Vector3(0, 0.12, 0)
+	var suie: ShaderMaterial = (fumee.mesh as QuadMesh).material
+	suie.set_shader_parameter("clair", Color(0.20, 0.175, 0.155))
+	suie.set_shader_parameter("creux", Color(0.055, 0.048, 0.043))
+	suie.set_shader_parameter("fondu", 0.5)
+	for couche: CPUParticles3D in [fumee, hautes, braises]:
+		couche.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		couche.direction = Vector3.UP
+		couche.preprocess = couche.lifetime
+		foyer.add_child(couche)
+	foyer.add_child(_sol_noirci())
+	return foyer
+
+
+## Une nappe de flammes, le pied à cet endroit, dessinée par shaders/incendie.gdshader.
+func _nappe(pied: Vector3, taille: Vector2, graine: float, allure: float) -> MeshInstance3D:
+	var hasard: FastNoiseLite = FastNoiseLite.new()
+	hasard.seed = 23
+	hasard.frequency = 0.022
+	hasard.fractal_octaves = 4
+	var bruit: NoiseTexture2D = NoiseTexture2D.new()
+	bruit.width = 256
+	bruit.height = 256
+	bruit.seamless = true
+	bruit.generate_mipmaps = true
+	bruit.noise = hasard
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/incendie.gdshader")
+	m.set_shader_parameter("bruit", bruit)
+	m.set_shader_parameter("graine", graine)
+	m.set_shader_parameter("allure", allure)
+	var image: QuadMesh = QuadMesh.new()
+	image.size = taille
+	image.center_offset = Vector3(0, taille.y / 2.0, 0)
+	image.material = m
+	var nappe: MeshInstance3D = MeshInstance3D.new()
+	nappe.name = "Nappe"
+	nappe.mesh = image
+	nappe.position = pied
+	nappe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Elle se tourne vers l'œil : sa boîte doit la contenir dans tous les sens.
+	nappe.custom_aabb = AABB(Vector3(-taille.x, -0.1, -taille.x), Vector3(taille.x * 2.0, taille.y + 0.3, taille.x * 2.0))
+	return nappe
+
+
+## La suie et les braises au pied d'un foyer, projetées sur ce qui brûle, sol ou meuble.
+func _sol_noirci() -> Decal:
+	var image: Image = Image.create_empty(128, 128, false, Image.FORMAT_RGBA8)
+	var ardent: Image = Image.create_empty(128, 128, false, Image.FORMAT_RGBA8)
+	var hasard: FastNoiseLite = FastNoiseLite.new()
+	hasard.seed = 9
+	hasard.frequency = 0.035
+	hasard.fractal_octaves = 4
+	for y: int in 128:
+		for x: int in 128:
+			var loin: float = Vector2(x - 63.5, y - 63.5).length() / 63.5 + 0.45 * hasard.get_noise_2d(x, y)
+			var suie: float = smoothstep(0.92, 0.35, loin)
+			# Des veines rougeoyantes, au milieu seulement.
+			var veine: float = 0.8 * smoothstep(0.10, 0.0, absf(hasard.get_noise_2d(x * 1.1 + 500.0, y * 1.1))) * smoothstep(0.62, 0.15, loin)
+			image.set_pixel(x, y, Color(0.012, 0.010, 0.009, suie * 0.94))
+			ardent.set_pixel(x, y, Color(veine, veine * 0.24, veine * 0.02, 1.0))
+	var tache: Decal = Decal.new()
+	tache.name = "Suie"
+	tache.size = Vector3(2.3, 0.5, 2.3)
+	tache.texture_albedo = ImageTexture.create_from_image(image)
+	tache.texture_emission = ImageTexture.create_from_image(ardent)
+	tache.emission_energy = 1.1
+	tache.normal_fade = 0.5
+	return tache
 
 
 ## Bouffées rondes et floues, tournées vers le joueur, qui passent par ces teintes. « lumineux » : elles

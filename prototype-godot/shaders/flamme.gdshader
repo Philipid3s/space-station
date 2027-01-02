@@ -10,6 +10,8 @@ uniform float etirement = 2.4;
 // 1 : reste blanche et jaune, comme à la bouche. 0 : rougit vite.
 uniform float ardeur : hint_range(0.0, 1.0) = 0.35;
 uniform float eclat = 2.2;
+// Teinte du plus chaud.
+uniform vec3 coeur = vec3(1.0, 0.90, 0.62);
 
 varying float age;
 varying float graine;
@@ -41,7 +43,7 @@ void fragment() {
 	float chaleur = clamp((matiere - seuil) * 1.15 + ardeur * 0.7 - age * 0.55, 0.0, 1.0);
 	vec3 teinte = mix(vec3(0.34, 0.025, 0.004), vec3(1.0, 0.20, 0.015), smoothstep(0.0, 0.35, chaleur));
 	teinte = mix(teinte, vec3(1.0, 0.56, 0.10), smoothstep(0.32, 0.72, chaleur));
-	teinte = mix(teinte, vec3(1.0, 0.90, 0.62), smoothstep(0.78, 1.0, chaleur));
+	teinte = mix(teinte, coeur, smoothstep(0.78, 1.0, chaleur));
 	// Se fond au contact d'un mur, et juste devant l'œil.
 	float fond = texture(profondeur, SCREEN_UV).r;
 	vec4 vue = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, fond, 1.0);

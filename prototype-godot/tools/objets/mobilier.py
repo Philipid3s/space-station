@@ -880,6 +880,36 @@ def comptoir():
     return lisser(f.finir(), 35)
 
 
+def bout_comptoir():
+    """Le bout gauche du bar, coupé en biais pour finir contre le mur de l'éventail. Même origine que le comptoir."""
+    f = Forme("Comptoir_bout")
+    biais = math.radians(26.0)
+
+    def mur(y):
+        """Face du mur, dans le repère du comptoir : voir « cuisine » dans data/modules.json et sa pose dans _cuisine."""
+        return 1.25 - (2.2 - 0.15 / math.cos(biais) + (8.2 + y) * math.tan(biais))
+
+    # Un plan (x, y) tiré vers le haut.
+    debout = Matrix(((0, 1, 0, 0), (0, 0, 1, 0), (1, 0, 0, 0), (0, 0, 0, 1)))
+
+    def dalle(x, y0, y1, z0, z1, mat):
+        f.profil([(x, y0), (x, y1), (mur(y1) - 0.02, y1), (mur(y0) - 0.02, y0)], z0, z1, mat, pose=debout)
+
+    dalle(-4.22, -0.54, -0.04, 0.0, 0.1, sombre())
+    dalle(-4.25, -0.585, -0.015, 0.1, 0.98, coque())
+    dalle(-4.265, -0.598, -0.58, 0.13, 0.93, plastique())
+    dalle(-4.265, -0.02, 0.002, 0.13, 0.93, acier())
+    dalle(-4.3, -0.75, 0.05, 1.005, 1.055, acier())
+    dalle(-4.303, -0.753, 0.053, 1.012, 1.032, gomme())
+    f.rond(0.034, (-4.3, -0.742, 1.026), (mur(-0.742) - 0.03, -0.742, 1.026), cuir(), 14)
+    # La cornière vissée qui ferme le joint avec le mur.
+    joint = Matrix.Translation((mur(-0.35) + 0.008, -0.35, 1.08)) @ Matrix.Rotation(biais, 4, "Z")
+    f.boite((0.018, 0.87, 0.06), (0, 0, 0), acier(), 0.004, joint)
+    for z in (0.17, 0.89):
+        vis(f, mur(-0.598) + 0.06, -0.598, z)
+    return lisser(f.finir(), 35)
+
+
 def rayonnage(nom, largeur, planches, prof=0.45):
     f = Forme(nom)
     haut = planches[-1]
@@ -1641,6 +1671,7 @@ table("Table_quatre", 1.3)
 fauteuil()
 banc()
 comptoir()
+bout_comptoir()
 rayonnage("Rayonnage_haut", 1.2, [0.1, 0.6, 1.1, 1.6, 2.1])
 rayonnage("Rayonnage_bas", 2.8, [0.1, 0.6, 1.1])
 etagere("Etagere_cuisine", 1.44, 0.35)

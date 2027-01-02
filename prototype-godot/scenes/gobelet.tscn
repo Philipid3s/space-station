@@ -8,18 +8,18 @@ albedo_color = Color(0.55, 0.75, 0.7, 0.16)
 metallic = 0.2
 roughness = 0.12
 
-[sub_resource type="Gradient" id="Gradient_24nyv"]
+[sub_resource type="Gradient" id="Gradient_d2c6u"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.12479999, 0.468, 0.20279999, 0.78, 0.16, 0.6, 0.26, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_mmgjl"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_dnnvl"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_d2c6u"]
-noise = SubResource("FastNoiseLite_mmgjl")
-color_ramp = SubResource("Gradient_24nyv")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ewfm6"]
+noise = SubResource("FastNoiseLite_dnnvl")
+color_ramp = SubResource("Gradient_d2c6u")
 seamless = true
 
 [sub_resource type="Gradient" id="Gradient_rxky6"]
@@ -36,8 +36,8 @@ noise = SubResource("FastNoiseLite_1hshg")
 color_ramp = SubResource("Gradient_rxky6")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dnnvl"]
-albedo_texture = SubResource("NoiseTexture2D_d2c6u")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vhwhq"]
+albedo_texture = SubResource("NoiseTexture2D_ewfm6")
 roughness = 0.161
 roughness_texture = SubResource("NoiseTexture2D_5swre")
 emission_enabled = true
@@ -46,22 +46,22 @@ uv1_scale = Vector3(4, 4, 4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_ewfm6"]
+[sub_resource type="Gradient" id="Gradient_dx6qk"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.39, 0.663, 0.40559998, 0.78, 0.5, 0.85, 0.52, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_vhwhq"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_tpcxg"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_dx6qk"]
-noise = SubResource("FastNoiseLite_vhwhq")
-color_ramp = SubResource("Gradient_ewfm6")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_l21aj"]
+noise = SubResource("FastNoiseLite_tpcxg")
+color_ramp = SubResource("Gradient_dx6qk")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tpcxg"]
-albedo_texture = SubResource("NoiseTexture2D_dx6qk")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d3pwv"]
+albedo_texture = SubResource("NoiseTexture2D_l21aj")
 roughness = 0.161
 roughness_texture = SubResource("NoiseTexture2D_5swre")
 emission_enabled = true
@@ -70,9 +70,9 @@ uv1_scale = Vector3(4, 4, 4)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[node name="Gobelet" type="MeshInstance3D" unique_id=1036119803]
+[node name="Gobelet" type="MeshInstance3D" unique_id=1215608881]
 cast_shadow = 0
 mesh = ExtResource("1_qa4lb")
 surface_material_override/0 = SubResource("StandardMaterial3D_rbpcd")
-surface_material_override/1 = SubResource("StandardMaterial3D_dnnvl")
-surface_material_override/2 = SubResource("StandardMaterial3D_tpcxg")
+surface_material_override/1 = SubResource("StandardMaterial3D_vhwhq")
+surface_material_override/2 = SubResource("StandardMaterial3D_d3pwv")

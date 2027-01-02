@@ -301,6 +301,8 @@ La lumière de la pièce suit la moyenne des deux tubes, mais garde toujours au 
 
 **Vapeur.** Le circuit de refroidissement et la raffinerie lâchent une bouffée toutes les 14 à 40 secondes tant qu'ils ont du courant. La machine à pâte fume pendant qu'elle cuit. Une fuite, elle, crache de l'eau, siffle sans arrêt et fait une flaque : on ne peut pas les confondre.
 
+**Flammes.** Chaque foyer d'incendie superpose trois nappes de flammes, des lambeaux qui s'arrachent, des braises, une fumée noire qui monte au plafond et une tache de suie aux veines rouges. La lueur du feu danse sans à-coups : jamais d'éclairs. Vingt foyers, le pire cas, coûtent environ 1,2 milliseconde par image sur le PC de Julien. Dessin : `shaders/incendie.gdshader` et `_flammes` dans `tools/construire_scenes.gd`.
+
 **Gouttes.** Elles tombent du robinet, de la pomme de douche et de quelques tuyaux, toutes les 4 à 15 secondes, avec ou sans courant. Ce n'est pas une fuite : elles ne coûtent pas d'eau.
 
 **Tôle.** La coque grince au loin toutes les 80 à 240 secondes.
