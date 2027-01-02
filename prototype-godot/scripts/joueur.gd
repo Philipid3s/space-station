@@ -498,3 +498,12 @@ static func touche(action: String) -> String:
 	if DisplayServer.get_name() != "headless":
 		touche = DisplayServer.keyboard_get_keycode_from_physical(touche)
 	return OS.get_keycode_string(touche)
+
+
+## Le bruit des pas n'est ajouté que dans _ready : si le joueur est libéré sans être entré dans l'arbre,
+## il resterait orphelin.
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		for noeud: Node in [_bruit_de_pas]:
+			if noeud.get_parent() == null:
+				noeud.free()
