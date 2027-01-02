@@ -509,3 +509,12 @@ func _curseur(page: Node, nom: String, regles: Array, geste: Callable, garde: St
 		geste.call(nouvelle)
 		Reglages.garder_choix(garde, nouvelle))
 	return curseur
+
+
+## Ces nœuds ne sont ajoutés que dans _ready : si le menu est libéré sans être entré dans l'arbre,
+## ils resteraient orphelins.
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_PREDELETE:
+		for noeud: Node in [_fond, _voile, _logo]:
+			if noeud.get_parent() == null:
+				noeud.free()
