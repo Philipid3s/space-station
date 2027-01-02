@@ -622,19 +622,22 @@ def extincteur(nom="Extincteur", en_main=False):
     f.rond(0.016, (0, -0.024, 0.168), (0, -0.036, 0.168), bronze(), 16)
     f.rond(0.013, (0, -0.035, 0.168), (0, -0.0375, 0.168), etiquette(), 16)
     f.boite((0.002, 0.001, 0.010), (0.002, -0.0382, 0.171), oxyde())
-    f.profil([(-0.016, 0.182), (-0.020, 0.192), (0.060, 0.196), (0.112, 0.180), (0.112, 0.174), (0.058, 0.188)], -0.011, 0.011, sombre(), moule=0.002)
-    f.profil([(-0.018, 0.200), (-0.012, 0.212), (0.060, 0.224), (0.118, 0.216), (0.118, 0.210), (0.058, 0.216)], -0.012, 0.012, acier(), moule=0.002)
-    f.rond(0.0025, (-0.026, 0.004, 0.198), (0.022, 0.004, 0.198), bronze(), 6)
-    f.tour([(0.011, -0.0015), (0.0135, -0.0015), (0.0135, 0.0015), (0.011, 0.0015)], bronze(), 16, pose=Matrix.Translation((-0.038, 0.004, 0.194)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    # En main, les leviers sont tournés vers celui qui le porte : il les presse en refermant la main.
+    tete = Matrix.Rotation(math.radians(-135.0), 4, "Z") if en_main else Matrix.Identity(4)
+    f.profil([(-0.016, 0.182), (-0.020, 0.192), (0.060, 0.196), (0.112, 0.180), (0.112, 0.174), (0.058, 0.188)], -0.011, 0.011, sombre(), moule=0.002, pose=tete)
+    f.profil([(-0.018, 0.200), (-0.012, 0.212), (0.060, 0.224), (0.118, 0.216), (0.118, 0.210), (0.058, 0.216)], -0.012, 0.012, acier(), moule=0.002, pose=tete)
+    f.rond(0.0025, (-0.026, 0.004, 0.198), (0.022, 0.004, 0.198), bronze(), 6, pose=tete)
+    f.tour([(0.011, -0.0015), (0.0135, -0.0015), (0.0135, 0.0015), (0.011, 0.0015)], bronze(), 16, pose=tete @ Matrix.Translation((-0.038, 0.004, 0.194)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
     # Flexible court jusqu'au cornet, qui pointe devant.
     # En main, il est décroché et plus long : la main droite le dirige vers le feu.
     if en_main:
-        f.souple([(0.012, 0.000, 0.168), (0.060, -0.035, 0.186), (0.140, -0.105, 0.176), (0.225, -0.160, 0.146), (0.285, -0.145, 0.114), (0.300, -0.085, 0.100), (0.300, 0.040, 0.100)],
-            0.0105, gomme(), 12, 0.012)
-        f.tour([(0.0105, 0.0), (0.0145, 0.0), (0.0145, 0.018), (0.0105, 0.018)], bronze(), 18, pose=Matrix.Translation((0.300, 0.022, 0.100)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
+        # Le tuyau pend, remonte dans le poing, puis se couche vers l'avant.
+        f.souple([(0.0, 0.015, 0.168), (0.045, 0.060, 0.172), (0.115, 0.050, 0.130), (0.190, 0.000, 0.030), (0.245, -0.045, -0.015), (0.277, -0.030, 0.030), (0.270, 0.000, 0.110),
+            (0.263, 0.022, 0.180), (0.259, 0.060, 0.214), (0.257, 0.100, 0.220)], 0.0130, gomme(), 14, 0.010)
+        f.tour([(0.0125, 0.0), (0.0170, 0.0), (0.0170, 0.018), (0.0125, 0.018)], bronze(), 18, pose=Matrix.Translation((0.257, 0.083, 0.220)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
     else:
         f.souple([(0.012, 0.010, 0.168), (0.050, 0.040, 0.172), (0.040, 0.110, 0.168), (0.0, 0.170, 0.170), (0.0, 0.200, 0.170)], 0.0095, gomme(), 10, 0.015)
-    cornet = Matrix.Translation((0.300, 0.035, 0.100) if en_main else (0, 0.190, 0.170)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+    cornet = Matrix.Translation((0.257, 0.095, 0.220) if en_main else (0, 0.190, 0.170)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
     f.tour([(0.0, 0.0), (0.013, 0.0), (0.014, 0.025), (0.018, 0.035), (0.030, 0.105), (0.032, 0.110), (0.028, 0.110), (0.015, 0.040), (0.0, 0.036)], sombre(), 24, ferme=False, pose=cornet)
     f.finir()
 

@@ -2128,7 +2128,7 @@ func _vapeur(machine: Node3D, position: Vector3, direction: Vector3, continue_: 
 ## volutes qui freinent et s'étalent, un nuage qui retombe et traîne, et la poudre qui roule sur ce qu'elle frappe.
 func _poudre(arme: LanceFlammesVue) -> void:
 	arme.mousse = true
-	var embout: Vector3 = Vector3(0.3, 0.1, -0.15)
+	var embout: Vector3 = Vector3(0.257, 0.22, -0.205)
 	var souffle: CPUParticles3D = _volutes("Flamme", 80, 0.45, Vector2(13.0, 16.5), 2.8, [Vector2(0.0, 0.06), Vector2(0.4, 0.30), Vector2(1.0, 0.75)], 2.8, 0.70)
 	souffle.damping_min = 6.0
 	souffle.damping_max = 10.0
