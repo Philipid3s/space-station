@@ -82,6 +82,12 @@ func _ready() -> void:
 	_bruit_de_pas.max_polyphony = 3
 	add_child(_bruit_de_pas)
 	_dernier_sol = global_position
+	for nom: String in _reglages["corps"]["prises"]:
+		var prise: Dictionary = _reglages["corps"]["prises"][nom]
+		porte(nom).position += _vecteur(prise.get("decalage", [0, 0, 0]))
+		porte(nom).rotation_degrees += _vecteur(prise.get("tourne", [0, 0, 0]))
+		if porte(nom) is LanceFlammesVue:
+			arme(nom).ancrer()
 	_repos = arme(Mains.NETTOYEUR).transform
 	_camera.cull_mask &= ~CorpsJoueur.CACHE
 	corps = CorpsJoueur.new(self, _reglages["corps"])
@@ -151,7 +157,7 @@ func visee() -> Basis:
 
 ## Le nettoyeur pivote autour de la main qui le tient, dans le repère des yeux.
 func pivot() -> Transform3D:
-	var poignet: Vector3 = Vector3(0.23, -0.41, -0.35)
+	var poignet: Vector3 = _main.transform * _repos * _vecteur(_reglages["corps"]["prises"][Mains.NETTOYEUR]["droite"]["place"])
 	var tourne: Basis = Basis.from_euler(Vector3(pointage.y, pointage.x, 0))
 	return Transform3D(tourne, poignet - tourne * poignet)
 
@@ -320,6 +326,11 @@ func regarder(point: Vector3) -> void:
 	var ecart: Vector3 = point - _camera.global_position
 	rotation.y = atan2(-ecart.x, -ecart.z)
 	_camera.rotation.x = clampf(atan2(ecart.y, Vector2(ecart.x, ecart.z).length()), -REGARD_MAX, REGARD_MAX)
+
+
+## Le modèle de cet objet, devant ses yeux.
+func porte(nom: String) -> Node3D:
+	return _main.get_node(nom)
 
 
 ## Le lance-flammes ou l'extincteur, dans ses mains.

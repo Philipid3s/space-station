@@ -16,6 +16,18 @@ var bouts: Array[float] = [0.0, 0.0]
 var serres: Array[float] = [0.0, 0.0]
 var pointes: Array[Vector3] = [Vector3.FORWARD, Vector3.FORWARD]
 var dedans: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT]
+## Pli des doigts, de l'index seul (il reste droit sur une détente) et du pouce : 1 pour un gobelet, 2 pour une poignée fine.
+var plis: Array[float] = [1.0, 1.0]
+var index: Array[float] = [1.0, 1.0]
+var pouces: Array[float] = [1.0, 1.0]
+## Le pouce passe par-dessus la poignée, vers les autres doigts : 0 non, 1 tout à fait.
+var opposes: Array[float] = [0.0, 0.0]
+## Doigts écartés, en radians entre deux voisins.
+var ecarts: Array[float] = [0.0, 0.0]
+## De combien l'épaule peut avancer, en mètres, quand le bras est trop court.
+var allonge: float = 0.0
+## Mains plus fortes que celles du modèle : 1 pour les garder telles quelles.
+var carrure: float = 1.0
 ## Buste penché en avant, en radians.
 var penche: float = 0.0
 ## Où sont les paumes une fois tout calculé, dans le squelette.
@@ -57,6 +69,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 			pose.basis = Basis(_cote, penche / _dos.size()) * pose.basis
 			squelette.set_bone_global_pose(os, pose)
 	for k: int in 2:
+		if carrure != 1.0:
+			var main: Transform3D = squelette.get_bone_global_pose(_os[k][2])
+			main.basis = main.basis.scaled_local(Vector3.ONE * carrure)
+			squelette.set_bone_global_pose(_os[k][2], main)
 		if forces[k] > 0.01:
 			var but: Vector3 = _bout(squelette, k).lerp(squelette.global_transform.affine_inverse() * cibles[k], forces[k])
 			_tendre(squelette, k, but)
@@ -82,16 +98,23 @@ func _orienter(squelette: Skeleton3D, k: int) -> void:
 ## Plie les doigts autour de l'objet.
 func _refermer(squelette: Skeleton3D, k: int) -> void:
 	var creux: Vector3 = _creux(squelette, k)
+	var travers: Vector3 = squelette.get_bone_global_pose(_doigts[k][1][0]).origin - squelette.get_bone_global_pose(_doigts[k][4][0]).origin
+	for doigt: int in range(1, 5):
+		if ecarts[k] > 0.0:
+			var racine: Transform3D = squelette.get_bone_global_pose(_doigts[k][doigt][0])
+			racine.basis = Basis(_vers_les_doigts(squelette, k).cross(travers).normalized(), (2.5 - doigt) * ecarts[k] * serres[k]) * racine.basis
+			squelette.set_bone_global_pose(_doigts[k][doigt][0], racine)
 	for doigt: int in 5:
 		for os: int in 3:
 			var pose: Transform3D = squelette.get_bone_global_pose(_doigts[k][doigt][os])
 			var bout: int = _doigts[k][doigt][mini(os + 1, 2)]
-			var vers: Vector3 = _vers_les_doigts(squelette, k) if doigt > 0 or os == 2 \
-				else squelette.get_bone_global_pose(bout).origin - pose.origin
-			var axe: Vector3 = vers.cross(creux)
+			var vers: Vector3 = _vers_les_doigts(squelette, k) if doigt > 0 or (os == 2 and opposes[k] == 0.0) \
+				else (squelette.get_bone_global_pose(bout).origin - pose.origin if os < 2 else pose.origin - squelette.get_bone_global_pose(_doigts[k][0][1]).origin)
+			var axe: Vector3 = vers.cross(creux if doigt > 0 else creux.lerp(_vers_les_doigts(squelette, k), opposes[k]))
 			if axe.length() < 0.0001:
 				continue
-			pose.basis = Basis(axe.normalized(), (PLI_DU_POUCE if doigt == 0 else PLI)[os] * serres[k]) * pose.basis
+			var pli: float = PLI_DU_POUCE[os] * pouces[k] if doigt == 0 else PLI[os] * (index[k] if doigt == 1 else plis[k])
+			pose.basis = Basis(axe.normalized(), pli * serres[k]) * pose.basis
 			squelette.set_bone_global_pose(_doigts[k][doigt][os], pose)
 
 
@@ -120,6 +143,13 @@ func _tendre(squelette: Skeleton3D, k: int, but: Vector3) -> void:
 	var a: float = bras.origin.distance_to(avant_bras.origin)
 	var b: float = avant_bras.origin.distance_to(paume)
 	var vers: Vector3 = but - bras.origin
+	var manque: float = vers.length() - (a + b) * 0.94
+	if manque > 0.0 and allonge > 0.0:
+		bras.origin += vers.normalized() * minf(manque, allonge / squelette.global_basis.get_scale().x)
+		squelette.set_bone_global_pose(os[0], bras)
+		avant_bras = squelette.get_bone_global_pose(os[1])
+		paume = _bout(squelette, k)
+		vers = but - bras.origin
 	var loin: float = clampf(vers.length(), absf(a - b) + 0.5, (a + b) * 0.995)
 	vers = vers.normalized()
 	# Le coude tombe vers le bas, un peu en dehors.

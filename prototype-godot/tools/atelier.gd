@@ -99,6 +99,8 @@ func _init(dimensions: Dictionary) -> void:
 	_tube("tube_chaud", Color(1.0, 0.72, 0.38), 3.0)
 	_metal("tube_mort", Color(0.30, 0.29, 0.26), 0.0, 0.3, 6.0)
 	_metal("coque", Color(0.20, 0.19, 0.155), 0.45, 0.5, 0.7)
+	# Peinture gris-bleu écaillée du bac de récolte.
+	_metal("bac_peint", Color(0.33, 0.42, 0.42), 0.15, 0.6, 2.4)
 	_metal("bronze", Color(0.34, 0.27, 0.17), 0.8, 0.38, 1.4)
 	_metal("gomme", Color(0.045, 0.043, 0.04), 0.0, 0.45, 2.0)
 	_metal("mousse", Color(0.72, 0.24, 0.04), 0.0, 0.95, 6.0)
@@ -711,7 +713,7 @@ func reperes(racine: Node3D, definition: Dictionary) -> void:
 
 ## Matière d'un modèle -> celle du jeu.
 const HABITS: Dictionary[String, String] = {"caisson": "neon_caisson", "reflecteur": "neon_reflecteur", "sombre": "sombre",
-	"inox": "inox", "rouille": "rouille", "fil_rouge": "rouge", "jaune": "jaune", "capot": "neon_capot", "lampe": "neon_blanc",
+	"inox": "inox", "rouille": "rouille", "bac_peint": "bac_peint", "bac_rouille": "rouille", "fil_rouge": "rouge", "jaune": "jaune", "capot": "neon_capot", "lampe": "neon_blanc",
 	"coque": "coque", "bronze": "bronze", "gomme": "gomme", "oxyde": "oxyde", "caillebotis": "caillebotis", "etiquette": "etiquette",
 	"tuyau": "tuyau", "lueur": "braise", "ambre": "ambre", "tube_froid": "tube_froid",
 	"plastique": "plastique", "cuir": "cuir", "touche": "touche", "touche_grise": "touche_grise", "touche_orange": "touche_orange", "encre": "encre", "faience": "faience", "bleu": "bleu", "couverture": "couverture",

@@ -33,6 +33,9 @@ func _ready() -> void:
 	personnage = Personnage.new()
 	add_child(personnage)
 	personnage.tete.layers = CACHE
+	personnage.bras.allonge = _reglages["allonge"]
+	personnage.bras.carrure = _reglages["carrure"]
+	(personnage.corps.get_surface_override_material(0) as ShaderMaterial).set_shader_parameter("travail", _reglages["travail"])
 
 
 ## Tend la main vers ce que le joueur vient d'actionner.
@@ -96,6 +99,8 @@ func _placer_les_mains(delta: float) -> void:
 	var camera: Transform3D = j.camera().global_transform
 	var buts: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var forces: Array[float] = [0.0, 0.0]
+	## Mains refermées sur une poignée.
+	var tenues: Array[float] = [0.0, 0.0]
 	_geste = maxf(0.0, _geste - delta)
 	_tient = maxf(0.0, _tient - delta)
 	if j.terminal != null:
@@ -111,6 +116,12 @@ func _placer_les_mains(delta: float) -> void:
 			forces[k] = 1.0
 			personnage.bras.pointes[k] = _prises[2]
 			personnage.bras.dedans[k] = (_prises[3] - _prises[k]).slide(_prises[2]).normalized()
+			personnage.bras.plis[k] = 1.0
+			personnage.bras.index[k] = 1.0
+			personnage.bras.pouces[k] = 1.0
+			personnage.bras.opposes[k] = 0.0
+			personnage.bras.ecarts[k] = 0.0
+			tenues[k] = 1.0
 	elif j.echelle != null:
 		var pas: float = fposmod(j.global_position.y / 0.6, 1.0)
 		for k: int in 2:
@@ -120,22 +131,50 @@ func _placer_les_mains(delta: float) -> void:
 	else:
 		if j.mains.objet != "":
 			for k: int in 2:
-				var prise: Array = _reglages["prises"].get(j.mains.objet, _reglages["prises"]["defaut"])[k]
-				if not prise.is_empty():
-					var dans_la_vue: Transform3D = camera * j.pivot() if j.mains.objet == Mains.NETTOYEUR else camera
-					buts[k] = dans_la_vue * Vector3(prise[0], prise[1], prise[2])
+				if _empoigner(k, buts):
 					forces[k] = 1.0
+					tenues[k] = 1.0
 		if _geste > 0.0:
 			# La main libre va au bouton et revient.
 			var main: int = 0 if forces[1] > 0.0 else 1
 			var portee: Vector3 = _touche - camera.origin
 			buts[main] = camera.origin + portee.limit_length(0.62) + camera.basis.y * -0.02
+			tenues[main] = 0.0
 			forces[main] = 1.0 if _geste > float(_reglages["duree_geste"]) * 0.45 else 0.0
 	personnage.bras.penche = move_toward(personnage.bras.penche, 0.22 if _tient > 0.0 else 0.0, delta * 0.8)
 	for k: int in 2:
 		var bras: Bras = personnage.bras
-		bras.serres[k] = move_toward(bras.serres[k], 1.0 if _tient > 0.0 else 0.0, delta * 4.0)
+		bras.serres[k] = move_toward(bras.serres[k], tenues[k], delta * 4.0)
 		bras.forces[k] = move_toward(bras.forces[k], forces[k], delta * 5.0)
 		if forces[k] > 0.0:
 			_mains[k] = to_local(buts[k]) if bras.forces[k] < 0.1 else _mains[k].lerp(to_local(buts[k]), 1.0 - exp(-delta * 30.0))
+			if bras.serres[k] > 0.95 and _tient <= 0.0:
+				# La poignée est en main : plus aucun retard sur l'objet.
+				_mains[k] = to_local(buts[k])
 		bras.cibles[k] = to_global(_mains[k])
+
+
+## Referme cette main sur la poignée de l'objet porté, d'après « prises » dans data/prototype.json. Faux si elle reste libre.
+func _empoigner(k: int, buts: Array[Vector3]) -> bool:
+	var prise: Dictionary = _reglages["prises"][_joueur.mains.objet].get("gauche" if k == 0 else "droite", {})
+	if prise.is_empty():
+		return false
+	var objet: Transform3D = _joueur.porte(_joueur.mains.objet).global_transform
+	# Le long de la poignée, du petit doigt vers l'index ; et de la paume vers la poignée.
+	var vers_l_index: Vector3 = (objet.basis * _vecteur(prise["axe"])).normalized()
+	var creux: Vector3 = (objet.basis * _vecteur(prise["paume"])).slide(vers_l_index).normalized()
+	buts[k] = objet * _vecteur(prise["place"]) - creux * (float(prise["rayon"]) + float(_reglages["epaisseur_de_main"]))
+	var bras: Bras = personnage.bras
+	bras.pointes[k] = vers_l_index.cross(creux) if k == 0 else creux.cross(vers_l_index)
+	bras.dedans[k] = creux
+	bras.plis[k] = prise["pli"]
+	bras.pouces[k] = prise["pouce"]
+	bras.opposes[k] = prise.get("oppose", 0.0)
+	bras.ecarts[k] = prise.get("ecart", 0.0)
+	var tire: bool = prise.has("detente") and _joueur.appuie_sur_la_detente()
+	bras.index[k] = lerpf(bras.index[k], float(prise["detente"] if tire else prise.get("index", prise["pli"])), 0.35)
+	return true
+
+
+static func _vecteur(valeurs: Array) -> Vector3:
+	return Vector3(valeurs[0], valeurs[1], valeurs[2])

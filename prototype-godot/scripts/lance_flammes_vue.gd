@@ -33,7 +33,7 @@ func bouche() -> Vector3:
 
 
 func _ready() -> void:
-	_place = position
+	ancrer()
 	for enfant: Node in get_children():
 		if enfant is CPUParticles3D and enfant != _eclat:
 			_jets.append(enfant)
@@ -85,3 +85,8 @@ func viser(point: Vector3) -> void:
 	for jet: CPUParticles3D in _jets:
 		jet.direction = vers.normalized()
 		jet.lifetime = maxf(0.05, vers.length() / jet.initial_velocity_min)
+
+
+## Sa place au repos : le recul du jet part de là.
+func ancrer() -> void:
+	_place = position

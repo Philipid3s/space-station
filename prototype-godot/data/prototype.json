@@ -39,20 +39,38 @@
 			"paupieres": [[0.0, 0.0], [0.9, 0.0], [1.6, 0.35], [2.1, 0.0], [2.8, 0.7], [3.2, 0.1], [4.0, 1.0]]
 		},
 		"corps": {
-			"_note": "Le corps du joueur, vu par les caméras et dans sa propre vue. « recul » : mètres entre ses yeux et son buste. « yeux_assis » : hauteur des yeux au-dessus du siège. « duree_geste » : secondes du geste vers un bouton. « prises » : place de la main gauche puis droite sur l'objet porté, vue des yeux (droite, haut, arrière) ; vide si la main reste libre.",
+			"_note": "Le corps du joueur, vu par les caméras et dans sa propre vue. « recul » : mètres entre ses yeux et son buste. « yeux_assis » : hauteur des yeux au-dessus du siège. « duree_geste » : secondes du geste vers un bouton. « carrure » : taille de ses mains, 1 pour celles du modèle. « travail » : mains de travailleur, de 0 à 1 (rougeurs, grain de la peau, cambouis). « allonge » : mètres dont l'épaule avance quand le bras est trop court. « epaisseur_de_main » : mètres entre les os et la paume. « prises » : pour chaque objet porté, « decalage » et « tourne » (degrés) le déplacent dans la vue, puis chaque main se referme sur une poignée, dans le repère de l'objet : « place », « axe » du petit doigt vers l'index, « paume » vers où elle appuie, « rayon » de la poignée, pli des doigts (1 pour un gobelet, 2 pour une poignée fine), de l'« index » au repos et sur la « detente », et du « pouce », qui passe par-dessus la poignée si « oppose » vaut 1 ; « ecart » écarte les doigts (radians). Sans main gauche, elle reste libre",
 			"recul": 0.14,
 			"yeux_assis": 0.76,
 			"duree_geste": 0.55,
+			"epaisseur_de_main": 0.018,
+			"allonge": 0.16,
+			"carrure": 1.08,
+			"travail": 0.85,
 			"prises": {
-				"defaut": [[], [0.36, -0.30, -0.56]],
-				"algues": [[0.13, -0.31, -0.55], [0.47, -0.31, -0.55]],
-				"pate": [[0.17, -0.325, -0.57], [0.43, -0.325, -0.57]],
-				"jus": [[], [0.345, -0.275, -0.58]],
-				"lance_flammes": [[0.21, -0.42, -0.56], [0.23, -0.41, -0.35]],
-				"poste_a_souder": [[], [0.31, -0.30, -0.52]],
-				"trousse_electrique": [[], [0.31, -0.24, -0.56]],
-				"nettoyeur": [[0.19, -0.37, -0.62], [0.23, -0.41, -0.35]],
-				"extincteur": [[0.18, -0.40, -0.60], [0.24, -0.26, -0.42]]
+				"algues": {"decalage": [-0.17, -0.01, -0.05],
+					"gauche": {"place": [-0.17, 0.034, 0.045], "axe": [0, 0.8, 0.6], "paume": [1, 0.06, 0], "rayon": 0.008, "pli": 0.08, "pouce": 0.0, "ecart": 0.06},
+					"droite": {"place": [0.17, 0.034, 0.045], "axe": [0, 0.8, 0.6], "paume": [-1, 0.06, 0], "rayon": 0.008, "pli": 0.08, "pouce": 0.0, "ecart": 0.06}},
+				"pate": {
+					"gauche": {"place": [-0.104, 0.004, 0.01], "axe": [0, 0, -1], "paume": [0.45, 0.9, 0], "rayon": 0.015, "pli": 0.12, "pouce": 0.6, "oppose": 0.3},
+					"droite": {"place": [0.104, 0.004, 0.01], "axe": [0, 0, -1], "paume": [-0.45, 0.9, 0], "rayon": 0.015, "pli": 0.12, "pouce": 0.6, "oppose": 0.3}},
+				"jus": {
+					"droite": {"place": [0, 0.055, 0], "axe": [0, 1, 0], "paume": [-0.85, 0, -0.5], "rayon": 0.046, "pli": 0.95, "pouce": 1.2, "oppose": 0.3}},
+				"lance_flammes": {"decalage": [-0.03, 0.12, -0.02],
+					"gauche": {"place": [0, -0.05, -0.045], "axe": [-0.65, 0.35, -0.65], "paume": [0.3, 0.93, 0.2], "rayon": 0.017, "pli": 1.0, "pouce": 0.8, "oppose": 0.3},
+					"droite": {"place": [0, -0.088, 0.15], "axe": [0, 0.96, -0.25], "paume": [-0.85, 0, -0.5], "rayon": 0.018, "pli": 1.8, "pouce": 1.4, "index": 0.9, "detente": 1.5, "oppose": 0.7}},
+				"poste_a_souder": {"tourne": [0, 65, 0],
+					"droite": {"place": [0, 0.091, 0.06], "axe": [0, 0, -1], "paume": [0.87, -0.5, 0], "rayon": 0.014, "pli": 1.9, "pouce": 1.5, "oppose": 0.7}},
+				"trousse_electrique": {
+					"droite": {"place": [0, 0.101, 0], "axe": [-1, 0, 0], "paume": [0, -0.5, -0.87], "rayon": 0.012, "pli": 1.9, "pouce": 1.5, "oppose": 0.7}},
+				"kit_medical": {
+					"droite": {"place": [0, 0.092, 0], "axe": [-1, 0, 0], "paume": [0, -0.5, -0.87], "rayon": 0.008, "pli": 1.9, "pouce": 1.5, "oppose": 0.7}},
+				"nettoyeur": {"decalage": [-0.03, 0.11, -0.02],
+					"gauche": {"place": [0, 0, -0.13], "axe": [-0.65, 0.35, -0.65], "paume": [0.3, 0.93, 0.2], "rayon": 0.02, "pli": 1.15, "pouce": 0.9, "oppose": 0.3},
+					"droite": {"place": [0, -0.085, 0.152], "axe": [0, 0.96, -0.25], "paume": [-0.85, 0, -0.5], "rayon": 0.02, "pli": 1.8, "pouce": 1.4, "index": 0.9, "detente": 1.5, "oppose": 0.7}},
+				"extincteur": {"decalage": [0, 0.03, 0],
+					"gauche": {"place": [0, -0.02, 0], "axe": [0, 1, 0], "paume": [1, 0, -0.3], "rayon": 0.0775, "pli": 0.45, "pouce": 0.5},
+					"droite": {"place": [0, 0.19, -0.075], "axe": [0, 0, -1], "paume": [-0.25, 0.97, 0], "rayon": 0.01, "pli": 1.6, "pouce": 2.0, "detente": 1.9, "oppose": 0.8}}
 			}
 		},
 		"vertige": {

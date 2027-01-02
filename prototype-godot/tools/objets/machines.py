@@ -672,10 +672,11 @@ def lance_flammes():
         f.boite((0.0345, 0.004, 0.0035), (0, -0.1745 + 0.0056 * k, -0.120 + 0.018 * k), sombre())
     f.fil([(0, -0.112, -0.090), (0, -0.075, -0.094), (0, -0.045, -0.082), (0, -0.036, -0.038)], 0.0035, acier(), 8)
     f.boite((0.008, 0.010, 0.034), (0, -0.088, -0.054), acier(), 0.002)
-    # Poignée avant, droite, derrière le réservoir.
-    f.boite((0.030, 0.050, 0.014), (0, 0.060, -0.044), sombre(), 0.003)
-    f.tour([(0.0, 0.0), (0.0165, 0.0), (0.0185, 0.006), (0.0165, 0.012), (0.0185, 0.022), (0.0165, 0.032), (0.0185, 0.042), (0.0165, 0.052), (0.0185, 0.062), (0.0165, 0.074), (0.0195, 0.082), (0.0195, 0.092), (0.0, 0.092)],
-        gomme(), 20, ferme=False, pose=Matrix.Translation((0, 0.060, -0.140)))
+    # Garde-main sous la boîte, arrondi et strié : la main gauche s'y pose à plat, le poignet droit.
+    f.boite((0.030, 0.118, 0.012), (0, 0.042, -0.034), sombre(), 0.003)
+    f.boite((0.046, 0.112, 0.030), (0, 0.042, -0.052), gomme(), 0.012)
+    for k in range(8):
+        f.boite((0.0475, 0.0050, 0.0315), (0, -0.002 + 0.0125 * k, -0.0525), gomme(), 0.011)
 
     # Canon, et sa cage : anneaux et barreaux, on voit le tube au travers.
     f.tour([(0.0, 0.0), (0.0150, 0.0), (0.0150, 0.420), (0.0, 0.420)], acier(), 20, ferme=False, pose=long(0.115))

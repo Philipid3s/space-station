@@ -109,27 +109,41 @@ def verre(nom, echelle=1.0, bas=0.0):
 
 
 def panier():
-    """Panier de récolte, 0,34 x 0,24 m : inox ajouré, rebord roulé, deux anses, et des algues mouillées qui débordent.
-    Origine au milieu du panier."""
+    """Bac industriel de récolte, 0,34 x 0,24 m : tôle épaisse peinte, usée aux arêtes, rebord plié, cornières boulonnées,
+    côtés pleins où les mains se posent à plat. Des algues mouillées en débordent. Origine au milieu du bac."""
     f = Forme("Panier_algues")
-    empiler(f, [(contour(0.268, 0.172, 0.022), -0.080), (contour(0.276, 0.180, 0.026), -0.076), (contour(0.316, 0.220, 0.032), 0.050),
-        (contour(0.332, 0.236, 0.036), 0.052), (contour(0.336, 0.240, 0.037), 0.057), (contour(0.330, 0.234, 0.036), 0.061),
-        (contour(0.312, 0.216, 0.032), 0.056), (contour(0.268, 0.172, 0.024), -0.070)], acier(), bas=True, haut=True)
-    trou = matiere("sombre", (0.03, 0.03, 0.03), 0.3, 0.6)
-    # Fentes d'égouttage, sur la pente des quatre côtés.
-    pente = math.atan2(0.020, 0.126)
+    peint = matiere("bac_peint", (0.16, 0.21, 0.22), 0.35, 0.55)
+    nu = acier()
+    rouille = matiere("bac_rouille", (0.17, 0.08, 0.04), 0.2, 0.85)
+    noir = matiere("sombre", (0.03, 0.03, 0.03), 0.3, 0.6)
+    empiler(f, [(contour(0.300, 0.204, 0.010), -0.080), (contour(0.306, 0.210, 0.014), -0.077), (contour(0.322, 0.226, 0.014), 0.046),
+        (contour(0.322, 0.226, 0.014), 0.060), (contour(0.308, 0.212, 0.010), 0.060), (contour(0.290, 0.194, 0.008), -0.070)], peint, bas=True, haut=True)
+    # Rebord plié, en tôle double, dont la peinture est partie.
+    for y in (-0.1145, 0.1145):
+        f.boite((0.340, 0.011, 0.020), (0, y, 0.052), peint, 0.003)
+        f.boite((0.318, 0.0085, 0.0022), (0, y, 0.0622), nu, 0.0008)
+    for x in (-0.1645, 0.1645):
+        f.boite((0.011, 0.240, 0.020), (x, 0, 0.052), peint, 0.003)
+        f.boite((0.0085, 0.218, 0.0022), (x, 0, 0.0622), nu, 0.0008)
+    penche = math.atan2(0.008, 0.123)
     for s in (-1, 1):
-        for rang in range(2):
-            z = -0.045 + 0.052 * rang
-            for k in range(11):
-                f.boite((0.0075, 0.0016, 0.036), (0, 0, 0), trou, 0.0006, Matrix.Translation((-0.115 + 0.023 * k, s * (0.0905 + 0.1587 * (z + 0.076)), z)) @ Matrix.Rotation(-s * pente, 4, "X"))
-            for k in range(6):
-                f.boite((0.0016, 0.0075, 0.036), (0, 0, 0), trou, 0.0006, Matrix.Translation((s * (0.1385 + 0.1587 * (z + 0.076)), -0.0575 + 0.023 * k, z)) @ Matrix.Rotation(s * pente, 4, "Y"))
-        # Anse gainée, et ses deux pattes rivetées.
-        f.souple([(s * 0.158, -0.055, 0.034), (s * 0.186, -0.052, 0.040), (s * 0.192, 0.0, 0.042), (s * 0.186, 0.052, 0.040), (s * 0.158, 0.055, 0.034)], 0.0062, acier(), 10, 0.012)
-        f.rond(0.0098, (s * 0.191, -0.032, 0.042), (s * 0.191, 0.032, 0.042), matiere("gomme", (0.02, 0.02, 0.02), 0.0, 0.4), 14)
-        for y in (-0.055, 0.055):
-            f.boite((0.005, 0.022, 0.026), (s * 0.158, y, 0.034), acier(), 0.0015)
+        # Cornières d'angle boulonnées.
+        for t in (-1, 1):
+            f.boite((0.030, 0.0030, 0.118), (0, 0, 0), nu, 0.001, Matrix.Translation((t * 0.1440, s * 0.1100, -0.016)) @ Matrix.Rotation(-s * penche, 4, "X"))
+            f.boite((0.0030, 0.026, 0.118), (0, 0, 0), nu, 0.001, Matrix.Translation((t * 0.1578, s * 0.0980, -0.016)) @ Matrix.Rotation(t * penche, 4, "Y"))
+            for z in (-0.060, 0.026):
+                f.rond(0.0052, (t * 0.1440, s * (0.1118 + 0.065 * z), z), (t * 0.1440, s * (0.1165 + 0.065 * z), z), noir, 6)
+        # Deux nervures embouties sur la face longue, et des éclats de rouille au pied.
+        for z in (-0.046, 0.014):
+            f.boite((0.226, 0.0070, 0.013), (0, s * (0.1095 + 0.065 * z), z), peint, 0.0030)
+        for x, l in ((-0.085, 0.034), (0.020, 0.052), (0.098, 0.020)):
+            f.boite((l, 0.0012, 0.0045), (x, s * 0.1048, -0.0745), rouille, 0.0005)
+        # Plaque rivetée entre les nervures, et des rayures jusqu'au métal.
+        f.boite((0.062, 0.0016, 0.026), (0.052, s * 0.1092, -0.016), nu, 0.0006)
+        for x, z, l, a in ((-0.070, -0.012, 0.050, 0.3), (-0.050, -0.022, 0.030, 0.2), (-0.010, 0.030, 0.040, -0.15), (0.100, 0.031, 0.022, 0.5), (-0.020, -0.062, 0.060, 0.06)):
+            f.boite((l, 0.0008, 0.0012), (0, 0, 0), nu, pose=Matrix.Translation((x, s * (0.1086 + 0.065 * z), z)) @ Matrix.Rotation(a, 4, "Y"))
+        # Patins sous le bac.
+        f.boite((0.280, 0.022, 0.010), (0, s * 0.070, -0.084), noir, 0.003)
     # La masse d'algues, bosselée, puis des lanières luisantes ; quelques-unes pendent par-dessus le bord.
     algue, clair = matiere("algue", (0.05, 0.20, 0.05), 0.0, 0.25), matiere("nutri", (0.20, 0.42, 0.10), 0.0, 0.35)
     alea = random.Random(21)

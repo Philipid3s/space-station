@@ -1395,6 +1395,7 @@ func _depanner() -> void:
 
 ## Ouvre le sac, traîne les objets à la souris, et se sert de la barre rapide.
 func _ranger_le_sac() -> void:
+	await _verifier_les_prises()
 	var mains: Mains = _joueur.mains
 	_station.essais.essais.lancer("ordre")
 	mains.prendre(Mains.POSTE_A_SOUDER)
@@ -2142,3 +2143,23 @@ func _toucher(action: String) -> void:
 	touche.pressed = false
 	Input.parse_input_event(touche)
 	await _attendre(0.1)
+
+
+## Chaque objet est tenu : la paume est contre sa poignée, qu'il regarde devant, en haut ou en bas.
+func _verifier_les_prises() -> void:
+	var bras: Bras = _joueur.corps.personnage.bras
+	var regard: float = _joueur.camera().rotation.x
+	for nom: String in Reglages.charger("res://data/prototype.json")["joueur"]["corps"]["prises"]:
+		_joueur.mains.vider()
+		_joueur.mains.prendre(nom)
+		var pire: float = 0.0
+		for angle: float in [0.0, 0.5, -0.6]:
+			_joueur.camera().rotation.x = angle
+			await _attendre(0.5)
+			for k: int in 2:
+				if bras.serres[k] > 0.9:
+					pire = maxf(pire, (bras.get_skeleton().global_transform * bras.paumes[k]).distance_to(bras.cibles[k]))
+		_verifier(bras.serres[1] > 0.9 and pire < 0.03, "%s bien en main, écart de %.1f cm" % [nom, pire * 100.0])
+	_joueur.camera().rotation.x = regard
+	_joueur.mains.vider()
+	await _attendre(0.3)

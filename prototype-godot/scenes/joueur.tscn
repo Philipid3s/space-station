@@ -25,6 +25,43 @@
 radius = 0.3
 height = 1.75
 
+[sub_resource type="Gradient" id="Gradient_xdn4m"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.2574, 0.32759997, 0.32759997, 0.78, 0.33, 0.42, 0.42, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_38sxg"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_3cbyy"]
+noise = SubResource("FastNoiseLite_38sxg")
+color_ramp = SubResource("Gradient_xdn4m")
+seamless = true
+
+[sub_resource type="Gradient" id="Gradient_rxky6"]
+offsets = PackedFloat32Array(0, 0.28, 0.62, 1)
+colors = PackedColorArray(0.62, 0.62, 0.62, 1, 0.74, 0.74, 0.74, 1, 1, 1, 1, 1, 0.9, 0.9, 0.9, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_1hshg"]
+seed = 9
+frequency = 0.02
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5swre"]
+noise = SubResource("FastNoiseLite_1hshg")
+color_ramp = SubResource("Gradient_rxky6")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ht11b"]
+albedo_texture = SubResource("NoiseTexture2D_3cbyy")
+metallic = 0.15
+roughness = 0.69
+roughness_texture = SubResource("NoiseTexture2D_5swre")
+uv1_scale = Vector3(2.4, 2.4, 2.4)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
 [sub_resource type="Gradient" id="Gradient_gn4qq"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.429, 0.43679997, 0.429, 0.78, 0.55, 0.56, 0.55, 1)
@@ -61,20 +98,6 @@ noise = SubResource("FastNoiseLite_bipfu")
 color_ramp = SubResource("Gradient_kr6on")
 seamless = true
 
-[sub_resource type="Gradient" id="Gradient_rxky6"]
-offsets = PackedFloat32Array(0, 0.28, 0.62, 1)
-colors = PackedColorArray(0.62, 0.62, 0.62, 1, 0.74, 0.74, 0.74, 1, 1, 1, 1, 1, 0.9, 0.9, 0.9, 1)
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_1hshg"]
-seed = 9
-frequency = 0.02
-fractal_octaves = 4
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5swre"]
-noise = SubResource("FastNoiseLite_1hshg")
-color_ramp = SubResource("Gradient_rxky6")
-seamless = true
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bkxfa"]
 albedo_texture = SubResource("NoiseTexture2D_ma1ff")
 metallic = 0.4
@@ -84,44 +107,45 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_pa8wj"]
+[sub_resource type="Gradient" id="Gradient_33cwd"]
 offsets = PackedFloat32Array(0.15, 0.8)
-colors = PackedColorArray(0.0351, 0.03354, 0.031199997, 0.78, 0.045, 0.043, 0.04, 1)
+colors = PackedColorArray(0.20279999, 0.0936, 0.039, 0.78, 0.26, 0.12, 0.05, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_uwbvb"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ot7ko"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bc4s8"]
-noise = SubResource("FastNoiseLite_uwbvb")
-color_ramp = SubResource("Gradient_pa8wj")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_0nkhg"]
+noise = SubResource("FastNoiseLite_ot7ko")
+color_ramp = SubResource("Gradient_33cwd")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3ycel"]
-albedo_texture = SubResource("NoiseTexture2D_bc4s8")
-roughness = 0.5175
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6deny"]
+albedo_texture = SubResource("NoiseTexture2D_0nkhg")
+metallic = 0.3
+roughness = 0.9775
 roughness_texture = SubResource("NoiseTexture2D_5swre")
-uv1_scale = Vector3(2, 2, 2)
+uv1_scale = Vector3(3, 3, 3)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_xdn4m"]
+[sub_resource type="Gradient" id="Gradient_y6yf3"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.054599997, 0.1716, 0.0468, 0.78, 0.07, 0.22, 0.06, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_38sxg"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_r0l8x"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_3cbyy"]
-noise = SubResource("FastNoiseLite_38sxg")
-color_ramp = SubResource("Gradient_xdn4m")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bbfnf"]
+noise = SubResource("FastNoiseLite_r0l8x")
+color_ramp = SubResource("Gradient_y6yf3")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ht11b"]
-albedo_texture = SubResource("NoiseTexture2D_3cbyy")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t71nr"]
+albedo_texture = SubResource("NoiseTexture2D_bbfnf")
 roughness = 0.322
 roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(4, 4, 4)
@@ -278,6 +302,28 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
+[sub_resource type="Gradient" id="Gradient_pa8wj"]
+offsets = PackedFloat32Array(0.15, 0.8)
+colors = PackedColorArray(0.0351, 0.03354, 0.031199997, 0.78, 0.045, 0.043, 0.04, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_uwbvb"]
+frequency = 0.012
+fractal_octaves = 6
+fractal_gain = 0.62
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bc4s8"]
+noise = SubResource("FastNoiseLite_uwbvb")
+color_ramp = SubResource("Gradient_pa8wj")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3ycel"]
+albedo_texture = SubResource("NoiseTexture2D_bc4s8")
+roughness = 0.5175
+roughness_texture = SubResource("NoiseTexture2D_5swre")
+uv1_scale = Vector3(2, 2, 2)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
 [sub_resource type="Gradient" id="Gradient_b8i8t"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.468, 0.078, 0.0468, 0.78, 0.6, 0.1, 0.06, 1)
@@ -397,144 +443,144 @@ uv1_scale = Vector3(6, 6, 6)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_y6yf3"]
+[sub_resource type="Gradient" id="Gradient_y57is"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_r0l8x"]
-gradient = SubResource("Gradient_y6yf3")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_yv6ha"]
+gradient = SubResource("Gradient_y57is")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bbfnf"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6kx20"]
 transparency = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("GradientTexture2D_r0l8x")
+albedo_texture = SubResource("GradientTexture2D_yv6ha")
 billboard_mode = 3
 billboard_keep_scale = true
 
-[sub_resource type="QuadMesh" id="QuadMesh_t71nr"]
-material = SubResource("StandardMaterial3D_bbfnf")
+[sub_resource type="QuadMesh" id="QuadMesh_xjal0"]
+material = SubResource("StandardMaterial3D_6kx20")
 size = Vector2(0.7, 0.7)
 
-[sub_resource type="Gradient" id="Gradient_y57is"]
+[sub_resource type="Gradient" id="Gradient_lybmq"]
 offsets = PackedFloat32Array(0, 0.15, 0.5, 1)
 colors = PackedColorArray(0.05, 0.045, 0.04, 0, 0.05, 0.045, 0.04, 0, 0.05, 0.045, 0.04, 0.07, 0.04, 0.04, 0.04, 0)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_yv6ha"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_2qc5e"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_6kx20"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_pstwg"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_yv6ha")
+noise = SubResource("FastNoiseLite_2qc5e")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_xjal0"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vjari"]
 render_priority = 0
 shader = ExtResource("8_nuici")
-shader_parameter/bruit = SubResource("NoiseTexture2D_6kx20")
+shader_parameter/bruit = SubResource("NoiseTexture2D_pstwg")
 shader_parameter/etirement = 2.6
 shader_parameter/ardeur = 0.18
 shader_parameter/eclat = 1.0
 shader_parameter/coeur = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_lybmq"]
-material = SubResource("ShaderMaterial_xjal0")
+[sub_resource type="QuadMesh" id="QuadMesh_aq26s"]
+material = SubResource("ShaderMaterial_vjari")
 
-[sub_resource type="Curve" id="Curve_2qc5e"]
+[sub_resource type="Curve" id="Curve_jl381"]
 _data = [Vector2(0, 0.08), 0.0, 0.0, 0, 0, Vector2(0.3, 0.32), 0.0, 0.0, 0, 0, Vector2(0.7, 0.85), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 4
 
-[sub_resource type="Gradient" id="Gradient_pstwg"]
+[sub_resource type="Gradient" id="Gradient_pbtrj"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_vjari"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_qjtgr"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_aq26s"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_sv1jf"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_vjari")
+noise = SubResource("FastNoiseLite_qjtgr")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_jl381"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xbher"]
 render_priority = 0
 shader = ExtResource("8_nuici")
-shader_parameter/bruit = SubResource("NoiseTexture2D_aq26s")
+shader_parameter/bruit = SubResource("NoiseTexture2D_sv1jf")
 shader_parameter/etirement = 4.5
 shader_parameter/ardeur = 0.85
 shader_parameter/eclat = 1.7
 shader_parameter/coeur = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_pbtrj"]
-material = SubResource("ShaderMaterial_jl381")
+[sub_resource type="QuadMesh" id="QuadMesh_22mv6"]
+material = SubResource("ShaderMaterial_xbher")
 
-[sub_resource type="Curve" id="Curve_qjtgr"]
+[sub_resource type="Curve" id="Curve_7qcn6"]
 _data = [Vector2(0, 0.05), 0.0, 0.0, 0, 0, Vector2(0.5, 0.11), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_sv1jf"]
+[sub_resource type="Gradient" id="Gradient_3lgr4"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
-[sub_resource type="Gradient" id="Gradient_xbher"]
+[sub_resource type="Gradient" id="Gradient_155bv"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_22mv6"]
-gradient = SubResource("Gradient_xbher")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_iwyf6"]
+gradient = SubResource("Gradient_155bv")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7qcn6"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ugjtc"]
 transparency = 1
 blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("GradientTexture2D_22mv6")
+albedo_texture = SubResource("GradientTexture2D_iwyf6")
 billboard_mode = 3
 
-[sub_resource type="QuadMesh" id="QuadMesh_3lgr4"]
-material = SubResource("StandardMaterial3D_7qcn6")
+[sub_resource type="QuadMesh" id="QuadMesh_x6r65"]
+material = SubResource("StandardMaterial3D_ugjtc")
 size = Vector2(0.022, 0.022)
 
-[sub_resource type="Gradient" id="Gradient_155bv"]
+[sub_resource type="Gradient" id="Gradient_t2tvf"]
 offsets = PackedFloat32Array(0, 0.15, 0.5, 1)
 colors = PackedColorArray(1, 0.85, 0.5, 1, 1, 0.6, 0.15, 1, 1, 0.25, 0.03, 1, 0.4, 0.03, 0, 0)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_iwyf6"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_vkqcs"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ugjtc"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_k4jxo"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_iwyf6")
+noise = SubResource("FastNoiseLite_vkqcs")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_x6r65"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tx7df"]
 render_priority = 0
 shader = ExtResource("8_nuici")
-shader_parameter/bruit = SubResource("NoiseTexture2D_ugjtc")
+shader_parameter/bruit = SubResource("NoiseTexture2D_k4jxo")
 shader_parameter/etirement = 1.7
 shader_parameter/ardeur = 0.06
 shader_parameter/eclat = 0.85
 shader_parameter/coeur = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_t2tvf"]
-material = SubResource("ShaderMaterial_x6r65")
+[sub_resource type="QuadMesh" id="QuadMesh_qiwd6"]
+material = SubResource("ShaderMaterial_tx7df")
 
-[sub_resource type="Curve" id="Curve_vkqcs"]
+[sub_resource type="Curve" id="Curve_bolju"]
 _data = [Vector2(0, 0.25), 0.0, 0.0, 0, 0, Vector2(0.4, 0.7), 0.0, 0.0, 0, 0, Vector2(1, 0.9), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_k4jxo"]
+[sub_resource type="Gradient" id="Gradient_ylua8"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
 [sub_resource type="Gradient" id="Gradient_rjnpn"]
@@ -556,29 +602,6 @@ albedo_texture = SubResource("NoiseTexture2D_00qa0")
 roughness = 0.805
 roughness_texture = SubResource("NoiseTexture2D_5swre")
 uv1_scale = Vector3(6, 6, 6)
-uv1_triplanar = true
-uv1_world_triplanar = true
-
-[sub_resource type="Gradient" id="Gradient_33cwd"]
-offsets = PackedFloat32Array(0.15, 0.8)
-colors = PackedColorArray(0.20279999, 0.0936, 0.039, 0.78, 0.26, 0.12, 0.05, 1)
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_ot7ko"]
-frequency = 0.012
-fractal_octaves = 6
-fractal_gain = 0.62
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_0nkhg"]
-noise = SubResource("FastNoiseLite_ot7ko")
-color_ramp = SubResource("Gradient_33cwd")
-seamless = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6deny"]
-albedo_texture = SubResource("NoiseTexture2D_0nkhg")
-metallic = 0.3
-roughness = 0.9775
-roughness_texture = SubResource("NoiseTexture2D_5swre")
-uv1_scale = Vector3(3, 3, 3)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
@@ -649,7 +672,7 @@ uv1_scale = Vector3(0.8, 0.8, 0.8)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_tx7df"]
+[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_ei1gh"]
 resource_local_to_scene = false
 resource_name = ""
 lightmap_size_hint = Vector2i(0, 0)
@@ -661,7 +684,7 @@ script = ExtResource("12_03608")
 taille = Vector3(0.08, 0.026, 0.006)
 biseau = 0.001320000011473894
 
-[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_qiwd6"]
+[sub_resource type="PrimitiveMesh" id="PrimitiveMesh_8pfe2"]
 resource_local_to_scene = false
 resource_name = ""
 lightmap_size_hint = Vector2i(0, 0)
@@ -673,21 +696,21 @@ script = ExtResource("12_03608")
 taille = Vector3(0.026, 0.08, 0.007)
 biseau = 0.0015400000475347042
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_bolju"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_mxem0"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ylua8"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_m1rwt"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_bolju")
+noise = SubResource("FastNoiseLite_mxem0")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ei1gh"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_btw7o"]
 render_priority = 0
 shader = ExtResource("14_gwjl5")
-shader_parameter/bruit = SubResource("NoiseTexture2D_ylua8")
+shader_parameter/bruit = SubResource("NoiseTexture2D_m1rwt")
 shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 1.0
@@ -695,31 +718,31 @@ shader_parameter/densite = 0.26
 shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_8pfe2"]
-material = SubResource("ShaderMaterial_ei1gh")
+[sub_resource type="QuadMesh" id="QuadMesh_lcd8e"]
+material = SubResource("ShaderMaterial_btw7o")
 
-[sub_resource type="Curve" id="Curve_mxem0"]
+[sub_resource type="Curve" id="Curve_jyxhl"]
 _data = [Vector2(0, 0.1), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_m1rwt"]
+[sub_resource type="Gradient" id="Gradient_maqgb"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_btw7o"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_mr1bx"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_lcd8e"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_845bi"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_btw7o")
+noise = SubResource("FastNoiseLite_mr1bx")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_jyxhl"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_coeog"]
 render_priority = 0
 shader = ExtResource("14_gwjl5")
-shader_parameter/bruit = SubResource("NoiseTexture2D_lcd8e")
+shader_parameter/bruit = SubResource("NoiseTexture2D_845bi")
 shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 1.0
@@ -727,31 +750,31 @@ shader_parameter/densite = 0.52
 shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_maqgb"]
-material = SubResource("ShaderMaterial_jyxhl")
+[sub_resource type="QuadMesh" id="QuadMesh_nen8l"]
+material = SubResource("ShaderMaterial_coeog")
 
-[sub_resource type="Curve" id="Curve_mr1bx"]
+[sub_resource type="Curve" id="Curve_c2fyt"]
 _data = [Vector2(0, 0.1), 0.0, 0.0, 0, 0, Vector2(0.25, 0.65), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_845bi"]
+[sub_resource type="Gradient" id="Gradient_0m2yg"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_coeog"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_iiie6"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_nen8l"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_dg4f7"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_coeog")
+noise = SubResource("FastNoiseLite_iiie6")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_c2fyt"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_45jyg"]
 render_priority = 0
 shader = ExtResource("14_gwjl5")
-shader_parameter/bruit = SubResource("NoiseTexture2D_nen8l")
+shader_parameter/bruit = SubResource("NoiseTexture2D_dg4f7")
 shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 2.8
@@ -759,31 +782,31 @@ shader_parameter/densite = 0.7
 shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_0m2yg"]
-material = SubResource("ShaderMaterial_c2fyt")
+[sub_resource type="QuadMesh" id="QuadMesh_wwmfc"]
+material = SubResource("ShaderMaterial_45jyg")
 
-[sub_resource type="Curve" id="Curve_iiie6"]
+[sub_resource type="Curve" id="Curve_ps78j"]
 _data = [Vector2(0, 0.06), 0.0, 0.0, 0, 0, Vector2(0.4, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 0.75), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_dg4f7"]
+[sub_resource type="Gradient" id="Gradient_ywtno"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_45jyg"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_62t33"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_wwmfc"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_v0s3u"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_45jyg")
+noise = SubResource("FastNoiseLite_62t33")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ps78j"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3j6rb"]
 render_priority = 0
 shader = ExtResource("14_gwjl5")
-shader_parameter/bruit = SubResource("NoiseTexture2D_wwmfc")
+shader_parameter/bruit = SubResource("NoiseTexture2D_v0s3u")
 shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 1.0
@@ -791,108 +814,108 @@ shader_parameter/densite = 0.34
 shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
-[sub_resource type="QuadMesh" id="QuadMesh_ywtno"]
-material = SubResource("ShaderMaterial_ps78j")
+[sub_resource type="QuadMesh" id="QuadMesh_57lhy"]
+material = SubResource("ShaderMaterial_3j6rb")
 
-[sub_resource type="Curve" id="Curve_62t33"]
+[sub_resource type="Curve" id="Curve_vj3cn"]
 _data = [Vector2(0, 0.2), 0.0, 0.0, 0, 0, Vector2(0.3, 0.7), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_v0s3u"]
+[sub_resource type="Gradient" id="Gradient_bpkku"]
 colors = PackedColorArray(0, 0, 0, 1, 1, 0, 0, 1)
 
-[sub_resource type="Gradient" id="Gradient_3j6rb"]
+[sub_resource type="Gradient" id="Gradient_xswtx"]
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_57lhy"]
-gradient = SubResource("Gradient_3j6rb")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_qcrrb"]
+gradient = SubResource("Gradient_xswtx")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vj3cn"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_awtph"]
 transparency = 1
 shading_mode = 2
 vertex_color_use_as_albedo = true
-albedo_texture = SubResource("GradientTexture2D_57lhy")
+albedo_texture = SubResource("GradientTexture2D_qcrrb")
 billboard_mode = 3
 billboard_keep_scale = true
 
-[sub_resource type="QuadMesh" id="QuadMesh_bpkku"]
-material = SubResource("StandardMaterial3D_vj3cn")
+[sub_resource type="QuadMesh" id="QuadMesh_kru7s"]
+material = SubResource("StandardMaterial3D_awtph")
 size = Vector2(0.7, 0.7)
 
-[sub_resource type="Curve" id="Curve_xswtx"]
+[sub_resource type="Curve" id="Curve_gp0bi"]
 _data = [Vector2(0, 0.08), 0.0, 0.0, 0, 0, Vector2(1, 0.7), 0.0, 0.0, 0, 0]
 point_count = 2
 
-[sub_resource type="Gradient" id="Gradient_qcrrb"]
+[sub_resource type="Gradient" id="Gradient_6fc5m"]
 offsets = PackedFloat32Array(0, 0.15, 0.5, 1)
 colors = PackedColorArray(0.8, 0.86, 0.9, 0, 0.8, 0.86, 0.9, 0.035, 0.8, 0.86, 0.9, 0.03, 0.8, 0.86, 0.9, 0)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_awtph"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_b41fy"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_kru7s"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_hmodp"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_awtph")
+noise = SubResource("FastNoiseLite_b41fy")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_gp0bi"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_05dxw"]
 render_priority = 0
 shader = ExtResource("16_0yx1u")
-shader_parameter/bruit = SubResource("NoiseTexture2D_kru7s")
+shader_parameter/bruit = SubResource("NoiseTexture2D_hmodp")
 shader_parameter/etirement = 11.0
 shader_parameter/brins = 1.0
 
-[sub_resource type="QuadMesh" id="QuadMesh_6fc5m"]
-material = SubResource("ShaderMaterial_gp0bi")
+[sub_resource type="QuadMesh" id="QuadMesh_gd182"]
+material = SubResource("ShaderMaterial_05dxw")
 
-[sub_resource type="Curve" id="Curve_b41fy"]
+[sub_resource type="Curve" id="Curve_v0mpy"]
 _data = [Vector2(0, 0.018), 0.0, 0.0, 0, 0, Vector2(0.4, 0.045), 0.0, 0.0, 0, 0, Vector2(1, 0.11), 0.0, 0.0, 0, 0]
 point_count = 3
 
-[sub_resource type="Gradient" id="Gradient_hmodp"]
+[sub_resource type="Gradient" id="Gradient_nkgb7"]
 colors = PackedColorArray(1, 1, 1, 0.55, 1, 1, 1, 0.26)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_05dxw"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_owlor"]
 seed = 5
 frequency = 0.03
 fractal_octaves = 3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_gd182"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_j0sa7"]
 width = 128
 height = 128
-noise = SubResource("FastNoiseLite_05dxw")
+noise = SubResource("FastNoiseLite_owlor")
 seamless = true
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_v0mpy"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7jlhi"]
 render_priority = 0
 shader = ExtResource("16_0yx1u")
-shader_parameter/bruit = SubResource("NoiseTexture2D_gd182")
+shader_parameter/bruit = SubResource("NoiseTexture2D_j0sa7")
 shader_parameter/etirement = 3.5
 shader_parameter/brins = 0.0
 
-[sub_resource type="QuadMesh" id="QuadMesh_nkgb7"]
-material = SubResource("ShaderMaterial_v0mpy")
+[sub_resource type="QuadMesh" id="QuadMesh_bi533"]
+material = SubResource("ShaderMaterial_7jlhi")
 
-[sub_resource type="Curve" id="Curve_owlor"]
+[sub_resource type="Curve" id="Curve_5obdv"]
 _data = [Vector2(0, 0.012), 0.0, 0.0, 0, 0, Vector2(1, 0.022), 0.0, 0.0, 0, 0]
 point_count = 2
 
-[sub_resource type="Gradient" id="Gradient_j0sa7"]
+[sub_resource type="Gradient" id="Gradient_m2ga7"]
 colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0.5)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_7jlhi"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_svo1k"]
 shader = ExtResource("17_qyjd1")
 shader_parameter/force = null
 shader_parameter/flou = null
 shader_parameter/dedoublement = null
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_bi533"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_c8xei"]
 shader = ExtResource("20_rbtre")
 shader_parameter/halo = 0.35
 shader_parameter/teinte_halo = null
@@ -904,56 +927,57 @@ shader_parameter/grain = 0.045
 shader_parameter/vignette = 0.3
 shader_parameter/frange = 0.0011
 
-[node name="Joueur" type="CharacterBody3D" unique_id=2084446885]
+[node name="Joueur" type="CharacterBody3D" unique_id=1863147639]
 collision_layer = 4
 floor_snap_length = 0.3
 script = ExtResource("1_imurj")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=453477245]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1604379871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
 shape = SubResource("CapsuleShape3D_osas5")
 
-[node name="Camera" type="Camera3D" parent="." unique_id=1181003545]
+[node name="Camera" type="Camera3D" parent="." unique_id=2026430991]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
 
-[node name="Main" type="Node3D" parent="Camera" unique_id=1186605651]
+[node name="Main" type="Node3D" parent="Camera" unique_id=879575447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.32, -0.6)
 
-[node name="algues" type="Node3D" parent="Camera/Main" unique_id=22649365]
+[node name="algues" type="Node3D" parent="Camera/Main" unique_id=694493062]
 
-[node name="Panier" type="MeshInstance3D" parent="Camera/Main/algues" unique_id=1102007988]
+[node name="Panier" type="MeshInstance3D" parent="Camera/Main/algues" unique_id=708123038]
 cast_shadow = 0
 mesh = ExtResource("2_ufcj7")
-surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
-surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
-surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
-surface_material_override/3 = SubResource("StandardMaterial3D_ht11b")
-surface_material_override/4 = SubResource("StandardMaterial3D_mmgjl")
+surface_material_override/0 = SubResource("StandardMaterial3D_ht11b")
+surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
+surface_material_override/2 = SubResource("StandardMaterial3D_bkxfa")
+surface_material_override/3 = SubResource("StandardMaterial3D_6deny")
+surface_material_override/4 = SubResource("StandardMaterial3D_t71nr")
+surface_material_override/5 = SubResource("StandardMaterial3D_mmgjl")
 
-[node name="pate" type="Node3D" parent="Camera/Main" unique_id=1775458754]
+[node name="pate" type="Node3D" parent="Camera/Main" unique_id=19293953]
 
-[node name="Plateau" type="MeshInstance3D" parent="Camera/Main/pate" unique_id=482313001]
+[node name="Plateau" type="MeshInstance3D" parent="Camera/Main/pate" unique_id=1846719932]
 cast_shadow = 0
 mesh = ExtResource("3_1opn5")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_mmgjl")
 surface_material_override/2 = SubResource("StandardMaterial3D_plq22")
 
-[node name="jus" type="Node3D" parent="Camera/Main" unique_id=425139137]
+[node name="jus" type="Node3D" parent="Camera/Main" unique_id=2139438157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
 
-[node name="Verre" type="MeshInstance3D" parent="Camera/Main/jus" unique_id=2107722974]
+[node name="Verre" type="MeshInstance3D" parent="Camera/Main/jus" unique_id=411278730]
 cast_shadow = 0
 mesh = ExtResource("4_d5plo")
 surface_material_override/0 = SubResource("StandardMaterial3D_rbpcd")
 surface_material_override/1 = SubResource("StandardMaterial3D_vhwhq")
 surface_material_override/2 = SubResource("StandardMaterial3D_d3pwv")
 
-[node name="lance_flammes" type="Node3D" parent="Camera/Main" unique_id=1695463840]
+[node name="lance_flammes" type="Node3D" parent="Camera/Main" unique_id=152848871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0, 0.1)
 script = ExtResource("5_hdrvk")
 
-[node name="Arme" type="MeshInstance3D" parent="Camera/Main/lance_flammes" unique_id=1497343868]
+[node name="Arme" type="MeshInstance3D" parent="Camera/Main/lance_flammes" unique_id=2051084694]
 cast_shadow = 0
 mesh = ExtResource("6_vjrx1")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
@@ -969,23 +993,23 @@ surface_material_override/9 = SubResource("StandardMaterial3D_neeb1")
 surface_material_override/10 = SubResource("StandardMaterial3D_7a8x3")
 surface_material_override/11 = SubResource("StandardMaterial3D_auhg6")
 
-[node name="Cadran" type="Node3D" parent="Camera/Main/lance_flammes" unique_id=1699242929]
+[node name="Cadran" type="Node3D" parent="Camera/Main/lance_flammes" unique_id=798126106]
 transform = Transform3D(1, 0, 0, 0, 0.7431448, 0.6691306, 0, -0.6691306, 0.7431448, 0, 0.085, 0.177)
 
-[node name="Aiguille" type="Node3D" parent="Camera/Main/lance_flammes/Cadran" unique_id=124427503]
+[node name="Aiguille" type="Node3D" parent="Camera/Main/lance_flammes/Cadran" unique_id=687891706]
 
-[node name="Fleche" type="MeshInstance3D" parent="Camera/Main/lance_flammes/Cadran/Aiguille" unique_id=1022794499]
+[node name="Fleche" type="MeshInstance3D" parent="Camera/Main/lance_flammes/Cadran/Aiguille" unique_id=1104017764]
 cast_shadow = 0
 mesh = ExtResource("7_qpsld")
 surface_material_override/0 = SubResource("StandardMaterial3D_djucg")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 
-[node name="Fumee" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=2107639207]
+[node name="Fumee" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=571369340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 12
 lifetime = 1.3
-mesh = SubResource("QuadMesh_t71nr")
+mesh = SubResource("QuadMesh_xjal0")
 direction = Vector3(0, 0, -1)
 spread = 6.0
 gravity = Vector3(0, 1.4, 0)
@@ -996,14 +1020,14 @@ damping_max = 6.0
 angle_max = 360.0
 scale_amount_min = 0.9
 scale_amount_max = 1.7
-color_ramp = SubResource("Gradient_y57is")
+color_ramp = SubResource("Gradient_lybmq")
 
-[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1694835189]
+[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=608631150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 64
 lifetime = 0.52
-mesh = SubResource("QuadMesh_lybmq")
+mesh = SubResource("QuadMesh_aq26s")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 4.5
@@ -1014,15 +1038,15 @@ damping_min = 3.0
 damping_max = 7.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_2qc5e")
-color_ramp = SubResource("Gradient_pstwg")
+scale_amount_curve = SubResource("Curve_jl381")
+color_ramp = SubResource("Gradient_pbtrj")
 
-[node name="Coeur" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1187711100]
+[node name="Coeur" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=945530056]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 26
 lifetime = 0.2
-mesh = SubResource("QuadMesh_pbtrj")
+mesh = SubResource("QuadMesh_22mv6")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 1.6
@@ -1031,15 +1055,15 @@ initial_velocity_min = 14.0
 initial_velocity_max = 16.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_qjtgr")
-color_ramp = SubResource("Gradient_sv1jf")
+scale_amount_curve = SubResource("Curve_7qcn6")
+color_ramp = SubResource("Gradient_3lgr4")
 
-[node name="Braises" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1072579285]
+[node name="Braises" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=155489226]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 26
 lifetime = 1.1
-mesh = SubResource("QuadMesh_3lgr4")
+mesh = SubResource("QuadMesh_x6r65")
 direction = Vector3(0, 0, -1)
 spread = 9.0
 gravity = Vector3(0, -3.5, 0)
@@ -1050,15 +1074,15 @@ damping_max = 5.0
 angle_max = 360.0
 scale_amount_min = 0.5
 scale_amount_max = 1.2
-color_ramp = SubResource("Gradient_155bv")
+color_ramp = SubResource("Gradient_t2tvf")
 
-[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=40532432]
+[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=380234535]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 top_level = true
 emitting = false
 amount = 26
 lifetime = 0.55
-mesh = SubResource("QuadMesh_t2tvf")
+mesh = SubResource("QuadMesh_qiwd6")
 emission_shape = 1
 emission_sphere_radius = 0.16
 particle_flag_align_y = true
@@ -1069,22 +1093,22 @@ initial_velocity_min = 1.2
 initial_velocity_max = 3.4
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_vkqcs")
-color_ramp = SubResource("Gradient_k4jxo")
+scale_amount_curve = SubResource("Curve_bolju")
+color_ramp = SubResource("Gradient_ylua8")
 
-[node name="Lueur" type="OmniLight3D" parent="Camera/Main/lance_flammes" unique_id=269289511]
+[node name="Lueur" type="OmniLight3D" parent="Camera/Main/lance_flammes" unique_id=1802772764]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -2)
 visible = false
 light_color = Color(1, 0.5, 0.17, 1)
 omni_range = 7.5
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/lance_flammes" unique_id=707750560]
+[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/lance_flammes" unique_id=684888452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 max_distance = 14.0
 
-[node name="poste_a_souder" type="Node3D" parent="Camera/Main" unique_id=629632010]
+[node name="poste_a_souder" type="Node3D" parent="Camera/Main" unique_id=1660089682]
 
-[node name="Poste" type="MeshInstance3D" parent="Camera/Main/poste_a_souder" unique_id=1948366357]
+[node name="Poste" type="MeshInstance3D" parent="Camera/Main/poste_a_souder" unique_id=216887539]
 cast_shadow = 0
 mesh = ExtResource("9_o4ekx")
 surface_material_override/0 = SubResource("StandardMaterial3D_djucg")
@@ -1101,9 +1125,9 @@ surface_material_override/10 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/11 = SubResource("StandardMaterial3D_hju0f")
 surface_material_override/12 = SubResource("StandardMaterial3D_3w8ho")
 
-[node name="trousse_electrique" type="Node3D" parent="Camera/Main" unique_id=1726641130]
+[node name="trousse_electrique" type="Node3D" parent="Camera/Main" unique_id=683874645]
 
-[node name="Mallette" type="MeshInstance3D" parent="Camera/Main/trousse_electrique" unique_id=339719056]
+[node name="Mallette" type="MeshInstance3D" parent="Camera/Main/trousse_electrique" unique_id=483488836]
 cast_shadow = 0
 mesh = ExtResource("10_qopr7")
 surface_material_override/0 = SubResource("StandardMaterial3D_3ycel")
@@ -1116,9 +1140,9 @@ surface_material_override/6 = SubResource("StandardMaterial3D_xcuki")
 surface_material_override/7 = SubResource("StandardMaterial3D_3w8ho")
 surface_material_override/8 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="kit_medical" type="Node3D" parent="Camera/Main" unique_id=1449692956]
+[node name="kit_medical" type="Node3D" parent="Camera/Main" unique_id=530618354]
 
-[node name="Boite" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=2094612880]
+[node name="Boite" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=322589528]
 cast_shadow = 0
 mesh = ExtResource("11_os0da")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -1126,22 +1150,22 @@ surface_material_override/1 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Croix" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1408608069]
+[node name="Croix" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=490907065]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
 material_override = SubResource("StandardMaterial3D_xcuki")
-mesh = SubResource("PrimitiveMesh_tx7df")
+mesh = SubResource("PrimitiveMesh_ei1gh")
 
-[node name="Croix2" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1790917099]
+[node name="Croix2" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1509375714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
 material_override = SubResource("StandardMaterial3D_xcuki")
-mesh = SubResource("PrimitiveMesh_qiwd6")
+mesh = SubResource("PrimitiveMesh_8pfe2")
 
-[node name="extincteur" type="Node3D" parent="Camera/Main" unique_id=498178934]
+[node name="extincteur" type="Node3D" parent="Camera/Main" unique_id=53173117]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, -0.06, 0)
 script = ExtResource("5_hdrvk")
 mousse = true
 
-[node name="Bouteille" type="MeshInstance3D" parent="Camera/Main/extincteur" unique_id=221356889]
+[node name="Bouteille" type="MeshInstance3D" parent="Camera/Main/extincteur" unique_id=1814757908]
 cast_shadow = 0
 mesh = ExtResource("13_qwaoc")
 surface_material_override/0 = SubResource("StandardMaterial3D_djucg")
@@ -1152,12 +1176,12 @@ surface_material_override/4 = SubResource("StandardMaterial3D_hju0f")
 surface_material_override/5 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/6 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nuage" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=944561257]
+[node name="Nuage" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1665969136]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 emitting = false
 amount = 36
 lifetime = 3.8
-mesh = SubResource("QuadMesh_8pfe2")
+mesh = SubResource("QuadMesh_lcd8e")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 11.0
@@ -1168,15 +1192,15 @@ damping_min = 5.5
 damping_max = 8.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_mxem0")
-color_ramp = SubResource("Gradient_m1rwt")
+scale_amount_curve = SubResource("Curve_jyxhl")
+color_ramp = SubResource("Gradient_maqgb")
 
-[node name="Volutes" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1885926630]
+[node name="Volutes" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1891988711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 emitting = false
 amount = 72
 lifetime = 1.4
-mesh = SubResource("QuadMesh_maqgb")
+mesh = SubResource("QuadMesh_nen8l")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 7.0
@@ -1187,15 +1211,15 @@ damping_min = 7.0
 damping_max = 11.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_mr1bx")
-color_ramp = SubResource("Gradient_845bi")
+scale_amount_curve = SubResource("Curve_c2fyt")
+color_ramp = SubResource("Gradient_0m2yg")
 
-[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=2070723594]
+[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1399596035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 emitting = false
 amount = 80
 lifetime = 0.45
-mesh = SubResource("QuadMesh_0m2yg")
+mesh = SubResource("QuadMesh_wwmfc")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 2.8
@@ -1206,16 +1230,16 @@ damping_min = 6.0
 damping_max = 10.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_iiie6")
-color_ramp = SubResource("Gradient_dg4f7")
+scale_amount_curve = SubResource("Curve_ps78j")
+color_ramp = SubResource("Gradient_ywtno")
 
-[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1969451474]
+[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=689227324]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 top_level = true
 emitting = false
 amount = 34
 lifetime = 1.5
-mesh = SubResource("QuadMesh_ywtno")
+mesh = SubResource("QuadMesh_57lhy")
 emission_shape = 1
 emission_sphere_radius = 0.18
 particle_flag_align_y = true
@@ -1228,22 +1252,22 @@ damping_min = 1.0
 damping_max = 2.2
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_62t33")
-color_ramp = SubResource("Gradient_v0s3u")
+scale_amount_curve = SubResource("Curve_vj3cn")
+color_ramp = SubResource("Gradient_bpkku")
 
-[node name="Lueur" type="OmniLight3D" parent="Camera/Main/extincteur" unique_id=1993196492]
+[node name="Lueur" type="OmniLight3D" parent="Camera/Main/extincteur" unique_id=1815067899]
 visible = false
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/extincteur" unique_id=1414005856]
+[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/extincteur" unique_id=1584669141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 max_distance = 14.0
 
-[node name="nettoyeur" type="Node3D" parent="Camera/Main" unique_id=1932668007]
+[node name="nettoyeur" type="Node3D" parent="Camera/Main" unique_id=2119730803]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0, 0.1)
 script = ExtResource("5_hdrvk")
 eau = true
 
-[node name="Pistolet" type="MeshInstance3D" parent="Camera/Main/nettoyeur" unique_id=1097997188]
+[node name="Pistolet" type="MeshInstance3D" parent="Camera/Main/nettoyeur" unique_id=866589803]
 cast_shadow = 0
 mesh = ExtResource("15_j8gsg")
 surface_material_override/0 = SubResource("StandardMaterial3D_3ycel")
@@ -1256,27 +1280,27 @@ surface_material_override/6 = SubResource("StandardMaterial3D_djucg")
 surface_material_override/7 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/8 = SubResource("StandardMaterial3D_xcuki")
 
-[node name="Brume" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=291739736]
+[node name="Brume" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1294344128]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.62)
 emitting = false
 amount = 24
 lifetime = 0.45
-mesh = SubResource("QuadMesh_bpkku")
+mesh = SubResource("QuadMesh_kru7s")
 direction = Vector3(0, 0, -1)
 spread = 4.0
 gravity = Vector3(0, 0, 0)
 initial_velocity_min = 7.0
 initial_velocity_max = 10.0
 angle_max = 360.0
-scale_amount_curve = SubResource("Curve_xswtx")
-color_ramp = SubResource("Gradient_qcrrb")
+scale_amount_curve = SubResource("Curve_gp0bi")
+color_ramp = SubResource("Gradient_6fc5m")
 
-[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1794968715]
+[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1554191987]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.62)
 emitting = false
 amount = 90
 lifetime = 0.2
-mesh = SubResource("QuadMesh_6fc5m")
+mesh = SubResource("QuadMesh_gd182")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 1.3
@@ -1285,15 +1309,15 @@ initial_velocity_min = 20.0
 initial_velocity_max = 23.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_b41fy")
-color_ramp = SubResource("Gradient_hmodp")
+scale_amount_curve = SubResource("Curve_v0mpy")
+color_ramp = SubResource("Gradient_nkgb7")
 
-[node name="Gouttes" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1309067771]
+[node name="Gouttes" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=2045222772]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.62)
 emitting = false
 amount = 60
 lifetime = 0.32
-mesh = SubResource("QuadMesh_nkgb7")
+mesh = SubResource("QuadMesh_bi533")
 particle_flag_align_y = true
 direction = Vector3(0, 0, -1)
 spread = 4.0
@@ -1302,30 +1326,30 @@ initial_velocity_min = 13.0
 initial_velocity_max = 19.0
 scale_amount_min = 0.75
 scale_amount_max = 1.25
-scale_amount_curve = SubResource("Curve_owlor")
-color_ramp = SubResource("Gradient_j0sa7")
+scale_amount_curve = SubResource("Curve_5obdv")
+color_ramp = SubResource("Gradient_m2ga7")
 
-[node name="Lueur" type="OmniLight3D" parent="Camera/Main/nettoyeur" unique_id=52319332]
+[node name="Lueur" type="OmniLight3D" parent="Camera/Main/nettoyeur" unique_id=129746765]
 visible = false
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/nettoyeur" unique_id=555237666]
+[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/nettoyeur" unique_id=365369529]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 max_distance = 14.0
 
-[node name="Visee" type="RayCast3D" parent="Camera" unique_id=1214347893]
+[node name="Visee" type="RayCast3D" parent="Camera" unique_id=1773835873]
 collision_mask = 3
 
-[node name="Interface" type="CanvasLayer" parent="." unique_id=843797789]
+[node name="Interface" type="CanvasLayer" parent="." unique_id=907306717]
 
-[node name="Flou" type="ColorRect" parent="Interface" unique_id=1288945403]
+[node name="Flou" type="ColorRect" parent="Interface" unique_id=1842594317]
 visible = false
-material = SubResource("ShaderMaterial_7jlhi")
+material = SubResource("ShaderMaterial_svo1k")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Voile" type="Control" parent="Interface" unique_id=1413625792]
+[node name="Voile" type="Control" parent="Interface" unique_id=740555756]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -1333,7 +1357,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("18_je2d1")
 
-[node name="Viseur" type="Control" parent="Interface" unique_id=244170334]
+[node name="Viseur" type="Control" parent="Interface" unique_id=1750386908]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -1341,11 +1365,11 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("19_qqa4o")
 
-[node name="Pellicule" type="CanvasLayer" parent="." unique_id=1212287438]
+[node name="Pellicule" type="CanvasLayer" parent="." unique_id=652608864]
 layer = -1
 
-[node name="Image" type="ColorRect" parent="Pellicule" unique_id=1425916664]
-material = SubResource("ShaderMaterial_bi533")
+[node name="Image" type="ColorRect" parent="Pellicule" unique_id=253885171]
+material = SubResource("ShaderMaterial_c8xei")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
