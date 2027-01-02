@@ -1,6 +1,7 @@
 extends SceneTree
 ## Dessine le relief des tôles de la station : assets/textures/tole_<nom>.png (couleur à multiplier) et
-## tole_<nom>_relief.png (bosses et creux).
+## tole_<nom>_relief.png (bosses et creux). Pour le métal usé (shaders/tole_usee.gdshader) : tole_<nom>_usure.png (en
+## rouge les arêtes qui s'écaillent, en vert les creux qui rouillent) et rayures.png.
 ##
 ##     godot --headless --path . --script res://tools/toles.gd
 ##
@@ -9,6 +10,9 @@ extends SceneTree
 
 const COTE: int = 1024
 const TAILLES: Dictionary[String, float] = {"mur": 3.0, "plafond": 3.0, "sol": 1.5, "machine": 1.2}
+## Jusqu'où l'usure s'étend autour d'une arête ou d'un joint, en mètres, et la différence de hauteur qui la rend entière.
+const PORTEE: float = 0.014
+const SAILLIE: float = 0.0022
 
 var _nom: String
 var _hauteurs: PackedFloat32Array
@@ -43,7 +47,55 @@ func _initialize() -> void:
 		for image: Array in [["", couleur], ["_relief", relief]]:
 			var chemin: String = "res://assets/textures/tole_%s%s.png" % [nom, image[0]]
 			print(chemin, " : ", error_string(Image.create_from_data(COTE, COTE, false, Image.FORMAT_RGB8, image[1]).save_png(chemin)))
+		_usure(roundi(PORTEE / pas)).save_png("res://assets/textures/tole_%s_usure.png" % nom)
+	_rayures().save_png("res://assets/textures/rayures.png")
 	quit()
+
+
+## Ce qui dépasse de son voisinage s'écaille, ce qui est en retrait garde l'eau.
+func _usure(rayon: int) -> Image:
+	var flou: PackedFloat32Array = _flouter(_flouter(_hauteurs, rayon, 1, COTE), rayon, COTE, 1)
+	var octets: PackedByteArray = []
+	octets.resize(COTE * COTE * 3)
+	for i: int in COTE * COTE:
+		var ecart: float = (_hauteurs[i] - flou[i]) / SAILLIE
+		octets[i * 3] = roundi(clampf(ecart, 0.0, 1.0) * 255.0)
+		octets[i * 3 + 1] = roundi(clampf(-ecart, 0.0, 1.0) * 255.0)
+	return Image.create_from_data(COTE, COTE, false, Image.FORMAT_RGB8, octets)
+
+
+## Moyenne glissante le long d'un axe, l'image se répétant d'un bord à l'autre.
+func _flouter(source: PackedFloat32Array, rayon: int, pas: int, saut: int) -> PackedFloat32Array:
+	var sortie: PackedFloat32Array = source.duplicate()
+	for ligne: int in COTE:
+		var debut: int = ligne * saut
+		var somme: float = 0.0
+		for k: int in range(-rayon, rayon + 1):
+			somme += source[debut + posmod(k, COTE) * pas]
+		for k: int in COTE:
+			sortie[debut + k * pas] = somme / (2 * rayon + 1)
+			somme += source[debut + ((k + rayon + 1) % COTE) * pas] - source[debut + posmod(k - rayon, COTE) * pas]
+	return sortie
+
+
+## Rayures fines et droites, la plupart à plat, quelques-unes profondes. Elles se raccordent d'un bord à l'autre.
+func _rayures() -> Image:
+	var image: Image = Image.create_empty(COTE, COTE, false, Image.FORMAT_RGB8)
+	var hasard: RandomNumberGenerator = RandomNumberGenerator.new()
+	hasard.seed = 17
+	for k: int in 620:
+		var point: Vector2 = Vector2(hasard.randf(), hasard.randf()) * COTE
+		var sens: Vector2 = Vector2.RIGHT.rotated(hasard.randfn(0.0, 0.35) if k % 4 > 0 else hasard.randf() * PI)
+		var longueur: int = roundi(lerpf(25.0, 260.0, pow(hasard.randf(), 3.0)))
+		var force: float = hasard.randf_range(0.25, 1.0)
+		var courbe: float = hasard.randfn(0.0, 0.0008)
+		for i: int in longueur:
+			var ici: Vector2i = Vector2i(posmod(floori(point.x), COTE), posmod(floori(point.y), COTE))
+			var marque: float = force * minf(1.0, minf(i, longueur - i) / 12.0)
+			image.set_pixelv(ici, Color.WHITE * maxf(image.get_pixelv(ici).r, marque))
+			point += sens
+			sens = sens.rotated(courbe)
+	return image
 
 
 ## Hauteur en mètres et teinte de 0 à 1, en un point de la tôle.

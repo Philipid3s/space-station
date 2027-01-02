@@ -20,6 +20,10 @@ const HAUTE_HAUTEUR: float = 1.46
 
 var gabarit: Dictionary
 var _matieres: Dictionary[String, Material] = {}
+## Les pièces au métal usé, et leurs matières déjà faites.
+var _usure: Dictionary = Reglages.charger("res://data/ambiance.json")["metal_use"]
+var _usees: Dictionary[String, ShaderMaterial] = {}
+var _grain_use: NoiseTexture2D
 
 
 func _init(dimensions: Dictionary) -> void:
@@ -136,7 +140,48 @@ func _init(dimensions: Dictionary) -> void:
 
 
 func matiere(nom: String) -> Material:
+	if _module in _usure["modules"] and nom in _usure["toles"]:
+		return _tole_usee(nom)
 	return _matieres[nom]
+
+
+## La même tôle, écaillée, rouillée et rayée : voir « metal_use » dans data/ambiance.json.
+func _tole_usee(nom: String) -> ShaderMaterial:
+	if _usees.has(_module + nom):
+		return _usees[_module + nom]
+	if _grain_use == null:
+		var hasard: FastNoiseLite = FastNoiseLite.new()
+		hasard.seed = 34
+		hasard.frequency = 0.010
+		hasard.fractal_octaves = 6
+		hasard.fractal_gain = 0.55
+		_grain_use = NoiseTexture2D.new()
+		_grain_use.width = 1024
+		_grain_use.height = 1024
+		_grain_use.seamless = true
+		_grain_use.generate_mipmaps = true
+		_grain_use.noise = hasard
+	var origine: StandardMaterial3D = _matieres[nom]
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://shaders/tole_usee.gdshader")
+	# Les coques des meubles n'ont pas de dessin de tôle : seules leurs arêtes et leurs rayures s'usent.
+	if TOLES.has(nom):
+		m.set_shader_parameter("tole", origine.detail_albedo)
+		m.set_shader_parameter("relief", origine.detail_normal)
+		m.set_shader_parameter("usure", load("res://assets/textures/tole_%s_usure.png" % nom))
+		m.set_shader_parameter("cote", TOLES[nom])
+		m.set_shader_parameter("decalage", origine.uv2_offset)
+	m.set_shader_parameter("rayures", load("res://assets/textures/rayures.png"))
+	m.set_shader_parameter("bruit", _grain_use)
+	m.set_shader_parameter("peinture", ((origine.albedo_texture as NoiseTexture2D).color_ramp as Gradient).get_color(1))
+	m.set_shader_parameter("debout", 1.0 if nom == "mur" else 0.0)
+	for reglage: String in _usure["toles"][nom]:
+		m.set_shader_parameter(reglage, _usure["toles"][nom][reglage])
+	if nom == "sol" and _usure["passages"].has(_module):
+		var p: Array = _usure["passages"][_module]
+		m.set_shader_parameter("passage", Vector4(p[0], p[1], p[2], p[3]))
+	_usees[_module + nom] = m
+	return m
 
 
 func _metal(nom: String, couleur: Color, metal: float, rugosite: float, echelle: float) -> void:
@@ -373,7 +418,7 @@ func boite(parent: Node3D, nom: String, taille: Vector3, position: Vector3, mat:
 
 ## Les métaux et les plastiques ont leurs arêtes cassées. Les murs et les dalles se touchent : les leurs restent vives.
 func _se_biseaute(mat: String) -> bool:
-	return (matiere(mat) as StandardMaterial3D).uv1_triplanar and mat not in ["mur", "sol", "plafond"]
+	return (_matieres[mat] as StandardMaterial3D).uv1_triplanar and mat not in ["mur", "sol", "plafond"]
 
 
 func cylindre(parent: Node3D, nom: String, rayon: float, hauteur: float, position: Vector3, mat: String,

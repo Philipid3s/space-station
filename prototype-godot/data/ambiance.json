@@ -41,6 +41,19 @@
 		"exposition": 1.9,
 		"brume": 0.022
 	},
+	"metal_use": {
+		"_note": "Essai au réfectoire : peinture écaillée, tôle nue, rouille et rayures, voir shaders/tole_usee.gdshader. « modules » : les pièces concernées. « toles » : de 0 à 1, peinture qui saute (« ecailles »), rouille (« oxyde »), rayures (« raye »), plaques grasses qui brillent (« gras ») et aspect mat de la peinture (« mat »). « passages » : le chemin usé au sol, dans le repère de la pièce : milieu en x, demi-largeur, puis début et fin en z. Reconstruire les scènes après un changement.",
+		"modules": ["cuisine"],
+		"toles": {
+			"mur": {"ecailles": 0.5, "oxyde": 0.6, "raye": 0.7, "mat": 0.6, "gras": 0.3},
+			"sol": {"ecailles": 0.5, "oxyde": 0.4, "raye": 0.8, "mat": 0.6, "gras": 0.95},
+			"plafond": {"ecailles": 0.4, "oxyde": 0.7, "raye": 0.0, "mat": 0.7, "gras": 0.2},
+			"machine": {"ecailles": 0.5, "oxyde": 0.45, "raye": 0.6, "mat": 0.5, "gras": 0.4},
+			"coque": {"ecailles": 0.5, "oxyde": 0.4, "raye": 0.6, "mat": 0.5, "gras": 0.4},
+			"jaune": {"ecailles": 0.55, "oxyde": 0.35, "raye": 0.5, "mat": 0.6, "gras": 0.2}
+		},
+		"passages": {"cuisine": [0.0, 1.5, 0.0, -7.2]}
+	},
 	"charpente": {
 		"_note": "Ce qui tient et alimente chaque pièce. « nervures » : profondeur z de chaque poutrelle du plafond. « chemins » : échelles à câbles, [x, z de départ, z de fin]. « angles » : coins du contour où monte une gaine, numérotés comme dans modules.json. À garder loin des néons, des ventilateurs et des lampes de secours. Reconstruire les scènes après un changement.",
 		"modules": {

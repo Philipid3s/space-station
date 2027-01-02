@@ -44,6 +44,10 @@ func _est_un_mur(n: Node) -> bool:
 	var mat: Material = image.material_override
 	if mat == null and image.mesh != null and image.mesh.get_surface_count() > 0:
 		mat = image.get_active_material(0)
+	# Le métal usé garde le dessin de la tôle, voir shaders/tole_usee.gdshader.
+	if mat is ShaderMaterial:
+		var tole: Texture2D = (mat as ShaderMaterial).get_shader_parameter("tole") as Texture2D
+		return tole != null and tole.resource_path.get_file() == "tole_mur.png"
 	return image.mesh != null and mat is StandardMaterial3D and (mat as StandardMaterial3D).detail_albedo != null \
 		and (mat as StandardMaterial3D).detail_albedo.resource_path.get_file() == "tole_mur.png"
 

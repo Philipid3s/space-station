@@ -64,7 +64,7 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 			sol += niveaux.filter(func(y: float) -> bool: return y < place.origin.y + 0.01).reduce(maxf, 0.0)
 		place = pose * place
 		var nom: String = "%s:%s" % [prefixe, racine.get_path_to(image)]
-		var matiere: String = _signature(image.material_override as StandardMaterial3D)
+		var matiere: String = _signature(image.material_override)
 		if image.mesh is ArrayMesh:
 			# Sols et plafonds : chaque triangle est une face.
 			var points: PackedVector3Array = image.mesh.get_faces()
@@ -91,7 +91,10 @@ func _relever(chemin: String, prefixe: String, pose: Transform3D, faces: Array[D
 
 
 ## Deux matières identiques peuvent se superposer sans clignoter : elles donnent la même couleur.
-func _signature(matiere: StandardMaterial3D) -> String:
+func _signature(voulue: Material) -> String:
+	if voulue is ShaderMaterial:
+		return str((voulue as ShaderMaterial).get_shader_parameter("peinture"))
+	var matiere: StandardMaterial3D = voulue
 	var texture: NoiseTexture2D = matiere.albedo_texture as NoiseTexture2D
 	var couleurs: PackedColorArray = texture.color_ramp.colors if texture != null else PackedColorArray([matiere.albedo_color])
 	return "%s %s %s" % [couleurs, matiere.roughness, matiere.metallic]
@@ -113,3 +116,23 @@ func _se_superposent(a: Dictionary, b: Dictionary) -> bool:
 	for commun: PackedVector2Array in Geometry2D.intersect_polygons(formes[0], formes[1]):
 		aire += PlanStation._aire(commun)
 	return aire > SURFACE_MIN
+
+
+## Une scène construite pendant que le shader est en erreur perd ses textures, et la pièce devient unie.
+func test_le_metal_use_garde_ses_dessins() -> void:
+	var regles: Dictionary = Reglages.charger("res://data/ambiance.json")["metal_use"]
+	for module: String in regles["modules"]:
+		var racine: Node = (load("res://scenes/modules/%s.tscn" % module) as PackedScene).instantiate()
+		var vues: Dictionary[String, bool] = {}
+		for image: MeshInstance3D in racine.find_children("*", "MeshInstance3D", true, false):
+			var m: ShaderMaterial = image.material_override as ShaderMaterial
+			if m == null or m.shader == null or m.shader.resource_path.get_file() != "tole_usee.gdshader":
+				continue
+			verifier(m.get_shader_parameter("rayures") != null and m.get_shader_parameter("bruit") != null, "%s : %s a ses rayures" % [module, image.name])
+			var tole: Texture2D = m.get_shader_parameter("tole")
+			if tole != null:
+				vues[tole.resource_path.get_file()] = true
+				verifier(m.get_shader_parameter("usure") != null and m.get_shader_parameter("relief") != null, "%s : %s a son usure" % [module, image.name])
+		for tole: String in ["tole_mur.png", "tole_sol.png", "tole_plafond.png"]:
+			verifier(vues.has(tole), "%s : %s est usée" % [module, tole])
+		racine.free()
