@@ -122,7 +122,7 @@ jobs:
             fi
             # Godot signale les fuites à la fermeture, après quit() : toute fuite fait échouer ces tests.
             # Ce contrôle précède le continue du résumé absent ou ambigu pour s'appliquer à toutes les parties.
-            fuites=$(grep -E '[0-9]+ RIDs? of type ".*" (was|were) leaked\.|[0-9]+ ObjectDB instances? (was|were) leaked at exit|[0-9]+ resources? still in use at exit' "$journal" || true)
+            fuites=$(grep -E '[0-9]+ RIDs? (allocations? )?of type .* (was|were) leaked|[0-9]+ ObjectDB instances? (was|were) leaked at exit|[0-9]+ resources? still in use at exit' "$journal" || true)
             if [ -n "$fuites" ]; then
               while IFS= read -r fuite; do
                 echo "::error::Fuite à la fermeture dans la partie $part : $fuite"
