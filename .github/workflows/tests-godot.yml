@@ -120,6 +120,15 @@ jobs:
               echo "::error::Godot a terminé la partie $part avec le code $code."
               resultat=1
             fi
+            # Godot signale les fuites à la fermeture, après quit() : toute fuite fait échouer ces tests.
+            # Ce contrôle précède le continue du résumé absent ou ambigu pour s'appliquer à toutes les parties.
+            fuites=$(grep -E '[0-9]+ RIDs? of type ".*" (was|were) leaked\.|[0-9]+ ObjectDB instances? (was|were) leaked at exit|[0-9]+ resources? still in use at exit' "$journal" || true)
+            if [ -n "$fuites" ]; then
+              while IFS= read -r fuite; do
+                echo "::error::Fuite à la fermeture dans la partie $part : $fuite"
+              done <<< "$fuites"
+              resultat=1
+            fi
             nombre=$(grep -Ec '^[0-9]+ tests, [0-9]+ échecs$' "$journal" || true)
             if [ "$nombre" -ne 1 ]; then
               echo "::error::Résumé absent ou ambigu pour la partie $part."
@@ -134,7 +143,7 @@ jobs:
               resultat=1
             fi
           done
-          # Les avertissements de fuite à la fermeture ne font pas échouer les tests.
+          # Les fuites à la fermeture de chacune des trois parties font échouer les tests (voir le contrôle dans la boucle).
           echo "$total tests, $echecs échecs au total"
           echo "$total tests, $echecs échecs au total" >> "$GITHUB_STEP_SUMMARY"
           exit "$resultat"
