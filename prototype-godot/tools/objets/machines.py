@@ -596,9 +596,9 @@ def drone():
     f.finir()
 
 
-def extincteur():
+def extincteur(nom="Extincteur", en_main=False):
     """Extincteur à poudre, tenu droit. Origine un peu au-dessus de son milieu ; l'étiquette vers -Y, l'embout vers +Y."""
-    f = Forme("Extincteur")
+    f = Forme(nom)
     rouge = matiere("rouge_extincteur", (0.42, 0.035, 0.025), 0.1, 0.35)
     f.tour([(0.0, -0.225), (0.060, -0.225), (0.066, -0.240), (0.074, -0.240), (0.076, -0.225), (0.075, -0.205), (0.075, 0.055), (0.071, 0.085),
         (0.058, 0.110), (0.036, 0.126), (0.026, 0.130), (0.026, 0.142)], rouge, 40, ferme=False)
@@ -627,8 +627,14 @@ def extincteur():
     f.rond(0.0025, (-0.026, 0.004, 0.198), (0.022, 0.004, 0.198), bronze(), 6)
     f.tour([(0.011, -0.0015), (0.0135, -0.0015), (0.0135, 0.0015), (0.011, 0.0015)], bronze(), 16, pose=Matrix.Translation((-0.038, 0.004, 0.194)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
     # Flexible court jusqu'au cornet, qui pointe devant.
-    f.souple([(0.012, 0.010, 0.168), (0.050, 0.040, 0.172), (0.040, 0.110, 0.168), (0.0, 0.170, 0.170), (0.0, 0.200, 0.170)], 0.0095, gomme(), 10, 0.015)
-    cornet = Matrix.Translation((0, 0.190, 0.170)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
+    # En main, il est décroché et plus long : la main droite le dirige vers le feu.
+    if en_main:
+        f.souple([(0.012, 0.000, 0.168), (0.060, -0.035, 0.186), (0.140, -0.105, 0.176), (0.225, -0.160, 0.146), (0.285, -0.145, 0.114), (0.300, -0.085, 0.100), (0.300, 0.040, 0.100)],
+            0.0105, gomme(), 12, 0.012)
+        f.tour([(0.0105, 0.0), (0.0145, 0.0), (0.0145, 0.018), (0.0105, 0.018)], bronze(), 18, pose=Matrix.Translation((0.300, 0.022, 0.100)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
+    else:
+        f.souple([(0.012, 0.010, 0.168), (0.050, 0.040, 0.172), (0.040, 0.110, 0.168), (0.0, 0.170, 0.170), (0.0, 0.200, 0.170)], 0.0095, gomme(), 10, 0.015)
+    cornet = Matrix.Translation((0.300, 0.035, 0.100) if en_main else (0, 0.190, 0.170)) @ Matrix.Rotation(-math.pi / 2, 4, "X")
     f.tour([(0.0, 0.0), (0.013, 0.0), (0.014, 0.025), (0.018, 0.035), (0.030, 0.105), (0.032, 0.110), (0.028, 0.110), (0.015, 0.040), (0.0, 0.036)], sombre(), 24, ferme=False, pose=cornet)
     f.finir()
 
@@ -875,6 +881,7 @@ tremie()
 drone()
 propulseur()
 extincteur()
+extincteur("Extincteur_en_main", True)
 lance_flammes()
 aiguille_charge()
 volant()

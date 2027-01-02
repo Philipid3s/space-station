@@ -1928,9 +1928,9 @@ func _forme_nettoyeur(p: Node3D) -> void:
 	a.objet(p, "Pistolet", "Nettoyeur", Transform3D.IDENTITY)
 
 ## Extincteur debout, l'embout vers -Z.
-func _forme_extincteur(p: Node3D) -> void:
+func _forme_extincteur(p: Node3D, modele: String = "Extincteur") -> void:
 	var a: Atelier = _atelier
-	a.objet(p, "Bouteille", "Extincteur", Transform3D.IDENTITY)
+	a.objet(p, "Bouteille", modele, Transform3D.IDENTITY)
 
 
 ## Extincteur accroché dans la colonne, un par niveau. Origine : au sol, contre la paroi, +Z vers l'anneau.
@@ -2128,7 +2128,7 @@ func _vapeur(machine: Node3D, position: Vector3, direction: Vector3, continue_: 
 ## volutes qui freinent et s'étalent, un nuage qui retombe et traîne, et la poudre qui roule sur ce qu'elle frappe.
 func _poudre(arme: LanceFlammesVue) -> void:
 	arme.mousse = true
-	var embout: Vector3 = Vector3(0, 0.17, -0.3)
+	var embout: Vector3 = Vector3(0.3, 0.1, -0.15)
 	var souffle: CPUParticles3D = _volutes("Flamme", 80, 0.45, Vector2(13.0, 16.5), 2.8, [Vector2(0.0, 0.06), Vector2(0.4, 0.30), Vector2(1.0, 0.75)], 2.8, 0.70)
 	souffle.damping_min = 6.0
 	souffle.damping_max = 10.0
@@ -2831,7 +2831,7 @@ func _joueur() -> Node3D:
 	extincteur.name = Mains.EXTINCTEUR
 	extincteur.position = Vector3(-0.06, -0.06, 0)
 	main.add_child(extincteur)
-	_forme_extincteur(extincteur)
+	_forme_extincteur(extincteur, "Extincteur_en_main")
 	_poudre(extincteur)
 	var laveur: LanceFlammesVue = LanceFlammesVue.new()
 	laveur.name = Mains.NETTOYEUR
