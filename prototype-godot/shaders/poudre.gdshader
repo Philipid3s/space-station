@@ -11,6 +11,8 @@ uniform vec3 creux : source_color = vec3(0.50, 0.53, 0.54);
 // 1 : une boule. Au-delà : étirée dans le sens où elle file.
 uniform float etirement = 1.0;
 uniform float densite = 0.5;
+// 1.7 : rongée, comme une poudre. Moins : douce, comme une vapeur.
+uniform float dechirure = 1.7;
 // Distance à laquelle elle se fond dans ce qu'elle touche, en mètres.
 uniform float fondu = 0.25;
 
@@ -45,7 +47,7 @@ void fragment() {
 	float gros = texture(bruit, q + roule * 0.35 + vec2(0.0, age * 0.22)).r;
 	float fin = texture(bruit, q * 2.7 - roule * 0.5 + vec2(age * 0.30, 0.0)).r;
 	float relief = gros * 0.62 + fin * 0.38;
-	float matiere = 1.0 - length(p) + (relief - 0.5) * 1.7;
+	float matiere = 1.0 - length(p) + (relief - 0.5) * dechirure;
 	float seuil = mix(0.22, 0.92, age * age);
 	float corps = smoothstep(seuil, seuil + 0.55, matiere) * smoothstep(1.0, 0.6, length(p));
 	float fond = texture(profondeur, SCREEN_UV).r;

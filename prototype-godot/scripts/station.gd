@@ -200,6 +200,8 @@ func _relier_piece(id: String) -> void:
 			(noeud as VanneEau).relier(simulation, fuites, plan)
 		elif noeud is RefroidissementVue:
 			(noeud as RefroidissementVue).relier(combustible, _joueur.mains)
+		elif noeud is GrilleVue:
+			(noeud as GrilleVue).relier(combustible, simulation, _joueur.mains)
 		elif noeud is PompeVue:
 			_relier_pompe(noeud as PompeVue, id)
 		elif noeud is PosteVue:

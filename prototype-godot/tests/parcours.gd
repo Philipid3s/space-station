@@ -1303,6 +1303,14 @@ func _depanner() -> void:
 	await _appuyer("interagir", 5.0)
 	_verifier(cuve.logique.usure.part < 0.1, "il nettoie la cuve en maintenant la touche, reste %.2f" % cuve.logique.usure.part)
 
+	essais.lancer("grille")
+	await _attendre(0.5)
+	var grille: GrilleVue = _station.get_node("technique").find_children("*", "GrilleVue", true, false)[0]
+	_regarder((grille.get_node("Commande") as Node3D).global_position)
+	_verifier(_station.combustible.echappement.surcroit() > 1.0, "grillage bouché : la pression monte plus vite")
+	await _appuyer("interagir", 7.0)
+	_verifier(not _station.combustible.echappement.grillage.a_nettoyer(), "il décrasse le grillage derrière les volets")
+
 	essais.lancer("surchauffe")
 	await _attendre(0.5)
 	_verifier(s.surchauffe and not s.relancer_reacteur(), "refroidissement bouché : arrêt d'urgence, et il ne repart pas")
@@ -1556,6 +1564,8 @@ func _jouer_les_scenarios() -> void:
 		"incendie": [2.0, func() -> bool: return _station.plan.types.get(_station.defense.incendie.piece, "") == "culture" and s.sante > 0.9 and _joueur.mains.objet == Mains.EXTINCTEUR],
 		"alarme": [2.0, func() -> bool: return _joueur.cible != null and _joueur.cible.name == "Alarme_feu" and not s.alarme and ici.call("colonne")],
 		"entretien": [2.0, func() -> bool: return s.usures.all(func(u: Usure) -> bool: return u.a_nettoyer()) and ici.call("culture")],
+		"grille": [2.0, func() -> bool: return _station.combustible.echappement.grillage.part > 0.9 and s.reacteur_actif and ici.call("technique")],
+		"pression": [2.0, func() -> bool: return _station.combustible.echappement.pression() > 0.9 and s.reacteur_actif and ici.call("technique")],
 		"surchauffe": [2.0, func() -> bool: return s.surchauffe and not s.reacteur_actif and ici.call("technique")],
 		"sac": [2.0, func() -> bool: return _joueur.mains.sac.size() == 4 and _joueur.mains.refus(Mains.TROUSSE) == "Sac à dos plein" and ici.call("armurerie")],
 		"soins": [2.0, func() -> bool: return ici.call("chambre") and s.sante >= 0.5],
@@ -1624,6 +1634,7 @@ func _suivre_les_lecons() -> void:
 		"fuite": [func() -> void: s.fermer_vanne(niveau), func() -> void: _station.fuites.arreter(), func() -> void: s.ouvrir_vanne(niveau)],
 		"panne": [func() -> void: m.prendre(Mains.TROUSSE), func() -> void: s.couper_etage(niveau), func() -> void: d.pannes.arreter(),
 			func() -> void: s.retablir_etage(niveau)],
+		"grille": [func() -> void: _station.combustible.echappement.grillage.remettre_a_neuf()],
 		"surchauffe": [func() -> void: _station.combustible.refroidissement.remettre_a_neuf(), func() -> void: s.relancer_reacteur()],
 		"reacteur": [func() -> void: s.relancer_reacteur()],
 		"soins": [func() -> void: m.prendre(Mains.KIT), func() -> void: s.sante = 1.0],

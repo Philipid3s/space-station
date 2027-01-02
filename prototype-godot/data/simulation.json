@@ -53,7 +53,13 @@
 		"reprise": 0.05,
 		"duree_arret": 7.0,
 		"duree_demarrage": 10.0,
-		"usure": { "_note": "Voir « culture ». Le circuit de refroidissement. « vie » en kilowattheures. Bouché, il provoque l'arrêt d'urgence.", "vie": 14000.0, "seuil": 0.5, "rendement_mini": 1.0, "duree": 6.0, "departs": [0.15], "geste": "Purger le refroidissement", "alerte": "surchauffe" }
+		"usure": { "_note": "Voir « culture ». Le circuit de refroidissement. « vie » en kilowattheures. Bouché, il provoque l'arrêt d'urgence.", "vie": 14000.0, "seuil": 0.5, "rendement_mini": 1.0, "duree": 6.0, "departs": [0.15], "geste": "Purger le refroidissement", "alerte": "surchauffe" },
+		"echappement": {
+			"_note": "La vapeur du circuit sort par la grille à volets du local technique. « attente_calme » et « attente_forte » : secondes réelles entre deux jets, au plus bas et au plus haut de la pression ; « duree » et « force » : d'un jet, aux mêmes moments. « usure » : le grillage, voir « culture », « vie » en kilowattheures. Bouché, il étouffe la vapeur (« etouffe ») et la pression monte plus vite (« surcroit » : 0,4 pour 40 % de plus).",
+			"attente_calme": [24.0, 40.0], "attente_forte": [2.0, 4.5], "duree": [1.0, 3.4], "force": [0.42, 1.0],
+			"etouffe": 0.45, "surcroit": 0.4,
+			"usure": { "vie": 10000.0, "seuil": 0.5, "rendement_mini": 1.0, "duree": 5.0, "departs": [0.25], "geste": "Décrasser le grillage", "alerte": "grillage bouché" }
+		}
 	},
 	"groupe_electrogene": {
 		"_note": "Temps entre l'arrêt complet du réacteur et l'allumage des lampes de secours.",

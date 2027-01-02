@@ -298,6 +298,18 @@ func _entretien() -> void:
 	cuve.logique.pousse = minf(cuve.logique.pousse, 0.5)
 
 
+func _grille() -> void:
+	_station.combustible.echappement.grillage.part = 0.92
+	_station.combustible.refroidissement.part = 0.45
+	_station.combustible.echappement.souffler()
+
+
+func _pression() -> void:
+	_station.combustible.echappement.grillage.part = 0.2
+	_station.combustible.refroidissement.part = 0.93
+	_station.combustible.echappement.souffler()
+
+
 func _surchauffe() -> void:
 	_station.combustible.refroidissement.part = 1.0
 

@@ -7,6 +7,7 @@ const DOSSIER: String = "res://assets/textures/signes/"
 const TAILLE: Vector2i = Vector2i(840, 300)
 ## Symboles dans un carré de 100. « E » prend la couleur de l'encre.
 const SYMBOLES: Dictionary[String, String] = {
+	"vapeur": "<g fill='none' stroke='E' stroke-width='9' stroke-linecap='round'><path d='M26 84 C10 66 42 54 26 34 C20 26 22 20 27 14'/><path d='M50 84 C34 66 66 54 50 34 C44 26 46 20 51 14'/><path d='M74 84 C58 66 90 54 74 34 C68 26 70 20 75 14'/></g>",
 	"flamme": "<path d='M52 2 C55 22 80 34 80 62 A30 29 0 0 1 20 62 C20 48 29 41 32 29 C37 39 41 41 45 40 C50 30 47 15 52 2 Z M51 84 C62 84 64 73 57 66 C55 71 51 70 50 62 C41 68 38 84 51 84 Z' fill='E' fill-rule='evenodd'/><path d='M20 94 H80 V101 H20 Z' fill='E'/>",
 	"eclair": "<path d='M60 0 L20 56 H45 L36 100 L80 40 H54 Z' fill='E'/>",
 	"goutte": "<path d='M50 2 C62 26 80 44 80 66 A30 30 0 0 1 20 66 C20 44 38 26 50 2 Z M34 62 C32 76 42 84 52 84 C44 80 40 74 40 62 Z' fill='E' fill-rule='evenodd'/>",

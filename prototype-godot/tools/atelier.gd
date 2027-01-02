@@ -103,6 +103,7 @@ func _init(dimensions: Dictionary) -> void:
 	_metal("gomme", Color(0.045, 0.043, 0.04), 0.0, 0.45, 2.0)
 	_metal("mousse", Color(0.72, 0.24, 0.04), 0.0, 0.95, 6.0)
 	_lentille()
+	_acier_use()
 	_metal("oxyde", Color(0.33, 0.13, 0.075), 0.4, 0.6, 1.8)
 	_metal("caillebotis", Color(0.27, 0.19, 0.135), 0.6, 0.45, 1.2)
 	_metal("plastique", Color(0.47, 0.44, 0.35), 0.0, 0.52, 1.6)
@@ -292,6 +293,32 @@ func _eau_au_sol() -> void:
 	m.shader = load("res://shaders/flaque.gdshader")
 	m.set_shader_parameter("bruit", bruit)
 	_matieres["flaque"] = m
+
+
+## L'acier des grilles de vapeur et de leur conduit, et le grillage : voir shaders/acier_use.gdshader et grillage.gdshader.
+func _acier_use() -> void:
+	var hasard: FastNoiseLite = FastNoiseLite.new()
+	hasard.seed = 61
+	hasard.frequency = 0.011
+	hasard.fractal_octaves = 6
+	hasard.fractal_gain = 0.58
+	var bruit: NoiseTexture2D = NoiseTexture2D.new()
+	bruit.width = 512
+	bruit.height = 512
+	bruit.seamless = true
+	bruit.generate_mipmaps = true
+	bruit.noise = hasard
+	for nom: String in ["acier_use", "acier_conduit", "grillage"]:
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://shaders/%s.gdshader" % ("grillage" if nom == "grillage" else "acier_use"))
+		m.set_shader_parameter("bruit", bruit)
+		if nom == "acier_use":
+			m.set_shader_parameter("echelle", 1.6)
+		elif nom == "acier_conduit":
+			m.set_shader_parameter("echelle", 0.8)
+			m.set_shader_parameter("age", 0.46)
+			m.set_shader_parameter("acier", Color(0.40, 0.39, 0.36))
+		_matieres[nom] = m
 
 
 ## Verre sombre et poli de l'œil des drones.
@@ -691,7 +718,7 @@ const HABITS: Dictionary[String, String] = {"caisson": "neon_caisson", "reflecte
 	"matelas": "matelas", "lampe_chaude": "neon_chaud", "machine": "machine",
 	"tube_rose": "tube_rose", "tube_cyan": "tube_cyan", "tube_vert": "tube_vert", "pate_seche": "pate_seche", "pate_trace": "pate_trace",
 	"nutri": "nutri", "algue": "algue", "verre": "vitre", "flux": "flux", "flux_bulle": "flux_bulle",
-	"lin": "lin", "plaid": "plaid", "toile": "toile",
+	"lin": "lin", "plaid": "plaid", "toile": "toile", "acier_use": "acier_use", "acier_conduit": "acier_conduit",
 	"jaune_drone": "jaune", "rouge_extincteur": "rouge", "bleu_volant": "bleu_vif", "mousse_orange": "mousse", "vert_soin": "vert_soin", "flamme_veilleuse": "voyant_orange", "verre_drone": "lentille"}
 ## Matières qui s'éteignent avec la pièce : dans le kit des couloirs, chacune devient une forme à part, seule façon
 ## pour Eclairage de la couper.
@@ -717,12 +744,12 @@ func _forme(modele: String) -> Mesh:
 	if not _formes.has(modele):
 		# Chaque forme a son fichier : les scènes s'y réfèrent au lieu de la recopier.
 		DirAccess.make_dir_recursive_absolute("res://assets/objets/formes")
-		for fichier: String in ["neons", "ventilateurs", "couloirs", "mobilier", "machines", "outils", "repas"]:
+		for fichier: String in ["neons", "ventilateurs", "couloirs", "mobilier", "machines", "outils", "repas", "grilles"]:
 			var source: Node = (load("res://assets/objets/%s.glb" % fichier) as PackedScene).instantiate()
 			for image: MeshInstance3D in source.find_children("*", "MeshInstance3D"):
 				var chemin: String = "res://assets/objets/formes/%s.res" % String(image.name).to_lower()
 				var forme: ArrayMesh = image.mesh
-				if fichier in ["couloirs", "mobilier", "machines", "outils", "repas"]:
+				if fichier in ["couloirs", "mobilier", "machines", "outils", "repas", "grilles"]:
 					forme = _separer(image.name, forme)
 				ResourceSaver.save(forme, chemin)
 				_formes[image.name] = ResourceLoader.load(chemin, "", ResourceLoader.CACHE_MODE_REPLACE)

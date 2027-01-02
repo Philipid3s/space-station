@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Encrassement du circuit de refroidissement du réacteur.
 var refroidissement: Usure
+## La vapeur de ce circuit, et la grille par où elle sort.
+var echappement: Echappement
 
 var _regles: Dictionary
 var _simulation: Simulation
@@ -14,13 +16,17 @@ func _init(regles: Dictionary, simulation: Simulation) -> void:
 	_regles = regles
 	_simulation = simulation
 	refroidissement = Usure.new(regles.get("usure", {}), simulation, "Réacteur", "technique")
+	echappement = Echappement.new(regles["echappement"], simulation, refroidissement, RandomNumberGenerator.new())
 
 
 ## Fait passer le temps, en secondes réelles. Si ses déchets débordent, le réacteur tourne au ralenti. Sans
 ## uranium, il continue sur sa lancée, de moins en moins fort, jusqu'à l'arrêt complet. Dans les deux cas, il ne
-## brûle plus rien. Refroidissement bouché, c'est l'arrêt d'urgence, jusqu'à la purge.
+## brûle plus rien. Refroidissement bouché, c'est l'arrêt d'urgence, jusqu'à la purge. Une grille de vapeur sale fait
+## monter la pression plus vite.
 func avancer(delta: float) -> void:
-	refroidissement.user(minf(_simulation.production, _simulation.demande_totale()) * _simulation.heures(delta))
+	var travail: float = minf(_simulation.production, _simulation.demande_totale()) * _simulation.heures(delta)
+	refroidissement.user(travail * echappement.surcroit())
+	echappement.grillage.user(travail)
 	_simulation.surchauffe = refroidissement.bouchee()
 	if _simulation.surchauffe:
 		_simulation.couper_reacteur()

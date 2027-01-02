@@ -401,10 +401,23 @@ Règles dans `scripts/usure.gd`, vérifiées par `test_usure.gd` et la partie «
 | Ascenseur des clients | 170 trajets | grippé, il s'arrête : les clients ne montent plus au réfectoire |
 | Ascenseur du personnel | 420 trajets | grippé, il s'arrête : restent les échelles |
 | Refroidissement du réacteur | 14 000 kWh | surchauffe : arrêt d'urgence, toute la station s'éteint |
+| Grille de vapeur du réacteur | 10 000 kWh | bouchée, la pression du réacteur monte 40 % plus vite |
 
+- Grille de vapeur : voir ci-dessous.
 - Après une surchauffe, le réacteur ne repart pas tant que le circuit n'est pas purgé, au volant posé sur le réacteur. La purge marche sans courant.
 - Les départs sont décalés, pour que tout ne soit pas sale le même jour.
 - L'écran des cuves signale celles qui sont à nettoyer. La page Entretien du poste technique donne l'état de toutes les machines.
+
+### Grille de vapeur
+
+Règles dans `scripts/echappement.gd`, vérifiées par `test_echappement.gd` et la partie « depannage » de la visite. Chiffres dans « echappement » du réacteur.
+
+- La vapeur du refroidissement suit un gros conduit et sort dans le local technique par une grille à quatre volets, d'après une photo de Julien.
+- Elle sort par jets, tant que le réacteur tourne. Pression basse : un jet faible d'une seconde, toutes les 24 à 40 secondes. Pression au plus haut : un jet fort de trois secondes, toutes les 2 à 4 secondes. On entend donc le danger sans regarder le cadran.
+- La vapeur encrasse le grillage derrière les volets. Jusqu'à la moitié, elle passe bien. Au-delà, elle sort étouffée et la pression monte plus vite, jusqu'à 40 % de plus.
+- Nettoyer : mains libres, maintenir la touche d'interaction cinq secondes. Le joueur relève les volets, et les mailles se dégagent sous ses yeux. Aucun jet pendant ce temps.
+- Même bouchée, elle laisse plus de deux jours entre l'avertissement du réacteur et l'arrêt d'urgence.
+- Chaque volet est un petit pendule (`scripts/grille_vue.gd`) : il bat à son rythme, retombe sur sa butée et claque plus ou moins fort selon sa vitesse.
 
 ## Crasse et jet haute pression
 

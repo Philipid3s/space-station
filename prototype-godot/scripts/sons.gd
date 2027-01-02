@@ -96,6 +96,24 @@ static func vapeur() -> AudioStreamWAV:
 	return _bouffee("vapeur", 1.7, 0.10, 0.35, 9000.0, 0.08)
 
 
+## Un volet de tôle qui retombe sur sa butée : un choc sec, puis la plaque qui tinte. « version » : lequel des quatre.
+static func claquement(version: int) -> AudioStreamWAV:
+	var ton: float = [1.0, 0.91, 1.12, 0.83][version % 4]
+	return _fabriquer("claquement_%d" % (version % 4), 0.30, func(t: float, hasard: RandomNumberGenerator) -> float:
+		var tole: float = 0.0
+		for mode: Array in [[386.0, 0.30, 0.045], [1043.0, 0.26, 0.050], [1871.0, 0.20, 0.038], [2957.0, 0.12, 0.024], [4310.0, 0.06, 0.014]]:
+			tole += float(mode[1]) * sin(TAU * float(mode[0]) * ton * t) * exp(-t / float(mode[2]))
+		return (tole + hasard.randf_range(-0.8, 0.8) * exp(-t / 0.0035)) * minf(1.0, t / 0.0006))
+
+
+## Une brosse dure sur un grillage : un va-et-vient qui gratte.
+static func brosse() -> AudioStreamWAV:
+	return _fabriquer("brosse", 0.62, func(t: float, hasard: RandomNumberGenerator) -> float:
+		var geste: float = pow(absf(sin(PI * t / 0.31)), 0.7)
+		var mailles: float = 0.55 + 0.45 * signf(sin(TAU * 118.0 * t * (0.6 + 0.4 * geste)))
+		return hasard.randf_range(-1.0, 1.0) * geste * mailles * 0.42)
+
+
 ## Ventilation d'une pièce, en boucle : un souffle sourd sur un ronronnement à peine audible.
 static func ventilation() -> AudioStreamWAV:
 	if _faits.has("ventilation"):

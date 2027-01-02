@@ -582,22 +582,22 @@ uv1_scale = Vector3(3, 3, 3)
 uv1_triplanar = true
 uv1_world_triplanar = true
 
-[sub_resource type="Gradient" id="Gradient_cmpeu"]
+[sub_resource type="Gradient" id="Gradient_2g8gx"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.062399995, 0.312, 0.156, 0.78, 0.08, 0.4, 0.2, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_rfsoj"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_k5kew"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_jf68j"]
-noise = SubResource("FastNoiseLite_rfsoj")
-color_ramp = SubResource("Gradient_cmpeu")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_12u7j"]
+noise = SubResource("FastNoiseLite_k5kew")
+color_ramp = SubResource("Gradient_2g8gx")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k56tp"]
-albedo_texture = SubResource("NoiseTexture2D_jf68j")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xcuki"]
+albedo_texture = SubResource("NoiseTexture2D_12u7j")
 metallic = 0.1
 roughness = 0.805
 roughness_texture = SubResource("NoiseTexture2D_5swre")
@@ -692,6 +692,7 @@ shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 1.0
 shader_parameter/densite = 0.26
+shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_8pfe2"]
@@ -723,6 +724,7 @@ shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 1.0
 shader_parameter/densite = 0.52
+shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_maqgb"]
@@ -754,6 +756,7 @@ shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 2.8
 shader_parameter/densite = 0.7
+shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_0m2yg"]
@@ -785,6 +788,7 @@ shader_parameter/clair = null
 shader_parameter/creux = null
 shader_parameter/etirement = 1.0
 shader_parameter/densite = 0.34
+shader_parameter/dechirure = null
 shader_parameter/fondu = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_ywtno"]
@@ -900,24 +904,24 @@ shader_parameter/grain = 0.045
 shader_parameter/vignette = 0.3
 shader_parameter/frange = 0.0011
 
-[node name="Joueur" type="CharacterBody3D" unique_id=593595725]
+[node name="Joueur" type="CharacterBody3D" unique_id=2084446885]
 collision_layer = 4
 floor_snap_length = 0.3
 script = ExtResource("1_imurj")
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=157794206]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=453477245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
 shape = SubResource("CapsuleShape3D_osas5")
 
-[node name="Camera" type="Camera3D" parent="." unique_id=1638628060]
+[node name="Camera" type="Camera3D" parent="." unique_id=1181003545]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
 
-[node name="Main" type="Node3D" parent="Camera" unique_id=1248484221]
+[node name="Main" type="Node3D" parent="Camera" unique_id=1186605651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.32, -0.6)
 
-[node name="algues" type="Node3D" parent="Camera/Main" unique_id=363257819]
+[node name="algues" type="Node3D" parent="Camera/Main" unique_id=22649365]
 
-[node name="Panier" type="MeshInstance3D" parent="Camera/Main/algues" unique_id=1532665268]
+[node name="Panier" type="MeshInstance3D" parent="Camera/Main/algues" unique_id=1102007988]
 cast_shadow = 0
 mesh = ExtResource("2_ufcj7")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
@@ -926,30 +930,30 @@ surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_ht11b")
 surface_material_override/4 = SubResource("StandardMaterial3D_mmgjl")
 
-[node name="pate" type="Node3D" parent="Camera/Main" unique_id=1202911283]
+[node name="pate" type="Node3D" parent="Camera/Main" unique_id=1775458754]
 
-[node name="Plateau" type="MeshInstance3D" parent="Camera/Main/pate" unique_id=1793585198]
+[node name="Plateau" type="MeshInstance3D" parent="Camera/Main/pate" unique_id=482313001]
 cast_shadow = 0
 mesh = ExtResource("3_1opn5")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_mmgjl")
 surface_material_override/2 = SubResource("StandardMaterial3D_plq22")
 
-[node name="jus" type="Node3D" parent="Camera/Main" unique_id=545035711]
+[node name="jus" type="Node3D" parent="Camera/Main" unique_id=425139137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
 
-[node name="Verre" type="MeshInstance3D" parent="Camera/Main/jus" unique_id=2050840234]
+[node name="Verre" type="MeshInstance3D" parent="Camera/Main/jus" unique_id=2107722974]
 cast_shadow = 0
 mesh = ExtResource("4_d5plo")
 surface_material_override/0 = SubResource("StandardMaterial3D_rbpcd")
 surface_material_override/1 = SubResource("StandardMaterial3D_vhwhq")
 surface_material_override/2 = SubResource("StandardMaterial3D_d3pwv")
 
-[node name="lance_flammes" type="Node3D" parent="Camera/Main" unique_id=993385085]
+[node name="lance_flammes" type="Node3D" parent="Camera/Main" unique_id=1695463840]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0, 0.1)
 script = ExtResource("5_hdrvk")
 
-[node name="Arme" type="MeshInstance3D" parent="Camera/Main/lance_flammes" unique_id=1985075990]
+[node name="Arme" type="MeshInstance3D" parent="Camera/Main/lance_flammes" unique_id=1497343868]
 cast_shadow = 0
 mesh = ExtResource("6_vjrx1")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
@@ -965,18 +969,18 @@ surface_material_override/9 = SubResource("StandardMaterial3D_neeb1")
 surface_material_override/10 = SubResource("StandardMaterial3D_7a8x3")
 surface_material_override/11 = SubResource("StandardMaterial3D_auhg6")
 
-[node name="Cadran" type="Node3D" parent="Camera/Main/lance_flammes" unique_id=1269276074]
+[node name="Cadran" type="Node3D" parent="Camera/Main/lance_flammes" unique_id=1699242929]
 transform = Transform3D(1, 0, 0, 0, 0.7431448, 0.6691306, 0, -0.6691306, 0.7431448, 0, 0.085, 0.177)
 
-[node name="Aiguille" type="Node3D" parent="Camera/Main/lance_flammes/Cadran" unique_id=1701611566]
+[node name="Aiguille" type="Node3D" parent="Camera/Main/lance_flammes/Cadran" unique_id=124427503]
 
-[node name="Fleche" type="MeshInstance3D" parent="Camera/Main/lance_flammes/Cadran/Aiguille" unique_id=1987143292]
+[node name="Fleche" type="MeshInstance3D" parent="Camera/Main/lance_flammes/Cadran/Aiguille" unique_id=1022794499]
 cast_shadow = 0
 mesh = ExtResource("7_qpsld")
 surface_material_override/0 = SubResource("StandardMaterial3D_djucg")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 
-[node name="Fumee" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=214941163]
+[node name="Fumee" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=2107639207]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 12
@@ -994,7 +998,7 @@ scale_amount_min = 0.9
 scale_amount_max = 1.7
 color_ramp = SubResource("Gradient_y57is")
 
-[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=850304335]
+[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1694835189]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 64
@@ -1013,7 +1017,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_2qc5e")
 color_ramp = SubResource("Gradient_pstwg")
 
-[node name="Coeur" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1122965765]
+[node name="Coeur" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1187711100]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 26
@@ -1030,7 +1034,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_qjtgr")
 color_ramp = SubResource("Gradient_sv1jf")
 
-[node name="Braises" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1082844402]
+[node name="Braises" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=1072579285]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 emitting = false
 amount = 26
@@ -1048,7 +1052,7 @@ scale_amount_min = 0.5
 scale_amount_max = 1.2
 color_ramp = SubResource("Gradient_155bv")
 
-[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=968909722]
+[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/lance_flammes" unique_id=40532432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.56)
 top_level = true
 emitting = false
@@ -1068,19 +1072,19 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_vkqcs")
 color_ramp = SubResource("Gradient_k4jxo")
 
-[node name="Lueur" type="OmniLight3D" parent="Camera/Main/lance_flammes" unique_id=2079687790]
+[node name="Lueur" type="OmniLight3D" parent="Camera/Main/lance_flammes" unique_id=269289511]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -2)
 visible = false
 light_color = Color(1, 0.5, 0.17, 1)
 omni_range = 7.5
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/lance_flammes" unique_id=1996219564]
+[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/lance_flammes" unique_id=707750560]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 max_distance = 14.0
 
-[node name="poste_a_souder" type="Node3D" parent="Camera/Main" unique_id=621644518]
+[node name="poste_a_souder" type="Node3D" parent="Camera/Main" unique_id=629632010]
 
-[node name="Poste" type="MeshInstance3D" parent="Camera/Main/poste_a_souder" unique_id=1890256888]
+[node name="Poste" type="MeshInstance3D" parent="Camera/Main/poste_a_souder" unique_id=1948366357]
 cast_shadow = 0
 mesh = ExtResource("9_o4ekx")
 surface_material_override/0 = SubResource("StandardMaterial3D_djucg")
@@ -1092,14 +1096,14 @@ surface_material_override/5 = SubResource("StandardMaterial3D_6deny")
 surface_material_override/6 = SubResource("StandardMaterial3D_jchon")
 surface_material_override/7 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/8 = SubResource("StandardMaterial3D_djccy")
-surface_material_override/9 = SubResource("StandardMaterial3D_k56tp")
+surface_material_override/9 = SubResource("StandardMaterial3D_xcuki")
 surface_material_override/10 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/11 = SubResource("StandardMaterial3D_hju0f")
 surface_material_override/12 = SubResource("StandardMaterial3D_3w8ho")
 
-[node name="trousse_electrique" type="Node3D" parent="Camera/Main" unique_id=1747497683]
+[node name="trousse_electrique" type="Node3D" parent="Camera/Main" unique_id=1726641130]
 
-[node name="Mallette" type="MeshInstance3D" parent="Camera/Main/trousse_electrique" unique_id=150617328]
+[node name="Mallette" type="MeshInstance3D" parent="Camera/Main/trousse_electrique" unique_id=339719056]
 cast_shadow = 0
 mesh = ExtResource("10_qopr7")
 surface_material_override/0 = SubResource("StandardMaterial3D_3ycel")
@@ -1108,13 +1112,13 @@ surface_material_override/2 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/3 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/4 = SubResource("StandardMaterial3D_bbiw8")
 surface_material_override/5 = SubResource("StandardMaterial3D_djucg")
-surface_material_override/6 = SubResource("StandardMaterial3D_k56tp")
+surface_material_override/6 = SubResource("StandardMaterial3D_xcuki")
 surface_material_override/7 = SubResource("StandardMaterial3D_3w8ho")
 surface_material_override/8 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="kit_medical" type="Node3D" parent="Camera/Main" unique_id=1000813893]
+[node name="kit_medical" type="Node3D" parent="Camera/Main" unique_id=1449692956]
 
-[node name="Boite" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=2056998680]
+[node name="Boite" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=2094612880]
 cast_shadow = 0
 mesh = ExtResource("11_os0da")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -1122,22 +1126,22 @@ surface_material_override/1 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Croix" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1944955930]
+[node name="Croix" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1408608069]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_tx7df")
 
-[node name="Croix2" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1749410008]
+[node name="Croix2" type="MeshInstance3D" parent="Camera/Main/kit_medical" unique_id=1790917099]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_qiwd6")
 
-[node name="extincteur" type="Node3D" parent="Camera/Main" unique_id=1864469397]
+[node name="extincteur" type="Node3D" parent="Camera/Main" unique_id=498178934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, -0.06, 0)
 script = ExtResource("5_hdrvk")
 mousse = true
 
-[node name="Bouteille" type="MeshInstance3D" parent="Camera/Main/extincteur" unique_id=579966109]
+[node name="Bouteille" type="MeshInstance3D" parent="Camera/Main/extincteur" unique_id=221356889]
 cast_shadow = 0
 mesh = ExtResource("13_qwaoc")
 surface_material_override/0 = SubResource("StandardMaterial3D_djucg")
@@ -1148,7 +1152,7 @@ surface_material_override/4 = SubResource("StandardMaterial3D_hju0f")
 surface_material_override/5 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/6 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nuage" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1843294802]
+[node name="Nuage" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=944561257]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 emitting = false
 amount = 36
@@ -1167,7 +1171,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_mxem0")
 color_ramp = SubResource("Gradient_m1rwt")
 
-[node name="Volutes" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=2093338211]
+[node name="Volutes" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1885926630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 emitting = false
 amount = 72
@@ -1186,7 +1190,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_mr1bx")
 color_ramp = SubResource("Gradient_845bi")
 
-[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1876719717]
+[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=2070723594]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 emitting = false
 amount = 80
@@ -1205,7 +1209,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_iiie6")
 color_ramp = SubResource("Gradient_dg4f7")
 
-[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1448289101]
+[node name="Eclat" type="CPUParticles3D" parent="Camera/Main/extincteur" unique_id=1969451474]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.17, -0.3)
 top_level = true
 emitting = false
@@ -1227,19 +1231,19 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_62t33")
 color_ramp = SubResource("Gradient_v0s3u")
 
-[node name="Lueur" type="OmniLight3D" parent="Camera/Main/extincteur" unique_id=195219308]
+[node name="Lueur" type="OmniLight3D" parent="Camera/Main/extincteur" unique_id=1993196492]
 visible = false
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/extincteur" unique_id=1324562373]
+[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/extincteur" unique_id=1414005856]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 max_distance = 14.0
 
-[node name="nettoyeur" type="Node3D" parent="Camera/Main" unique_id=354377087]
+[node name="nettoyeur" type="Node3D" parent="Camera/Main" unique_id=1932668007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0, 0.1)
 script = ExtResource("5_hdrvk")
 eau = true
 
-[node name="Pistolet" type="MeshInstance3D" parent="Camera/Main/nettoyeur" unique_id=1158207788]
+[node name="Pistolet" type="MeshInstance3D" parent="Camera/Main/nettoyeur" unique_id=1097997188]
 cast_shadow = 0
 mesh = ExtResource("15_j8gsg")
 surface_material_override/0 = SubResource("StandardMaterial3D_3ycel")
@@ -1250,9 +1254,9 @@ surface_material_override/4 = SubResource("StandardMaterial3D_bbiw8")
 surface_material_override/5 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/6 = SubResource("StandardMaterial3D_djucg")
 surface_material_override/7 = SubResource("StandardMaterial3D_o1acd")
-surface_material_override/8 = SubResource("StandardMaterial3D_k56tp")
+surface_material_override/8 = SubResource("StandardMaterial3D_xcuki")
 
-[node name="Brume" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1855197934]
+[node name="Brume" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=291739736]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.62)
 emitting = false
 amount = 24
@@ -1267,7 +1271,7 @@ angle_max = 360.0
 scale_amount_curve = SubResource("Curve_xswtx")
 color_ramp = SubResource("Gradient_qcrrb")
 
-[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=926326212]
+[node name="Flamme" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1794968715]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.62)
 emitting = false
 amount = 90
@@ -1284,7 +1288,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_b41fy")
 color_ramp = SubResource("Gradient_hmodp")
 
-[node name="Gouttes" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=150220331]
+[node name="Gouttes" type="CPUParticles3D" parent="Camera/Main/nettoyeur" unique_id=1309067771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.62)
 emitting = false
 amount = 60
@@ -1301,19 +1305,19 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_owlor")
 color_ramp = SubResource("Gradient_j0sa7")
 
-[node name="Lueur" type="OmniLight3D" parent="Camera/Main/nettoyeur" unique_id=1507783297]
+[node name="Lueur" type="OmniLight3D" parent="Camera/Main/nettoyeur" unique_id=52319332]
 visible = false
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/nettoyeur" unique_id=141120425]
+[node name="Son" type="AudioStreamPlayer3D" parent="Camera/Main/nettoyeur" unique_id=555237666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
 max_distance = 14.0
 
-[node name="Visee" type="RayCast3D" parent="Camera" unique_id=1542987882]
+[node name="Visee" type="RayCast3D" parent="Camera" unique_id=1214347893]
 collision_mask = 3
 
-[node name="Interface" type="CanvasLayer" parent="." unique_id=135302707]
+[node name="Interface" type="CanvasLayer" parent="." unique_id=843797789]
 
-[node name="Flou" type="ColorRect" parent="Interface" unique_id=1622435327]
+[node name="Flou" type="ColorRect" parent="Interface" unique_id=1288945403]
 visible = false
 material = SubResource("ShaderMaterial_7jlhi")
 anchors_preset = 15
@@ -1321,7 +1325,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Voile" type="Control" parent="Interface" unique_id=1615125900]
+[node name="Voile" type="Control" parent="Interface" unique_id=1413625792]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -1329,7 +1333,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("18_je2d1")
 
-[node name="Viseur" type="Control" parent="Interface" unique_id=1922497364]
+[node name="Viseur" type="Control" parent="Interface" unique_id=244170334]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -1337,10 +1341,10 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("19_qqa4o")
 
-[node name="Pellicule" type="CanvasLayer" parent="." unique_id=1548376247]
+[node name="Pellicule" type="CanvasLayer" parent="." unique_id=1212287438]
 layer = -1
 
-[node name="Image" type="ColorRect" parent="Pellicule" unique_id=1290204620]
+[node name="Image" type="ColorRect" parent="Pellicule" unique_id=1425916664]
 material = SubResource("ShaderMaterial_bi533")
 anchors_preset = 15
 anchor_right = 1.0

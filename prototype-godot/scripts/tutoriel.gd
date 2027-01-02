@@ -214,6 +214,8 @@ func _decrire_les_etats() -> void:
 		"courant_remis": func() -> bool: return not s.hors_tension(_lieu),
 		"surchauffe": func() -> bool: return s.surchauffe,
 		"circuit_purge": func() -> bool: return not _station.combustible.refroidissement.a_nettoyer(),
+		"grille_bouchee": func() -> bool: return _lieu == "technique" and _grillage().a_nettoyer(),
+		"grille_propre": func() -> bool: return not _grillage().a_nettoyer(),
 		"reacteur_arrete": func() -> bool: return s.reacteur_eteint() and not s.surchauffe and s.reserves["uranium"] > 0.0,
 		"reacteur_en_marche": func() -> bool: return s.reacteur_actif,
 		"blesse": func() -> bool: return s.sante < BLESSE,
@@ -293,6 +295,10 @@ func _machine_sale() -> Usure:
 	return pire
 
 
+func _grillage() -> Usure:
+	return _station.combustible.echappement.grillage
+
+
 ## Un client assis, près du joueur, à qui il peut parler.
 func _client_au_repos() -> Client:
 	var vus: ClienteleVue = _station.clientele
@@ -341,6 +347,7 @@ func _decrire_les_reperes() -> void:
 			return _dans(x, _lieu) and (x as PointFuite).numero == _station.fuites.point),
 		"boitier": func() -> Vector3: return _commande("BoitierVue", _dans.bind(_lieu)),
 		"volant": func() -> Vector3: return _commande("RefroidissementVue"),
+		"grille": func() -> Vector3: return _commande("GrilleVue"),
 		"poste_technique": _poste.bind("Poste_commande"),
 		"portail": _poste.bind("Pupitre_portail"),
 		"terminal": _poste.bind("Terminal"),
@@ -411,6 +418,8 @@ func _place(usure: Usure) -> Vector3:
 		return (_machine().get_node("Trappe") as Node3D).global_position
 	if usure == _station.combustible.refroidissement:
 		return _commande("RefroidissementVue")
+	if usure == _grillage():
+		return _commande("GrilleVue")
 	for filtration: FiltrationVue in _noeuds("FiltrationVue"):
 		if filtration.logique.usure == usure:
 			return (filtration.get_node("Commande") as Node3D).global_position

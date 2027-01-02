@@ -1755,22 +1755,22 @@ height = 0.016
 radial_segments = 4
 rings = 2
 
-[sub_resource type="Gradient" id="Gradient_cmpeu"]
+[sub_resource type="Gradient" id="Gradient_2g8gx"]
 offsets = PackedFloat32Array(0.15, 0.8)
 colors = PackedColorArray(0.062399995, 0.312, 0.156, 0.78, 0.08, 0.4, 0.2, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_rfsoj"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_k5kew"]
 frequency = 0.012
 fractal_octaves = 6
 fractal_gain = 0.62
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_jf68j"]
-noise = SubResource("FastNoiseLite_rfsoj")
-color_ramp = SubResource("Gradient_cmpeu")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_12u7j"]
+noise = SubResource("FastNoiseLite_k5kew")
+color_ramp = SubResource("Gradient_2g8gx")
 seamless = true
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k56tp"]
-albedo_texture = SubResource("NoiseTexture2D_jf68j")
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xcuki"]
+albedo_texture = SubResource("NoiseTexture2D_12u7j")
 metallic = 0.1
 roughness = 0.805
 roughness_texture = SubResource("NoiseTexture2D_5swre")
@@ -1889,19 +1889,19 @@ script = ExtResource("20_8iiem")
 taille = Vector3(0.026, 0.08, 0.007)
 biseau = 0.0015400000475347042
 
-[node name="Sanitaire" type="Node3D" unique_id=1663111763]
+[node name="Sanitaire" type="Node3D" unique_id=599111407]
 
-[node name="Sol" type="StaticBody3D" parent="." unique_id=1291404524]
+[node name="Sol" type="StaticBody3D" parent="." unique_id=1053139080]
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Sol" unique_id=436983516]
+[node name="Collision" type="CollisionShape3D" parent="Sol" unique_id=2054174718]
 shape = SubResource("ConvexPolygonShape3D_vkujt")
 
-[node name="Forme" type="MeshInstance3D" parent="Sol" unique_id=1857159094]
+[node name="Forme" type="MeshInstance3D" parent="Sol" unique_id=518353531]
 material_override = SubResource("StandardMaterial3D_qas7k")
 mesh = SubResource("ArrayMesh_yo7vs")
 
-[node name="Lavable" type="Node3D" parent="Sol" unique_id=206960336]
+[node name="Lavable" type="Node3D" parent="Sol" unique_id=1454833173]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -4.169203, 0, 0)
 script = ExtResource("3_so8yr")
 designation = "Sol"
@@ -1909,11 +1909,11 @@ largeur = 8.338406
 hauteur = 4.8914046
 formes = Array[NodePath]([NodePath("../Forme")])
 
-[node name="Ventilateur" type="Node3D" parent="." unique_id=1852315013]
+[node name="Ventilateur" type="Node3D" parent="." unique_id=1434694226]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -3.1)
 script = ExtResource("4_sgfn2")
 
-[node name="Bati" type="MeshInstance3D" parent="Ventilateur" unique_id=1725425450]
+[node name="Bati" type="MeshInstance3D" parent="Ventilateur" unique_id=186358326]
 cast_shadow = 0
 mesh = ExtResource("5_abr1c")
 surface_material_override/0 = SubResource("StandardMaterial3D_70ebj")
@@ -1923,19 +1923,19 @@ surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/4 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/5 = SubResource("StandardMaterial3D_s7rf7")
 
-[node name="Grille" type="MeshInstance3D" parent="Ventilateur" unique_id=1772168158]
+[node name="Grille" type="MeshInstance3D" parent="Ventilateur" unique_id=1042271941]
 cast_shadow = 0
 mesh = ExtResource("6_vy2ag")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 
-[node name="Helice" type="MeshInstance3D" parent="Ventilateur" unique_id=976559901]
+[node name="Helice" type="MeshInstance3D" parent="Ventilateur" unique_id=288677179]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
 mesh = ExtResource("7_ha814")
 surface_material_override/0 = SubResource("StandardMaterial3D_jchon")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Lampe_ventilateur" type="SpotLight3D" parent="Ventilateur" unique_id=896007602]
+[node name="Lampe_ventilateur" type="SpotLight3D" parent="Ventilateur" unique_id=2025124951]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.42, 0)
 light_color = Color(0.85, 0.93, 1, 1)
 light_energy = 2.6
@@ -1947,179 +1947,179 @@ spot_attenuation = 0.7
 spot_angle = 47.0
 spot_angle_attenuation = 0.6
 
-[node name="Plafond" type="StaticBody3D" parent="." unique_id=1242004898]
+[node name="Plafond" type="StaticBody3D" parent="." unique_id=186810692]
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Plafond" unique_id=446121252]
+[node name="Collision" type="CollisionShape3D" parent="Plafond" unique_id=275204341]
 shape = SubResource("ConvexPolygonShape3D_vgn0h")
 
-[node name="Collision2" type="CollisionShape3D" parent="Plafond" unique_id=1631630497]
+[node name="Collision2" type="CollisionShape3D" parent="Plafond" unique_id=942008727]
 shape = SubResource("ConvexPolygonShape3D_kjp3i")
 
-[node name="Collision3" type="CollisionShape3D" parent="Plafond" unique_id=79964968]
+[node name="Collision3" type="CollisionShape3D" parent="Plafond" unique_id=874113441]
 shape = SubResource("ConvexPolygonShape3D_yg68t")
 
-[node name="Collision4" type="CollisionShape3D" parent="Plafond" unique_id=84272915]
+[node name="Collision4" type="CollisionShape3D" parent="Plafond" unique_id=332194865]
 shape = SubResource("ConvexPolygonShape3D_w13ub")
 
-[node name="Collision5" type="CollisionShape3D" parent="Plafond" unique_id=438437437]
+[node name="Collision5" type="CollisionShape3D" parent="Plafond" unique_id=1283811813]
 shape = SubResource("ConvexPolygonShape3D_u8710")
 
-[node name="Collision6" type="CollisionShape3D" parent="Plafond" unique_id=1980642315]
+[node name="Collision6" type="CollisionShape3D" parent="Plafond" unique_id=356967331]
 shape = SubResource("ConvexPolygonShape3D_0yqr2")
 
-[node name="Collision7" type="CollisionShape3D" parent="Plafond" unique_id=2091754881]
+[node name="Collision7" type="CollisionShape3D" parent="Plafond" unique_id=956782812]
 shape = SubResource("ConvexPolygonShape3D_4e0n2")
 
-[node name="Collision8" type="CollisionShape3D" parent="Plafond" unique_id=1461081949]
+[node name="Collision8" type="CollisionShape3D" parent="Plafond" unique_id=644325948]
 shape = SubResource("ConvexPolygonShape3D_ydj3m")
 
-[node name="Forme" type="MeshInstance3D" parent="Plafond" unique_id=1155806870]
+[node name="Forme" type="MeshInstance3D" parent="Plafond" unique_id=575500304]
 material_override = SubResource("StandardMaterial3D_0mtto")
 mesh = SubResource("ArrayMesh_pgcbr")
 
-[node name="Mur_0" type="Node3D" parent="." unique_id=1425519031]
+[node name="Mur_0" type="Node3D" parent="." unique_id=138092608]
 transform = Transform3D(-0.43837112, 0, 0.8987941, 0, 1.0000001, 0, -0.8987941, 0, -0.43837112, -3.1846013, 0, -2.0187323)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_0" unique_id=1473600143]
+[node name="Plein" type="StaticBody3D" parent="Mur_0" unique_id=1511556412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_0/Plein" unique_id=169519792]
+[node name="Forme" type="MeshInstance3D" parent="Mur_0/Plein" unique_id=154337210]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_fcxv0")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_0/Plein" unique_id=1470695591]
+[node name="Collision" type="CollisionShape3D" parent="Mur_0/Plein" unique_id=1126296917]
 shape = SubResource("BoxShape3D_x1n0k")
 
-[node name="Lavable" type="Node3D" parent="Mur_0" unique_id=1379585205]
+[node name="Lavable" type="Node3D" parent="Mur_0" unique_id=1597672108]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2460454, 0, 0.15)
 script = ExtResource("3_so8yr")
 largeur = 4.4920907
 hauteur = 3.0
 formes = Array[NodePath]([NodePath("../Plein/Forme")])
 
-[node name="Mur_1" type="Node3D" parent="." unique_id=636537916]
+[node name="Mur_1" type="Node3D" parent="." unique_id=235759422]
 transform = Transform3D(0.9545877, 0, 0.29793006, 0, 1, 0, -0.29793006, 0, 0.9545877, -2.8011622, 0, -4.4644346)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_1" unique_id=1224494585]
+[node name="Plein" type="StaticBody3D" parent="Mur_1" unique_id=999130398]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_1/Plein" unique_id=1116968367]
+[node name="Forme" type="MeshInstance3D" parent="Mur_1/Plein" unique_id=82772159]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_7wtim")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_1/Plein" unique_id=1858225476]
+[node name="Collision" type="CollisionShape3D" parent="Mur_1/Plein" unique_id=1387264902]
 shape = SubResource("BoxShape3D_bi0ha")
 
-[node name="Lavable" type="Node3D" parent="Mur_1" unique_id=1658354200]
+[node name="Lavable" type="Node3D" parent="Mur_1" unique_id=224475217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4331218, 0, 0.15)
 script = ExtResource("3_so8yr")
 largeur = 2.8662436
 hauteur = 3.0
 formes = Array[NodePath]([NodePath("../Plein/Forme")])
 
-[node name="Mur_2" type="Node3D" parent="." unique_id=244161253]
+[node name="Mur_2" type="Node3D" parent="." unique_id=721513119]
 transform = Transform3D(1, 0, 4.371139e-08, 0, 1, 0, -4.371139e-08, 0, 1, 0, 0, -4.8914046)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_2" unique_id=435594079]
+[node name="Plein" type="StaticBody3D" parent="Mur_2" unique_id=1673437642]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_2/Plein" unique_id=240367832]
+[node name="Forme" type="MeshInstance3D" parent="Mur_2/Plein" unique_id=1732858056]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_wtsk8")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_2/Plein" unique_id=541419550]
+[node name="Collision" type="CollisionShape3D" parent="Mur_2/Plein" unique_id=396089032]
 shape = SubResource("BoxShape3D_ffbww")
 
-[node name="Lavable" type="Node3D" parent="Mur_2" unique_id=1831207873]
+[node name="Lavable" type="Node3D" parent="Mur_2" unique_id=520628252]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4331219, 0, 0.15)
 script = ExtResource("3_so8yr")
 largeur = 2.8662438
 hauteur = 3.0
 formes = Array[NodePath]([NodePath("../Plein/Forme")])
 
-[node name="Mur_3" type="Node3D" parent="." unique_id=1789823229]
+[node name="Mur_3" type="Node3D" parent="." unique_id=1965631105]
 transform = Transform3D(0.95458776, 0, -0.29793003, 0, 1.0000001, 0, 0.29793003, 0, 0.95458776, 2.8011622, 0, -4.4644346)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_3" unique_id=1411006741]
+[node name="Plein" type="StaticBody3D" parent="Mur_3" unique_id=1505772528]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_3/Plein" unique_id=1630736842]
+[node name="Forme" type="MeshInstance3D" parent="Mur_3/Plein" unique_id=206217107]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_g01dh")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_3/Plein" unique_id=156399666]
+[node name="Collision" type="CollisionShape3D" parent="Mur_3/Plein" unique_id=307804949]
 shape = SubResource("BoxShape3D_eojjh")
 
-[node name="Lavable" type="Node3D" parent="Mur_3" unique_id=1045672780]
+[node name="Lavable" type="Node3D" parent="Mur_3" unique_id=743251537]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4331218, 0, 0.15)
 script = ExtResource("3_so8yr")
 largeur = 2.8662436
 hauteur = 3.0
 formes = Array[NodePath]([NodePath("../Plein/Forme")])
 
-[node name="Mur_4" type="Node3D" parent="." unique_id=112678485]
+[node name="Mur_4" type="Node3D" parent="." unique_id=503106035]
 transform = Transform3D(-0.43837106, 0, -0.8987941, 0, 1, 0, 0.8987941, 0, -0.43837106, 3.1846013, 0, -2.0187323)
 
-[node name="Plein" type="StaticBody3D" parent="Mur_4" unique_id=1888853327]
+[node name="Plein" type="StaticBody3D" parent="Mur_4" unique_id=936953951]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_4/Plein" unique_id=808846597]
+[node name="Forme" type="MeshInstance3D" parent="Mur_4/Plein" unique_id=1174406026]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_xolsi")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_4/Plein" unique_id=293972547]
+[node name="Collision" type="CollisionShape3D" parent="Mur_4/Plein" unique_id=937606125]
 shape = SubResource("BoxShape3D_6um2y")
 
-[node name="Lavable" type="Node3D" parent="Mur_4" unique_id=1148049693]
+[node name="Lavable" type="Node3D" parent="Mur_4" unique_id=1059934585]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2460454, 0, 0.15)
 script = ExtResource("3_so8yr")
 largeur = 4.4920907
 hauteur = 3.0
 formes = Array[NodePath]([NodePath("../Plein/Forme")])
 
-[node name="Mur_5" type="Node3D" parent="." unique_id=1265537073]
+[node name="Mur_5" type="Node3D" parent="." unique_id=1917870179]
 transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 0, 0, 0)
 
-[node name="Cote" type="StaticBody3D" parent="Mur_5" unique_id=556617787]
+[node name="Cote" type="StaticBody3D" parent="Mur_5" unique_id=1628489172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote" unique_id=1408136462]
+[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote" unique_id=732744394]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_ewv8y")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote" unique_id=1974326661]
+[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote" unique_id=61434060]
 shape = SubResource("BoxShape3D_l6i6x")
 
-[node name="Cote2" type="StaticBody3D" parent="Mur_5" unique_id=526983143]
+[node name="Cote2" type="StaticBody3D" parent="Mur_5" unique_id=1173703663]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.5, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote2" unique_id=878525556]
+[node name="Forme" type="MeshInstance3D" parent="Mur_5/Cote2" unique_id=1616180881]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_8qgxu")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote2" unique_id=1979021776]
+[node name="Collision" type="CollisionShape3D" parent="Mur_5/Cote2" unique_id=158630829]
 shape = SubResource("BoxShape3D_s86py")
 
-[node name="Linteau" type="StaticBody3D" parent="Mur_5" unique_id=1982502965]
+[node name="Linteau" type="StaticBody3D" parent="Mur_5" unique_id=341233969]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.65, 0.075)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Mur_5/Linteau" unique_id=2095647728]
+[node name="Forme" type="MeshInstance3D" parent="Mur_5/Linteau" unique_id=3357978]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_j5gxt")
 
-[node name="Collision" type="CollisionShape3D" parent="Mur_5/Linteau" unique_id=288940695]
+[node name="Collision" type="CollisionShape3D" parent="Mur_5/Linteau" unique_id=1211882481]
 shape = SubResource("BoxShape3D_5rher")
 
-[node name="Arche_porte" type="MeshInstance3D" parent="Mur_5" unique_id=15798896]
+[node name="Arche_porte" type="MeshInstance3D" parent="Mur_5" unique_id=1407735042]
 cast_shadow = 0
 mesh = ExtResource("12_xtiwl")
 surface_material_override/0 = SubResource("StandardMaterial3D_jchon")
@@ -2128,22 +2128,22 @@ surface_material_override/2 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/3 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/4 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Feu" type="MeshInstance3D" parent="Mur_5/Arche_porte" unique_id=1299791462]
+[node name="Feu" type="MeshInstance3D" parent="Mur_5/Arche_porte" unique_id=1387903045]
 material_override = SubResource("StandardMaterial3D_qvpg5")
 cast_shadow = 0
 mesh = ExtResource("13_q0dsm")
 
-[node name="Lavable" type="Node3D" parent="Mur_5" unique_id=1853552778]
+[node name="Lavable" type="Node3D" parent="Mur_5" unique_id=2082923173]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, 0.15)
 script = ExtResource("3_so8yr")
 largeur = 4.4
 hauteur = 3.0
 formes = Array[NodePath]([NodePath("../Cote/Forme"), NodePath("../Cote2/Forme"), NodePath("../Linteau/Forme")])
 
-[node name="Raccord_entree" type="Marker3D" parent="." unique_id=969467499]
+[node name="Raccord_entree" type="Marker3D" parent="." unique_id=949090910]
 transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 0, 0, 0)
 
-[node name="Reflets" type="ReflectionProbe" parent="." unique_id=2121966822]
+[node name="Reflets" type="ReflectionProbe" parent="." unique_id=350398729]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -2.4457023)
 blend_distance = 0.3
 max_distance = 25.0
@@ -2153,49 +2153,49 @@ box_projection = true
 interior = true
 ambient_mode = 0
 
-[node name="Nervure" type="MeshInstance3D" parent="." unique_id=842023578]
+[node name="Nervure" type="MeshInstance3D" parent="." unique_id=406413030]
 transform = Transform3D(0.9446841, 0, 0, 0, 1, 0, 0, 0, 1, -2.3617103, 0, -1.3)
 cast_shadow = 0
 mesh = ExtResource("14_adp16")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nervure2" type="MeshInstance3D" parent="." unique_id=1254381281]
+[node name="Nervure2" type="MeshInstance3D" parent="." unique_id=585180728]
 transform = Transform3D(0.9446841, 0, 0, 0, 1, 0, 0, 0, 1, -1.4170262, 0, -1.3)
 cast_shadow = 0
 mesh = ExtResource("14_adp16")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nervure3" type="MeshInstance3D" parent="." unique_id=574571887]
+[node name="Nervure3" type="MeshInstance3D" parent="." unique_id=2060649276]
 transform = Transform3D(0.9446841, 0, 0, 0, 1, 0, 0, 0, 1, -0.47234204, 0, -1.3)
 cast_shadow = 0
 mesh = ExtResource("14_adp16")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nervure4" type="MeshInstance3D" parent="." unique_id=784068735]
+[node name="Nervure4" type="MeshInstance3D" parent="." unique_id=394292244]
 transform = Transform3D(0.9446841, 0, 0, 0, 1, 0, 0, 0, 1, 0.47234204, 0, -1.3)
 cast_shadow = 0
 mesh = ExtResource("14_adp16")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nervure5" type="MeshInstance3D" parent="." unique_id=1350606503]
+[node name="Nervure5" type="MeshInstance3D" parent="." unique_id=770541553]
 transform = Transform3D(0.9446841, 0, 0, 0, 1, 0, 0, 0, 1, 1.4170262, 0, -1.3)
 cast_shadow = 0
 mesh = ExtResource("14_adp16")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Nervure6" type="MeshInstance3D" parent="." unique_id=1196874098]
+[node name="Nervure6" type="MeshInstance3D" parent="." unique_id=469041925]
 transform = Transform3D(0.9446841, 0, 0, 0, 1, 0, 0, 0, 1, 2.3617103, 0, -1.3)
 cast_shadow = 0
 mesh = ExtResource("14_adp16")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Montant" type="MeshInstance3D" parent="." unique_id=988353237]
+[node name="Montant" type="MeshInstance3D" parent="." unique_id=573622040]
 transform = Transform3D(0.9885818, 0, 0.15068562, 0, 1.0000001, 0, -0.15068562, 0, 0.9885818, -1.3788751, 0, -4.5355153)
 cast_shadow = 0
 mesh = ExtResource("15_5isie")
@@ -2207,7 +2207,7 @@ surface_material_override/4 = SubResource("StandardMaterial3D_hju0f")
 surface_material_override/5 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/6 = SubResource("StandardMaterial3D_auhg6")
 
-[node name="Montant2" type="MeshInstance3D" parent="." unique_id=1882399820]
+[node name="Montant2" type="MeshInstance3D" parent="." unique_id=1676155695]
 transform = Transform3D(0.9885818, 0, -0.15068562, 0, 1.0000001, 0, 0.15068562, 0, 0.9885818, 1.3788751, 0, -4.5355153)
 cast_shadow = 0
 mesh = ExtResource("15_5isie")
@@ -2219,7 +2219,7 @@ surface_material_override/4 = SubResource("StandardMaterial3D_hju0f")
 surface_material_override/5 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/6 = SubResource("StandardMaterial3D_auhg6")
 
-[node name="Projecteur" type="SpotLight3D" parent="." unique_id=1367384933]
+[node name="Projecteur" type="SpotLight3D" parent="." unique_id=1643910845]
 transform = Transform3D(-1, 0, 0, 0, 0.82219213, 0.56920993, 0, 0.56920993, -0.82219213, 0, 2.9, -4.9)
 light_color = Color(0.6, 0.95, 1, 1)
 light_energy = 5.0
@@ -2232,10 +2232,10 @@ spot_attenuation = 0.8
 spot_angle = 46.0
 spot_angle_attenuation = 0.8
 
-[node name="Bouche" type="Node3D" parent="." unique_id=1945045195]
+[node name="Bouche" type="Node3D" parent="." unique_id=920360233]
 transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 1.45, 0, -0.15000007)
 
-[node name="Grille" type="MeshInstance3D" parent="Bouche" unique_id=2108261543]
+[node name="Grille" type="MeshInstance3D" parent="Bouche" unique_id=1046887763]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0, 0)
 cast_shadow = 0
 mesh = ExtResource("16_rh0h3")
@@ -2243,11 +2243,11 @@ surface_material_override/0 = SubResource("StandardMaterial3D_70ebj")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/2 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Vapeur" type="Node3D" parent="Bouche" unique_id=148987727]
+[node name="Vapeur" type="Node3D" parent="Bouche" unique_id=1771764589]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0.04)
 script = ExtResource("17_yib6y")
 
-[node name="Jet" type="CPUParticles3D" parent="Bouche/Vapeur" unique_id=805211872]
+[node name="Jet" type="CPUParticles3D" parent="Bouche/Vapeur" unique_id=148746254]
 emitting = false
 amount = 26
 lifetime = 1.5
@@ -2263,18 +2263,18 @@ angle_max = 360.0
 scale_amount_curve = SubResource("Curve_tpxev")
 color_ramp = SubResource("Gradient_11vl8")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Bouche/Vapeur" unique_id=1171608699]
+[node name="Son" type="AudioStreamPlayer3D" parent="Bouche/Vapeur" unique_id=926180763]
 volume_db = -16.0
 max_distance = 14.0
 
-[node name="Lavabo" type="StaticBody3D" parent="." unique_id=1143484235]
+[node name="Lavabo" type="StaticBody3D" parent="." unique_id=698090145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, -4.5114045)
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Lavabo" unique_id=1516933721]
+[node name="Collision" type="CollisionShape3D" parent="Lavabo" unique_id=1251321945]
 shape = SubResource("BoxShape3D_t8kvy")
 
-[node name="Forme" type="MeshInstance3D" parent="Lavabo" unique_id=607466943]
+[node name="Forme" type="MeshInstance3D" parent="Lavabo" unique_id=2016665223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.82, -0.23000002)
 mesh = ExtResource("18_3ta2v")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -2284,19 +2284,19 @@ surface_material_override/3 = SubResource("StandardMaterial3D_sxqjq")
 surface_material_override/4 = SubResource("StandardMaterial3D_auhg6")
 surface_material_override/5 = SubResource("StandardMaterial3D_jchon")
 
-[node name="Arche_miroir" type="MeshInstance3D" parent="." unique_id=1299686115]
+[node name="Arche_miroir" type="MeshInstance3D" parent="." unique_id=1900349023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, -4.7414045)
 cast_shadow = 0
 mesh = ExtResource("19_7gwsu")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Miroir" type="MeshInstance3D" parent="." unique_id=1828887636]
+[node name="Miroir" type="MeshInstance3D" parent="." unique_id=753026363]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, -4.7164044)
 material_override = SubResource("StandardMaterial3D_vdbd1")
 mesh = SubResource("PrimitiveMesh_kqeld")
 
-[node name="Caisson" type="MeshInstance3D" parent="." unique_id=1309578867]
+[node name="Caisson" type="MeshInstance3D" parent="." unique_id=798402676]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.24, -4.7414045)
 cast_shadow = 0
 mesh = ExtResource("21_2e5ky")
@@ -2304,109 +2304,109 @@ surface_material_override/0 = SubResource("StandardMaterial3D_70ebj")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/2 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Capot" type="MeshInstance3D" parent="." unique_id=270984479]
+[node name="Capot" type="MeshInstance3D" parent="." unique_id=483958496]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.24, -4.7414045)
 cast_shadow = 0
 mesh = ExtResource("22_12hm6")
 surface_material_override/0 = SubResource("StandardMaterial3D_24ycn")
 
-[node name="Tube" type="MeshInstance3D" parent="." unique_id=40334500]
+[node name="Tube" type="MeshInstance3D" parent="." unique_id=854166274]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.276, -4.6494045)
 material_override = SubResource("StandardMaterial3D_grp5x")
 cast_shadow = 0
 mesh = ExtResource("23_bdhqw")
 
-[node name="Tube2" type="MeshInstance3D" parent="." unique_id=66919031]
+[node name="Tube2" type="MeshInstance3D" parent="." unique_id=2052623883]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 2.204, -4.6494045)
 material_override = SubResource("StandardMaterial3D_grp5x")
 cast_shadow = 0
 mesh = ExtResource("23_bdhqw")
 
-[node name="Lampe_miroir" type="OmniLight3D" parent="." unique_id=688001098]
+[node name="Lampe_miroir" type="OmniLight3D" parent="." unique_id=1563296383]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -4.2914047)
 light_color = Color(0.8, 0.92, 1, 1)
 light_energy = 0.7
 omni_range = 3.0
 
-[node name="Tuyau_plafond" type="MeshInstance3D" parent="." unique_id=1321490460]
+[node name="Tuyau_plafond" type="MeshInstance3D" parent="." unique_id=90021866]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.72, -4.0414047)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("PrimitiveMesh_etp62")
 
-[node name="Goutte_eau" type="Node3D" parent="." unique_id=1407160729]
+[node name="Goutte_eau" type="Node3D" parent="." unique_id=1722301440]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, -4.5514045)
 script = ExtResource("24_ejhe2")
 chute = 0.17
 
-[node name="Goutte" type="MeshInstance3D" parent="Goutte_eau" unique_id=609925474]
+[node name="Goutte" type="MeshInstance3D" parent="Goutte_eau" unique_id=1421496426]
 material_override = SubResource("StandardMaterial3D_3q4oo")
 mesh = SubResource("SphereMesh_e1yiu")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Goutte_eau" unique_id=749109223]
+[node name="Son" type="AudioStreamPlayer3D" parent="Goutte_eau" unique_id=1566023542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.17, 0)
 volume_db = -14.0
 max_distance = 14.0
 
-[node name="Goutte_eau2" type="Node3D" parent="." unique_id=1210363604]
+[node name="Goutte_eau2" type="Node3D" parent="." unique_id=2129276896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 2.66, -4.0414047)
 script = ExtResource("24_ejhe2")
 chute = 2.66
 
-[node name="Goutte" type="MeshInstance3D" parent="Goutte_eau2" unique_id=1381349371]
+[node name="Goutte" type="MeshInstance3D" parent="Goutte_eau2" unique_id=1634987364]
 material_override = SubResource("StandardMaterial3D_3q4oo")
 mesh = SubResource("SphereMesh_x5bot")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Goutte_eau2" unique_id=1855404428]
+[node name="Son" type="AudioStreamPlayer3D" parent="Goutte_eau2" unique_id=602201813]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.66, 0)
 volume_db = -14.0
 max_distance = 14.0
 
-[node name="Humide" type="MeshInstance3D" parent="Goutte_eau2" unique_id=627967672]
+[node name="Humide" type="MeshInstance3D" parent="Goutte_eau2" unique_id=989443696]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.652, 0)
 material_override = SubResource("StandardMaterial3D_upkmk")
 mesh = SubResource("QuadMesh_ca8mj")
 
-[node name="Coude" type="MeshInstance3D" parent="." unique_id=657165375]
+[node name="Coude" type="MeshInstance3D" parent="." unique_id=1316255894]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 2.72, -0.1)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_2i83c")
 
-[node name="Coude2" type="MeshInstance3D" parent="." unique_id=1229278649]
+[node name="Coude2" type="MeshInstance3D" parent="." unique_id=1108795095]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 2.72, -4.0414047)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_wef81")
 
-[node name="Conduite" type="MeshInstance3D" parent="." unique_id=516034617]
+[node name="Conduite" type="MeshInstance3D" parent="." unique_id=1495559368]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 1.4, 2.72, -2.0707023)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("CylinderMesh_cs44h")
 
-[node name="Manchon" type="MeshInstance3D" parent="." unique_id=1534982302]
+[node name="Manchon" type="MeshInstance3D" parent="." unique_id=1877287906]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 1.4, 2.72, -0.22)
 cast_shadow = 0
 mesh = ExtResource("25_ng8xm")
 surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Manchon2" type="MeshInstance3D" parent="." unique_id=236952334]
+[node name="Manchon2" type="MeshInstance3D" parent="." unique_id=771713841]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 1.4, 2.72, -3.9214048)
 cast_shadow = 0
 mesh = ExtResource("25_ng8xm")
 surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Arrivee_lavabo" type="Node3D" parent="." unique_id=1627737592]
+[node name="Arrivee_lavabo" type="Node3D" parent="." unique_id=1837965506]
 transform = Transform3D(1, 0, 4.371139e-08, 0, 1, 0, -4.371139e-08, 0, 1, 0.55, 0, -4.7414045)
 
-[node name="Point_fuite" type="Node3D" parent="Arrivee_lavabo" unique_id=116638082]
+[node name="Point_fuite" type="Node3D" parent="Arrivee_lavabo" unique_id=1581390680]
 script = ExtResource("26_oin7a")
 
-[node name="Tuyau" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=1093776845]
+[node name="Tuyau" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=2046769484]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.08)
 cast_shadow = 0
 mesh = ExtResource("27_n2033")
 surface_material_override/0 = SubResource("StandardMaterial3D_rl5ol")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Raccord" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=1315462976]
+[node name="Raccord" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=2055366650]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("28_vcgyx")
@@ -2418,43 +2418,43 @@ surface_material_override/4 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/5 = SubResource("StandardMaterial3D_6deny")
 surface_material_override/6 = SubResource("StandardMaterial3D_auhg6")
 
-[node name="Collier" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=242653597]
+[node name="Collier" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=1139805383]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Collier2" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=146314525]
+[node name="Collier2" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite" unique_id=1980547670]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Commande" type="StaticBody3D" parent="Arrivee_lavabo/Point_fuite" unique_id=812122929]
+[node name="Commande" type="StaticBody3D" parent="Arrivee_lavabo/Point_fuite" unique_id=411141979]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.16)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Collision" type="CollisionShape3D" parent="Arrivee_lavabo/Point_fuite/Commande" unique_id=1387388173]
+[node name="Collision" type="CollisionShape3D" parent="Arrivee_lavabo/Point_fuite/Commande" unique_id=270387042]
 shape = SubResource("BoxShape3D_vv2vm")
 
-[node name="Flaque" type="Node3D" parent="Arrivee_lavabo/Point_fuite" unique_id=109527054]
+[node name="Flaque" type="Node3D" parent="Arrivee_lavabo/Point_fuite" unique_id=865007489]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0.8)
 visible = false
 
-[node name="Eau" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite/Flaque" unique_id=1718946621]
+[node name="Eau" type="MeshInstance3D" parent="Arrivee_lavabo/Point_fuite/Flaque" unique_id=1322980812]
 material_override = SubResource("ShaderMaterial_jovx6")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_grkqv")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Arrivee_lavabo/Point_fuite" unique_id=1224541231]
+[node name="Son" type="AudioStreamPlayer3D" parent="Arrivee_lavabo/Point_fuite" unique_id=1028445152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.2)
 max_distance = 14.0
 
-[node name="Jet" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite" unique_id=499819132]
+[node name="Jet" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite" unique_id=704238298]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.165)
 emitting = false
 amount = 64
@@ -2470,7 +2470,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_ugvrv")
 color_ramp = SubResource("Gradient_nm6yh")
 
-[node name="Voile" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite/Jet" unique_id=726745560]
+[node name="Voile" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite/Jet" unique_id=385046885]
 emitting = false
 amount = 120
 lifetime = 0.5416924589028547
@@ -2485,7 +2485,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_smsuw")
 color_ramp = SubResource("Gradient_1853x")
 
-[node name="Suintement" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite/Jet" unique_id=532617937]
+[node name="Suintement" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite/Jet" unique_id=1259290407]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, -0.03)
 emitting = false
 amount = 16
@@ -2504,7 +2504,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_rctqf")
 color_ramp = SubResource("Gradient_7e0q2")
 
-[node name="Rejaillit" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite/Jet" unique_id=898411988]
+[node name="Rejaillit" type="CPUParticles3D" parent="Arrivee_lavabo/Point_fuite/Jet" unique_id=330198363]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.174, 0.635)
 emitting = false
 amount = 110
@@ -2522,95 +2522,95 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_kfbkd")
 color_ramp = SubResource("Gradient_cnh45")
 
-[node name="Coude" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1380400210]
+[node name="Coude" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=906874948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.08)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_u8386")
 
-[node name="Coude2" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=891508067]
+[node name="Coude2" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=204694992]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.55, 0.14)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_kjlx7")
 
-[node name="Conduite" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1544131473]
+[node name="Conduite" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=2117292227]
 transform = Transform3D(0.011760831, -0.9941023, 0.10780792, 0.9941023, 0, -0.10844753, 0.10780792, 0.10844753, 0.9882391, -0.275, 0.55, 0.11)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("CylinderMesh_kc2ds")
 
-[node name="Manchon" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1929558399]
+[node name="Manchon" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1485595124]
 transform = Transform3D(0.011760831, -0.9941023, 0.10780792, 0.9941023, 0, -0.10844753, 0.10780792, 0.10844753, 0.9882391, -0.275, 0.55, 0.11)
 cast_shadow = 0
 mesh = ExtResource("25_ng8xm")
 surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Coude3" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=156771726]
+[node name="Coude3" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1066307938]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.72, 0.08)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_o3drs")
 
-[node name="Coude4" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1903403729]
+[node name="Coude4" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1601359732]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.72, 0.7)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_m5vt8")
 
-[node name="Conduite2" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=729821178]
+[node name="Conduite2" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1420992251]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 2.72, 0.39)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("CylinderMesh_npvho")
 
-[node name="Manchon2" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=1700847496]
+[node name="Manchon2" type="MeshInstance3D" parent="Arrivee_lavabo" unique_id=903040676]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 2.72, 0.39)
 cast_shadow = 0
 mesh = ExtResource("25_ng8xm")
 surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Coude3" type="MeshInstance3D" parent="." unique_id=2022673120]
+[node name="Coude3" type="MeshInstance3D" parent="." unique_id=175176137]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0353808, 2.8500001, -0.18715024)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_h3uav")
 
-[node name="Coude4" type="MeshInstance3D" parent="." unique_id=2137116687]
+[node name="Coude4" type="MeshInstance3D" parent="." unique_id=1088387369]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4079962, 2.8500001, -0.95112526)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_1ls8g")
 
-[node name="Conduite2" type="MeshInstance3D" parent="." unique_id=2119792114]
+[node name="Conduite2" type="MeshInstance3D" parent="." unique_id=970454900]
 transform = Transform3D(0.80783087, -0.43837097, -0.39400524, 0.43837097, 0, 0.8987941, -0.39400524, -0.8987941, 0.19216913, -2.2216885, 2.8500001, -0.56913775)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("CylinderMesh_oe5lg")
 
-[node name="Manchon3" type="MeshInstance3D" parent="." unique_id=865348425]
+[node name="Manchon3" type="MeshInstance3D" parent="." unique_id=88187523]
 transform = Transform3D(0.80783087, -0.43837097, -0.39400524, 0.43837097, 0, 0.8987941, -0.39400524, -0.8987941, 0.19216913, -2.0879853, 2.8500001, -0.29500553)
 cast_shadow = 0
 mesh = ExtResource("25_ng8xm")
 surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Manchon4" type="MeshInstance3D" parent="." unique_id=680349610]
+[node name="Manchon4" type="MeshInstance3D" parent="." unique_id=2009014443]
 transform = Transform3D(0.80783087, -0.43837097, -0.39400524, 0.43837097, 0, 0.8987941, -0.39400524, -0.8987941, 0.19216913, -2.3553917, 2.8500001, -0.84326994)
 cast_shadow = 0
 mesh = ExtResource("25_ng8xm")
 surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Suspente" type="MeshInstance3D" parent="." unique_id=1382085372]
+[node name="Suspente" type="MeshInstance3D" parent="." unique_id=753276694]
 transform = Transform3D(-0.43837082, 0, 0.8987942, 0, 1, 0, -0.8987942, 0, -0.43837082, -2.2216885, 2.8500001, -0.56913775)
 cast_shadow = 0
 mesh = ExtResource("33_7e8qd")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Arrivee_entree" type="Node3D" parent="." unique_id=244849579]
+[node name="Arrivee_entree" type="Node3D" parent="." unique_id=60146843]
 transform = Transform3D(-0.43837112, 0, 0.8987941, 0, 1.0000001, 0, -0.8987941, 0, -0.43837112, -2.4799, 0, -0.9160557)
 
-[node name="Point_fuite" type="Node3D" parent="Arrivee_entree" unique_id=1019285880]
+[node name="Point_fuite" type="Node3D" parent="Arrivee_entree" unique_id=1239778243]
 script = ExtResource("26_oin7a")
 
-[node name="Tuyau" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=2103877155]
+[node name="Tuyau" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=2054578126]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.08)
 cast_shadow = 0
 mesh = ExtResource("27_n2033")
 surface_material_override/0 = SubResource("StandardMaterial3D_rl5ol")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Raccord" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=224552397]
+[node name="Raccord" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=1849297633]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("34_sm1v6")
@@ -2620,43 +2620,43 @@ surface_material_override/2 = SubResource("StandardMaterial3D_djucg")
 surface_material_override/3 = SubResource("StandardMaterial3D_auhg6")
 surface_material_override/4 = SubResource("StandardMaterial3D_6deny")
 
-[node name="Collier" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=1285538817]
+[node name="Collier" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=422863119]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Collier2" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=201980830]
+[node name="Collier2" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite" unique_id=647371769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Commande" type="StaticBody3D" parent="Arrivee_entree/Point_fuite" unique_id=1395605662]
+[node name="Commande" type="StaticBody3D" parent="Arrivee_entree/Point_fuite" unique_id=1570615717]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.16)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Collision" type="CollisionShape3D" parent="Arrivee_entree/Point_fuite/Commande" unique_id=852386774]
+[node name="Collision" type="CollisionShape3D" parent="Arrivee_entree/Point_fuite/Commande" unique_id=629581309]
 shape = SubResource("BoxShape3D_icleq")
 
-[node name="Flaque" type="Node3D" parent="Arrivee_entree/Point_fuite" unique_id=1165840103]
+[node name="Flaque" type="Node3D" parent="Arrivee_entree/Point_fuite" unique_id=1944913073]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0.8)
 visible = false
 
-[node name="Eau" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite/Flaque" unique_id=1846737487]
+[node name="Eau" type="MeshInstance3D" parent="Arrivee_entree/Point_fuite/Flaque" unique_id=334961246]
 material_override = SubResource("ShaderMaterial_jovx6")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_axwry")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Arrivee_entree/Point_fuite" unique_id=1900573726]
+[node name="Son" type="AudioStreamPlayer3D" parent="Arrivee_entree/Point_fuite" unique_id=171302066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.2)
 max_distance = 14.0
 
-[node name="Jet" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite" unique_id=1875630170]
+[node name="Jet" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite" unique_id=1666140682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.165)
 emitting = false
 amount = 64
@@ -2672,7 +2672,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_pak6y")
 color_ramp = SubResource("Gradient_84lmj")
 
-[node name="Voile" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite/Jet" unique_id=1666459341]
+[node name="Voile" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite/Jet" unique_id=1261934731]
 emitting = false
 amount = 120
 lifetime = 0.5416924589028547
@@ -2687,7 +2687,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_qmhrm")
 color_ramp = SubResource("Gradient_rrp6j")
 
-[node name="Suintement" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite/Jet" unique_id=95668632]
+[node name="Suintement" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite/Jet" unique_id=785262924]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, -0.03)
 emitting = false
 amount = 16
@@ -2706,7 +2706,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_qtfr6")
 color_ramp = SubResource("Gradient_lylku")
 
-[node name="Rejaillit" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite/Jet" unique_id=1203238778]
+[node name="Rejaillit" type="CPUParticles3D" parent="Arrivee_entree/Point_fuite/Jet" unique_id=594363634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.174, 0.635)
 emitting = false
 amount = 110
@@ -2724,108 +2724,108 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_wayq0")
 color_ramp = SubResource("Gradient_a5b2t")
 
-[node name="Neon" type="Node3D" parent="." unique_id=380546156]
+[node name="Neon" type="Node3D" parent="." unique_id=1769817340]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -1.9)
 script = ExtResource("35_x4io8")
 etats = PackedStringArray("", "clignote")
 
-[node name="Caisson" type="MeshInstance3D" parent="Neon" unique_id=73957455]
+[node name="Caisson" type="MeshInstance3D" parent="Neon" unique_id=468279324]
 cast_shadow = 0
 mesh = ExtResource("36_87ol3")
 surface_material_override/0 = SubResource("StandardMaterial3D_70ebj")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/2 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Capot" type="MeshInstance3D" parent="Neon" unique_id=1359778272]
+[node name="Capot" type="MeshInstance3D" parent="Neon" unique_id=951554014]
 cast_shadow = 0
 mesh = ExtResource("37_k52cx")
 surface_material_override/0 = SubResource("StandardMaterial3D_24ycn")
 
-[node name="Tube" type="MeshInstance3D" parent="Neon" unique_id=586441905]
+[node name="Tube" type="MeshInstance3D" parent="Neon" unique_id=1654656221]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.092, 0.036)
 material_override = SubResource("StandardMaterial3D_grp5x")
 cast_shadow = 0
 mesh = ExtResource("38_lqgeu")
 
-[node name="Tube2" type="MeshInstance3D" parent="Neon" unique_id=1073170578]
+[node name="Tube2" type="MeshInstance3D" parent="Neon" unique_id=2102552487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.092, -0.036)
 material_override = SubResource("StandardMaterial3D_grp5x")
 cast_shadow = 0
 mesh = ExtResource("38_lqgeu")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Neon" unique_id=460027273]
+[node name="Son" type="AudioStreamPlayer3D" parent="Neon" unique_id=1322182277]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 volume_db = -20.0
 max_distance = 14.0
 
-[node name="Lampe" type="OmniLight3D" parent="Neon" unique_id=1702066983]
+[node name="Lampe" type="OmniLight3D" parent="Neon" unique_id=9626555]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 light_color = Color(0.8, 0.92, 1, 1)
 light_energy = 0.9
 shadow_enabled = true
 omni_range = 6.0
 
-[node name="Douche" type="Node3D" parent="." unique_id=1295197323]
+[node name="Douche" type="Node3D" parent="." unique_id=1509670823]
 transform = Transform3D(-0.43837112, 0, 0.8987941, 0, 1.0000001, 0, -0.8987941, 0, -0.43837112, -3.2087116, 0, -2.068166)
 
-[node name="Cloison_entree" type="StaticBody3D" parent="Douche" unique_id=944815558]
+[node name="Cloison_entree" type="StaticBody3D" parent="Douche" unique_id=1075361777]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.85)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Douche/Cloison_entree" unique_id=1091389361]
+[node name="Forme" type="MeshInstance3D" parent="Douche/Cloison_entree" unique_id=447989799]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_h2qf6")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Cloison_entree" unique_id=536683841]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Cloison_entree" unique_id=527848826]
 shape = SubResource("BoxShape3D_t58b4")
 
-[node name="Jambage" type="StaticBody3D" parent="Douche" unique_id=875297336]
+[node name="Jambage" type="StaticBody3D" parent="Douche" unique_id=2056444572]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 1.2, 1.6)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Douche/Jambage" unique_id=965589956]
+[node name="Forme" type="MeshInstance3D" parent="Douche/Jambage" unique_id=2105531409]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_nxybs")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Jambage" unique_id=71103277]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Jambage" unique_id=1385439058]
 shape = SubResource("BoxShape3D_xnmw4")
 
-[node name="Facade" type="StaticBody3D" parent="Douche" unique_id=866210965]
+[node name="Facade" type="StaticBody3D" parent="Douche" unique_id=184056495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.2, 1.6)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Douche/Facade" unique_id=1071911850]
+[node name="Forme" type="MeshInstance3D" parent="Douche/Facade" unique_id=1609368690]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_8mjjw")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Facade" unique_id=2044824585]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Facade" unique_id=452978870]
 shape = SubResource("BoxShape3D_fd6yp")
 
-[node name="Linteau" type="StaticBody3D" parent="Douche" unique_id=2118135970]
+[node name="Linteau" type="StaticBody3D" parent="Douche" unique_id=941009942]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2.25, 1.6)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Douche/Linteau" unique_id=1248619863]
+[node name="Forme" type="MeshInstance3D" parent="Douche/Linteau" unique_id=2126813126]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_8twa8")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Linteau" unique_id=2097340774]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Linteau" unique_id=1699702635]
 shape = SubResource("BoxShape3D_l2ir3")
 
-[node name="Porte" type="Node3D" parent="Douche" unique_id=564027180]
+[node name="Porte" type="Node3D" parent="Douche" unique_id=406012329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 1.6)
 script = ExtResource("39_mq5x0")
 course = 2.15
 designation = "la douche"
 
-[node name="Panneau" type="AnimatableBody3D" parent="Douche/Porte" unique_id=816029358]
+[node name="Panneau" type="AnimatableBody3D" parent="Douche/Porte" unique_id=796867578]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Panneau" unique_id=1987350297]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Panneau" unique_id=1450206454]
 shape = SubResource("BoxShape3D_wteo4")
 
-[node name="Lames" type="MeshInstance3D" parent="Douche/Porte/Panneau" unique_id=1646183212]
+[node name="Lames" type="MeshInstance3D" parent="Douche/Porte/Panneau" unique_id=1715595247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.05, 0)
 cast_shadow = 0
 mesh = ExtResource("40_qoa25")
@@ -2835,82 +2835,82 @@ surface_material_override/2 = SubResource("StandardMaterial3D_70ebj")
 surface_material_override/3 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/4 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Coffre" type="MeshInstance3D" parent="Douche/Porte" unique_id=1558324099]
+[node name="Coffre" type="MeshInstance3D" parent="Douche/Porte" unique_id=863974678]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = SubResource("StandardMaterial3D_g38c4")
 mesh = SubResource("PrimitiveMesh_x3ei2")
 
-[node name="Bande_coffre" type="MeshInstance3D" parent="Douche/Porte" unique_id=126239959]
+[node name="Bande_coffre" type="MeshInstance3D" parent="Douche/Porte" unique_id=1263799163]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.16, -0.122)
 material_override = SubResource("StandardMaterial3D_jchon")
 mesh = SubResource("PrimitiveMesh_lp6re")
 
-[node name="Bande_coffre2" type="MeshInstance3D" parent="Douche/Porte" unique_id=343149150]
+[node name="Bande_coffre2" type="MeshInstance3D" parent="Douche/Porte" unique_id=45447775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.16, 0.122)
 material_override = SubResource("StandardMaterial3D_jchon")
 mesh = SubResource("PrimitiveMesh_5ahs3")
 
-[node name="Seuil" type="Area3D" parent="Douche/Porte" unique_id=2070503379]
+[node name="Seuil" type="Area3D" parent="Douche/Porte" unique_id=2144853361]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 collision_layer = 0
 collision_mask = 4
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Seuil" unique_id=339172238]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Seuil" unique_id=1673194822]
 shape = SubResource("BoxShape3D_tnaqb")
 
-[node name="Bouton_salle" type="StaticBody3D" parent="Douche/Porte" unique_id=968982493]
+[node name="Bouton_salle" type="StaticBody3D" parent="Douche/Porte" unique_id=1669802273]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.2, 0.08)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Boitier" type="MeshInstance3D" parent="Douche/Porte/Bouton_salle" unique_id=311430398]
+[node name="Boitier" type="MeshInstance3D" parent="Douche/Porte/Bouton_salle" unique_id=640273795]
 material_override = SubResource("StandardMaterial3D_g38c4")
 mesh = SubResource("PrimitiveMesh_xyoqp")
 
-[node name="Touche" type="MeshInstance3D" parent="Douche/Porte/Bouton_salle" unique_id=655129629]
+[node name="Touche" type="MeshInstance3D" parent="Douche/Porte/Bouton_salle" unique_id=961798769]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.055)
 material_override = SubResource("StandardMaterial3D_cgx2w")
 mesh = SubResource("CylinderMesh_8k3gj")
 
-[node name="Collerette" type="MeshInstance3D" parent="Douche/Porte/Bouton_salle" unique_id=1045494050]
+[node name="Collerette" type="MeshInstance3D" parent="Douche/Porte/Bouton_salle" unique_id=1872227073]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.045)
 material_override = SubResource("StandardMaterial3D_bkxfa")
 mesh = SubResource("TorusMesh_57rce")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Bouton_salle" unique_id=1302748842]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Bouton_salle" unique_id=1198431773]
 shape = SubResource("BoxShape3D_2yu77")
 
-[node name="Bouton_cabine" type="StaticBody3D" parent="Douche/Porte" unique_id=791381192]
+[node name="Bouton_cabine" type="StaticBody3D" parent="Douche/Porte" unique_id=1726806883]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.55, 1.2, -0.08)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Boitier" type="MeshInstance3D" parent="Douche/Porte/Bouton_cabine" unique_id=1929153227]
+[node name="Boitier" type="MeshInstance3D" parent="Douche/Porte/Bouton_cabine" unique_id=596663689]
 material_override = SubResource("StandardMaterial3D_g38c4")
 mesh = SubResource("PrimitiveMesh_1ljuj")
 
-[node name="Touche" type="MeshInstance3D" parent="Douche/Porte/Bouton_cabine" unique_id=1002145568]
+[node name="Touche" type="MeshInstance3D" parent="Douche/Porte/Bouton_cabine" unique_id=800021842]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.055)
 material_override = SubResource("StandardMaterial3D_cgx2w")
 mesh = SubResource("CylinderMesh_val1v")
 
-[node name="Collerette" type="MeshInstance3D" parent="Douche/Porte/Bouton_cabine" unique_id=95097524]
+[node name="Collerette" type="MeshInstance3D" parent="Douche/Porte/Bouton_cabine" unique_id=1392574310]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.045)
 material_override = SubResource("StandardMaterial3D_bkxfa")
 mesh = SubResource("TorusMesh_wk1ru")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Bouton_cabine" unique_id=858291850]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Porte/Bouton_cabine" unique_id=526855156]
 shape = SubResource("BoxShape3D_bmp83")
 
-[node name="Symbole" type="MeshInstance3D" parent="Douche" unique_id=918781867]
+[node name="Symbole" type="MeshInstance3D" parent="Douche" unique_id=714134637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.62, 1.647)
 material_override = SubResource("StandardMaterial3D_1i8hd")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_7k3yl")
 
-[node name="Colonne" type="MeshInstance3D" parent="Douche" unique_id=977161141]
+[node name="Colonne" type="MeshInstance3D" parent="Douche" unique_id=475944508]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 0, 0.12)
 cast_shadow = 0
 mesh = ExtResource("44_8ypxj")
@@ -2921,34 +2921,34 @@ surface_material_override/3 = SubResource("StandardMaterial3D_djucg")
 surface_material_override/4 = SubResource("StandardMaterial3D_sxqjq")
 surface_material_override/5 = SubResource("StandardMaterial3D_jchon")
 
-[node name="Goutte_eau" type="Node3D" parent="Douche" unique_id=93924821]
+[node name="Goutte_eau" type="Node3D" parent="Douche" unique_id=954398149]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 2.125, 0.55)
 script = ExtResource("24_ejhe2")
 chute = 2.09
 
-[node name="Goutte" type="MeshInstance3D" parent="Douche/Goutte_eau" unique_id=1047786786]
+[node name="Goutte" type="MeshInstance3D" parent="Douche/Goutte_eau" unique_id=1674002115]
 material_override = SubResource("StandardMaterial3D_3q4oo")
 mesh = SubResource("SphereMesh_sim5p")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Douche/Goutte_eau" unique_id=2037680331]
+[node name="Son" type="AudioStreamPlayer3D" parent="Douche/Goutte_eau" unique_id=606488002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.09, 0)
 volume_db = -14.0
 max_distance = 14.0
 
-[node name="Arrivee" type="Node3D" parent="Douche" unique_id=1546079702]
+[node name="Arrivee" type="Node3D" parent="Douche" unique_id=1198306391]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0.15)
 
-[node name="Point_fuite" type="Node3D" parent="Douche/Arrivee" unique_id=1236494799]
+[node name="Point_fuite" type="Node3D" parent="Douche/Arrivee" unique_id=2062214009]
 script = ExtResource("26_oin7a")
 
-[node name="Tuyau" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=1311587975]
+[node name="Tuyau" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=242625554]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.08)
 cast_shadow = 0
 mesh = ExtResource("27_n2033")
 surface_material_override/0 = SubResource("StandardMaterial3D_rl5ol")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Raccord" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=1133258750]
+[node name="Raccord" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=755166635]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("45_7ttvq")
@@ -2956,43 +2956,43 @@ surface_material_override/0 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/1 = SubResource("StandardMaterial3D_auhg6")
 surface_material_override/2 = SubResource("StandardMaterial3D_6deny")
 
-[node name="Collier" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=600313278]
+[node name="Collier" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=1548314098]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Collier2" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=911067252]
+[node name="Collier2" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite" unique_id=1085395896]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Commande" type="StaticBody3D" parent="Douche/Arrivee/Point_fuite" unique_id=347241579]
+[node name="Commande" type="StaticBody3D" parent="Douche/Arrivee/Point_fuite" unique_id=474560197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.16)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Collision" type="CollisionShape3D" parent="Douche/Arrivee/Point_fuite/Commande" unique_id=802325865]
+[node name="Collision" type="CollisionShape3D" parent="Douche/Arrivee/Point_fuite/Commande" unique_id=1065089084]
 shape = SubResource("BoxShape3D_jwote")
 
-[node name="Flaque" type="Node3D" parent="Douche/Arrivee/Point_fuite" unique_id=883393460]
+[node name="Flaque" type="Node3D" parent="Douche/Arrivee/Point_fuite" unique_id=405271527]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.036, 0.71)
 visible = false
 
-[node name="Eau" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite/Flaque" unique_id=1045978248]
+[node name="Eau" type="MeshInstance3D" parent="Douche/Arrivee/Point_fuite/Flaque" unique_id=1177372378]
 material_override = SubResource("ShaderMaterial_jovx6")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_v0bxg")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Douche/Arrivee/Point_fuite" unique_id=1173297661]
+[node name="Son" type="AudioStreamPlayer3D" parent="Douche/Arrivee/Point_fuite" unique_id=431246217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.2)
 max_distance = 14.0
 
-[node name="Jet" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite" unique_id=978772443]
+[node name="Jet" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite" unique_id=1624760503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.165)
 emitting = false
 amount = 64
@@ -3008,7 +3008,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_yo5dw")
 color_ramp = SubResource("Gradient_f35nk")
 
-[node name="Voile" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite/Jet" unique_id=1742842562]
+[node name="Voile" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite/Jet" unique_id=1842432722]
 emitting = false
 amount = 120
 lifetime = 0.5358255144626363
@@ -3023,7 +3023,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_n2l4b")
 color_ramp = SubResource("Gradient_ykpbi")
 
-[node name="Suintement" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite/Jet" unique_id=120602800]
+[node name="Suintement" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite/Jet" unique_id=704859016]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, -0.03)
 emitting = false
 amount = 16
@@ -3042,7 +3042,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_df2jk")
 color_ramp = SubResource("Gradient_w1thw")
 
-[node name="Rejaillit" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite/Jet" unique_id=579520665]
+[node name="Rejaillit" type="CPUParticles3D" parent="Douche/Arrivee/Point_fuite/Jet" unique_id=1399495703]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -1.144, 0.54499996)
 emitting = false
 amount = 110
@@ -3060,88 +3060,88 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_tp73m")
 color_ramp = SubResource("Gradient_slx4k")
 
-[node name="Coude" type="MeshInstance3D" parent="Douche/Arrivee" unique_id=797996353]
+[node name="Coude" type="MeshInstance3D" parent="Douche/Arrivee" unique_id=1155927362]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.08)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_dv4lg")
 
-[node name="Coude2" type="MeshInstance3D" parent="Douche/Arrivee" unique_id=199579192]
+[node name="Coude2" type="MeshInstance3D" parent="Douche/Arrivee" unique_id=1371721721]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1.05, 0.05)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("SphereMesh_jj2q1")
 
-[node name="Conduite" type="MeshInstance3D" parent="Douche/Arrivee" unique_id=1358531100]
+[node name="Conduite" type="MeshInstance3D" parent="Douche/Arrivee" unique_id=8226592]
 transform = Transform3D(0.007293284, 0.99634665, 0.08508914, -0.99634665, -1.1920929e-07, 0.08540113, 0.08508914, -0.08540113, 0.99270666, 0.175, 1.05, 0.065)
 material_override = SubResource("StandardMaterial3D_rl5ol")
 mesh = SubResource("CylinderMesh_sga2c")
 
-[node name="Lampe" type="OmniLight3D" parent="Douche" unique_id=342255721]
+[node name="Lampe" type="OmniLight3D" parent="Douche" unique_id=223397726]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 2.3, 0.8)
 light_color = Color(0.8, 0.92, 1, 1)
 light_energy = 0.45
 omni_range = 2.2
 
-[node name="Toilettes" type="Node3D" parent="." unique_id=10348848]
+[node name="Toilettes" type="Node3D" parent="." unique_id=287760692]
 transform = Transform3D(-0.43837106, 0, -0.8987941, 0, 1, 0, 0.8987941, 0, -0.43837106, 3.2087116, 0, -2.068166)
 
-[node name="Cloison_entree" type="StaticBody3D" parent="Toilettes" unique_id=1761590585]
+[node name="Cloison_entree" type="StaticBody3D" parent="Toilettes" unique_id=2124088449]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.85)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Toilettes/Cloison_entree" unique_id=2107554147]
+[node name="Forme" type="MeshInstance3D" parent="Toilettes/Cloison_entree" unique_id=331401450]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_bvo4l")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Cloison_entree" unique_id=180456725]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Cloison_entree" unique_id=96177140]
 shape = SubResource("BoxShape3D_6q8ns")
 
-[node name="Jambage" type="StaticBody3D" parent="Toilettes" unique_id=450090389]
+[node name="Jambage" type="StaticBody3D" parent="Toilettes" unique_id=1903604153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.03, 1.2, 1.6)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Toilettes/Jambage" unique_id=1611275433]
+[node name="Forme" type="MeshInstance3D" parent="Toilettes/Jambage" unique_id=156934662]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_l2l58")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Jambage" unique_id=1136480752]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Jambage" unique_id=461157537]
 shape = SubResource("BoxShape3D_qtakl")
 
-[node name="Facade" type="StaticBody3D" parent="Toilettes" unique_id=925065920]
+[node name="Facade" type="StaticBody3D" parent="Toilettes" unique_id=1082761930]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.2, 1.6)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Toilettes/Facade" unique_id=703557922]
+[node name="Forme" type="MeshInstance3D" parent="Toilettes/Facade" unique_id=3681949]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_swwxi")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Facade" unique_id=1269937080]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Facade" unique_id=104377717]
 shape = SubResource("BoxShape3D_pnqbd")
 
-[node name="Linteau" type="StaticBody3D" parent="Toilettes" unique_id=1769603257]
+[node name="Linteau" type="StaticBody3D" parent="Toilettes" unique_id=199853393]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2.25, 1.6)
 collision_mask = 0
 
-[node name="Forme" type="MeshInstance3D" parent="Toilettes/Linteau" unique_id=548099957]
+[node name="Forme" type="MeshInstance3D" parent="Toilettes/Linteau" unique_id=1286841866]
 material_override = SubResource("StandardMaterial3D_fhyem")
 mesh = SubResource("BoxMesh_l0qpu")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Linteau" unique_id=1374793502]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Linteau" unique_id=2009917142]
 shape = SubResource("BoxShape3D_202pk")
 
-[node name="Porte" type="Node3D" parent="Toilettes" unique_id=1994080677]
+[node name="Porte" type="Node3D" parent="Toilettes" unique_id=718377600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 1.6)
 script = ExtResource("39_mq5x0")
 course = 2.15
 designation = "les toilettes"
 
-[node name="Panneau" type="AnimatableBody3D" parent="Toilettes/Porte" unique_id=2123693133]
+[node name="Panneau" type="AnimatableBody3D" parent="Toilettes/Porte" unique_id=795567081]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Panneau" unique_id=1889503514]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Panneau" unique_id=1747289731]
 shape = SubResource("BoxShape3D_sdf0i")
 
-[node name="Lames" type="MeshInstance3D" parent="Toilettes/Porte/Panneau" unique_id=1978390307]
+[node name="Lames" type="MeshInstance3D" parent="Toilettes/Porte/Panneau" unique_id=1866840808]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.05, 0)
 cast_shadow = 0
 mesh = ExtResource("40_qoa25")
@@ -3151,89 +3151,89 @@ surface_material_override/2 = SubResource("StandardMaterial3D_70ebj")
 surface_material_override/3 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/4 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Coffre" type="MeshInstance3D" parent="Toilettes/Porte" unique_id=2024509806]
+[node name="Coffre" type="MeshInstance3D" parent="Toilettes/Porte" unique_id=1152759748]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
 material_override = SubResource("StandardMaterial3D_g38c4")
 mesh = SubResource("PrimitiveMesh_5jw44")
 
-[node name="Bande_coffre" type="MeshInstance3D" parent="Toilettes/Porte" unique_id=619799873]
+[node name="Bande_coffre" type="MeshInstance3D" parent="Toilettes/Porte" unique_id=194914113]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.16, -0.122)
 material_override = SubResource("StandardMaterial3D_jchon")
 mesh = SubResource("PrimitiveMesh_tqlg0")
 
-[node name="Bande_coffre2" type="MeshInstance3D" parent="Toilettes/Porte" unique_id=376193763]
+[node name="Bande_coffre2" type="MeshInstance3D" parent="Toilettes/Porte" unique_id=1704633191]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.16, 0.122)
 material_override = SubResource("StandardMaterial3D_jchon")
 mesh = SubResource("PrimitiveMesh_egmc2")
 
-[node name="Seuil" type="Area3D" parent="Toilettes/Porte" unique_id=1464918601]
+[node name="Seuil" type="Area3D" parent="Toilettes/Porte" unique_id=1844036171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 collision_layer = 0
 collision_mask = 4
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Seuil" unique_id=1752546994]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Seuil" unique_id=106756095]
 shape = SubResource("BoxShape3D_y5wuk")
 
-[node name="Bouton_salle" type="StaticBody3D" parent="Toilettes/Porte" unique_id=1255589316]
+[node name="Bouton_salle" type="StaticBody3D" parent="Toilettes/Porte" unique_id=1125168818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 1.2, 0.08)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Boitier" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_salle" unique_id=1294972969]
+[node name="Boitier" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_salle" unique_id=929796205]
 material_override = SubResource("StandardMaterial3D_g38c4")
 mesh = SubResource("PrimitiveMesh_k43m0")
 
-[node name="Touche" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_salle" unique_id=13769230]
+[node name="Touche" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_salle" unique_id=975153567]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.055)
 material_override = SubResource("StandardMaterial3D_cgx2w")
 mesh = SubResource("CylinderMesh_5xe8d")
 
-[node name="Collerette" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_salle" unique_id=1391933067]
+[node name="Collerette" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_salle" unique_id=638191642]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.045)
 material_override = SubResource("StandardMaterial3D_bkxfa")
 mesh = SubResource("TorusMesh_i1v3x")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Bouton_salle" unique_id=880848093]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Bouton_salle" unique_id=1279799759]
 shape = SubResource("BoxShape3D_cc11q")
 
-[node name="Bouton_cabine" type="StaticBody3D" parent="Toilettes/Porte" unique_id=408173801]
+[node name="Bouton_cabine" type="StaticBody3D" parent="Toilettes/Porte" unique_id=958473986]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.55, 1.2, -0.08)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Boitier" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=326578920]
+[node name="Boitier" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=1150521608]
 material_override = SubResource("StandardMaterial3D_g38c4")
 mesh = SubResource("PrimitiveMesh_kpnr2")
 
-[node name="Touche" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=36690287]
+[node name="Touche" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=1479862091]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.055)
 material_override = SubResource("StandardMaterial3D_cgx2w")
 mesh = SubResource("CylinderMesh_8x56s")
 
-[node name="Collerette" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=466765015]
+[node name="Collerette" type="MeshInstance3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=480967226]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.045)
 material_override = SubResource("StandardMaterial3D_bkxfa")
 mesh = SubResource("TorusMesh_y0plu")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=1949254700]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Porte/Bouton_cabine" unique_id=840295643]
 shape = SubResource("BoxShape3D_gst7k")
 
-[node name="Symbole" type="MeshInstance3D" parent="Toilettes" unique_id=1589170839]
+[node name="Symbole" type="MeshInstance3D" parent="Toilettes" unique_id=1880396943]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.62, 1.647)
 material_override = SubResource("StandardMaterial3D_bgpqa")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_bplc0")
 
-[node name="Cuvette" type="StaticBody3D" parent="Toilettes" unique_id=2061643424]
+[node name="Cuvette" type="StaticBody3D" parent="Toilettes" unique_id=1921216021]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0.21, 0.56)
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Cuvette" unique_id=62171153]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Cuvette" unique_id=1773441495]
 shape = SubResource("BoxShape3D_ewgv2")
 
-[node name="Forme" type="MeshInstance3D" parent="Toilettes/Cuvette" unique_id=1630929937]
+[node name="Forme" type="MeshInstance3D" parent="Toilettes/Cuvette" unique_id=902282836]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, -0.44)
 mesh = ExtResource("47_u0go8")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
@@ -3243,27 +3243,27 @@ surface_material_override/3 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/4 = SubResource("StandardMaterial3D_auhg6")
 surface_material_override/5 = SubResource("StandardMaterial3D_g12pp")
 
-[node name="Reservoir" type="StaticBody3D" parent="Toilettes" unique_id=540450472]
+[node name="Reservoir" type="StaticBody3D" parent="Toilettes" unique_id=1266728644]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0.75, 0.235)
 collision_mask = 0
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Reservoir" unique_id=1507114449]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Reservoir" unique_id=1519826572]
 shape = SubResource("BoxShape3D_g7cwo")
 
-[node name="Arrivee" type="Node3D" parent="Toilettes" unique_id=133053499]
+[node name="Arrivee" type="Node3D" parent="Toilettes" unique_id=902209280]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0, 0.15)
 
-[node name="Point_fuite" type="Node3D" parent="Toilettes/Arrivee" unique_id=1147523748]
+[node name="Point_fuite" type="Node3D" parent="Toilettes/Arrivee" unique_id=1361496715]
 script = ExtResource("26_oin7a")
 
-[node name="Tuyau" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=199094911]
+[node name="Tuyau" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1324300112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.08)
 cast_shadow = 0
 mesh = ExtResource("27_n2033")
 surface_material_override/0 = SubResource("StandardMaterial3D_rl5ol")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Raccord" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=58457527]
+[node name="Raccord" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=388884967]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("28_vcgyx")
@@ -3275,43 +3275,43 @@ surface_material_override/4 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/5 = SubResource("StandardMaterial3D_6deny")
 surface_material_override/6 = SubResource("StandardMaterial3D_auhg6")
 
-[node name="Collier" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1176592592]
+[node name="Collier" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1561625360]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Collier2" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1066128418]
+[node name="Collier2" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1670235832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.08)
 cast_shadow = 0
 mesh = ExtResource("29_o5v4p")
 surface_material_override/0 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/1 = SubResource("StandardMaterial3D_o1acd")
 
-[node name="Commande" type="StaticBody3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1133226551]
+[node name="Commande" type="StaticBody3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1816542688]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.16)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Collision" type="CollisionShape3D" parent="Toilettes/Arrivee/Point_fuite/Commande" unique_id=39263209]
+[node name="Collision" type="CollisionShape3D" parent="Toilettes/Arrivee/Point_fuite/Commande" unique_id=771357527]
 shape = SubResource("BoxShape3D_gu8wg")
 
-[node name="Flaque" type="Node3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1213565953]
+[node name="Flaque" type="Node3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=454135458]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.006, 0.75)
 visible = false
 
-[node name="Eau" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite/Flaque" unique_id=1636777996]
+[node name="Eau" type="MeshInstance3D" parent="Toilettes/Arrivee/Point_fuite/Flaque" unique_id=1093001205]
 material_override = SubResource("ShaderMaterial_jovx6")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_36mob")
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=1392345308]
+[node name="Son" type="AudioStreamPlayer3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=309745239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.2)
 max_distance = 14.0
 
-[node name="Jet" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=2110854511]
+[node name="Jet" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite" unique_id=743126284]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.165)
 emitting = false
 amount = 64
@@ -3327,7 +3327,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_ffdpn")
 color_ramp = SubResource("Gradient_7vlv5")
 
-[node name="Voile" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite/Jet" unique_id=59427547]
+[node name="Voile" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite/Jet" unique_id=2088910023]
 emitting = false
 amount = 120
 lifetime = 0.5416924589028547
@@ -3342,7 +3342,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_npbur")
 color_ramp = SubResource("Gradient_sygql")
 
-[node name="Suintement" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite/Jet" unique_id=641274863]
+[node name="Suintement" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite/Jet" unique_id=1280503402]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, -0.03)
 emitting = false
 amount = 16
@@ -3361,7 +3361,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_x2107")
 color_ramp = SubResource("Gradient_2uo70")
 
-[node name="Rejaillit" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite/Jet" unique_id=23427990]
+[node name="Rejaillit" type="CPUParticles3D" parent="Toilettes/Arrivee/Point_fuite/Jet" unique_id=515625802]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -1.174, 0.585)
 emitting = false
 amount = 110
@@ -3379,7 +3379,7 @@ scale_amount_max = 1.25
 scale_amount_curve = SubResource("Curve_q0p1q")
 color_ramp = SubResource("Gradient_cm55i")
 
-[node name="Caisson" type="MeshInstance3D" parent="Toilettes" unique_id=510680517]
+[node name="Caisson" type="MeshInstance3D" parent="Toilettes" unique_id=617613938]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.7, 2.2, 0.15)
 cast_shadow = 0
 mesh = ExtResource("21_2e5ky")
@@ -3387,59 +3387,59 @@ surface_material_override/0 = SubResource("StandardMaterial3D_70ebj")
 surface_material_override/1 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/2 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Capot" type="MeshInstance3D" parent="Toilettes" unique_id=1977196721]
+[node name="Capot" type="MeshInstance3D" parent="Toilettes" unique_id=938536274]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.7, 2.2, 0.15)
 cast_shadow = 0
 mesh = ExtResource("22_12hm6")
 surface_material_override/0 = SubResource("StandardMaterial3D_24ycn")
 
-[node name="Tube" type="MeshInstance3D" parent="Toilettes" unique_id=1521530504]
+[node name="Tube" type="MeshInstance3D" parent="Toilettes" unique_id=1444261706]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.7, 2.236, 0.24200001)
 material_override = SubResource("StandardMaterial3D_grp5x")
 cast_shadow = 0
 mesh = ExtResource("23_bdhqw")
 
-[node name="Tube2" type="MeshInstance3D" parent="Toilettes" unique_id=137079544]
+[node name="Tube2" type="MeshInstance3D" parent="Toilettes" unique_id=493302515]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.7, 2.164, 0.24200001)
 material_override = SubResource("StandardMaterial3D_grp5x")
 cast_shadow = 0
 mesh = ExtResource("23_bdhqw")
 
-[node name="Lampe" type="OmniLight3D" parent="Toilettes" unique_id=9939089]
+[node name="Lampe" type="OmniLight3D" parent="Toilettes" unique_id=26682781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 2.1, 0.7)
 light_color = Color(0.8, 0.92, 1, 1)
 light_energy = 0.5
 omni_range = 2.2
 
-[node name="Secours" type="Node3D" parent="." unique_id=185209710]
+[node name="Secours" type="Node3D" parent="." unique_id=1305942562]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 3, -2.2)
 script = ExtResource("48_bmoae")
 
-[node name="Cage" type="MeshInstance3D" parent="Secours" unique_id=935840280]
+[node name="Cage" type="MeshInstance3D" parent="Secours" unique_id=1581815280]
 cast_shadow = 0
 mesh = ExtResource("49_tdxij")
 surface_material_override/0 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Ampoule" type="MeshInstance3D" parent="Secours" unique_id=307901871]
+[node name="Ampoule" type="MeshInstance3D" parent="Secours" unique_id=1982380645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
 material_override = SubResource("StandardMaterial3D_irg8b")
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_ne6aj")
 
-[node name="Lampe" type="OmniLight3D" parent="Secours" unique_id=682518991]
+[node name="Lampe" type="OmniLight3D" parent="Secours" unique_id=1382116874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 visible = false
 light_color = Color(1, 0.1, 0.05, 1)
 omni_range = 7.0
 
-[node name="Appui_boitier" type="Node3D" parent="." unique_id=883007227]
+[node name="Appui_boitier" type="Node3D" parent="." unique_id=841757567]
 transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, 1.45, 0, -0.15000007)
 
-[node name="Boitier_electrique" type="Node3D" parent="Appui_boitier" unique_id=1320086372]
+[node name="Boitier_electrique" type="Node3D" parent="Appui_boitier" unique_id=1832505008]
 script = ExtResource("50_etuv5")
 
-[node name="Coffret" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=1145173586]
+[node name="Coffret" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=1334629235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 cast_shadow = 0
 mesh = ExtResource("51_bl3or")
@@ -3455,33 +3455,33 @@ surface_material_override/8 = SubResource("StandardMaterial3D_bkxfa")
 surface_material_override/9 = SubResource("StandardMaterial3D_o1acd")
 surface_material_override/10 = SubResource("StandardMaterial3D_6deny")
 
-[node name="Gaine" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=1952721755]
+[node name="Gaine" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=1911540422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0.05)
 material_override = SubResource("StandardMaterial3D_bkxfa")
 mesh = SubResource("CylinderMesh_xspix")
 
-[node name="Danger" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=1752650407]
+[node name="Danger" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=935599059]
 transform = Transform3D(0.99995, -0.009999833, 0, 0.009999833, 0.99995, 0, 0, 0, 1, 0, 1.535, 0.1235)
 material_override = SubResource("StandardMaterial3D_jwmjn")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_8am5p")
 
-[node name="Symbole" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=1859592982]
+[node name="Symbole" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique" unique_id=344344745]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.36, 0.1225)
 material_override = SubResource("StandardMaterial3D_in0nu")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_eiuvu")
 
-[node name="Commande" type="StaticBody3D" parent="Appui_boitier/Boitier_electrique" unique_id=363962291]
+[node name="Commande" type="StaticBody3D" parent="Appui_boitier/Boitier_electrique" unique_id=1075091393]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0.12)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_boitier/Boitier_electrique/Commande" unique_id=2076024752]
+[node name="Collision" type="CollisionShape3D" parent="Appui_boitier/Boitier_electrique/Commande" unique_id=1072110851]
 shape = SubResource("BoxShape3D_sh03w")
 
-[node name="Voyant" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique/Commande" unique_id=1451570358]
+[node name="Voyant" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique/Commande" unique_id=1860204751]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.18, 0)
 material_override = SubResource("StandardMaterial3D_neeb1")
 mesh = SubResource("SphereMesh_63pyh")
@@ -3490,12 +3490,12 @@ vert = SubResource("StandardMaterial3D_cgx2w")
 orange = SubResource("StandardMaterial3D_neeb1")
 rouge = SubResource("StandardMaterial3D_irg8b")
 
-[node name="Bague" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique/Commande/Voyant" unique_id=122297736]
+[node name="Bague" type="MeshInstance3D" parent="Appui_boitier/Boitier_electrique/Commande/Voyant" unique_id=1418391054]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
 material_override = SubResource("StandardMaterial3D_bkxfa")
 mesh = SubResource("TorusMesh_gkm1m")
 
-[node name="Etincelles" type="CPUParticles3D" parent="Appui_boitier/Boitier_electrique" unique_id=228408803]
+[node name="Etincelles" type="CPUParticles3D" parent="Appui_boitier/Boitier_electrique" unique_id=147739560]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0.14)
 emitting = false
 amount = 60
@@ -3507,34 +3507,34 @@ spread = 50.0
 initial_velocity_min = 1.0
 initial_velocity_max = 2.6
 
-[node name="Eclair" type="OmniLight3D" parent="Appui_boitier/Boitier_electrique" unique_id=204774415]
+[node name="Eclair" type="OmniLight3D" parent="Appui_boitier/Boitier_electrique" unique_id=480323267]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0.35)
 visible = false
 light_color = Color(0.7, 0.85, 1, 1)
 light_energy = 2.0
 omni_range = 4.0
 
-[node name="Son" type="AudioStreamPlayer3D" parent="Appui_boitier/Boitier_electrique" unique_id=821240307]
+[node name="Son" type="AudioStreamPlayer3D" parent="Appui_boitier/Boitier_electrique" unique_id=288435540]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0.15)
 volume_db = -6.0
 max_distance = 14.0
 
-[node name="Appui_pharmacie" type="Node3D" parent="." unique_id=860885392]
+[node name="Appui_pharmacie" type="Node3D" parent="." unique_id=441573885]
 transform = Transform3D(-1, 0, -4.371139e-08, 0, 1, 0, 4.371139e-08, 0, -1, -1.45, 0, -0.14999995)
 
-[node name="Coffret" type="MeshInstance3D" parent="Appui_pharmacie" unique_id=1409165366]
+[node name="Coffret" type="MeshInstance3D" parent="Appui_pharmacie" unique_id=177761926]
 cast_shadow = 0
 mesh = ExtResource("55_hc3ms")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
 surface_material_override/1 = SubResource("StandardMaterial3D_601sf")
 surface_material_override/2 = SubResource("StandardMaterial3D_djccy")
 
-[node name="Bandeau" type="MeshInstance3D" parent="Appui_pharmacie" unique_id=77812109]
+[node name="Bandeau" type="MeshInstance3D" parent="Appui_pharmacie" unique_id=1273658494]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.87, 0.186)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_v1f5a")
 
-[node name="Enseigne" type="Label3D" parent="Appui_pharmacie" unique_id=1245437128]
+[node name="Enseigne" type="Label3D" parent="Appui_pharmacie" unique_id=444976114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.87, 0.194)
 pixel_size = 0.0009375
 shaded = true
@@ -3543,27 +3543,27 @@ text = "PHARMACIE"
 font_size = 64
 outline_size = 0
 
-[node name="Kits" type="Node3D" parent="Appui_pharmacie" unique_id=366284758]
+[node name="Kits" type="Node3D" parent="Appui_pharmacie" unique_id=1295086516]
 script = ExtResource("56_tq5cq")
 plat = "kit_medical"
 designation = "le kit médical"
 meuble = "la pharmacie"
 
-[node name="Commande" type="StaticBody3D" parent="Appui_pharmacie/Kits" unique_id=856271643]
+[node name="Commande" type="StaticBody3D" parent="Appui_pharmacie/Kits" unique_id=244300098]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0.1)
 collision_layer = 2
 collision_mask = 0
 script = ExtResource("30_u71iu")
 
-[node name="Collision" type="CollisionShape3D" parent="Appui_pharmacie/Kits/Commande" unique_id=1091964611]
+[node name="Collision" type="CollisionShape3D" parent="Appui_pharmacie/Kits/Commande" unique_id=451406068]
 shape = SubResource("BoxShape3D_ac2b2")
 
-[node name="Portions" type="Node3D" parent="Appui_pharmacie/Kits" unique_id=141016617]
+[node name="Portions" type="Node3D" parent="Appui_pharmacie/Kits" unique_id=2007761942]
 
-[node name="Kit" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=1487609754]
+[node name="Kit" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=106858223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.145, 1.2, 0.1)
 
-[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit" unique_id=1403445907]
+[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit" unique_id=864823107]
 cast_shadow = 0
 mesh = ExtResource("57_igu4r")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -3571,20 +3571,20 @@ surface_material_override/1 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit" unique_id=1911628227]
+[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit" unique_id=961363968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_xjp06")
 
-[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit" unique_id=1506241863]
+[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit" unique_id=1929369897]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_7yltg")
 
-[node name="Kit2" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=2108966114]
+[node name="Kit2" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=986401818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.145, 1.2, 0.1)
 
-[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit2" unique_id=810138232]
+[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit2" unique_id=603463175]
 cast_shadow = 0
 mesh = ExtResource("57_igu4r")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -3592,20 +3592,20 @@ surface_material_override/1 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit2" unique_id=943320871]
+[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit2" unique_id=1270659476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_b0lit")
 
-[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit2" unique_id=949117630]
+[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit2" unique_id=1443906515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_2pock")
 
-[node name="Kit3" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=1853508530]
+[node name="Kit3" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=1391076613]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.145, 1.52, 0.1)
 
-[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit3" unique_id=1139931306]
+[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit3" unique_id=1345199966]
 cast_shadow = 0
 mesh = ExtResource("57_igu4r")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -3613,20 +3613,20 @@ surface_material_override/1 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit3" unique_id=1922233559]
+[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit3" unique_id=2073392945]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_kr8w3")
 
-[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit3" unique_id=626111674]
+[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit3" unique_id=1443809687]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_f0e4k")
 
-[node name="Kit4" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=334770119]
+[node name="Kit4" type="Node3D" parent="Appui_pharmacie/Kits/Portions" unique_id=1012310952]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.145, 1.52, 0.1)
 
-[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit4" unique_id=944556085]
+[node name="Boite" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit4" unique_id=607439832]
 cast_shadow = 0
 mesh = ExtResource("57_igu4r")
 surface_material_override/0 = SubResource("StandardMaterial3D_g12pp")
@@ -3634,12 +3634,12 @@ surface_material_override/1 = SubResource("StandardMaterial3D_1wjoa")
 surface_material_override/2 = SubResource("StandardMaterial3D_3ycel")
 surface_material_override/3 = SubResource("StandardMaterial3D_601sf")
 
-[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit4" unique_id=1210152547]
+[node name="Croix" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit4" unique_id=1366857405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_arjtv")
 
-[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit4" unique_id=1424240551]
+[node name="Croix2" type="MeshInstance3D" parent="Appui_pharmacie/Kits/Portions/Kit4" unique_id=1653236357]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.052)
-material_override = SubResource("StandardMaterial3D_k56tp")
+material_override = SubResource("StandardMaterial3D_xcuki")
 mesh = SubResource("PrimitiveMesh_qid1w")

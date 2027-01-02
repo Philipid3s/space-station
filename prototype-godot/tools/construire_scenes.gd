@@ -1004,6 +1004,8 @@ func _technique() -> Node3D:
 	# Sur le réacteur, face à l'allée : l'uranium qui lui reste.
 	_boitier(r, "Reserve_uranium", "uranium", _pose(-2.17, 1.35, -4.93, 35), "jaune")
 	_refroidissement(r, _pose(-1.9, 1.05, -5.9, 90))
+	# La vapeur de ce circuit suit un gros conduit et sort plus loin, par une grille à volets.
+	_grille(_appui(r, "technique", "Appui_grille", 1, 1.97))
 	# Le courant part du réacteur vers la colonne, par un chemin de câbles au plafond.
 	a.boite(r, "Cable", Vector3(0.1, 0.45, 0.1), Vector3(-2.85, 2.62, -5.9), "sombre", false)
 	a.boite(r, "Cable", Vector3(0.95, 0.08, 0.1), Vector3(-2.33, 2.89, -5.9), "sombre", false)
@@ -1113,6 +1115,80 @@ func _refroidissement(r: Node3D, pose: Transform3D) -> void:
 	_vapeur(v, Vector3(-0.285, 0.55, 0.08), Vector3(0.25, 1.0, 0.35))
 	a.texte(v, "Legende", "PURGE", _pose(0, 0.113, 0.0735), 0.042, POCHOIR)
 	a.son(v, "Son", Vector3(0, 0, 0.2), -4.0)
+
+
+## Grille d'échappement à quatre volets, au bout du conduit de vapeur du réacteur : voir GrilleVue. Modèles et mesures
+## dans tools/objets/grilles.py.
+func _grille(mur: Node3D) -> void:
+	var a: Atelier = _atelier
+	var v: GrilleVue = GrilleVue.new()
+	v.name = "Grille"
+	v.position = Vector3(0, 1.42, 0)
+	mur.add_child(v)
+	for piece: Array in [["Cadre", "Grille_cadre", Vector3.ZERO, ""], ["Maille", "Grille_maille", Vector3.ZERO, "grillage"], ["Conduit", "Grille_conduit", Vector3.ZERO, ""]]:
+		a.objet(v, piece[0], piece[1], Transform3D(Basis.IDENTITY, piece[2]), piece[3]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for k: int in 4:
+		a.objet(v, "Volet_%d" % k, "Grille_volet", _pose(0, 0.218 - 0.112 * k, 0.228)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	a.commande(v, "Commande", _pose(0, 0, 0.15), _bloc(Vector3(0.64, 0.64, 0.30)))
+	# Des filets rapides entre les volets, puis un nuage lent qui monte et s'étale.
+	var jet: CPUParticles3D = _volutes("Jet", 64, 0.8, Vector2(1.0, 2.0), 13.0, [Vector2(0.0, 0.10), Vector2(0.4, 0.34), Vector2(1.0, 0.75)], 1.7, 0.26)
+	jet.emission_box_extents = Vector3(0.18, 0.18, 0.005)
+	jet.damping_min = 2.0
+	jet.damping_max = 4.0
+	jet.gravity = Vector3(0, 0.7, 0)
+	var nuage: CPUParticles3D = _volutes("Nuage", 36, 3.8, Vector2(0.5, 1.0), 26.0, [Vector2(0.0, 0.16), Vector2(0.25, 0.75), Vector2(1.0, 1.75)], 1.0, 0.15)
+	nuage.emission_box_extents = Vector3(0.16, 0.16, 0.005)
+	nuage.damping_min = 0.9
+	nuage.damping_max = 1.7
+	nuage.gravity = Vector3(0, 0.34, 0)
+	for couche: CPUParticles3D in [nuage, jet]:
+		var m: ShaderMaterial = (couche.mesh as QuadMesh).material
+		m.set_shader_parameter("clair", Color(0.90, 0.92, 0.93))
+		m.set_shader_parameter("creux", Color(0.58, 0.62, 0.65))
+		m.set_shader_parameter("fondu", 0.08 if couche == jet else 0.35)
+		m.set_shader_parameter("dechirure", 0.95 if couche == jet else 0.75)
+		couche.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		couche.position = Vector3(0, -0.02, 0.27)
+		couche.direction = Vector3(0, -0.08, 1)
+		couche.local_coords = false
+		v.add_child(couche)
+	a.son(v, "Son", Vector3(0, 0, 0.3), -6.0)
+	a.son(v, "Claquement", Vector3(0, 0, 0.26), -8.0)
+	(v.get_node("Claquement") as AudioStreamPlayer3D).max_polyphony = 6
+	_enseigne(mur, "echappement", _pose(0, 0.93, 0.012), 0.44)
+	# Une applique à côté : sans elle, ni la crasse ni la vapeur ne se verraient dans ce coin.
+	a.objet(mur, "Applique", "Applique", _pose(-0.50, 1.86, 0))
+	a.objet(mur, "Tube", "Applique_verre", _pose(-0.50, 1.86, 0), "tube_chaud")
+	_lampe(mur, "Lampe_grille", Vector3(-0.50, 1.80, 0.45), 0.75, 3.2, Color(1.0, 0.90, 0.74))
+	_coulures(mur, Vector3(0, 0.68, 0.0), Vector2(0.78, 1.15))
+
+
+## Ce qui a suinté sous un appareil, le long du mur : rouille et graisse, en filets inégaux.
+func _coulures(mur: Node3D, milieu: Vector3, taille: Vector2) -> void:
+	var hasard: FastNoiseLite = FastNoiseLite.new()
+	hasard.seed = 88
+	hasard.frequency = 0.055
+	hasard.fractal_octaves = 3
+	var image: Image = Image.create_empty(96, 144, true, Image.FORMAT_RGBA8)
+	for x: int in 96:
+		# Chaque filet descend plus ou moins bas.
+		var bord: float = 1.0 - absf(x / 47.5 - 1.0)
+		var filet: float = hasard.get_noise_1d(x * 2.6)
+		var longueur: float = clampf(0.42 + filet * 1.25, 0.06, 1.0)
+		for y: int in 144:
+			var bas: float = y / 143.0
+			var force: float = clampf((longueur - bas) / 0.35, 0.0, 1.0) * smoothstep(0.0, 0.25, bord) * smoothstep(0.0, 0.04, bas)
+			force *= 0.55 + 0.9 * hasard.get_noise_2d(x * 1.4, y * 0.35)
+			var teinte: Color = Color(0.20, 0.105, 0.05).lerp(Color(0.05, 0.04, 0.03), clampf(0.5 + hasard.get_noise_2d(x * 0.8 + 300.0, y * 0.3) * 1.4, 0.0, 1.0))
+			image.set_pixel(x, y, Color(teinte, clampf(force, 0.0, 0.85)))
+	image.generate_mipmaps()
+	var tache: Decal = Decal.new()
+	tache.name = "Coulures"
+	tache.texture_albedo = ImageTexture.create_from_image(image)
+	tache.size = Vector3(taille.x, 0.16, taille.y)
+	# Un décalque regarde vers le bas de son repère : on le couche contre le mur.
+	tache.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), milieu)
+	mur.add_child(tache)
 
 
 ## Bandes au sol autour d'une moitié de la pièce, de l'allée jusqu'aux murs, avec son nom lisible de

@@ -68,7 +68,8 @@ func test_refroidissement_bouche_arret_d_urgence() -> void:
 ## Julien veut des journées calmes : prévenir longtemps avant, et ne pas tout demander à la fois.
 func test_l_entretien_laisse_plusieurs_jours() -> void:
 	var regles: Dictionary = _reglages["reacteur"]["usure"]
-	var par_jour: float = 100.0 * 24.0
+	# Au pire, sa grille de vapeur est bouchée elle aussi.
+	var par_jour: float = 100.0 * 24.0 * (1.0 + float(_reglages["reacteur"]["echappement"]["surcroit"]))
 	verifier(float(regles["vie"]) * (1.0 - float(regles["seuil"])) / par_jour > 2.0,
 		"même au plus fort, plus de deux jours entre l'avertissement et l'arrêt d'urgence")
 	var departs: Array = _reglages["culture"]["usure"]["departs"]
