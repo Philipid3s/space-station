@@ -1496,6 +1496,8 @@ func _bureau() -> Node3D:
 		EcranPoste.new(), Vector2i(980, 758), Vector3(0, 0, 0.95))
 	_conduite_murale(r, "bureau", [[4, 2.9], [4, 1.5]])
 	a.radiateur(_arrivee(r, "bureau", "Arrivee_radiateur", 4, 1.5, [Vector3(-0.4, 0.24, 0.1)]), -0.7)
+	# Une vieille réclame au-dessus du radiateur, entre le terminal des drones et le tuyau.
+	a.affiche(_appui(r, "bureau", "Mur_affiche", 4, 0.62), _pose(0, 1.62, 0) * Transform3D(Basis(Vector3.BACK, 0.012), Vector3.ZERO), 0.5)
 	# Fauteuil, et un peu de désordre.
 	a.habiller(a.boite(r, "Assise", Vector3(0.55, 0.1, 0.55), Vector3(0, 0.5, -4.7), "couverture"), "Fauteuil", _pose(0, 0, -4.7, 180))
 	a.habiller(a.boite(r, "Dossier", Vector3(0.55, 0.65, 0.09), Vector3(0, 0.88, -4.42), "couverture"))

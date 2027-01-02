@@ -95,6 +95,7 @@ Visual Studio 2022 est prévu d'avance pour Unreal. À part ça, n'installe et n
 - Icônes du sac et de la barre, en fil de fer : `data/icones.json`. Tout nouvel objet à porter y a son dessin.
 - Trouver ce qui scintille (deux faces au même endroit) : `"$G" --headless --path . --script res://tools/scintillement.gd -- bras [autres modules]`, à lancer après un nouveau modèle.
 - Refaire la photo d'Ève collée dans la chambre : `tools/photo_eve.gd` (mode d'emploi en tête), puis `--import`.
+- Vieillir l'affiche « Kestrel 512 » du bureau : `tools/affiche_kestrel.gd` (mode d'emploi en tête), puis `--import`. Ses coins décollés sont dans `Atelier.affiche`.
 - Ce que disent les clients quand on leur parle : `data/paroles.json` (questions, réponses, cadrage), choisi par `scripts/avis.gd` d'après l'état réel de la station.
 - Régler qui vient : `data/personnages.json` (visages, coiffures, tenues, couleurs), `data/visiteurs.json` (identités), `data/clients.json` (trajet et durées).
 - Photographier des personnages dans la station : `godot --path . --position -4000,-4000 --script res://tools/studio.gd -- <dossier> visages 60` ; aussi `corps`, `poses`, `gros`, `cols`, et `trajet <graine> tout|service|table` avec `--fixed-fps 30`.

@@ -77,6 +77,10 @@ func _init(dimensions: Dictionary) -> void:
 	_logo("logo_pochoir", 0.9)
 	_logo("oiseau_pochoir", 0.9, Color(0.11, 0.30, 0.43))
 	_logo("photo_eve", 0.75)
+	_logo("affiche_kestrel", 0.85)
+	# Le coin décollé se voit aussi par derrière, et son ombre tombe sur le mur.
+	(_matieres["affiche_kestrel"] as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	(_matieres["affiche_kestrel"] as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	_logo("eclair_pochoir", 0.9, Color(0.07, 0.065, 0.055))
 	_logo("ascenseur_appel_pochoir", 0.8, Color(0.72, 0.70, 0.60))
 	_logo("ascenseur_coupure_pochoir", 0.8, Color(0.95, 0.30, 0.18))
@@ -1185,6 +1189,42 @@ func photo(parent: Node3D, pose: Transform3D, largeur: float) -> void:
 	piece.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.004))
 	parent.add_child(piece, true)
 	boite(piece, "Ruban", Vector3(largeur * 0.42, largeur * 0.13, 0.0008), Vector3(-0.02 * largeur, taille.y * 0.485, 0.0006), "etiquette", false).rotation.z = 0.12
+
+
+## L'affiche « Kestrel 512 » (tools/affiche_kestrel.gd), tenue par trois bouts de ruban jauni. Le coin du bas à droite
+## s'est décollé et se recourbe, celui du haut à gauche bâille un peu.
+func affiche(parent: Node3D, pose: Transform3D, largeur: float) -> void:
+	var taille: Vector2 = Vector2(largeur, largeur * 4.0 / 3.0)
+	var cases: Vector2i = Vector2i(24, 32)
+	var outil: SurfaceTool = SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y: int in cases.y + 1:
+		for x: int in cases.x + 1:
+			var uv: Vector2 = Vector2(x, y) / Vector2(cases)
+			var ici: Vector2 = uv * taille
+			var coin: float = clampf(1.0 - (taille.x - ici.x + taille.y - ici.y) / (0.42 * largeur), 0.0, 1.0)
+			var haut: float = clampf(1.0 - (ici.x + ici.y) / (0.16 * largeur), 0.0, 1.0)
+			var vague: float = 0.0016 * (1.0 + sin(uv.x * 9.0 + uv.y * 4.0) * sin(uv.y * 11.0))
+			# Le papier se recourbe : le coin monte et revient vers le milieu.
+			var retour: float = 0.05 * largeur * coin * coin
+			outil.set_uv(uv)
+			outil.add_vertex(Vector3(ici.x - taille.x / 2.0 - retour, taille.y / 2.0 - ici.y + retour,
+				vague + 0.11 * largeur * coin * coin + 0.018 * largeur * haut * haut))
+	for y: int in cases.y:
+		for x: int in cases.x:
+			var i: int = y * (cases.x + 1) + x
+			var dessous: int = i + cases.x + 1
+			for k: int in [i, i + 1, dessous + 1, i, dessous + 1, dessous]:
+				outil.add_index(k)
+	outil.generate_normals()
+	var piece: MeshInstance3D = MeshInstance3D.new()
+	piece.name = "Affiche"
+	piece.mesh = outil.commit()
+	piece.material_override = matiere("affiche_kestrel")
+	piece.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.004))
+	parent.add_child(piece, true)
+	for bout: Array in [[Vector2(-0.44, 0.47), 0.72], [Vector2(0.455, 0.475), -0.80], [Vector2(-0.45, -0.465), -0.70]]:
+		boite(piece, "Ruban", Vector3(0.095, 0.026, 0.0008), Vector3(bout[0].x * taille.x, bout[0].y * taille.y, 0.0050), "etiquette", false).rotation.z = bout[1]
 
 
 func _pochoir(parent: Node3D, nom: String, mat: String, pose: Transform3D, taille: Vector2) -> void:
