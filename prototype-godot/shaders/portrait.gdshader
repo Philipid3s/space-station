@@ -23,8 +23,9 @@ vec3 encre(float n) {
 	return n < 0.5 ? nuit : (n < 1.5 ? sombre : (n < 2.5 ? moyen : clair));
 }
 
-float clarte(sampler2D image, vec2 ici) {
-	vec4 c = textureLod(image, ici, 0.0);
+// La fonction reçoit la couleur déjà lue, pas TEXTURE : le compilateur du rendu factice (mode headless) ne connaît
+// pas l'échantillonneur de TEXTURE passé en paramètre à une fonction, et signale une erreur.
+float clarte(vec4 c) {
 	return dot(c.rgb, vec3(0.35, 0.55, 0.10)) / max(c.a, 0.01);
 }
 
@@ -36,11 +37,11 @@ void fragment() {
 	float plein = step(0.5, textureLod(TEXTURE, ici, 0.0).a);
 	// Fond de photo d'identité : une toise à peine visible.
 	float lumiere = 0.10 + 0.10 * (1.0 - length(v)) + 0.16 * step(0.93, fract((v.y + 1.0) * 5.0));
-	float ton = clarte(TEXTURE, ici);
+	float ton = clarte(textureLod(TEXTURE, ici, 0.0));
 	if (plein > 0.5) {
 		// Contours renforcés : lunettes, cicatrices et barbe restent lisibles en si peu de points.
-		float autour = (clarte(TEXTURE, ici + vec2(pas.x, 0.0)) + clarte(TEXTURE, ici - vec2(pas.x, 0.0))
-			+ clarte(TEXTURE, ici + vec2(0.0, pas.y)) + clarte(TEXTURE, ici - vec2(0.0, pas.y))) * 0.25;
+		float autour = (clarte(textureLod(TEXTURE, ici + vec2(pas.x, 0.0), 0.0)) + clarte(textureLod(TEXTURE, ici - vec2(pas.x, 0.0), 0.0))
+			+ clarte(textureLod(TEXTURE, ici + vec2(0.0, pas.y), 0.0)) + clarte(textureLod(TEXTURE, ici - vec2(0.0, pas.y), 0.0))) * 0.25;
 		lumiere = 0.06 + pow(clamp(ton, 0.0, 1.0), 0.8) * 1.12 + (ton - autour) * 1.6;
 	}
 	float limite = devoile * 1.05;
